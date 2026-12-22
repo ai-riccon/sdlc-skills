@@ -1,0 +1,63 @@
+# Changelog
+
+本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
+
+## v1.1.11
+
+- 适配独立 GitHub 仓库发布：`verify-kit.ps1` 支持独立仓库模式（kit 快照即唯一事实源），`test-pack.ps1` 不再依赖上级仓库。
+- README 命令改为仓库根相对路径；新增 MIT `LICENSE` 与 `.gitignore`。
+- README 重整为纯项目介绍与使用说明，版本变更迁移至本文件，开发维护说明迁移至 `CONTRIBUTING.md`。
+
+## v1.1.10
+
+- 自动化测试扩充至 16 组（新增 `sync-standards` 与 14 个 sdlc 技能契约/参考文件自洽检查）。
+- 修复 `sync-standards.ps1 -Apply` 会删除目标目录中非 `.md` 文件且空源目录可能清空规范库的缺陷（改为仅管理 `.md`、保留其他文件、空源拒绝执行）。
+- kit 1.1.6 同步脚本修复。
+
+## v1.1.9
+
+- 新增自动化回归与负向测试套件 `scripts/test-pack.ps1`（覆盖安装/升级、kit 初始化、docpack、doc-lint、doc-inventory、check-req-layering、check-traceability 与模板不变量）。
+- 修复 `check-req-layering` 中英文/中文相邻技术词漏检（如“采用HTTP协议”“响应P95”“t_card表”），改用 ASCII 边界断言。
+- kit 1.1.5 同步脚本修复。
+
+## v1.1.8
+
+- 模板版本与产出文档变更记录分离（`templates/README.md` 为模板变更单一事实源）。
+- 统一双下划线占位符并收紧 `doc-lint` 检测。
+- 发布计划 §6/§7/§10 对齐发布规范与六项检查。
+- 故障/安全事件统一为 `INC/SEC-<YYYYMMDD>-<NN>` 与小写域前缀文件名。
+- `docpack` 增加源文档头部状态/版本核验。
+- `doc-lint`/`doc-inventory` 统一 TASK 编号提取。
+- `check-traceability` 排除“不覆盖”否定片段。
+- `verify-kit` 增加仓库→kit 反向覆盖检查。
+- 同步 `docs/README`、所有权矩阵、单一事实源、设计决策与运维技能措辞。
+
+## v1.1.7
+
+- 统一 Agent 起草、人工只做关键评审签字的口径：任务包 A 编写区（原“A 手写区”）明确由 Agent 起草、R6 确认；B 引用区由 Agent 起草、R6 确认。
+- 各技能与模板中“人工核对/人工填写/留待人工”改为 Agent 自检预填、责任人复核签字。
+- 测试执行的统计、字段与准出建议草稿由 Agent 自动生成，R7 复核签字、R10 决定。
+- seed 冲突由 Agent 生成差异与建议合并稿、R10 确认。
+
+## v1.1.6
+
+- 修复 `docpack.ps1` 生成区前哈希回填越界覆盖生成区内容。
+- 修复 `check-traceability.ps1` 任务包编号带层级后缀解析失败及测试报告把“不覆盖特性”误判为覆盖特性的问题。
+
+## v1.1.5
+
+- 全量使用手册与全流程演练。
+- 修复 `doc-lint.ps1` 对交付说明误报“缺少状态字段”和“任务包编号重复”的缺陷。
+
+## v1.1.4
+
+- 补多迭代交付口径。
+- 补双向追溯（矩阵 v0.3、`check-traceability.ps1`、kit 1.1.0）。
+
+## v1.1.3
+
+- `sdlc-to-testing` 只负责 TP/TC；TR/BUG 迁入 `sdlc-test-execution`；交付说明迁入 `sdlc-implement`。
+
+## v1.1.2
+
+- 补齐拆分粒度、开发中/已交付后变更、CR 单写者与结清、缺陷修复/热修复/回滚/复盘闭环。

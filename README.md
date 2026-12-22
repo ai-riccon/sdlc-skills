@@ -4,16 +4,7 @@
 
 - 技能包版本：v1.1.11
 - 项目 kit 版本：v1.1.6
-- v1.1.11 变更：适配独立 GitHub 仓库发布——`verify-kit.ps1` 支持独立仓库模式（kit 快照即唯一事实源），`test-pack.ps1` 不再依赖上级仓库，README 命令改为仓库根相对路径，新增 MIT `LICENSE` 与 `.gitignore`。
-- v1.1.10 变更：自动化测试扩充至 16 组（新增 `sync-standards` 与 14 个 sdlc 技能契约/参考文件自洽检查）；修复 `sync-standards.ps1 -Apply` 会删除目标目录中非 `.md` 文件且空源目录可能清空规范库的缺陷（改为仅管理 `.md`、保留其他文件、空源拒绝执行）；kit 1.1.6 同步脚本修复。
-- v1.1.9 变更：新增自动化回归与负向测试套件 `scripts/test-pack.ps1`（14 组用例，覆盖安装/升级、kit 初始化、docpack、doc-lint、doc-inventory、check-req-layering、check-traceability 与模板不变量）；修复 `check-req-layering` 中英文/中文相邻技术词漏检（如“采用HTTP协议”“响应P95”“t_card表”），改用 ASCII 边界断言；kit 1.1.5 同步脚本修复。
-- v1.1.8 变更：模板版本与产出文档变更记录分离（`templates/README.md` 为模板变更单一事实源）；统一双下划线占位符并收紧 `doc-lint` 检测；发布计划 §6/§7/§10 对齐发布规范与六项检查；故障/安全事件统一为 `INC/SEC-<YYYYMMDD>-<NN>` 与小写域前缀文件名；`docpack` 增加源文档头部状态/版本核验；`doc-lint`/`doc-inventory` 统一 TASK 编号提取；`check-traceability` 排除“不覆盖”否定片段；`verify-kit` 增加仓库→kit 反向覆盖检查；同步 `docs/README`、所有权矩阵、单一事实源、设计决策与运维技能措辞。
-- v1.1.7 变更：统一 Agent 起草、人工只做关键评审签字的口径——任务包 A 编写区（原“A 手写区”）明确由 Agent 起草、R6 确认；B 引用区由 Agent 起草、R6 确认；各技能与模板中“人工核对/人工填写/留待人工”改为 Agent 自检预填、责任人复核签字；测试执行的统计、字段与准出建议草稿由 Agent 自动生成，R7 复核签字、R10 决定；seed 冲突由 Agent 生成差异与建议合并稿、R10 确认。
-- v1.1.6 变更：修复 `docpack.ps1` 生成区前哈希回填越界覆盖生成区内容；修复 `check-traceability.ps1` 任务包编号带层级后缀解析失败及测试报告把“不覆盖特性”误判为覆盖特性的问题。
-- v1.1.5 变更：全量使用手册与全流程演练；修复 `doc-lint.ps1` 对交付说明误报“缺少状态字段”和“任务包编号重复”的缺陷。
-- v1.1.4 变更：补多迭代交付口径；补双向追溯（矩阵 v0.3、`check-traceability.ps1`、kit 1.1.0）。
-- v1.1.3 变更：`sdlc-to-testing` 只负责 TP/TC；TR/BUG 迁入 `sdlc-test-execution`；交付说明迁入 `sdlc-implement`。
-- v1.1.2 变更：补齐拆分粒度、开发中/已交付后变更、CR 单写者与结清、缺陷修复/热修复/回滚/复盘闭环。
+- 许可证：MIT
 
 ## 1. 安装与升级
 
@@ -316,50 +307,7 @@ PRD → MOD → FEAT → TD / UIUX / ADR → API / DB → TASK → 代码提交
 - **缺陷修复与回归**：R7 `sdlc-test-execution` 登记 BUG 并给出失败 TR → R6 明确指定任务包/修复范围后用 `sdlc-implement` 修复并自检 → R7 回归并出具新的 TR 或修订记录 → R8 视情况走常规发布或热修复流程 → R9 视情况复盘。
 - **小改动/裁剪原则（避免过度设计）**：不为不涉及的领域创建空文档——纯后端改动不做 UIUX，不改表不做 DB，不改接口不做 API，无架构决策不做 ADR；无变更的小任务可引用既有已生效 TD/DB/API，只创建确实需要的文档。但已触发领域的评审、`doc-lint`、任务包 `docpack verify`、追溯登记不能跳过。
 
-## 7. 全流程演练结论与整改记录（2026-12-22）
-
-使用 kit 在临时项目完整演练“权益卡购卡下单”从 `sdlc-install` 到发布、事件复盘、CR 与回归。**说明：本次为文档与脚本级模拟演练，未逐个真实调用 16 个 Agent skill；脚本与产物门禁已验证，但各 skill 的真实触发、澄清、停止条件和输入输出仍待逐项实测。** 验证结果与发现：
-
-- **正向结果**：初始化 63 个 kit 文件；生成 19 份受治理文档 + 1 份 OpenAPI 契约；`docpack build`/`verify`、`doc-lint -Strict`、`check-req-layering`、`check-traceability -Strict` 均通过（错误 0、警告 0）；TDD 演练完成“失败测试（RED）→ 最小实现（GREEN）”。
-- **发现的缺陷并已修复**：`doc-lint.ps1` 把交付说明误判为“缺少头部状态字段”，并把交付说明与任务包共用的 `TASK` 编号误报为“编号重复”，导致 `sdlc-implement` 要求的交付说明检查无法通过。已修复为：交付说明不检查状态字段、其任务包编号不参与唯一性冲突检查；同步 kit 并重跑验证通过。
-- **过度设计风险**：单一小特性全流程产生约 19 份文档 + 1 份契约，且需求/技术方案/接口/DB/UIUX/任务包/测试设计共 7 个环节都要求 grilling，流程较重。建议按“§6 小改动/裁剪原则”按需产出文档；若团队后续需要，可再评估为小型任务增加更轻量的裁剪档位（本次未改核心规则）。
-- **已知边界**：脚本只做结构与引用一致性检查，不连接 Git/CI/缺陷系统，也不验证真实执行结果；外部文档 MCP 待首次登记时接入；`check-req-layering` 为关键词规则（如命中文“P95”会提示技术内容泄漏，属预期门禁）。
-
-完整演练记录留存于开发仓库，未随发布包分发。
-
-### 7.1 新项目全流程实测（2026-12-22 第二轮，kit 1.1.2）
-
-在临时项目 `sdlc-room-validation`（会议室预约系统）按各技能 `SKILL.md` 实测了初始化、需求、技术设计、CR、API/DB/UIUX、任务包、TDD 实现、测试设计、首轮执行、缺陷修复、回归、治理矩阵、本地模拟发布、值班手册与 kit 升级：
-
-- **结果**：最终 `check-traceability.ps1 -Strict`（21 份文档）、`doc-lint.ps1 -Strict`（22 份）、`check-req-layering.ps1`（4 份）均为 0 错误 0 警告；`verify-kit.ps1` 通过（kit 1.1.2 / 技能包 1.1.6）。
-- **新增修复**：`docpack.ps1` §2 哈希回填越界改写 §3 生成区；`check-traceability.ps1` 不识别 `TASK-...（L4）` 后缀编号、把 TR 中“不覆盖特性”误判为覆盖特性。
-- **负向探针**：重复 init 退出 2；需求技术词、严格占位符、快照篡改、矩阵漏登 FEAT 均非零阻断。
-- **边界**：仍为同一 Agent 模拟人工角色动作与本地模拟发布，无独立 skill 运行时隔离；未实现 HTTP/生产 MySQL/监控告警；`INC`/`SEC` 正向流程未演练。
-
-完整报告留存于开发仓库，未随发布包分发。
-
-### 7.2 一致性与全流程回归（2026-12-22 第三轮，pack 1.1.8 / kit 1.1.4）
-
-修复模板版本记录、占位符检测、ADR 状态、事件编号路径、发布计划检查、文档归档语义与脚本门禁缺口后，将上一轮演练项目复制为 `sdlc-room-validation-v2` 并执行 kit `1.1.2 → 1.1.4` 升级（更新 24、冲突 0、活文档保留 2、备份 `.sdlc-backup/20261222-114635`），再回归全流程：
-
-- **结果**：`doc-lint.ps1 -Strict` 24 份 0 错误 0 警告；`check-traceability.ps1 -Strict` 23 份受治理文档（含新增 INC/SEC 事件 2 条）0 错误 0 警告；`docpack verify` 两个任务包均通过；`npm test` 8/8 通过；新项目 `install-kit init` 新建 63 个文件通过。
-- **新增正向闭环**：按新模板新增 `room-inc-20261222-01-booking-timeout.md`（INC-20261222-01）与 `room-sec-20261222-01-demo-account.md`（SEC-20261222-01），登记追溯矩阵 §4 并由 `doc-inventory` 正确识别。
-- **负向验证**：`doc-lint` 检出 `__` 占位符；`docpack` 检出源文档版本不一致（且放宽 ADR 合法状态"已采纳"）；`check-traceability` 不再把"不覆盖 FEAT"误判为覆盖；`verify-kit` 检出仓库有而 kit 缺失的模板。
-- **边界**：业务文档与测试沿用上一轮演练产物升级回归，未重新伪造真实审批；文档状态、评审签字与事件数据均为演练模拟，须责任人复核。
-
-完整记录留存于开发仓库，未随发布包分发。
-
-### 7.3 自动化回归与负向门禁（2026-12-22 第四轮，pack 1.1.9 / kit 1.1.5）
-
-将此前依赖人工抽查的验证固化为可重复执行的 `scripts/test-pack.ps1`，每次运行在独立临时目录真实调用安装器、kit 与治理脚本，不修改仓库文件：
-
-- **结果**：**16/16 通过**。覆盖：`verify-kit`、全部 `.ps1` 语法解析、模板版本索引与双下划线占位符不变量、`install.ps1` 安装/检查/冲突保护/`-Force` 备份、`install-kit` 初始化/重复初始化阻断/冲突备份/升级保留 seed 与 living 文件、`docpack` 构建/校验/刷新及拒绝源草稿/版本不一致/未生效引用/ADR 提案、`doc-lint` 正向与负向（占位符/非法状态/缺章节）、TASK（L4）后缀与交付说明去重、`doc-inventory`、`check-req-layering`、`check-traceability` 正向与阻断、`sync-standards` 仅管理 `.md` 且拒绝空源、14 个 sdlc 技能统一契约与参考文件存在性。
-- **本轮发现并修复的真实缺陷**：
-  1. `check-req-layering.ps1` 的规则使用 `\b` 词边界，而 .NET 将中文视为单词字符，导致“采用HTTP协议”“响应P95”“数据写入t_card表”等中文紧邻技术词漏检。已将全部 ASCII 规则改为 `(?<![A-Za-z0-9_])…(?![A-Za-z0-9_])` 边界并同步 kit；复验演练项目 4 份需求文档仍为 0 误报。
-  2. `sync-standards.ps1 -Apply` 文档声明只清理多余 `.md`，实际会删除目标目录中所有非源文件（含非 `.md`）；且源目录为空时可能清空规范库。已改为仅比对/覆盖/删除 `.md`，保留非 `.md` 文件，源目录无 `.md` 时退出 2 拒绝执行。
-- **验证口径**：以“当前自动化检查范围内 0 个已知缺陷”为交付标准，不承诺也无法证明软件绝对不存在缺陷；新增测试套件已纳入 kit 维护校验流程。
-
-## 8. 常用校验脚本
+## 7. 常用校验脚本
 
 ```powershell
 # 文档模板、头部字段、状态、占位符、契约配套检查
@@ -386,11 +334,14 @@ pwsh docs/00-governance/scripts/sync-standards.ps1 -Apply
 pwsh scripts/test-pack.ps1
 ```
 
-## 9. 目录结构
+## 8. 目录结构
 
 ```text
 sdlc-skills/
-├── README.md                  # 本文件（完整使用手册）
+├── README.md                  # 本文件（项目介绍与完整使用手册）
+├── CHANGELOG.md               # 版本变更记录
+├── CONTRIBUTING.md            # 贡献与 kit 快照维护说明
+├── LICENSE                    # MIT 许可证
 ├── manifest.yaml              # 包版本、kit 版本、技能清单
 ├── install.ps1                # 安装/更新/检查已安装技能
 ├── scripts/verify-kit.ps1     # 开发期校验 kit 快照、技能清单与预装依赖
@@ -408,16 +359,3 @@ sdlc-skills/
 ├── sdlc-to-{release,operations}/SKILL.md
 └── sdlc-change-request/SKILL.md
 ```
-
-## 10. Kit 快照维护（开发期）
-
-- `sdlc-install/assets/kit/` 是项目 kit 快照：`AGENTS.md`、`README.md`（种子）、`docs/`（规范 18 份、模板 20 份、脚本 6 个、治理文件、示例与目录骨架）。
-- 修改仓库 `docs/` 或 `AGENTS.md` 后，须同步更新 kit 快照并运行：
-
-```powershell
-pwsh scripts/verify-kit.ps1
-pwsh scripts/test-pack.ps1
-```
-
-- 校验项：manifest 与 kit-policy 版本一致；技能清单与目录/frontmatter 对应（16 个，含预装 `grilling` 与 `test-driven-development`）；kit 规范 18 / 模板 20 / 脚本 6；kit 快照与仓库 `docs/` 及 `AGENTS.md` 哈希一致（`README.md` 为 kit 种子豁免）。
-- 预装 `grilling` 与 `test-driven-development` 按来源原样拷贝；`test-driven-development` 来源为 `C:\Users\36906\.agents\skills\test-driven-development`（含 `SKILL.md` 与 `writing-good-tests.md`）；升级时整体同步，不在包内修改。
