@@ -2,6 +2,11 @@
 
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
+## v1.1.12
+
+- 修复 `docpack.ps1` 在 Windows CRLF 行尾任务包下无法回填校验值的问题：`build` 回填正则未兼容行尾 `\r`，导致 `verify` 报“校验值格式无效”。
+- `test-pack.ps1` 的任务包夹具固定为 CRLF 行尾，覆盖 Windows Git 检出场景。
+- kit 1.1.7 同步脚本修复。
 ## v1.1.11
 
 - 适配独立 GitHub 仓库发布：`verify-kit.ps1` 支持独立仓库模式（kit 快照即唯一事实源），`test-pack.ps1` 不再依赖上级仓库。

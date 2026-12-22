@@ -245,7 +245,7 @@ old
 old
 <!-- ctx:end -->
 "@
-        Write-Utf8NoBom $taskPath $task
+        Write-Utf8NoBom $taskPath ($task -replace '\r?\n', "`r`n")
     }
 
     Run-Test 'docpack build/verify 与生成区、哈希、刷新校验' {

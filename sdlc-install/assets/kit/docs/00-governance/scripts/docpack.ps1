@@ -365,7 +365,7 @@ if ($buildMode) {
     $tailPart = $newText.Substring($headEnd)
     foreach ($r in $refs.Values) {
         $newCheck = if ($r.Kind -eq 'repo') { 'sha256 `' + $r.Hash + '`' } else { '修订 ' + $r.Rev }
-        $pattern = '(?m)^\|\s*' + [regex]::Escape($r.Id) + '\s*\|[^\r\n]*\|[ \t]*$'
+        $pattern = '(?m)^\|\s*' + [regex]::Escape($r.Id) + '\s*\|[^\r\n]*\|[ \t]*\r?$'
         $headPart = [regex]::Replace($headPart, $pattern, {
                 param($m)
                 $cells = @($m.Value.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() })
