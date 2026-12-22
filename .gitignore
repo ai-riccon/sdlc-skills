@@ -1,0 +1,11 @@
+# Local backups / logs / OS junk
+.sdlc-backup/
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.idea/
+.vscode/

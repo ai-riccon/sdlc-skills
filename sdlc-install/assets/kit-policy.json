@@ -1,0 +1,13 @@
+{
+  "kitVersion": "1.1.6",
+  "packVersion": "1.1.11",
+  "replacePrefixes": [
+    "docs/00-governance/templates/",
+    "docs/00-governance/scripts/",
+    "docs/standards/"
+  ],
+  "livingFiles": [
+    "docs/00-governance/traceability-matrix.md",
+    "docs/00-governance/design-decisions.md"
+  ]
+}

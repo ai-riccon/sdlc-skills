@@ -1,0 +1,21 @@
+name: sdlc-skills
+version: "1.1.11"
+kitVersion: "1.1.6"
+description: "面向研发团队各角色的 SDLC 技能包：文档编写、编码实现与测试执行（遵循 docs/standards 与 docs/00-governance/templates）"
+skills:
+  - grilling
+  - test-driven-development
+  - sdlc-install
+  - sdlc-governance
+  - sdlc-to-requirements
+  - sdlc-to-tech-design
+  - sdlc-to-api
+  - sdlc-to-database
+  - sdlc-to-uiux
+  - sdlc-to-tasks
+  - sdlc-implement
+  - sdlc-to-testing
+  - sdlc-test-execution
+  - sdlc-to-release
+  - sdlc-to-operations
+  - sdlc-change-request

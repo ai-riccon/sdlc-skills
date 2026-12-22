@@ -1,0 +1,125 @@
+# 接口契约骨架（OpenAPI 3.1）
+# 模板版本：v1.0
+# 用法：复制为 <域>-api-<NNN>-<主题>.openapi.yaml，与接口文档同目录、同 MR 提交。
+# 最小要求：
+#   1. 每个 operation 的 operationId 全局唯一
+#   2. 每个字段有 type 与 description；必填进 required；可空显式声明
+#   3. 统一错误响应引用 components.responses，错误码与接口文档 §4 一致
+#   4. info 中写明兼容性声明（向后兼容 / 不兼容及主版本变化）
+#   5. 能通过 OpenAPI lint（如 redocly lint / spectral lint）
+openapi: 3.1.0
+info:
+  title: API-<域>-<NNN> <主题>
+  version: 1.0.0
+  description: |
+    对应接口文档：docs/design/<域>/<域>-api-<NNN>-<主题>.md
+    兼容性声明：向后兼容（新增字段为可选）/ 不兼容（须升主版本并在发布计划标注）
+servers:
+  - url: https://api.example.internal
+    description: 测试环境
+tags:
+  - name: <域>
+    description: <业务域>
+paths:
+  /api/v1/<资源>:
+    post:
+      operationId: createXxx
+      summary: <一句话说明>
+      tags: [<域>]
+      x-idempotent: true
+      x-idempotency-key: requestId
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateXxxRequest'
+            examples:
+              normal:
+                summary: 正常请求
+                value: {}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  schemas:
+    ApiResponse:
+      type: object
+      required: [code, message, data, traceId]
+      properties:
+        code:
+          type: string
+          description: 业务码，成功为 "0"
+        message:
+          type: string
+          description: 提示信息
+        data:
+          description: 业务数据，可为 null
+        traceId:
+          type: string
+          description: 链路追踪 ID
+    CreateXxxRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - requestId
+      properties:
+        requestId:
+          type: string
+          description: 幂等键，调用方生成，全局唯一
+        cardNo:
+          type: string
+          description: 卡号（业务编号，非数据库字段名）
+  responses:
+    BadRequest:
+      description: 参数错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+    Unauthorized:
+      description: 未认证
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+    Forbidden:
+      description: 无权限
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+    Conflict:
+      description: 状态冲突（如幂等重放、状态机不允许）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+    InternalError:
+      description: 系统内部错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
