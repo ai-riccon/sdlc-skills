@@ -1,6 +1,6 @@
 {
-  "kitVersion": "1.2.1",
-  "packVersion": "1.3.1",
+  "kitVersion": "2.0.0",
+  "packVersion": "2.0.0",
   "replacePrefixes": [
     "docs/00-governance/templates/",
     "docs/00-governance/scripts/",
@@ -8,6 +8,11 @@
   ],
   "livingFiles": [
     "docs/00-governance/traceability-matrix.md",
-    "docs/00-governance/design-decisions.md"
+    "docs/00-governance/design-decisions.md",
+    "docs/00-governance/error-codes.yaml"
+  ],
+  "templateVersion": "v2.0",
+  "managedBlockFiles": [
+    "AGENTS.md"
   ]
 }

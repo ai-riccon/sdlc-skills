@@ -1,0 +1,33 @@
+{
+  "docStatusEnum": ["draft", "in_review", "effective", "deprecated"],
+  "zhToStatus": {
+    "草稿": "draft",
+    "评审中": "in_review",
+    "提议": "in_review",
+    "已生效": "effective",
+    "已采纳": "effective",
+    "已废弃": "deprecated"
+  },
+  "statusToZh": {
+    "draft": "草稿",
+    "in_review": "评审中",
+    "effective": "已生效",
+    "deprecated": "已废弃"
+  },
+  "reviewModeEnum": ["unreviewed", "independent", "self-review"],
+  "reviewDecisionEnum": ["待评审", "通过", "有条件通过", "不通过"],
+  "forbiddenSignerCodePattern": "^(TO|R\\d{1,2}|[A-Z]{1,5})$",
+  "cr": {
+    "conclusionEnum": ["待评审", "处理中", "已接受待迁移", "已完成", "已拒绝"],
+    "confirmEnum": ["待确认", "已确认"],
+    "initialConclusion": "待评审",
+    "initialConfirm": "待确认",
+    "undisposedConclusions": ["待评审", "处理中"],
+    "unsettledConclusions": ["待评审", "处理中", "已接受待迁移"],
+    "unsettledExtraWhenConfirmPending": ["已完成"]
+  },
+  "matrixStatusEnum": ["待评审", "待开发", "开发中", "待测试", "已验收", "已上线", "已废弃"],
+  "trReleaseConclusionEnum": ["待评审", "通过", "有条件通过", "不通过"],
+  "branchPattern": "^(feat|fix)\\/[a-z][a-z0-9-]*\\/(TASK-[A-Z][A-Z0-9]{1,15}-\\d{2}-\\d{2})(?:-[a-z0-9-]+)?$",
+  "branchExample": "feat/auth/TASK-AUTH-02-01"
+}

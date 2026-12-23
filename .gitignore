@@ -9,3 +9,8 @@ Thumbs.db
 # Editor / IDE
 .idea/
 .vscode/
+
+# Node / build outputs
+node_modules/
+dist/
+.sdlc/review-packs/

@@ -1,69 +1,83 @@
 ---
 name: sdlc-to-api
-description: R3 接口提供方编写与修订接口文档（API-<域>-<NNN>）和 OpenAPI 契约文件；覆盖八个必备项（用途、方法与路径、权限、请求参数、响应、错误码、幂等、版本与废弃）、消息契约与兼容性；设计前强制加载 grilling 澄清。用户要定义接口、写 API 文档、改接口契约、梳理错误码/幂等时使用。
+description: 编写符合统一信封、幂等与六位错误码契约的 API 文档与 OpenAPI 3.1 文件，保证 Markdown 表与 YAML 一致、字段 camelCase、接口项已在 TD 登记。当用户要求设计接口或写 OpenAPI 时触发。
+version: "2.0.0"
 ---
 
-# sdlc-to-api（R3 接口提供方）
+# 接口契约编写（API 与 OpenAPI）
 
-服务于接口提供方 R3，只写 `docs/design/<域>/` 下本角色的接口文档与同名 OpenAPI 契约文件。接口文档与契约文件是接口定义的唯一事实源；契约文件与实现必须同一合并请求更新（《接口设计规范》8.2）。
+> 契约生成（pack 2.0.0 / kit 2.0.0 / 模板 v2.0），硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
-## 执行前门禁（每次必做，缺一不可）
+## 1. 触发与不触发边界
 
-1. **意图、任务与范围**：明确操作（查状态 / 新建 / 修订）、业务域、关联技术方案 `TD-<域>-<NNN>`、关联接口项 `IF-<域>-<NN>`、接口编号 `API-<域>-<NNN>`（由 R3 分配）与范围（新增接口/修改/废弃/消息契约）。prompt 未明确时只读排查（`doc-inventory.ps1`、TD §7 接口清单、现有 API 文档与契约），可唯一推断时列出结论与依据并**请用户确认后才写**；无法唯一推断立即停止并请用户澄清。**意图或范围不明确时不得写入文件。**
-2. **冲突检查**：目标编号是否已存在、是否覆盖已生效 TD §7 中的 `IF`/`MSG` 接口项、所属服务/提供方是否一致、上游 TD 是否已生效、是否属于本角色文档。目标接口项不在 TD §7 清单或能力范围不一致 → 停止并说明需先走 `sdlc-change-request` 由 R2 修订 TD，不得自行扩大上游范围或新增 IF。已生效接口的破坏性变更须说明兼容策略与主版本变化。
-3. **上下文充分性**：开始前按 `docs/standards/AGENTS.md` 第二、三节判定本任务触发的规范与必读章节，并读取《Agent 协作与使用规约》（`docs/standards/agent-collaboration-guideline.md`）第 2–5 章与附录 B（只读触发章节，不整篇加载）；并读取 `docs/standards/api-design-standard.md` 触发章节；确认项目已初始化，读取 `ownership-matrix.md`、`ssot-rules.md`、`api-doc-template.md`、`openapi-skeleton.yaml`、相关 TD 与 MOD/FEAT。缺上下文先读项目文件补足；仍不足或 TD 未生效 → 停止并列出缺口，**不得编造字段、错误码、路径或用推测补齐**。
+- 触发：
+  - 新建/修订 API 文档与 `.openapi.yaml`
+  - 定义请求/响应、错误码、分页与幂等
+  - 把 TD 接口项落成 OpenAPI
+- 不触发：
+  - 写业务需求/AC（用 sdlc-to-requirements）
+  - 写建表 DDL（用 sdlc-to-database）
 
-任一不通过：只输出阻断原因与需澄清的问题，不写文件。
+## 2. 角色与上下游职责边界
 
-## 执行流程
+| 维度 | 边界约定 |
+|---|---|
+| 主责 | 定义 REST API Markdown + OpenAPI 3.1 契约与消息契约 |
+| 上游（只读） | 已生效 FEAT 与 TD（`接口项编号` 来自 TD if-registry） |
+| 下游接收 | sdlc-implement 后端实现、前端联调与契约测试 |
+| 权限红线 | 禁改响应信封字段/类型；禁把 Idempotency-Key 放 body；禁文档与 YAML 方法/路径/operationId 不一致 |
+| 状态纪律 | 只写 `draft`/`in_review`；禁手写 `effective`，禁代填评审或签发人。 |
 
-1. **状态判定**：`pwsh docs/00-governance/scripts/doc-inventory.ps1 -Path docs/design`，按表判定；纯查状态只报告不写。
+## 3. 上下文装配（唯一入口）
 
-   | 现状 | 判定 | 动作 |
-   |---|---|---|
-   | 文档与契约均不存在，TD 已生效且 §7 列有该接口项 `IF-` | 新建 | R3 分配下一个 `API-<域>-<NNN>`；关联接口项写 `IF-<域>-<NN>`；状态=草稿；版本用模板初始值（v1.0）；同目录生成 `.openapi.yaml` 并建立 `IF → API + operationId` 映射 |
-   | TD 未生效或 §7 未列该接口项 | 阻断 | 列出缺口/冲突，提示先走 CR 修订 TD |
-   | 文档存在，草稿 | 续写/修订 | 同步修订契约文件；保持 v1.0；追加变更记录 |
-   | 已生效，澄清/更正 | 小版本修订 | 升 v1.x；状态退回草稿；评审/确认重置为“待评审”；同步契约 |
-   | 已生效，不兼容变更 | 大版本修订 | 升 v2.0；在变更记录“兼容性”列与契约 info 中写明主版本变化及发布计划提示 |
-   | 需废弃接口 | — | 由 R3 确认替代方案并通知全部调用方，按规范 6.4 观察不少于一个迭代且调用方确认不再使用后下线；在接口详情与契约中标记“已废弃”及替代方式；**文档头部状态仍由成员人工修改**，Agent 不得改为已废弃 |
+在目标项目根目录执行：
 
-   **粒度与变更处理**
-   - **粒度**：一份 API 文档 + 同名 OpenAPI 契约对应 TD §7 中**同一提供方、同一主题的一组接口项/接口**（可包含多个 endpoint，编号 `API-<域>-<NNN>` 由 R3 分配）；头部“关联接口项”列出本文件覆盖的全部 `IF-<域>-<NN>`，§1 逐 endpoint 写 `接口项编号` 列，形成 `IF → API 文档 + operationId` 映射。不按单个 endpoint 拆文档，也不把不同提供方混入同一契约；TD §7 无对应 IF 时先走 CR 请 R2 修订 TD。
-   - **上游 TD/FEAT 变更**：上游变更经批准后核对 TD §7 接口项、接口文档、契约与调用方；受影响接口按下列兼容性/版本规则修订，通知调用方与 R7，并提示 R6 对任务包 `docpack refresh`/重审。下游只改接口文档与契约，不得反向修改 TD §7；发现缺口先提 CR。
-   - **兼容性（接口规范 6.2，无例外）**：同一版本只允许新增可选请求字段、新增响应字段、新增枚举取值（调用方须容忍未知取值）、新增接口；**删除/重命名字段、修改类型或格式、收窄取值范围、新增必填请求字段、改变字段业务含义**均属不兼容，必须发布新版本（路径版本段，如 `/v2`），不得在原版本静默修改。旧版本至少保留到全部调用方迁移后的一个迭代（6.1）。
-   - **发布顺序（6.3）**：新增字段或接口先发布提供方再发布调用方；字段含义调整按《MySQL 数据库设计规范》9.4。契约文件与实现同一 MR（8.2）。
-   - **废弃（6.4）**：标记已废弃并写明替代方式，通知全部调用方；经不少于一个迭代观察期且调用方确认不再使用后才可下线；无通知与观察期证据不得写“已下线”。
-   - **审批与 CR**：已生效接口的兼容性/不兼容变更须按《接口设计规范》评审；CR 不替代接口变更评审。收到针对本文档的 CR 时，由 R3 给出接受/部分接受/不接受结论并按其修订（不编辑 CR 文件，由提出方更新 §4）。
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-api --feature <FEAT编号>
+```
 
-2. **澄清（强制）**：读取已安装的 `grilling` 技能（`../grilling/SKILL.md`）与 `references/grilling-questions.md`；分轮提问、附推荐答案，事实先查项目；澄清摘要经用户确认后才写。未决项标“待确认”。
-3. **按模板落稿**：
-   - 接口文档复制 `api-doc-template.md` 到 `docs/design/<域>/<域>-api-<NNN>-<主题>.md`，保留 §1–§4、例外登记、变更记录；每个接口一节覆盖八项必备内容：用途、请求方法与路径、所需权限、请求参数及必填/可空约束、响应结构及字段类型、错误码、幂等性声明、版本与废弃状态。
-   - 契约文件由 `openapi-skeleton.yaml` 复制为同目录同名 `.openapi.yaml`：operationId 全局唯一；字段有 type 与 description；必填入 required、可空明确；统一错误响应引用 components.responses 且错误码与文档一致；info 写兼容性声明；遵循骨架最小要求（是否通过 Spectral/redocly lint 由实际执行结果说明，未执行不得声称通过）。
-   - 头部字段齐全（编号、关联接口项 `IF-…`、所属技术方案、提供方服务、状态=草稿、版本、接口提供方、评审/确认填“待评审”、更新时间、模板版本）；§1 接口总览含“接口项编号”列并与头部关联接口项一致，operationId 与契约一致。
-   - 边界：字段/错误码/幂等只在本文档与契约；MOD §12 只写业务用途与方向；TD §7 只登记 `IF`/`MSG` 清单与兼容性基线，不预填 API 编号/契约文件名；任务包只放快照。
-   - 生成内容按 `AGENTS.md` §七在文首标注一次「由 Agent 生成」并写明依据，不逐节重复标注；修改追加变更记录（含兼容性列）。
-4. **自检（必须执行）**：
+- 运行 `context build` 获取幂等重放语义、接口业务语义 P0 规则与上游切片。
+- OpenAPI 文件落位 `docs/design/**/*.openapi.yaml`，门禁自动扫描该目录契约文件。
+- 执行前门禁：先读 `docs/standards/AGENTS.md` 与 `agent-collaboration-guideline.md` 明确适用规范；意图、上下文边界或规则冲突不清时停止并上报，不自行豁免。
+- P0 上下文覆盖 100%（P0 语义卡全注入，机器 P0 给索引由门禁拦截）；非 P0 按技能相关性打分与预算（默认 1200 token，`--max-tokens` 可调）裁剪，省略 ID 见 `omittedNonP0Ids`。
 
-   ```powershell
-   pwsh docs/00-governance/scripts/doc-lint.ps1 -Path <接口文档路径> -Strict
-   ```
+## 4. 产出契约与模板入口
 
-   退出码 0；确认头部关联接口项与 §1 映射一致且均存在于已生效 TD §7；确认同名 `.openapi.yaml` 存在、非空，与文档路径/错误码/字段一致；按 `references/domain-guide.md` 清单复核八项与消息契约。任何“通过”结论必须附实际命令、退出码与文件证据，未执行项不得写成通过（《Agent 协作与使用规约》5.7）。
-   - **改动清单与漂移检查（必须执行）**：按《Agent 协作与使用规约》5.5 列出本次新增/修改/删除的文件（路径与变更摘要），核对每项改动已实际落实、位置正确、无冲突/重复/遗漏，相关文档、脚本、版本号、测试与引用一致；涉及版本库或发布时核对 Git 工作区、提交与远端状态（如适用）。发现漂移或未同步项须如实说明并处理，无法处理时列为待处理并停止交接，不得声称已完成。
-   - **规范符合性 review（必须执行）**：对照本次开始前读取的规范条款、模板与对应检查清单，对本次执行结果逐项给出「符合 / 不适用 / 存在例外」并附规范条款编号与证据（命令退出码、文件/章节、核对结果、证据等级：实测/推断/猜测）；「必须」级条款不符须先修正，无法修正按对应规范例外的条款登记并停止交接；未执行项不得写成通过（《Agent 协作与使用规约》5.7）；自检不替代人工评审，不代签、不改状态。
-5. **评审交接**：汇报状态判定、文件清单、自检结果、评审要点、待确认项；**不得改状态为已生效/已废弃**；提醒文档、契约与实现同一合并请求提交。
+模板位于 `docs/00-governance/templates/`（Codegen 生成，禁手改生成块）：
 
-## 输出与交接
+| 类型 | 模板文件 | 文件名正则 | 落位目录 | 必填字段 |
+|---|---|---|---|---|
+| API | api-doc-template.md | `^[a-z0-9]+-api-\d{3}-[a-z0-9-]+\.md$` | docs/design/ | 关联接口项、所属技术方案 |
 
-1. 状态判定与动作。
-2. 新增/修改/删除文件清单（路径与变更摘要）与落实/漂移检查结论（接口文档 + 契约文件路径、编号、版本）。
-3. 自检结果（doc-lint、契约文件核对、lint 是否执行）。
-4. 评审要点清单；兼容性变化提示。
-5. 待确认项。
-6. 下一步：成员评审 → 人工改状态为已生效 → R6 任务包可引用；R7 契约测试可引用。
+**硬约束要点**：
+- 信封字段：`code`(integer)、`message`(string)、`data`(object|null)、`traceId`(string)；`code` 为 integer（成功 0，业务错为六位整数，正则 `^(0|[1-9]\d{5})$`）；`data` 必须是 `object|null`。
+- 路径：对外 REST 路径必须以 /v<版本号>/ 开头（如 /v1/cards/{cardNo}/freeze），资源名使用小写复数名词，禁止 /api/v1 双重前缀。（正则 `^/v\d+(/[a-z0-9-]+|/\{[a-zA-Z][a-zA-Z0-9]*\})+$`）；字段命名 `camelCase`。
+- 幂等：POST/PUT/PATCH/DELETE 非豁免路径须在 OpenAPI 声明 header `Idempotency-Key`（`required: true`）和 2xx 响应头 `Idempotent-Replay`；同键同参返回首次状态码/响应体并带 `Idempotent-Replay: true`，同键异参报幂等参数不一致码；HTTP 409 仅用于并发/状态冲突，严禁表示幂等重放成功。豁免词：login、logout、captcha、refresh-token、callback。
+- 一致性（`API-CONTRACT-MATCH` / `API-IF-IN-TD`）：API 文档「文件」列指向 `.openapi.yaml`（如 `docs/design/auth/auth-api-001-card.openapi.yaml`），表内方法+路径+operationId 与 YAML 一致；错误码列只能是 `0` 或已注册六位整数；`接口项编号` 同时写入 `关联接口项` 字段。
 
-## 参考文件
+## 5. 门禁、隔离评审与真人签发
 
-- `references/grilling-questions.md`
-- `references/domain-guide.md`
+门禁自检：
+
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs lint --path <API 文档路径> --openapi <对应 .openapi.yaml>
+node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root .
+```
+
+- **退出码**：0=通过；1=违规（按 `rule_id` 修复）；2=环境/参数错（0 文档、未初始化 kit、未知参数、Node<20）；3=需后续动作（升级未迁移、基线被篡改）。
+- **版本锁**：`lint` 校验 `kit-manifest.json` 与门禁版本一致，不一致报 `INSTALL-VERSION-LOCK`（exit 2），须先升级 kit。
+- **规范符合性 review（必须执行）**：逐项核对适用规范，证据等级：实测/推断/猜测（未执行不得写通过）。
+- **改动清单与漂移检查（必须执行）**：输出与交接须列出新增/修改/删除文件清单，核对改动落实且无漂移、引用与 Git 状态一致。
+
+隔离 Critic 评审与真人签发（唯一合法生效链）：
+
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档路径> --mode independent --reviewer <独立模型标识>
+# 未参与起草的独立 Critic 只读评审包（不含作者自辩段）输出 critic-result.json
+node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档路径> --report <critic-result.json>
+node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档路径> --signer <.sdlc/owners.yaml登记的姓名或id>
+```
+
+- Critic JSON `verdict` 仅 `pass`/`fail`/`unknown` 且须带合法 `rule_id`；`review-submit` 由脚本重算结论（任一 P0 fail、任一 unknown 或无有效已批准例外的 P1 fail → 「不通过」；仅带有效已批准例外的 P1 fail → 「有条件通过」；全 pass → 「通过」），不信模型自报 verdict_summary。Rubric：SEM-FR-AC-SUFFICIENCY、SEM-AC-SCOPE-NO-CREEP、SEM-BR-CONSISTENCY-MATRIX、SEM-OPEN-ISSUE-HONESTY、SEM-API-MEANING、SEM-FEAT-DEP-DIRECTION（另加角色规则 SEM-ROLE-REGISTRY）。
+- 禁止作者 `self-review` 冒充 `independent`；`approve` 七步校验真人白名单（非角色代码、非作者本人）、门禁 0 error、独立报告与正文哈希绑定后写入 `approval`。
+- 生效后改动正文即报 `GATE-EFFECTIVE-TAMPERED`；直接上游实质变更触发下游 `UPSTREAM-STALE`，须走 CR/重评重签。

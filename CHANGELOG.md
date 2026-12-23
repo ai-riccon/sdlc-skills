@@ -2,6 +2,81 @@
 
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
+
+## v2.0.0（2026-12-24）
+
+本次为主版本破坏性升级（pack `2.0.0` / kit `2.0.0` / 模板契约 `v2.0`），目标是通过契约单一源、确定性机器门禁、上下文装配、隔离 Critic 评审签发与四层自动化测试体系，系统性地提高交付物质量与准确率，并把规则与缺陷教训沉淀为可回归代码资产。
+
+### 新增与重构
+
+- **契约单一源 `contracts/` 与 CodeGen（59 个产物）**：统一管理 21 类文档类型/H2/表头/filePattern/必填字段、38 条机器规则（**30 P0 + 8 P1**）、6 个语义 Rubric 与规则卡片、编号正则、状态机、API 信封/幂等/六位错误码、DB 逻辑删除、UIUX 10 状态、角色与凭据/MCP 安全契约。生成产物覆盖 kit 的 21 份 `.md` 模板、`openapi-skeleton.yaml`、`api-boundary-schema.template.ts`、模板 README、追溯矩阵种子、规范受管更新块、`error-codes.yaml`、`AGENTS.md` 生成块、规则卡汇总与 **16 份 `SKILL.md`**；`generate.mjs --check` 与 `check-consistency.mjs` 保证零漂移（`violationCount = 0`）。
+- **TypeScript 门禁引擎 `sdlc-gate.cjs`（v2 唯一检查实现）**：
+  - 基于 Markdown AST（remark-parse + remark-gfm）、YAML 解析、TypeScript AST 与 AJV Schema 校验实现 38 条机器规则（GATE 4、LINT 14、API 3、DB 1、TRACE 5、REQ 1、EXEC 3、SEC 2、UPSTREAM 1、TASK 2、SEM 1、INSTALL 1）。
+  - 打包为单文件自包含 CJS bundle：`docs/00-governance/scripts/sdlc-gate.cjs` 与上下文入口别名 `sdlc-context.cjs`（同一 bundle，按入口文件名默认执行 `context build`）。**无需项目安装 node_modules**。
+  - 原 7 个 PowerShell 门禁脚本改为**兼容薄包装**（`#requires -Version 5.1`），只做旧参数名映射、透传退出码；kit `scripts/` 目录合计为 **7 个 `.ps1` 薄包装 + 2 个 `.cjs` bundle**。
+  - 统一退出码契约：`0` 通过；`1` 规则/门禁违规；`2` 环境/参数/版本锁错误（未知 flag、缺参、Node<20、`INSTALL-VERSION-LOCK`、`GATE-ENV-NO-DOCS`、`GATE-ENV-UNRECOGNIZED`）；`3` 需人工后续动作（如升级未迁移、metrics 基线哈希校验失败）。开启 `noImplicitAny` 严格类型检查。
+- **角色词典契约收紧（含评审更正）**：角色词典 = `.sdlc/roles.yaml` ∪ MOD §5 用户角色表 ∪ MOD §11 权限矩阵「角色」列（`builtinRoles` 默认为空，**绝不预置“超级管理员”**）。复核更正：早期只读评审方案中的 `SEM-3`（称样本 AC 出现未注册的“超级管理员”）经核对源仓 `auth-mod.md` 第 78 行角色表与第 189–190 行权限矩阵后确认**指控不成立、正式撤销**；`SEM-ROLE-REGISTRY` 只拦截真正未登记的角色引用。同时明确 BR 6 列 `编号|条件|结果|公式/精度/时区|正例|反例` 中**第 6 列为「反例」列**。
+- **16 技能瘦身与上下文装配（`context build`）**：全部 16 个技能目录（含 `grilling`、`test-driven-development`）的 `SKILL.md` 统一改为 CodeGen 生成的 5 节契约卡片，**每个 < 6 KB**，版本号统一为 `2.0.0`；`test-driven-development/writing-good-tests.md` 作为参考保留。执行前通过 `context build --skill ... [--task ...|--feature ...] [--tags ...] [--max-tokens N]` 装配 P0 语义规则卡（范围内 100% 覆盖）与上游切片，非 P0 卡按相关性在默认 1200 token 预算内裁剪并输出 `omittedNonP0Ids`。
+- **隔离 Critic 评审与真人签发（review-pack → review-submit → approve）**：
+  - `review-pack` 生成隔离评审包（剥离自辩/自评节与 `critic-exclude` 块），输出绑定模拟送审状态的 `target_content_sha256`，默认落盘 `.sdlc/review-packs/`。
+  - `review-submit` 校验 AJV Schema（`additionalProperties: false`）、评审人非角色代号/独立评审非作者、哈希新鲜度与 6 个 Rubric 覆盖，**由脚本从原子 items 重算结论**（任一 P0 fail、任一 unknown 或无有效已批准例外的 P1 fail → `不通过`；仅带有效已批准例外的 P1 fail → `有条件通过`；全 pass → `通过`），自动生成结构化 REVIEW 报告并绑定哈希。
+  - `approve` 执行七步真人签发：定位/类型 → kit 版本锁 → `.sdlc/owners.yaml` 白名单且非角色代号非作者 → 独立评审报告与哈希绑定核验 → 上游新鲜度（`UPSTREAM-STALE`）→ 开放问题与状态 → SemVer/哈希 → 全仓预检通过后原子写盘 `effective` 与 `approval` 签名块，并记录审计日志。生效后篡改触发 `GATE-EFFECTIVE-TAMPERED`。`self-review` 不得作为签发依据。
+- **`docpack` 与追溯规则升级**：§2「需读章节」选择器声明 == ctx 行声明 == 生成快照章节集合（`TASK-SLICE-SET-MATCH`）；切片哈希只校验被引用切片；任务包手改检测剥离 `doc_sha256` 属性并使用规范化内容哈希，修复上游 `in_review → effective` 正常签发翻转被误判为任务包手改的死锁。FEAT §7 依赖表只声明正向“依赖”（列 `类型|对象|说明|若变更的影响`），禁止手填“被依赖/被依赖特性”反向边，由 `dependency-index --write` 派生反向索引；追溯矩阵固定 16 列（末列「证据」）。`build`/`refresh` 默认拒绝非 `effective` 上游（`--allow-draft-upstream` 仅限测试），缺目标任务包报 `GATE-ENV-NO-DOCS` 拒绝空跑假绿。
+- **`migrate` 确定性迁移与诚实退回**：默认 dry-run 只输出计划、`--write` 落盘，二次 `--write` **全 `docs/` 字节幂等**。旧 `effective` 但无 v2 合法签发块的文档退回 `in_review`，原签署信息存入 `legacy_review`（`legacy_unverified: true`），**绝不伪造 `approval` 或 `effective`**。
+- **安装与 kit 受控升级机制重构**：
+  - `install.ps1`（`#requires -Version 7.0`）：参数 `-Target`（默认 `$HOME/.agents/skills`）、`-Check`、`-Force`；冲突无 `-Force` exit 1 不覆盖，`-Force` 覆盖前备份到 `<Target>/.sdlc-backup/<时间戳>/`，写安装记录 `<Target>/.sdlc-skills-install.json`。
+  - `install-kit.ps1`：`init` / `check` / `upgrade`（支持 `-ProjectRoot`、`-BackupConflicts`、`-ApplyMigration`、`-Json`）。`init` 冲突未加 `-BackupConflicts` → **exit 2 零写盘**；`check` 漂移 exit 1；破坏性升级（主版本或 `templateVersion` 变化）未加 `-ApplyMigration` → **exit 3 预检零写盘**；加 `-ApplyMigration` 后自动备份、执行迁移并运行 lint，退出 `0` 或 `3`（未解决 error/待人工签发）。
+  - `kit-policy.json` 四类文件策略：`replacePrefixes`（templates / scripts / standards）、`managedBlockFiles`（`AGENTS.md`，只合并 `SDLC-KIT:MANAGED` 托管块、保留 `PROJECT:CUSTOM` 与块外自定义）、`livingFiles`（`traceability-matrix.md`、`design-decisions.md`、`error-codes.yaml` 永不覆盖）、`seed`（本地改过保留并列冲突；官方废弃的未改文件移入备份 `obsolete/`）。
+- **`metrics` 质量度量诚实性护栏**：基线文件 `.sdlc/metrics-baseline.json` 带 `sha256` 自校验，事后篡改基线数字 `metrics` **exit 3**；重复 `--freeze-baseline` 不静默覆盖基线；输出区分 `dataSource`（`measured`/`pilot` 与 `synthetic`/`simulation`）。`claimed100xSupported` 仅在基线冻结未篡改、实测/试点数据源、`frTotal >= 200` 且当前 EDD 的 Wilson 95% CI 上限 < 基线 EDD 的 1/100 时方为 `true`，否则明确输出统计上不支持 100 倍压降宣称。
+- **四层自动化测试与供应链/CI**：
+  - L1 契约测试、L2 38 规则正反例电池（`L2-META` + 38 规则 + 1 项下游误报回归测试共 40 项子测试）、L3 端到端全流程测试（共 **58 个测试全绿**）。
+  - L4 变异测试（`test/mutation.mjs`）：门槛总体 ≥98%、P0 =100%；当前基线 **149/149 = 100%**、P0 **117/117 = 100%**、38/38 规则全部 100% KILL-ALL、`invalidCount = 0`，报告在 `evals/reports/mutation-report.json`。清理了 `lint.ts` 中 `requiredFields` 仅枚举 `'nonempty'` 导致恒不可达的正则子分支（死代码清理，非删变异点抬分）。
+  - 安装/升级/策略/版本锁/7 薄包装/CLI/metrics 黑盒测试 `scripts/test-pack.ps1` 重构为 **18 组全部 PASS**（覆盖 `install.ps1`、`install-kit.ps1`、策略保护、版本锁、隔离环境、薄包装参数等价与 metrics 篡改 exit 3）。
+  - 隔离 Critic Golden 种子数据集 `evals/golden/critic-golden-v1.json`（自包含 14 例：4 real-excerpt / 8 derived-mutation / 2 derived-synthetic，含 5 条复核更正说明）与双模式运行器 `evals/run-golden-eval.mjs`（离线 `deterministic-oracle` 模式 14/14 pack 成功、30/30 证据可观测率 100%、金丝雀零泄露；`--critic-command` live 接口支持外部隔离 Critic 输出 TP/FP/FN/TN、Wilson 95% CI 与分 Rubric 召回）。
+  - 新增供应链核验 `scripts/verify-supply-chain.mjs`（10 项检查：版本一致性、16 技能 <6KB 与版本、bundle 与 kit SHA256 同步、TS AST 外部 `require` 仅内置模块、隔离无 `node_modules` AJV 正反实测、lockfile v3、无开发机绝对路径、无明文私钥、CHANGELOG 当前版本段落、规则/Rubric/类型计数）。
+  - 新增 GitHub Actions（`.github/workflows/ci.yml`）与 GitLab CI（`.gitlab-ci.yml`，Windows Runner）双平台流水线，自动执行全部静态检查、四层测试、Golden 离线自检与 test-pack，并归档 JSON 报告。
+
+### 本次闭环中修复的关键源码缺陷
+
+- `review.ts` 自辩剥离顺序：改为**先剥自辩节/`critic-exclude` 块，再清 HTML 注释**，修复先删注释导致 `critic-exclude` 标记消失、块内作者自辩泄露给 Critic 的缺陷。
+- `review.ts` 绑定评审元数据前后哈希不变量校验与送审稿哈希绑定，防止评审后内容被换；`approve` 评审报告哈希、上游实质哈希与 `review_mode=independent` 强制核验。
+- `docpack.ts` 规范化 `docSha256` 计算与 `bodyHasHandEdit` 剥离 `doc_sha256` 属性比对，消除上游签发状态翻转引起的任务包误锁。
+- `cli.ts` 人类可读文本输出 `byRule.get` 边界安全与参数规范化（大小写/下划线/中划线统一映射、未知参数 fail-closed exit 2、缺参不静默吞掉）。
+- `sec.ts` 凭据扫描 fail-closed 与占位值白名单防误报；`gov-tools.ts` 基线自校验与 `claimed100xSupported` 统计门槛；`migrate.ts` 字节幂等与旧签发诚实退回。
+- `install-kit.ps1` 预检冲突零写盘、插值字符串转义与备份恢复路径修复；`test-pack.ps1` `KIT-07` 改用真实 `replace` 类文件验证备份与恢复哈希一致（`seed` 文件按策略本就不覆盖）。
+- `LINT-AC-TESTABLE`（`lint.ts`）中文定语搭配消歧：修复下游 `riccon-rbac` 迁移实测中把“正确密码/正确口令/正确密钥/正确验证码”的“正确”与 SLA“正常运行时间/正常运行时长/非正常运行”的“正常”误判为模糊词的误报；先剥离这些确定搭配再扫描 `fuzzyWords`，同时严格保留对“操作正确/处理正常/符合预期”的拦截（L2 电池正反例与 L4 变异测试双重锁定）。
+- `install-kit.ps1` `Merge-ManagedBlockContent`：修复本地 `AGENTS.md` 无托管块标记的首次合并分支漏补 `PROJECT:CUSTOM` 块的问题（与脚本声明的“确保 PROJECT:CUSTOM 块存在”一致，两分支共享同一补齐收尾逻辑）；`test-pack.ps1` `KIT-04` 增加无标记旧 `AGENTS.md` 场景断言。
+
+### 兼容性变化（Breaking Changes）
+
+1. **门禁运行环境**：消费方项目门禁需要 **Node.js >= 20**；`install.ps1`、`install-kit.ps1`、`verify-kit.ps1` 要求 **PowerShell 7+**（kit 内 7 个 `.ps1` 薄包装兼容 Windows PowerShell 5.1）。
+2. **旧文档不再天然算 `effective`**：1.x 写着“已生效”但没有 v2 合法 `approval` 哈希绑定的文档，升级 `migrate --write` 后退回 `in_review`，须重新走 `review-pack → review-submit → approve`。
+3. **模板与章节契约收紧**：模板版本锁定为 `v2.0`（`LINT-TEMPLATE-VERSION`）；H2 顺序/名称须精确匹配 v2（`LINT-SECTIONS-EXACT`）；FEAT §7 不再允许手写“被依赖”反向边；`GATE-ENV-NO-DOCS` 拒绝 0 受检文档假绿。
+4. **薄包装参数口径变化**：`check-traceability.ps1` 不支持 `-RequireComplete`（改用 `-Strict` 或 CLI `--fail-on-warn`）；`build-dependency-index.ps1` 用 `-OutPath`/`-Out`（不支持 `-OutputPath`）；`docpack.ps1` 忽略 `-Force`；CLI 遇到任何未知 flag 退出 `2`。
+5. **评审报告不再允许手拼**：“独立评审”结论必须来自 `review-pack` + `review-submit` 生成并绑定哈希的 REVIEW 报告；`approve` 要求 `independent` 且非 `self-review`。
+6. **预装技能 SKILL.md 纳入契约生成**：`grilling` 与 `test-driven-development` 的 `SKILL.md` 升级为 CodeGen 契约卡片（v2.0.0），`writing-good-tests.md` 保留。
+
+### 升级步骤（从 1.x / kit 1.x 升级）
+
+1. **升级技能包并自检**（旧目录自动备份到 `<Target>/.sdlc-backup/`）：
+   `pwsh -NoProfile -File ./install.ps1 -Target <技能目录> -Force`
+   `pwsh -NoProfile -File ./install.ps1 -Target <技能目录> -Check`（须 exit 0）。
+2. **kit 升级预检（零写盘验证）**：
+   `pwsh -NoProfile -File <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action upgrade -ProjectRoot <项目根>`（预期 exit 3，确认未写盘）。
+3. **正式执行 kit 升级与迁移**（先确保项目 Git 工作区已提交或备份）：
+   `pwsh -NoProfile -File <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action upgrade -ProjectRoot <项目根> -ApplyMigration -Json`
+   - `replace` 模板/脚本/规范自动更新；`AGENTS.md` 只合并托管块；`living`（追溯矩阵、设计决策、`error-codes.yaml`）不覆盖；本地改过的 `seed` 保留并列冲突需人工合并（生成合并稿后由真人确认）。
+   - 如需单独重跑或检查迁移：`node docs/00-governance/scripts/sdlc-gate.cjs migrate --repo-root . [--write]`。
+4. **人工修复迁移后剩余 lint/trace findings** 并确认 `.sdlc/owners.yaml`（真人签发白名单）、`.sdlc/roles.yaml`（补充项目角色）配置正确。
+5. **重新评审签发退回文档**：所有从 `effective` 退回 `in_review`（`legacy_review.legacy_unverified: true`）的文档，由真人审阅确认后逐份执行 `review-pack --mode independent` → 独立 Critic 评审 → `review-submit` → 真人 `approve`。Agent 不得代跑签字人或直接改回 `effective`。
+6. **刷新任务包切片**：上游重新 `effective` 后，对相关 TASK 执行 `docpack refresh --path <TASK>` 与 `docpack verify --path <TASK>`，再进入编码。
+
+### 影响范围
+
+- **新增目录与文件**：`contracts/`、`tools/gate/`（TS 源码、测试与构建脚本）、`tools/codegen/`、`evals/`（Golden 数据集、运行器、说明与基线报告）、`scripts/verify-supply-chain.mjs`、`.github/workflows/ci.yml`、`.gitlab-ci.yml`、`.gitattributes`、kit `scripts/sdlc-gate.cjs`、kit `scripts/sdlc-context.cjs`、`api-boundary-schema.template.ts`、`error-codes.yaml`。
+- **修改的核心文件**：`install.ps1`、`manifest.yaml`、`sdlc-install/scripts/install-kit.ps1`、`sdlc-install/assets/kit-policy.json`、16 个 `<skill>/SKILL.md`、kit 21 份模板/骨架/模板 README、7 个薄包装 `.ps1`、8 份以上受契约补丁影响的规范文件、kit `AGENTS.md` 与治理文档、`scripts/test-pack.ps1`、`.gitignore`、`README.md`、`CONTRIBUTING.md`、`CHANGELOG.md`。
+- **运行时兼容性**：对终端用户而言，安装方式仍是 `install.ps1` + `install-kit.ps1`，生成的目标项目内不再依赖 npm 包即可跑全部门禁；对维护者而言，源码改动必须走 `contracts/` 或 TS 源码 → CodeGen / `build.mjs` → 四层测试闭环，不再支持手改单个 `.ps1` 检查脚本。
+
 ## v1.3.1
 
 - **ADR 修订边界**：`adr-template.md`（模板 v1.4）新增不编号的 `## 变更记录` 与修订边界说明：仅编辑性澄清可递增 ADR 次版本并登记变更记录；决策实质变更必须新建 ADR 替代原 ADR，不得改写已采纳决策。`technical-design-standard.md` §5.2/§5.3、`sdlc-to-tech-design` 技能与领域指南同步明确 ADR 生命周期与评审要求；模板章节保持 §1–§6，存量 ADR 不因新增章节被 `doc-lint` 强制报错。

@@ -1,126 +1,448 @@
-# 接口契约骨架（OpenAPI 3.1）
-# 模板版本：v1.1
-# 用法：复制为 <域>-api-<NNN>-<主题>.openapi.yaml，与接口文档同目录、同 MR 提交。
-# 最小要求：
-#   1. 每个 operation 的 operationId 全局唯一
-#   2. 每个字段有 type 与 description；必填进 required；可空显式声明
-#   3. 统一错误响应引用 components.responses，错误码与接口文档 §4 一致
-#   4. info 中写明兼容性声明（向后兼容 / 不兼容及主版本变化）
-#   5. 能通过 OpenAPI lint（如 redocly lint / spectral lint）
-openapi: 3.1.0
+openapi: "3.1.0"
 info:
-  title: API-<域>-<NNN> <主题>
-  version: 1.0.0
-  description: |
-    对应接口文档：docs/design/<域>/<域>-api-<NNN>-<主题>.md
-    关联接口项：IF-<域>-<NN>（与接口文档 §1 映射一致）
-    兼容性声明：向后兼容（新增字段为可选）/ 不兼容（须升主版本并在发布计划标注）
-servers:
-  - url: https://api.example.internal
-    description: 测试环境
-tags:
-  - name: <域>
-    description: <业务域>
+  title: SDLC 统一接口契约骨架
+  version: "2.0.0"
+  description: "由 contracts/api/contract.json 自动生成（契约版本 2.0.0）。命名规范 camelCase，业务错误码规范：六位正整数 MMNNNN：MM 为两位模块号（10–99，10 为通用平台模块），NNNN 为四位序号（0001–9999）。禁止前导零字符串，因为 JSON 值类型为 integer。"
+  x-envelope-fields:
+    - code
+    - message
+    - data
+    - traceId
+  x-forbidden-aliases:
+    - trace_id
+    - requestId
+    - x-request-id
 paths:
-  /v1/<资源>:
+  "/v1/cards/freeze":
     post:
-      operationId: createXxx
-      summary: <一句话说明>
-      tags: [<域>]
-      x-idempotent: true
-      x-idempotency-key: requestId
+      operationId: freezeCard
+      summary: 冻结指定卡片
+      tags:
+        - card
+      x-error-codes:
+        - 100001
+        - 100003
+        - 100005
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: "幂等键（UUID 或业务唯一请求号），仅在请求头传递"
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 64
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateXxxRequest'
-            examples:
-              normal:
-                summary: 正常请求
-                value: {}
+              type: object
+              required:
+                - cardNo
+              properties:
+                cardNo:
+                  type: string
+                  description: "卡片编号（驼峰字段）"
+                  example: "6222000000000001"
+                reason:
+                  type: string
+                  description: 冻结原因说明
+                  example: 持卡人挂失申请
       responses:
-        '200':
-          description: 成功
+        "200":
+          description: "处理完成，返回统一响应包络"
+          headers:
+            Idempotent-Replay:
+              description: "幂等重放标记：命中首次成功请求重放时返回字符串 true"
+              schema:
+                type: string
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/InternalError'
-components:
-  schemas:
-    ApiResponse:
-      type: object
-      required: [code, message, data, traceId]
-      properties:
-        code:
-          type: string
-          description: 业务码，成功为 "0"
-        message:
-          type: string
-          description: 提示信息
-        data:
-          description: 业务数据，可为 null
-        traceId:
-          type: string
-          description: 链路追踪 ID
-    CreateXxxRequest:
-      type: object
-      additionalProperties: false
-      required:
-        - requestId
-      properties:
-        requestId:
-          type: string
-          description: 幂等键，调用方生成，全局唯一
-        cardNo:
-          type: string
-          description: 卡号（业务编号，非数据库字段名）
-  responses:
-    BadRequest:
-      description: 参数错误
-      content:
-        application/json:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: integer
+                    description: "业务结果码：0 表示成功，非 0 为六位整数错误码 MMNNNN"
+                    example: 0
+                  message:
+                    type: string
+                    description: "结果说明（人类可读，成功时为 success）"
+                    example: success
+                  data:
+                    description: 业务数据载荷
+                    type:
+                      - object
+                      - "null"
+                    example:
+                      cardNo: "6222000000000001"
+                      status: FROZEN
+                  traceId:
+                    type: string
+                    description: "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+                    example: trace-01JEXAMPLE0000000001
+        "400":
+          description: 请求参数校验失败
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: integer
+                    description: "业务结果码（六位正整数 MMNNNN）"
+                    enum:
+                      - 100001
+                    example: 100001
+                  message:
+                    type: string
+                    description: "结果说明（人类可读，成功时为 success）"
+                    example: success
+                  data:
+                    description: "业务数据载荷；无数据或失败时允许为 null，具体结构由接口定义"
+                    oneOf:
+                      - type: object
+                      - type: "null"
+                  traceId:
+                    type: string
+                    description: "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+                    example: trace-01JEXAMPLE0000000001
+        "401":
+          description: 未认证或登录凭证已过期
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: integer
+                    description: "业务结果码（六位正整数 MMNNNN）"
+                    enum:
+                      - 100002
+                    example: 100002
+                  message:
+                    type: string
+                    description: "结果说明（人类可读，成功时为 success）"
+                    example: success
+                  data:
+                    description: "业务数据载荷；无数据或失败时允许为 null，具体结构由接口定义"
+                    oneOf:
+                      - type: object
+                      - type: "null"
+                  traceId:
+                    type: string
+                    description: "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+                    example: trace-01JEXAMPLE0000000001
+        "403":
+          description: 已认证但无当前资源操作权限
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: integer
+                    description: "业务结果码（六位正整数 MMNNNN）"
+                    enum:
+                      - 100003
+                    example: 100003
+                  message:
+                    type: string
+                    description: "结果说明（人类可读，成功时为 success）"
+                    example: success
+                  data:
+                    description: "业务数据载荷；无数据或失败时允许为 null，具体结构由接口定义"
+                    oneOf:
+                      - type: object
+                      - type: "null"
+                  traceId:
+                    type: string
+                    description: "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+                    example: trace-01JEXAMPLE0000000001
+        "409":
+          description: 资源状态冲突或幂等键对应请求内容不一致
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: integer
+                    description: "业务结果码（六位正整数 MMNNNN）"
+                    enum:
+                      - 100005
+                    example: 100005
+                  message:
+                    type: string
+                    description: "结果说明（人类可读，成功时为 success）"
+                    example: success
+                  data:
+                    description: "业务数据载荷；无数据或失败时允许为 null，具体结构由接口定义"
+                    oneOf:
+                      - type: object
+                      - type: "null"
+                  traceId:
+                    type: string
+                    description: "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+                    example: trace-01JEXAMPLE0000000001
+        "500":
+          description: 服务内部未预期异常
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: integer
+                    description: "业务结果码（六位正整数 MMNNNN）"
+                    enum:
+                      - 100500
+                    example: 100500
+                  message:
+                    type: string
+                    description: "结果说明（人类可读，成功时为 success）"
+                    example: success
+                  data:
+                    description: "业务数据载荷；无数据或失败时允许为 null，具体结构由接口定义"
+                    oneOf:
+                      - type: object
+                      - type: "null"
+                  traceId:
+                    type: string
+                    description: "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+                    example: trace-01JEXAMPLE0000000001
+  "/v1/cards/{cardNo}":
+    get:
+      operationId: getCardByNo
+      summary: 查询卡片当前状态
+      tags:
+        - card
+      parameters:
+        - name: cardNo
+          in: path
+          required: true
+          description: 路径中的卡片编号
           schema:
-            $ref: '#/components/schemas/ApiResponse'
-    Unauthorized:
-      description: 未认证
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiResponse'
-    Forbidden:
-      description: 无权限
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiResponse'
-    NotFound:
-      description: 资源不存在
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiResponse'
-    Conflict:
-      description: 状态冲突（如幂等重放、状态机不允许）
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiResponse'
-    InternalError:
-      description: 系统内部错误
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ApiResponse'
+            type: string
+      responses:
+        "200":
+          description: "处理完成，返回统一响应包络"
+          headers:
+            Idempotent-Replay:
+              description: "幂等重放标记：命中首次成功请求重放时返回字符串 true"
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: integer
+                    description: "业务结果码：0 表示成功，非 0 为六位整数错误码 MMNNNN"
+                    example: 0
+                  message:
+                    type: string
+                    description: "结果说明（人类可读，成功时为 success）"
+                    example: success
+                  data:
+                    description: 业务数据载荷
+                    type:
+                      - object
+                      - "null"
+                    example:
+                      cardNo: "6222000000000001"
+                      status: ACTIVE
+                  traceId:
+                    type: string
+                    description: "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+                    example: trace-01JEXAMPLE0000000001
+        "401":
+          description: 未认证或登录凭证已过期
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: integer
+                    description: "业务结果码（六位正整数 MMNNNN）"
+                    enum:
+                      - 100002
+                    example: 100002
+                  message:
+                    type: string
+                    description: "结果说明（人类可读，成功时为 success）"
+                    example: success
+                  data:
+                    description: "业务数据载荷；无数据或失败时允许为 null，具体结构由接口定义"
+                    oneOf:
+                      - type: object
+                      - type: "null"
+                  traceId:
+                    type: string
+                    description: "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+                    example: trace-01JEXAMPLE0000000001
+        "404":
+          description: 目标资源不存在
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: integer
+                    description: "业务结果码（六位正整数 MMNNNN）"
+                    enum:
+                      - 100004
+                    example: 100004
+                  message:
+                    type: string
+                    description: "结果说明（人类可读，成功时为 success）"
+                    example: success
+                  data:
+                    description: "业务数据载荷；无数据或失败时允许为 null，具体结构由接口定义"
+                    oneOf:
+                      - type: object
+                      - type: "null"
+                  traceId:
+                    type: string
+                    description: "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+                    example: trace-01JEXAMPLE0000000001
+  "/v1/auth/captcha":
+    post:
+      operationId: sendCaptcha
+      summary: "发送登录图形/短信验证码（非资金变更，豁免幂等键）"
+      tags:
+        - auth
+      x-idempotent: false
+      x-error-codes:
+        - 100001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - mobile
+              properties:
+                mobile:
+                  type: string
+                  description: 接收验证码的手机号
+                  example: "13800000000"
+      responses:
+        "200":
+          description: "处理完成，返回统一响应包络"
+          headers:
+            Idempotent-Replay:
+              description: "幂等重放标记：命中首次成功请求重放时返回字符串 true"
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: integer
+                    description: "业务结果码：0 表示成功，非 0 为六位整数错误码 MMNNNN"
+                    example: 0
+                  message:
+                    type: string
+                    description: "结果说明（人类可读，成功时为 success）"
+                    example: success
+                  data:
+                    description: 业务数据载荷
+                    type:
+                      - object
+                      - "null"
+                    example:
+                      sent: true
+                      cooldownSeconds: 60
+                  traceId:
+                    type: string
+                    description: "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+                    example: trace-01JEXAMPLE0000000001
+        "400":
+          description: 请求参数校验失败
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - code
+                  - message
+                  - data
+                  - traceId
+                properties:
+                  code:
+                    type: integer
+                    description: "业务结果码（六位正整数 MMNNNN）"
+                    enum:
+                      - 100001
+                    example: 100001
+                  message:
+                    type: string
+                    description: "结果说明（人类可读，成功时为 success）"
+                    example: success
+                  data:
+                    description: "业务数据载荷；无数据或失败时允许为 null，具体结构由接口定义"
+                    oneOf:
+                      - type: object
+                      - type: "null"
+                  traceId:
+                    type: string
+                    description: "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+                    example: trace-01JEXAMPLE0000000001

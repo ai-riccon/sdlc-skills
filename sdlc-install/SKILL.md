@@ -1,64 +1,73 @@
 ---
 name: sdlc-install
-description: 初始化或升级项目中的 SDLC 文档 kit（AGENTS.md、docs/ 骨架、治理文件、21 份模板、7 个脚本、17 份规范 + AGENTS.md 索引），检查 kit 版本与本地改动，维护 docs/00-governance/kit-manifest.json。当用户要求初始化研发文档体系、升级模板/规范/脚本、检查文档 kit 是否最新时使用。
+description: 负责 sdlc-skills 安装/升级检查与项目 kit 初始化、受控升级、备份和 v2.0 迁移。当用户要求安装/升级技能包、初始化项目模板门禁或迁移旧文档时触发；不写业务文档。
+version: "2.0.0"
 ---
 
-# sdlc-install（R10 项目负责人）
+# SDLC 套件安装与迁移（sdlc-install）
 
-本技能只做一件事：把技能包内的项目 kit 安装到项目，或按版本升级/检查。**只操作 kit 文件**（模板、脚本、规范、骨架与 seed 文件）；不写业务文档，不改任何文档状态。seed 冲突时**不得擅自覆盖**：Agent 生成冲突差异与建议合并稿供 R10 确认签字。项目初始化后，seed 治理文件（如 `docs/README.md`、`ownership-matrix.md`、`ssot-rules.md`、`AGENTS.md`）由 R10 维护：`sdlc-governance` 只做其职责内的治理文档修改（如 `docs/README.md` §3），与本技能的升级冲突由 Agent 生成差异与建议合并稿、R10 确认签字后合并；升级不会覆盖已被修改的 seed 文件。
+> 契约生成（pack 2.0.0 / kit 2.0.0 / 模板 v2.0），硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
-## 执行前门禁（每次必做，缺一不可）
+## 1. 触发与不触发边界
 
-1. **意图、任务与范围**：从用户 prompt 判断动作与项目根目录：
-   - 用户说“初始化 / 首次接入 / 生成 docs 骨架” → `init`
-   - 用户说“升级 / 更新模板、规范、脚本” → `upgrade`
-   - 用户说“检查 / 是否最新 / 比对差异” → `check`
-   若 prompt 未明确项目根目录，检查当前目录是否存在 `AGENTS.md` 或 `docs/`，或是否为空仓库；可唯一推断时列出依据并**请用户确认后再执行**；无法判断立即停止询问。**意图或范围不明确时不得运行写操作。**
-2. **冲突检查**：目标已有 `docs/00-governance/kit-manifest.json` 时，`init` 即为冲突，应停止并提示改用 `check`/`upgrade`；用户明确要求对已有项目做初始化时，先说明冲突并征得确认。`init` 发现同名文件内容不同时脚本会退出 2 并列出清单，**必须把冲突清单交给用户确认**，用户同意后才可加 `-BackupConflicts` 重跑。
-3. **上下文充分性**：开始前读取技能包 kit 内的 `docs/standards/AGENTS.md` 第二、三节与《Agent 协作与使用规约》（`docs/standards/agent-collaboration-guideline.md`）第 2–5 章与附录 B，以及 kit 内 `docs/standards/document-knowledge-management-standard.md` 的文档/模板管理相关章节（只读触发章节，不整篇加载；目标项目未初始化时以 kit 快照为准）；确认技能目录下 `scripts/install-kit.ps1`、`assets/kit/`、`assets/kit-policy.json` 存在，项目根目录存在；缺任一项立即停止报告，不手工伪造 kit 文件。
+- 触发：
+  - 初始化项目 kit（init）
+  - 升级 pack/kit 或处理版本锁 INSTALL-VERSION-LOCK
+  - 执行旧项目到 v2.0 契约的迁移
+- 不触发：
+  - 起草 PRD/API 等业务规格（用 sdlc-to-*）
+  - 手改 status: effective 或代签（绝对禁止）
 
-任一不通过：只输出阻断原因与澄清问题，不写文件。
+## 2. 角色与上下游职责边界
 
-## 执行
+| 维度 | 边界约定 |
+|---|---|
+| 主责 | 执行官方安装脚本、kit 初始化/预检/迁移并保护本地自定义配置 |
+| 上游（只读） | 仓库 contracts/ 与 sdlc-install/assets/kit（kit 唯一事实源） |
+| 下游接收 | 全部 SDLC 技能（依赖安装后的版本锁与 bundle） |
+| 权限红线 | 绝不伪造 owners.yaml 姓名或代跑 approve；未确认迁移的破坏性升级不写盘（exit 3） |
+| 状态纪律 | 只写 `draft`/`in_review`；禁手写 `effective`，禁代填评审或签发人。 |
 
-脚本位于本技能目录下的 `scripts/install-kit.ps1`（执行时用技能目录绝对路径替换 `<skill_dir>`）。统一使用 PowerShell 7：
+## 3. 上下文装配（唯一入口）
 
-```powershell
-# 检查（只读）
-pwsh <skill_dir>/scripts/install-kit.ps1 -Action check -ProjectRoot <项目根>
+在目标项目根目录执行：
 
-# 初始化
-pwsh <skill_dir>/scripts/install-kit.ps1 -Action init -ProjectRoot <项目根>
-# 若因同名冲突被阻止（退出码 2），向用户列出冲突，确认后才加：
-pwsh <skill_dir>/scripts/install-kit.ps1 -Action init -ProjectRoot <项目根> -BackupConflicts
-
-# 升级
-pwsh <skill_dir>/scripts/install-kit.ps1 -Action upgrade -ProjectRoot <项目根>
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-install
 ```
 
-策略（由脚本按 `assets/kit-policy.json` 执行，不得手工绕过）：
+- 安装升级以文件哈希、manifest 与脚本退出码为准，无需注入业务规则卡片。
+- 规范同步用 `sync-standards`（默认 dry-run，`--write` 才落盘且防缩水）。
+- 执行前门禁：先读 `docs/standards/AGENTS.md` 与 `agent-collaboration-guideline.md` 明确适用规范；意图、上下文边界或规则冲突不清时停止并上报，不自行豁免。
+- P0 上下文覆盖 100%（P0 语义卡全注入，机器 P0 给索引由门禁拦截）；非 P0 按技能相关性打分与预算（默认 1200 token，`--max-tokens` 可调）裁剪，省略 ID 见 `omittedNonP0Ids`。
 
-| 策略 | 文件 | 行为 |
-|---|---|---|
-| replace | `docs/00-governance/templates/`、`docs/00-governance/scripts/`、`docs/standards/` | kit 升级时整体更新；覆盖前备份到 `.sdlc-backup/<时间>/` |
-| seed | `AGENTS.md`、`README.md`、`docs/README.md`、`ownership-matrix.md`、`ssot-rules.md`、`examples/`、`.gitkeep`/`.gitignore` 等 | 安装后未改过（哈希与清单一致）才自动更新；改过则保留并列为冲突 |
-| living | `docs/00-governance/traceability-matrix.md`、`docs/00-governance/design-decisions.md` | 只初始化，升级时永不覆盖 |
+## 4. 产出契约与模板入口
 
-## 执行后自检（review，必须执行）
+- 不直接产出受管业务规格文档；评审报告由 `review-submit` 自动生成。角色登记：`.sdlc/roles.yaml`，签发白名单：`.sdlc/owners.yaml`。
 
-1. 运行 `pwsh <skill_dir>/scripts/install-kit.ps1 -Action check -ProjectRoot <项目根>`，核对 kit 版本与 `kit-manifest.json` 一致、备份/冲突清单与实际结果一致、只改动 kit 文件、未修改任何业务文档或文档状态。自检结论必须附实际命令、退出码与文件证据；未执行项如实标“未执行”，不得写成通过（《Agent 协作与使用规约》5.7）。
-2. **改动清单与漂移检查（必须执行）**：按《Agent 协作与使用规约》5.5 列出本次新增/修改/删除的文件（路径与变更摘要），核对每项改动已实际落实、位置正确、无冲突/重复/遗漏，相关文档、脚本、版本号、测试与引用一致；涉及版本库或发布时核对 Git 工作区、提交与远端状态（如适用）。发现漂移或未同步项须如实说明并处理，无法处理时列为待处理并停止交接，不得声称已完成。
-3. **规范符合性 review（必须执行）**：以本次开始前读取的 kit 规范条款与 `assets/kit-policy.json` 策略为核对依据，对本次执行结果逐项给出「符合 / 不适用 / 存在例外」并附条款编号与证据（命令退出码、文件/章节、核对结果、证据等级：实测/推断/猜测）；「必须」级条款不符须先修正，无法修正则停止交接；未执行项不得写成通过（《Agent 协作与使用规约》5.7）；自检不替代人工评审，不代签、不改状态。
+**硬约束要点**：
+- 技能安装：`install.ps1`（`-Target` 指定目录、`-Check` 只读校验、`-Force` 覆盖前备份到 `<Target>/.sdlc-backup/`）；强制校验各 SKILL.md version 与 manifest.yaml 一致。
+- kit 初始化：`install-kit.ps1 -Action init -ProjectRoot <根>`；同名不同内容未加 `-BackupConflicts` → exit 2 且零写入。
+- kit 升级：`install-kit.ps1 -Action upgrade`。遇破坏性升级（主版本或 templateVersion 变化）未加 `-ApplyMigration` → 不写文件并 **exit 3**；加 `-ApplyMigration` 自动备份并跑 `migrate --write`。
+- install-kit 退出码：0=成功且 lint 无 error；1=check 发现版本/replace 文件/managed 块漂移；2=环境错/未初始化/init 冲突；3=需后续动作（预检未迁移、迁移后仍有 lint error 或待真人重新签发）。
+- `AGENTS.md` 只合并 `SDLC-KIT:MANAGED` 托管块，完整保留 `PROJECT:CUSTOM` 块与用户外部自定义；`living`（追溯矩阵、设计决策、error-codes.yaml）永不覆盖；未改动的 obsolete kit 文件移入备份 `obsolete/`，本地改过的保留。
+- 迁移诚实：`migrate` 幂等（二次 `--write` 零字节变化）；旧“已生效”无 v2 签发的文档退回 `in_review`，原签署存入 `legacy_review`（`legacy_unverified: true`），绝不伪造 approval。
 
-## 输出与交接
+## 5. 门禁、隔离评审与真人签发
 
-执行后向用户报告：
+门禁自检：
 
-1. 动作与结果（kit 版本，`check` 给出版本是否一致及差异分类；`init`/`upgrade` 给出新建/更新/保留/冲突数量）。
-2. 备份位置（若有）。
-3. 冲突清单（若有）；对每个 seed 冲突，Agent 生成三方差异与建议合并稿（保留项目本地有效改动 + kit 新内容）供 R10 确认签字，不替用户决定合并、不擅自覆盖；`docs/README.md` §3 之后仅由 `sdlc-governance` 维护。
-4. 若脚本非预期失败（退出码非 0 且非预期冲突），报告真实错误与备份位置，不重复盲目执行；按 `.sdlc-backup/<时间>/` 由 R10 核对后决定恢复或重试。
-5. 提醒：`README.md` 中项目负责人、本地启动命令等 `___` 由 R10 补齐；初始化完成后按角色使用对应 `sdlc-to-*` 技能。
-6. 新增/修改/删除文件清单（路径与变更摘要）与落实/漂移检查结论（核对 kit 版本、文件哈希与 Git 工作区/远端状态，如适用）。
+```bash
+pwsh ./install.ps1 -Target <目标skills目录> -Check
+pwsh <skills目录>/sdlc-install/scripts/install-kit.ps1 -Action check -ProjectRoot <项目根>
+node docs/00-governance/scripts/sdlc-gate.cjs lint --repo-root <项目根>
+```
 
-Agent 不得把任何文档状态改为“已生效/已废弃”，不得删除文档；kit 升级不修改活文档内容，不修改业务文档或外部平台登记。
+- **退出码**：0=通过；1=违规（按 `rule_id` 修复）；2=环境/参数错（0 文档、未初始化 kit、未知参数、Node<20）；3=需后续动作（升级未迁移、基线被篡改）。
+- **版本锁**：`lint` 校验 `kit-manifest.json` 与门禁版本一致，不一致报 `INSTALL-VERSION-LOCK`（exit 2），须先升级 kit。
+- **规范符合性 review（必须执行）**：逐项核对适用规范，证据等级：实测/推断/猜测（未执行不得写通过）。
+- **改动清单与漂移检查（必须执行）**：输出与交接须列出新增/修改/删除文件清单，核对改动落实且无漂移、引用与 Git 状态一致。
+
+交付边界：
+
+- 本技能交付辅助成果，移交对应规格技能或项目负责人；不得自行签发任何正式文档为已生效（签发一律由 .sdlc/owners.yaml 登记真人在独立评审通过后执行 `approve`）。

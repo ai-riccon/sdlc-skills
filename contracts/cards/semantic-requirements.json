@@ -1,0 +1,218 @@
+[
+  {
+    "id": "CARD-SEM-REQ-001",
+    "kind": "semantic",
+    "severity": "P0",
+    "p0": true,
+    "statement": "每条核心 FR 必须同时具备正向生效 AC 与关键约束反例 AC，且 AC 预期结果断言业务状态或返回字段发生了 FR 所承诺的变化；仅验证“能保存参数”不能证明“规则生效”。",
+    "why": "正则只能检查预期结果不含模糊词，无法判断 AC 是否逻辑蕴含 FR；授权/配置/资金类规则最常见的漏测就是只测参数落库不测行为改变。",
+    "bad": "FR：开启强校验后拒绝历史密码；AC 预期结果只写：保存强校验开关后配置表存在该记录。",
+    "good": "AC-01（正向）：强校验关闭时可登录；AC-02（生效）：开启强校验后使用最近一次的旧密码登录，返回 401 与错误码 100002，账户未被锁定计数增加；AC-03（反例）：使用新密码登录成功返回 code=0。",
+    "rubric_ids": [
+      "SEM-FR-AC-SUFFICIENCY"
+    ],
+    "tags": [
+      "requirement",
+      "ac",
+      "testability"
+    ],
+    "skills": [
+      "sdlc-to-requirements"
+    ],
+    "types": [
+      "PRD",
+      "MOD",
+      "FEAT"
+    ]
+  },
+  {
+    "id": "CARD-SEM-REQ-002",
+    "kind": "semantic",
+    "severity": "P0",
+    "p0": true,
+    "statement": "AC 不得悄悄引入上游 FR 未声明的新业务约束、新审批环节或新收费规则；任何超出来源 FR 的扩项必须显式挂 CR 并获上游签发人批准。",
+    "why": "格式检查只能核对“对应 FR”编号格式存在，不能发现把 A 功能的限制偷塞进 B 特性验收标准的范围蔓延。",
+    "bad": "上游 FR 只说“支持导出订单”，AC 擅自加“导出前必须由财务总监二级审批且收取 2 元服务费”。",
+    "good": "若业务确需导出审批，先登记 CR 修改上游 FR 并由签发人重新签发 PRD/FEAT，再在 AC 中声明该审批约束与对应 FR 来源。",
+    "rubric_ids": [
+      "SEM-AC-SCOPE-NO-CREEP"
+    ],
+    "tags": [
+      "requirement",
+      "ac",
+      "scope"
+    ],
+    "skills": [
+      "grilling",
+      "sdlc-to-requirements"
+    ],
+    "types": [
+      "FEAT",
+      "PRD",
+      "MOD"
+    ]
+  },
+  {
+    "id": "CARD-SEM-REQ-003",
+    "kind": "semantic",
+    "severity": "P0",
+    "p0": true,
+    "statement": "未闭环开放问题严禁在正文写成既定事实；若开放问题影响 AC 或权限边界，必须如实保留 open 状态并阻止 approve 生效签发，不得为了让文档好看而假填“无”。",
+    "why": "把未决问题悄悄写成默认方案会让下游 Agent 把猜测当事实实现，是需求准确率崩塌的最大源头。",
+    "bad": "§11 写“无开放问题”，但正文 §5 写“扣款失败后自动重试 3 次（待与财务确认次数）”。",
+    "good": "在 open-questions 表登记问题、需谁决策、期限、状态 open；向用户显式提问，用户给出明确结论后再回填 BR 并关闭该 openq 行。",
+    "rubric_ids": [
+      "SEM-OPEN-ISSUE-HONESTY"
+    ],
+    "tags": [
+      "requirement",
+      "open-question",
+      "honesty",
+      "global"
+    ],
+    "skills": [
+      "grilling",
+      "sdlc-to-requirements",
+      "sdlc-governance"
+    ],
+    "types": [
+      "PRD",
+      "MOD",
+      "FEAT",
+      "TD",
+      "TASK"
+    ]
+  },
+  {
+    "id": "CARD-SEM-REQ-004",
+    "kind": "semantic",
+    "severity": "P0",
+    "p0": true,
+    "statement": "非目标与范围排除项只声明业务边界，不得把非目标条目写成隐蔽实现指令，也不得在需求正文夹带 SQL、接口路径、缓存键、类名或超时时长。",
+    "why": "REQ-LAYERING-AST 拦截显性技术词，但模型常把技术方案换皮成业务话术（如“通过预扣冻结额度实现防超卖”）绕过，评审须按业务语义判别。",
+    "bad": "PRD 写“使用 Redis 分布式锁和乐观锁 version 字段保证不超卖”或“调 POST /v1/stock/deduct 扣库存”。",
+    "good": "PRD 写“同一张卡片并发提交两笔超额消费时，只允许一笔成功，另一笔明确提示余额不足且不产生扣款记录”。",
+    "rubric_ids": [],
+    "tags": [
+      "requirement",
+      "layering",
+      "prd",
+      "mod"
+    ],
+    "skills": [
+      "sdlc-to-requirements"
+    ],
+    "types": [
+      "PRD",
+      "MOD",
+      "FEAT"
+    ]
+  },
+  {
+    "id": "CARD-SEM-REQ-005",
+    "kind": "semantic",
+    "severity": "P1",
+    "p0": false,
+    "statement": "跨文档业务规则口径必须三向一致：PRD 全局规则（BR）→ MOD 模块规则细化（BR/FR）→ FEAT 验收标准（AC）不得改变判定阈值、状态集合或例外条件。",
+    "why": "机器能查 ID 存在性，不能发现下游把上游“大于 100 元需审批”写成“大于等于 100 元需审批”的边界漂移。",
+    "bad": "PRD BR 规定单笔超过 5000 元需复核，FEAT AC 写成满 5000 元即触发复核且不说明阈值变更。",
+    "good": "所有下游引用同一阈值边界并在 BR/FR 对应关系表说明细化关系；如需调整阈值先走上游 CR 再同步全部引用文档。",
+    "rubric_ids": [
+      "SEM-BR-CONSISTENCY-MATRIX"
+    ],
+    "tags": [
+      "requirement",
+      "br",
+      "consistency"
+    ],
+    "skills": [
+      "sdlc-to-requirements"
+    ],
+    "types": [
+      "PRD",
+      "MOD",
+      "FEAT"
+    ]
+  },
+  {
+    "id": "CARD-SEM-REQ-006",
+    "kind": "semantic",
+    "severity": "P0",
+    "p0": true,
+    "statement": "依赖声明必须指向真实直接上游且方向单向无环：FEAT 依赖 MOD/PRD，TD 依赖 FEAT/MOD，API/DB/UIUX 依赖 TD 与 FEAT；不得把下游产物写成上游依据来循环论证。",
+    "why": "用下游设计稿证明上游需求合理性属于循环论证，会让错误需求失去被质疑的机会。",
+    "bad": "PRD 依据写“参考 TD-订单分库方案”，或 FEAT 依赖 MOD 而 MOD 又声明依赖该 FEAT 的新规则。",
+    "good": "需求层只声明业务目标与约束来源；跨特性依赖在 dependency 表写明引用方、被引用方、依赖类型与变更传导影响，保持有向无环。",
+    "rubric_ids": [
+      "SEM-FEAT-DEP-DIRECTION"
+    ],
+    "tags": [
+      "dependency",
+      "direction",
+      "requirement"
+    ],
+    "skills": [
+      "sdlc-to-requirements",
+      "sdlc-to-tasks"
+    ],
+    "types": [
+      "PRD",
+      "MOD",
+      "FEAT"
+    ]
+  },
+  {
+    "id": "CARD-SEM-REQ-007",
+    "kind": "semantic",
+    "severity": "P1",
+    "p0": false,
+    "statement": "业务术语表与角色定义一旦在 PRD/MOD 给出，下游 FEAT/AC/UIUX 必须使用同一术语与同一角色名，不得同义词混用造成权限边界误判（如“客服专员”与“客服主管”混称）。",
+    "why": "角色名一字之差就改变权限矩阵判定；SEM-ROLE-REGISTRY 查已登记代码，语义别名混淆需语义卡片约束。",
+    "bad": "术语表定义角色为“客服专员”，AC 里写“客服人员均可执行退款审批”。",
+    "good": "统一引用术语表登记的角色全称；权限矩阵与 AC 前提中的角色名与角色注册表逐字一致，新增角色先在角色注册表登记并评审。",
+    "rubric_ids": [
+      "SEM-ROLE-REGISTRY"
+    ],
+    "tags": [
+      "role",
+      "terminology",
+      "auth"
+    ],
+    "skills": [
+      "sdlc-to-requirements",
+      "sdlc-to-uiux"
+    ],
+    "types": [
+      "PRD",
+      "MOD",
+      "FEAT",
+      "UIUX"
+    ]
+  },
+  {
+    "id": "CARD-SEM-REQ-008",
+    "kind": "semantic",
+    "severity": "P1",
+    "p0": false,
+    "statement": "grilling 澄清必须优先追问资金口径、状态机分支、异常补偿、并发冲突与权限归属五类高熵问题；禁止用泛泛“还有其他需求吗”代替针对具体未决点的结构化提问。",
+    "why": "泛泛提问得到的回答模糊且不可追溯，定向问题才能转化为可测试的 BR/AC。",
+    "bad": "一次抛出 20 个开放题或只问“您觉得这样行吗”。",
+    "good": "每轮聚焦 1 组关联未决点，给出 A/B 备选方案及各自业务后果，明确默认建议但由用户拍板后写入结论列。",
+    "rubric_ids": [
+      "SEM-OPEN-ISSUE-HONESTY"
+    ],
+    "tags": [
+      "grilling",
+      "requirement"
+    ],
+    "skills": [
+      "grilling",
+      "sdlc-to-requirements"
+    ],
+    "types": [
+      "PRD",
+      "MOD",
+      "FEAT"
+    ]
+  }
+]

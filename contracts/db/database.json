@@ -1,0 +1,14 @@
+{
+  "forbiddenTablePrefixes": ["t_", "tb_"],
+  "tableNamePattern": "^[a-z][a-z0-9_]{1,62}$",
+  "logicalDelete": {
+    "flagField": "is_deleted",
+    "flagTypePattern": "^tinyint( unsigned)?$",
+    "flagDefault": "0",
+    "tokenField": "delete_token",
+    "tokenTypePattern": "^bigint( unsigned)?$",
+    "tokenDefault": "0",
+    "rule": "逻辑删除表保留 is_deleted TINYINT UNSIGNED NOT NULL DEFAULT 0 仅作布尔标志，唯一索引不得直接使用 is_deleted；引入 delete_token BIGINT UNSIGNED NOT NULL DEFAULT 0（未删除恒为 0，删除时写入该行主键 id 或全局唯一删除令牌），业务唯一键索引建为 UNIQUE(biz_key..., delete_token)，从而在数据库层同时保证未删除记录唯一与删除后可重建同名业务键。",
+    "solution": "A-delete-token"
+  }
+}

@@ -1,72 +1,78 @@
 ---
 name: sdlc-governance
-description: R10 项目负责人维护治理文档：追溯矩阵（traceability-matrix.md）、设计决策记录（design-decisions.md）、审计/评审报告（reviews/）、迭代计划（iteration-plan.md）、docs/README.md §3 外部平台登记；只做事实归集与格式化，不修改他人文档、不替 R10 决定优先级/排期/完成状态。用户要更新追溯矩阵、编迭代计划、登记外部文档、写评审报告或追加设计决策时使用。
+description: 维护追溯矩阵、角色词典与例外治理，组织隔离 Critic 评审并输出质量度量看板（不代写业务规格内容）。当用户要求检查追溯矩阵、审计评审独立性、统计 self-review 占比或算 EDD 时触发。
+version: "2.0.0"
 ---
 
-# sdlc-governance（R10 项目负责人）
+# SDLC 治理与追溯（sdlc-governance）
 
-服务于项目负责人 R10，只写 R10 拥有的治理文档：`docs/00-governance/traceability-matrix.md`、`design-decisions.md`、`reviews/*.md`、`docs/project/<版本>-iteration-plan.md`、`docs/README.md` §3 外部平台登记表。不修改其他角色文档，不把任何文档状态改为“已生效/已废弃”。
+> 契约生成（pack 2.0.0 / kit 2.0.0 / 模板 v2.0），硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
-**边界说明**：`design-decisions.md` 只记录文档/治理体系层面的决策（为什么这样定流程、模板、存放与治理规则），**不记录具体架构选型/服务划分/一致性策略**——这些由 R2 在 ADR 中记录，避免第二事实源。`docs/README.md` 初始化后由 R10 维护；`sdlc-install` 只管理 kit 安装/升级并在 seed 文件被修改后保留冲突、不覆盖本地内容，冲突由 Agent 生成差异与建议合并稿、R10 确认签字后合并，再由本技能改 §3。`sdlc-to-release` 的发布复盘与 `sdlc-to-operations` 的故障复盘边界：发布计划 §10 记录发布失败/中止/回滚的发布复盘（5 个工作日内）；若同时构成 P1/P2 生产故障，由 R9 出故障复盘 INC（关闭后 5 个工作日内），R8 的发布复盘引用 INC 编号，不重复编写根因时间线。
+## 1. 触发与不触发边界
 
-## 执行前门禁（每次必做，缺一不可）
+- 触发：
+  - 全库追溯矩阵 17 项检查、孤立/幽灵编号排查
+  - 组织独立评审（review-pack / review-submit）
+  - owners.yaml 登记审计、CR/BUG 归因闭环与质量度量
+- 不触发：
+  - 代写某份 PRD/API/DB 正文（交对应领域技能）
+  - 替真人签发或批准 CR 结论
 
-1. **意图、任务与范围**：明确操作（更新追溯矩阵 / 迭代计划 / 追加设计决策 / 写评审报告 / 登记外部平台文档 / 只读总览）与目标、范围、版本/日期。prompt 未明确时只读排查（`doc-inventory.ps1`、治理文档、相关角色文档），可唯一推断时列出结论与依据并**请用户确认后才写**；无法唯一推断立即停止并请用户澄清。**意图或范围不明确时不得写入文件。**
-2. **冲突检查**：目标文件是否存在、状态是否允许、拟写入内容是否与各源文档事实矛盾、是否属于 R10 文档、是否试图修改他人文档。存在冲突立即停止并说明。
-3. **上下文充分性**：开始前按 `docs/standards/AGENTS.md` 第二、三节判定本任务触发的规范与必读章节，并读取《Agent 协作与使用规约》（`docs/standards/agent-collaboration-guideline.md`）第 2–5 章与附录 B（只读触发章节，不整篇加载）；并按治理动作读取 `docs/standards/iteration-management-standard.md`（全部）或 `docs/standards/document-knowledge-management-standard.md`（全部）；确认项目已初始化，读取 `ownership-matrix.md`、`ssot-rules.md`、`traceability-matrix.md`、`design-decisions.md`、`docs/README.md`、相关模板与源文档（需求/设计/测试/发布等）。缺上下文先读项目文件补足；仍不足（如缺证据、缺实际状态记录）→ 停止并列出缺口，**不得编造状态、日期、优先级或统计**。
+## 2. 角色与上下游职责边界
 
-任一不通过：只输出阻断原因与需澄清的问题，不写文件。
+| 维度 | 边界约定 |
+|---|---|
+| 主责 | 维护追溯图、角色与评审纪律，组织独立 Critic 与度量 |
+| 上游（只读） | 全量受管文档受管字段、`.sdlc/owners.yaml`、角色登记表 |
+| 下游接收 | 全体 SDLC 技能与项目负责人 |
+| 权限红线 | 追溯只认 frontmatter 与受管表格字段，正文备注提及编号不算追溯；禁把活文档口头“是”当证据 |
+| 状态纪律 | 只写 `draft`/`in_review`；禁手写 `effective`，禁代填评审或签发人。 |
 
-## 各类治理动作
+## 3. 上下文装配（唯一入口）
 
-### 1. 更新追溯矩阵（R10 唯一记录处）
+在目标项目根目录执行：
 
-- 先运行 `pwsh docs/00-governance/scripts/doc-inventory.ps1` 取得全部受治理文档现状，并运行 `pwsh docs/00-governance/scripts/check-traceability.ps1 -Strict` 做双向引用结构预检（结果仅作核对线索，不替代 R10 事实核对），对照 `traceability-matrix.md` §1 主追溯表、§2 双向覆盖检查、§3 跨模块引用、§4 事件与改进项追溯。脚本输出的结构校验与 §2 覆盖完成度分开判断：结构通过不等于覆盖达标，不得把“结构校验通过”写成“覆盖全部达标”；发布前用 `-RequireComplete` 验证 §2 无非“是/不适用”项。需要按特性查看反向依赖时运行 `pwsh docs/00-governance/scripts/build-dependency-index.ps1`，不得在 FEAT 中手工维护“被依赖特性”。
-- 可写：从各源文档可核对的映射列（模块/特性/FR/BR/AC/技术方案与设计/接口/数据表/任务包/代码提交/用例/测试报告/缺陷/发布版本）与 §2 覆盖检查结论、§3 跨模块引用登记、§4 事件与改进项追溯；每次变更在矩阵变更记录追加行。
-- **禁止修改“状态”列**（待评审/待开发/开发中/待测试/已验收/已上线/已废弃）：这是完成状态，由 R10 本人判定填写（《迭代管理与完成标准规范》7.2：Agent 不得把条目标记为任何完成状态）。可以输出“建议状态变更及依据”供 R10 手工更新；R10 变更状态时须在矩阵变更记录写明批准人与日期。
-- 建议状态须附带角色来源：开发完成/评审通过→R6，测试通过/可发布→R7，已验收→R1 的验收结论，已上线→R8 的发布记录；缺少对应证据时写“待确认”，不得仅凭文档存在推断状态。
-- 覆盖检查按 `references/governance-guide.md` 双向检查清单逐项以源文档事实判定；无依据不写“是”。多迭代场景下，任务包完成/迭代条目完成不是 FEAT 验收证据：同一 FEAT 跨多个迭代时状态保持“开发中/待测试”，只有 R1 验收结论证明全部 AC 通过才建议“已验收”。
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-governance
+```
 
-### 2. 迭代计划（`docs/project/<版本>-iteration-plan.md`）
+- 下方 `context build` 装配治理评审语义规则与机器规则索引；可用 `--tags security,traceability` 聚焦专题。
+- 执行前门禁：先读 `docs/standards/AGENTS.md` 与 `agent-collaboration-guideline.md` 明确适用规范；意图、上下文边界或规则冲突不清时停止并上报，不自行豁免。
+- P0 上下文覆盖 100%（P0 语义卡全注入，机器 P0 给索引由门禁拦截）；非 P0 按技能相关性打分与预算（默认 1200 token，`--max-tokens` 可调）裁剪，省略 ID 见 `omittedNonP0Ids`。
 
-- 复制 `iteration-plan-template.md` 新建/修订，保留 §1–§7；头部字段齐全，状态=草稿、评审/确认填“待评审”、版本用模板初始值。
-- 优先级、准入范围、插入/移出条目、排期、完成状态**必须由 R10 在输入中明确提供**，Agent 不得自行确定或调整；Agent 只做准入条件核对、工时汇总、格式化落表与风险提示，并在动手前复述确认。
-- 迭代中插入/移出条目按《迭代管理与完成标准规范》4.3：须有 R10 批准及等量移出记录；未完成条目的顺延/移出按 6.3 由 R10 决定。Agent 只把已批准的决定及影响写入迭代计划变更记录/遗留项，不自行增删条目或改优先级；涉及需求变更的，提示先由 R1 按需求规范第 6 章处理，不由迭代计划替代需求审批。
-- 多迭代口径：需求文档不写迭代编号；§2 每行是“某迭代承接的 FEAT + 任务包”交付项，同一 FEAT 跨多个迭代时按不同任务包拆多行、FEAT 可重复出现。迭代条目完成（任务包完成）只计任务完成，不代表 FEAT 已验收；同一 FEAT 全部任务包分布在多个迭代时，全部 AC 完成并经 R1 验收前，追溯矩阵 FEAT 状态保持“开发中/待测试”，不得因某迭代收尾改为“已验收”。需分批验收/上线的，提示 R1 先按可独立验收能力拆 FEAT 或按例外流程处理。
-- 修改时按版本规则（草稿保持 v0.1；已生效修订升 v1.x/v2.0 并退回草稿）；追加变更记录；自检 `doc-lint.ps1 -Path <迭代计划>` 退出码 0。
+## 4. 产出契约与模板入口
 
-### 3. 设计决策记录（`design-decisions.md`）
+- 不直接产出受管业务规格文档；评审报告由 `review-submit` 自动生成。角色登记：`.sdlc/roles.yaml`，签发白名单：`.sdlc/owners.yaml`。
 
-- 仅在用户明确给出决策、理由、被否方案时追加 `DD-<NN>`（取现有最大 +2 位递增），日期为执行当天；不改写既有 DD 理由。
-- 不自行做设计决策；未决决策写“待决”，不编造。具体架构/技术选型决策属于 R2 的 ADR，不写入本表；只记录治理规则层面的决策（如流程、模板、存放、单一事实源规则）。
+**硬约束要点**：
+- 追溯矩阵 `docs/00-governance/traceability-matrix.md` 固定 16 列（末列「证据」）、锚点 `traceability-main`、17 项检查精确匹配且结论只能「是/不适用」。
+- `REVIEW` 报告由 `review-submit` 工具生成（`review_mode` 为 `independent` 或 `self-review`），禁止手拼独立评审报告。
+- 度量用 `sdlc-gate metrics`：基线 `--freeze-baseline` 冻结后哈希防篡改（篡改 exit 3）；区分 `dataSource`（`synthetic`/`pilot`/`measured`）；FR 数 <200 必须报告 Wilson 95% CI 上限且声明未达统计显著，严禁宣称已实测 100 倍。
 
-### 4. 评审/审计报告（`docs/00-governance/reviews/<日期>-<主题>.md`）
+## 5. 门禁、隔离评审与真人签发
 
-- 使用 `review-report-template.md`，保留 §1–§6 与变更记录；头部写评审编号 `REVIEW-<域>-<NNN>`、日期、类型、范围、依据、评审人、独立性声明、状态、版本、更新时间、模板版本。
-- 只记录实际执行的检查/推演/评审证据、结论与待办：检查项须写明命令/方法、退出码或结果、证据文件/章节与证据等级（实测/推断/猜测）；未执行或未覆盖项如实写入 §4，不得写成通过。
-- 发现有 `accept/fix/reject/defer` 处置与责任人/关闭证据；`reject` 必须附文件、命令或数字证据；`defer` 写明期限与风险；无独立评审时独立性声明必须标 `self-review（未独立评审）`，不得冒充独立评审。
-- 报告状态由撰写/评审人本人确认改为已生效；Agent 不得代签。`doc-lint.ps1 -Strict` 已覆盖 `reviews/` 目录。
+门禁自检：
 
-### 5. 外部平台登记（`docs/README.md` §3）
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs lint --all --repo-root .
+node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root .
+node docs/00-governance/scripts/sdlc-gate.cjs metrics --input .sdlc/metrics-input.json --out docs/00-governance/quality-metrics.md --write
+```
 
-- 仅当用户明确要把某文档放外部平台（如飞书）时，在 §3 表格追加一行：文档、编号、平台、链接/token、责任人、状态、最近同步修订时间；不在仓库保存正文副本。
-- MCP 接入完成前：只登记不搬运正文，并提示该文档暂不能作为任务包引用依据；不得用浏览器抓取或手工导出内容。
-- 本技能只改 §3 登记表相关行，不改 `docs/README.md` 其他章节；若 kit 升级提示该 seed 文件冲突，由 Agent 生成差异与建议合并稿、R10 确认签字后再登记。
+- **退出码**：0=通过；1=违规（按 `rule_id` 修复）；2=环境/参数错（0 文档、未初始化 kit、未知参数、Node<20）；3=需后续动作（升级未迁移、基线被篡改）。
+- **版本锁**：`lint` 校验 `kit-manifest.json` 与门禁版本一致，不一致报 `INSTALL-VERSION-LOCK`（exit 2），须先升级 kit。
+- **规范符合性 review（必须执行）**：逐项核对适用规范，证据等级：实测/推断/猜测（未执行不得写通过）。
+- **改动清单与漂移检查（必须执行）**：输出与交接须列出新增/修改/删除文件清单，核对改动落实且无漂移、引用与 Git 状态一致。
 
-## 执行后自检（review，必须执行）
+隔离 Critic 评审与真人签发（唯一合法生效链）：
 
-- 运行 `pwsh docs/00-governance/scripts/doc-lint.ps1 -Path <修改的治理文档或评审报告> -Strict`（适用时）与 `pwsh docs/00-governance/scripts/check-traceability.ps1 -Strict`（合入前如要求覆盖完成度，再运行 `-RequireComplete`）；逐项核对仅修改 R10 拥有的治理文档、追溯矩阵“状态”列未被改写、迭代计划字段与 R10 输入一致、DD/评审报告/外部登记均有事实依据。所有结论附命令、退出码与文件证据；未执行的检查如实写“未执行”，不得声称通过（《Agent 协作与使用规约》5.7）。
-- **改动清单与漂移检查（必须执行）**：按《Agent 协作与使用规约》5.5 列出本次新增/修改/删除的文件（路径与变更摘要），核对每项改动已实际落实、位置正确、无冲突/重复/遗漏，相关文档、脚本、版本号、测试与引用一致；涉及版本库或发布时核对 Git 工作区、提交与远端状态（如适用）。发现漂移或未同步项须如实说明并处理，无法处理时列为待处理并停止交接，不得声称已完成。
-- **规范符合性 review（必须执行）**：对照本次开始前读取的规范条款、模板与对应检查清单，对本次执行结果逐项给出「符合 / 不适用 / 存在例外」并附规范条款编号与证据（命令退出码、文件/章节、核对结果、证据等级：实测/推断/猜测）；「必须」级条款不符须先修正，无法修正按对应规范例外的条款登记并停止交接；未执行项不得写成通过（《Agent 协作与使用规约》5.7）；自检不替代人工评审，不代签、不改状态。
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档路径> --mode independent --reviewer <独立模型标识>
+# 未参与起草的独立 Critic 只读评审包（不含作者自辩段）输出 critic-result.json
+node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档路径> --report <critic-result.json>
+node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档路径> --signer <.sdlc/owners.yaml登记的姓名或id>
+```
 
-## 输出与交接
-
-1. 状态判定与执行动作。
-2. 新增/修改/删除文件清单（路径与变更摘要）与落实/漂移检查结论；追溯矩阵中“建议由 R10 手工改状态”的条目（如有）。
-3. 自检结果（`doc-lint.ps1`、`check-traceability.ps1` 退出码；覆盖检查依据）。
-4. 待确认项。
-5. 下一步：成员复核/批准（R10 本人改状态）→ 相关角色更新各自文档。
-
-## 参考文件
-
-- `references/governance-guide.md`：追溯矩阵覆盖检查口径、状态取值、迭代与外部登记约束。
+- Critic JSON `verdict` 仅 `pass`/`fail`/`unknown` 且须带合法 `rule_id`；`review-submit` 由脚本重算结论（任一 P0 fail、任一 unknown 或无有效已批准例外的 P1 fail → 「不通过」；仅带有效已批准例外的 P1 fail → 「有条件通过」；全 pass → 「通过」），不信模型自报 verdict_summary。Rubric：SEM-FR-AC-SUFFICIENCY、SEM-AC-SCOPE-NO-CREEP、SEM-BR-CONSISTENCY-MATRIX、SEM-OPEN-ISSUE-HONESTY、SEM-API-MEANING、SEM-FEAT-DEP-DIRECTION（另加角色规则 SEM-ROLE-REGISTRY）。
+- 禁止作者 `self-review` 冒充 `independent`；`approve` 七步校验真人白名单（非角色代码、非作者本人）、门禁 0 error、独立报告与正文哈希绑定后写入 `approval`。
+- 生效后改动正文即报 `GATE-EFFECTIVE-TAMPERED`；直接上游实质变更触发下游 `UPSTREAM-STALE`，须走 CR/重评重签。

@@ -1,0 +1,35 @@
+{
+  "name": "@sdlc-skills/gate",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Deterministic Markdown AST, OpenAPI, traceability, task-pack and approval gate engine for sdlc-skills",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
+    "test:unit": "node --test --test-concurrency=1 test/unit.test.mjs test/contract.test.mjs",
+    "test:contract": "node --test --test-concurrency=1 test/contract.test.mjs",
+    "test:e2e": "npm run build && node --test --test-concurrency=1 test/e2e.test.mjs",
+    "test:mutation": "npm run build && node test/mutation.mjs",
+    "test:golden": "node ../../evals/run-golden-eval.mjs",
+    "test:pack": "pwsh -NoProfile -File ../../scripts/test-pack.ps1",
+    "verify:kit": "pwsh -NoProfile -File ../../scripts/verify-kit.ps1",
+    "verify:supply-chain": "npm run build && node ../../scripts/verify-supply-chain.mjs"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "unified": "^11.0.5",
+    "yaml": "^2.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.2",
+    "zod": "^4.6.7"
+  }
+}

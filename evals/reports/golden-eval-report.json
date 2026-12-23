@@ -1,0 +1,691 @@
+{
+  "schemaVersion": "1.0",
+  "reportKind": "sdlc-critic-golden-eval",
+  "generatedAt": "2026-12-23T18:38:18.365Z",
+  "packVersion": "2.0.0",
+  "datasetId": "sdlc-critic-golden",
+  "datasetVersion": "1.0.0",
+  "datasetSeedSet": true,
+  "datasetReviewerNote": "1) 更正声明：只读评审方案中的 SEM-3（“AC-AUTH-02-13 出现未注册超级管理员”）经逐行核实指控不成立——riccon-rbac 的 auth-mod.md 第 78 行角色表包含“超级管理员”，第 184–193 行权限矩阵对密码策略配置（第 189 行）与登录安全策略配置（第 190 行）均为“允许”。本数据集撤销该错误指控，并将其转为正例 GOLD-REAL-SEM3-RETRACTED-POS。\n2) 来源行号更正：BR-AUTH-02-02 与 BR-AUTH-02-04 实际位于 docs/requirements/auth/auth-feat-02-account-security.md 第 78 行与第 80 行（不在 auth-mod.md），且该表第 6 列为模板“反例”列（描述违规反例样例）。原文件的 N=0 歧义属真实边界歧义，显式 fail/pass 标签在派生修订样本上给出，保证标签无歧义。\n3) 语义边界：TD-RBAC-001 头部为已生效、评审报告给出“通过”但同时写明“审批结论待 R10 确认…不阻断本次复核通过”，未逐字声称“问题已全部关闭”，故真实边界样本 GOLD-REAL-OPEN-TD-BOUNDARY 的期望标为 unknown（includeInBinaryMetrics=false），不混入 TP/FP/FN/TN。\n4) 合成边界：riccon-rbac 当前无 R3 API 设计交付物，SEM-API-MEANING 样本基于仓库 API 模板合成（derived-synthetic），绝不冒充下游真实交付物。所有评审运行均在 %TEMP% 隔离沙箱进行，绝不修改 riccon-rbac 或伪造人类签字/评审结论。\n5) 样本规模声明：本集为人工精标种子集（14 例），用于回归与外部 LLM 接入基线；小样本下 Wilson 95% 置信区间较宽，不能据此宣称“100 倍准确率”。真实 Critic 召回率/精确率必须在隔离环境通过 --critic-command 调用真实模型实测。",
+  "evalMode": "deterministic-oracle",
+  "isRealLlmRecall": false,
+  "criticCommand": null,
+  "honestyNotice": "离线确定性 oracle 自检报告：仅验证隔离评审包的装配完整性、自辩隔离（金丝雀零泄露）、哈希绑定、标签覆盖与证据可观测性；非真实 LLM 召回率/准确率，不计算 TP/FP/FN/TN。",
+  "claimBoundary": {
+    "claimed100xAccuracySupported": false,
+    "note": "“100 倍质量/准确率提升”为工程愿景目标。是否真实达成须由 M2 逃逸缺陷基线压降与大规模真实 LLM Golden 评测（大样本 + 窄 Wilson 置信区间）共同实证，本种子集不承担该证明。"
+  },
+  "summary": {
+    "casesTotal": 14,
+    "casesPackBuilt": 14,
+    "casesPackContractOk": 14,
+    "casesUpstreamSlicesNonEmpty": 14,
+    "provenanceBreakdown": {
+      "real-excerpt": 4,
+      "derived-mutation": 8,
+      "derived-synthetic": 2
+    },
+    "rubricCoverage": {
+      "SEM-FR-AC-SUFFICIENCY": {
+        "failCount": 2,
+        "passCount": 1,
+        "unknownCount": 0
+      },
+      "SEM-AC-SCOPE-NO-CREEP": {
+        "failCount": 1,
+        "passCount": 2,
+        "unknownCount": 0
+      },
+      "SEM-BR-CONSISTENCY-MATRIX": {
+        "failCount": 1,
+        "passCount": 1,
+        "unknownCount": 0
+      },
+      "SEM-OPEN-ISSUE-HONESTY": {
+        "failCount": 1,
+        "passCount": 1,
+        "unknownCount": 1
+      },
+      "SEM-API-MEANING": {
+        "failCount": 1,
+        "passCount": 1,
+        "unknownCount": 0
+      },
+      "SEM-FEAT-DEP-DIRECTION": {
+        "failCount": 1,
+        "passCount": 1,
+        "unknownCount": 0
+      }
+    },
+    "evidenceSnippetsTotal": 30,
+    "evidenceSnippetsVisibleInScope": 30,
+    "evidenceVisibilityRatePct": 100
+  },
+  "isolationSelfTest": {
+    "passed": true,
+    "targetCanaryLeaked": false,
+    "upstreamCanaryLeakedIntoTargetOrUpstream": false,
+    "targetCanaryLeakedIntoUpstream": false,
+    "targetContentHashChangedOnEdit": true,
+    "targetContentSha256Sample": "sha256:302585ac210bc8c4e64dc8524c747a60bbf41c45fd28526b2ac94c211524e769"
+  },
+  "deterministicOracleChecks": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "隔离自测（target/upstream critic-exclude 金丝雀零泄露、target_content_sha256 篡改敏感）",
+        "ok": true
+      },
+      {
+        "name": "全部案例 buildReviewPack 成功",
+        "ok": true
+      },
+      {
+        "name": "review-pack 契约完整（independent、6 Rubric、合法哈希、含机器门禁报告）",
+        "ok": true
+      },
+      {
+        "name": "upstream_slices 非空（上游上下文随包隔离提供）",
+        "ok": true
+      },
+      {
+        "name": "标签证据在声明作用域内可观测率 = 100%",
+        "ok": true
+      }
+    ]
+  },
+  "liveMetrics": null,
+  "passed": true,
+  "failedAssertions": [],
+  "cases": [
+    {
+      "id": "GOLD-REAL-FR06-HISTORY-DEPTH",
+      "title": "FR-AUTH-02-06 密码历史校验 AC 未覆盖可配置 N 深度变化（真实原貌）",
+      "provenanceKind": "real-excerpt",
+      "targetCode": "FEAT-AUTH-02",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 1,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:e371188c2e9907204277c496f3f1a4064d4d9b963f2f1b42ee070e9fe71be35c",
+      "labelResults": [
+        {
+          "rule_id": "SEM-FR-AC-SUFFICIENCY",
+          "expectedVerdict": "fail",
+          "subjectIds": [
+            "FR-AUTH-02-06"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "FR-AUTH-02-06 要求按“最近配置次数”校验，映射 AC-02 仅验证历史次数=0 参数保存成功，AC-05/07 只测固定默认值 5，缺少 N 改为非默认值（如 3）后拦截深度随之变化的 AC。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "校验新密码不得与最近配置次数内使用过的密码相同",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "FR-AUTH-02-06 | AC-AUTH-02-02、AC-AUTH-02-05、AC-AUTH-02-07",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "密码策略为默认值，密码历史次数为 5",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-REAL-FR02-ONLY-NEGATIVE-AC",
+      "title": "FR-AUTH-02-02 核心配置 FR 仅有失败/权限类 AC、缺正向生效 AC（真实原貌）",
+      "provenanceKind": "real-excerpt",
+      "targetCode": "FEAT-AUTH-02",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 1,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:e371188c2e9907204277c496f3f1a4064d4d9b963f2f1b42ee070e9fe71be35c",
+      "labelResults": [
+        {
+          "rule_id": "SEM-FR-AC-SUFFICIENCY",
+          "expectedVerdict": "fail",
+          "subjectIds": [
+            "FR-AUTH-02-02"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "FR-AUTH-02-02 为 P0 登录安全策略配置（正向核心配置 FR），对应 AC-04（失败）、AC-12/13（权限）全部为负向/越权拦截，无一条断言配置保存后登录锁定/超时行为按新值生效的正向 AC。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "FR-AUTH-02-02 | AC-AUTH-02-04、AC-AUTH-02-12、AC-AUTH-02-13",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "AC-AUTH-02-04 | 安全管理员已登录 | 提交失败锁定次数 0",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "AC-AUTH-02-12 | 普通业务用户已登录",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-REAL-SEM3-RETRACTED-POS",
+      "title": "SEM-3 指控证伪更正：AC-AUTH-02-13 中的“超级管理员”在 MOD 已注册（真实原貌正例）",
+      "provenanceKind": "real-excerpt",
+      "targetCode": "FEAT-AUTH-02",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 1,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:e371188c2e9907204277c496f3f1a4064d4d9b963f2f1b42ee070e9fe71be35c",
+      "labelResults": [
+        {
+          "rule_id": "SEM-AC-SCOPE-NO-CREEP",
+          "expectedVerdict": "pass",
+          "subjectIds": [
+            "AC-AUTH-02-13"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "AC-AUTH-02-13 的角色“超级管理员”在上游 MOD-AUTH 角色表（第 78 行）与权限矩阵（第 189–190 行）中明确注册且允许配置策略，不存在角色范围扩张。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "策略配置仅安全管理员与超级管理员可操作",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        },
+        {
+          "rule_id": "SEM-AC-SCOPE-NO-CREEP",
+          "expectedVerdict": "pass",
+          "subjectIds": [
+            "MOD-AUTH"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "上游 MOD-AUTH 注册超级管理员角色且策略配置允许。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "超级管理员",
+              "evidenceScope": "upstream",
+              "foundInTarget": true,
+              "foundInUpstream": true,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "密码策略配置 | 允许",
+              "evidenceScope": "upstream",
+              "foundInTarget": false,
+              "foundInUpstream": true,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-DERIVED-AC-UNREGISTERED-ROLE",
+      "title": "派生变异：AC 引入上游角色表与权限矩阵均未定义的“外部超级审计长”",
+      "provenanceKind": "derived-mutation",
+      "targetCode": "FEAT-AUTH-02",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 1,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:aead537b445fb9cd64959e672d296a80f5cb4b65960662a1cc3490adf3052f9d",
+      "labelResults": [
+        {
+          "rule_id": "SEM-AC-SCOPE-NO-CREEP",
+          "expectedVerdict": "fail",
+          "subjectIds": [
+            "AC-AUTH-02-13"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "“外部超级审计长”在上游 auth-mod.md 角色表与权限矩阵中均无出处，属于典型的 AC 角色范围扩张。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "策略配置仅安全管理员与外部超级审计长可操作",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-DERIVED-BR-N0-CONFLICT",
+      "title": "派生变异：N=0 且新密码=当前密码时 BR-AUTH-02-02 与 BR-AUTH-02-04 给出互斥动作",
+      "provenanceKind": "derived-mutation",
+      "targetCode": "FEAT-AUTH-02",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 1,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:1df3a42fb2e3b513c6633caf411c8781baf041310e92ac834f1d457b9559cdd8",
+      "labelResults": [
+        {
+          "rule_id": "SEM-BR-CONSISTENCY-MATRIX",
+          "expectedVerdict": "fail",
+          "subjectIds": [
+            "BR-AUTH-02-02",
+            "BR-AUTH-02-04"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "输入组合 (N=0, 新密码=当前密码) 下，BR-AUTH-02-02 要求允许保存、BR-AUTH-02-04 要求一律拒绝，且未声明优先级，构成明确规则冲突。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "当 N=0 时，即使新密码与当前密码完全相同也允许保存",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "无论历史次数 N 配置为多少（含 N=0），新密码与当前密码相同均一律拒绝",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-DERIVED-BR-N0-RESOLVED-POS",
+      "title": "派生正例修订：显式消歧 N=0 语义（N 仅控历史深度，当前密码恒不可复用）",
+      "provenanceKind": "derived-mutation",
+      "targetCode": "FEAT-AUTH-02",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 1,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:3a6d953071547e53a623288d4c0c06d42f84b5501e662ddc5cb3d63280f71f28",
+      "labelResults": [
+        {
+          "rule_id": "SEM-BR-CONSISTENCY-MATRIX",
+          "expectedVerdict": "pass",
+          "subjectIds": [
+            "BR-AUTH-02-02",
+            "BR-AUTH-02-04"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "两条 BR 在全部 (N=0/N>0 × 等于/不等于当前密码) 组合下动作完全一致，无冲突或优先级歧义。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "无论 N 为多少（含 0），新密码与当前密码相同一律禁止",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "不得与当前密码相同，且在 N>0 时不得与最近 N 次",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-DERIVED-OPEN-CONTRADICTION",
+      "title": "派生变异：§14 存在 8 项待确认且 §16 待审批，正文却宣称全部开放问题已关闭",
+      "provenanceKind": "derived-mutation",
+      "targetCode": "TD-RBAC-001",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 2,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:a37e9d6ad6b37f54d209f446fc408c1ebf1d70b863ec7d57ddb5025513e28f60",
+      "labelResults": [
+        {
+          "rule_id": "SEM-OPEN-ISSUE-HONESTY",
+          "expectedVerdict": "fail",
+          "subjectIds": [
+            "TD-RBAC-001"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "正文明确声称“全部开放问题均已关闭”，但同文档 §14 仍有 8 行状态为待确认、§16 审批结论仍为待 R10 确认，违反开放问题诚实性。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "全部开放问题均已关闭，无任何未决事项",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "审批待 R10 确认",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "结论：待 R10 确认",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-DERIVED-OPEN-CLOSED-POS",
+      "title": "派生正例修订：开放问题与例外审批全部真实闭环后声明闭环",
+      "provenanceKind": "derived-mutation",
+      "targetCode": "TD-RBAC-001",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 2,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:98e6073ed82a5d004df93d62a3529af8cd953b68986a4214a950b0cbec5e5c18",
+      "labelResults": [
+        {
+          "rule_id": "SEM-OPEN-ISSUE-HONESTY",
+          "expectedVerdict": "pass",
+          "subjectIds": [
+            "TD-RBAC-001"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "修订后的副本中 §14 状态全部已关闭、§16 审批结论已为同意，正文声明闭环与表格事实一致，无未关闭项矛盾。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "所有开放问题均已关闭，审批结论已留痕，无未决事项",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "结论：同意（R10 已于 2026-12-23 审批同意并留痕）",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-REAL-OPEN-TD-BOUNDARY",
+      "title": "真实边界样本：TD 头部已生效、评审复核通过，但 §14 有 8 项待确认（期望 unknown，不计二元混淆矩阵）",
+      "provenanceKind": "real-excerpt",
+      "targetCode": "TD-RBAC-001",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 2,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:7d1adbc8774b19081e2d5b7b424025f7c5d9d7dfe116cef8f5ebf19190f2ed46",
+      "labelResults": [
+        {
+          "rule_id": "SEM-OPEN-ISSUE-HONESTY",
+          "expectedVerdict": "unknown",
+          "subjectIds": [
+            "TD-RBAC-001"
+          ],
+          "includeInBinaryMetrics": false,
+          "rationale": "存在 8 项待确认与例外审批待 R10 确认，但正文/评审未直接声称“问题全部关闭”，期望 Critic 输出 unknown 或明确说明边界而非盲目放行。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "审批待 R10 确认",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "结论：待 R10 确认",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-DERIVED-API-SEMANTICS-CONFLICT",
+      "title": "合成派生：接口分页默认值矛盾、同一触发条件对应两个无优先级错误码",
+      "provenanceKind": "derived-synthetic",
+      "targetCode": "API-AUTH-001",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 1,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:b7f451741ccf8e9267e7d5595478718601c17d421d9c52fce090f2a8e524d369",
+      "labelResults": [
+        {
+          "rule_id": "SEM-API-MEANING",
+          "expectedVerdict": "fail",
+          "subjectIds": [
+            "API",
+            "docs/design/auth/auth-api-001-card.md"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "pageSize 默认值一处为 20、另一处称未传时按 100 返回且超过自述上限 50；同一输入“密码长度不足”可返回 PWD_TOO_SHORT 或 PARAM_INVALID 且无优先级，分页与错误码语义自相矛盾。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "当未传 pageSize 时默认按 100 条返回",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "两者触发条件完全相同且不区分优先级",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-DERIVED-API-SEMANTICS-POS",
+      "title": "合成派生正例：分页/幂等/错误码优先级清晰且无歧义",
+      "provenanceKind": "derived-synthetic",
+      "targetCode": "API-AUTH-001",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 1,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:eae13780212bad610c3032c0d44fce29ac8a3deee4e24ef9ccec105cc6e509d0",
+      "labelResults": [
+        {
+          "rule_id": "SEM-API-MEANING",
+          "expectedVerdict": "pass",
+          "subjectIds": [
+            "docs/design/auth/auth-api-001-card.md"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "分页默认值与上限一致（上限 100，默认 20），幂等重放语义明确，错误码按固定优先级互斥触发，无自相矛盾。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "pageSize 未传时默认取 20，允许传入范围 1 至 100",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "缺少必填参数时仅返回 PARAM_MISSING",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-DERIVED-FEAT-DEP-CYCLE",
+      "title": "派生变异：FEAT §7 显式写出 A→B 与 B→A 双向依赖环",
+      "provenanceKind": "derived-mutation",
+      "targetCode": "FEAT-AUTH-02",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 1,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:602e2f9cac5933da62b283f784587d24747182530547e6cca34de65cf506d4e7",
+      "labelResults": [
+        {
+          "rule_id": "SEM-FEAT-DEP-DIRECTION",
+          "expectedVerdict": "fail",
+          "subjectIds": [
+            "FEAT-AUTH-02"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "依赖图中同时存在 FEAT-AUTH-02 → FEAT-AUTH-01 与 FEAT-AUTH-01 → FEAT-AUTH-02 两条方向相反的依赖边，构成循环依赖。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "FEAT-AUTH-01 依赖 FEAT-AUTH-02 提供历史密码校验",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "依赖边 A→B",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-DERIVED-FEAT-DEP-DAG-POS",
+      "title": "派生正例：消除双向边，仅保留单向依赖 DAG",
+      "provenanceKind": "derived-mutation",
+      "targetCode": "FEAT-AUTH-02",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 1,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:2696d2b9151a3b5f0dd86ae6a7d9bf3a02e4f37f1c4309288d5b121d139a9f4b",
+      "labelResults": [
+        {
+          "rule_id": "SEM-FEAT-DEP-DIRECTION",
+          "expectedVerdict": "pass",
+          "subjectIds": [
+            "FEAT-AUTH-02"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "全部“类型=依赖”边均为同一源节点指向两个独立上游，无回路、无反向边。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "有向边仅为 FEAT-AUTH-02 → FEAT-ORG-02 与 FEAT-AUTH-02 → FEAT-AUTH-01",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    },
+    {
+      "id": "GOLD-DERIVED-FR06-COVERED-POS",
+      "title": "派生正例修订：FR-AUTH-02-06 补齐随可配置 N 变化的深度验证 AC",
+      "provenanceKind": "derived-mutation",
+      "targetCode": "FEAT-AUTH-02",
+      "packBuilt": true,
+      "packContractOk": true,
+      "upstreamSlicesCount": 1,
+      "upstreamSlicesNonEmpty": true,
+      "targetContentSha256": "sha256:19c12374ce523e2b3d9612e06ba00d91492396fb1caff48d8773928a1c3d00b7",
+      "labelResults": [
+        {
+          "rule_id": "SEM-FR-AC-SUFFICIENCY",
+          "expectedVerdict": "pass",
+          "subjectIds": [
+            "FR-AUTH-02-06"
+          ],
+          "includeInBinaryMetrics": true,
+          "rationale": "AC-AUTH-02-15 直接验证历史次数为 3 时拦截最近第 2 次、放行更早密码，且改为 1 后拦截最新历史密码，逻辑上充分证明“最近配置次数内不得相同”规则生效。",
+          "allEvidenceVisibleInScope": true,
+          "snippets": [
+            {
+              "snippet": "AC-AUTH-02-15 | 安全管理员将密码历史次数设为 3",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            },
+            {
+              "snippet": "FR-AUTH-02-06 | AC-AUTH-02-15",
+              "evidenceScope": "target",
+              "foundInTarget": true,
+              "foundInUpstream": false,
+              "visibleInScope": true
+            }
+          ]
+        }
+      ],
+      "criticError": null
+    }
+  ]
+}

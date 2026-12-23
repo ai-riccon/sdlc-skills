@@ -1,0 +1,11 @@
+# 项目业务错误码注册表（由 Codegen 提供初始种子；install-kit 将其归类为 living 文件，升级永不覆盖已登记业务码）
+# 标准错误码（0、100001–100006、100500）已内置于 contracts/api/contract.json 与门禁，无需重复登记。
+# 在此登记业务扩展码：code 为六位整数（正则 ^(0|[1-9]\\d{5})$，MM 模块号 11–99，不可与标准码冲突）。
+# 示例（去掉注释后生效）：
+# codes:
+#   - code: 200001
+#     symbol: AUTH_ACCOUNT_LOCKED
+#     httpStatus: 403
+#     message: 账户已锁定
+#     meaning: 连续多次密码错误导致账户临时锁定
+codes: []

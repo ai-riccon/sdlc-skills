@@ -1,74 +1,84 @@
 ---
 name: sdlc-to-tasks
-description: R6 开发负责人编写与修订任务包（TASK-<域>-<NN>-<NN>，L4，含 A 编写区、B 引用区与 C 生成区；Agent 起草、R6 确认）；任务拆解前强制加载 grilling 澄清，并将任务包作为 Agent 完整上下文。用户要拆任务包、写任务上下文、修订任务包或刷新上游快照时使用；交付说明使用 sdlc-implement 编写。
+description: 把已生效需求与设计拆成原子 TASK 任务包：定义 write_scope 白名单、§2 需读章节声明并用 docpack 生成上游切片生成区。当用户要求拆开发任务、生成或刷新任务包时触发。
+version: "2.0.0"
 ---
 
-# sdlc-to-tasks（R6 开发负责人）
+# 任务包拆解与生成区构建（TASK）
 
-服务于开发负责人 R6，只写 `docs/tasks/<域>/<特性>/` 下的任务包（L4）。任务包是 Agent 开发任务的唯一入口；事实来自上游文档，任务包正文是快照不是事实。**不写业务代码、不执行测试、不执行发布、不写交付说明**（编码实现与交付说明使用 `sdlc-implement`，测试执行与测试结果文档使用 `sdlc-test-execution`）。边界：单元/集成测试代码由 R6 在 `sdlc-implement` 阶段按 TDD 编写；测试设计文档 TP/TC 归 R7（`sdlc-to-testing`），测试结果文档 TR/BUG 归 R7（`sdlc-test-execution`）；任务包 §6 只写自测要求，不写测试用例文档。如用户要求编写/修订交付说明，停止本技能并提示使用 `sdlc-implement`。
+> 契约生成（pack 2.0.0 / kit 2.0.0 / 模板 v2.0），硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
-## 执行前门禁（每次必做，缺一不可）
+## 1. 触发与不触发边界
 
-1. **意图、任务与范围**：明确操作（只读查状态 / 新建任务包 / 修订任务包 / 刷新任务包生成区）、业务域、所属特性 `FEAT-<域>-<NN>`、任务编号或主题、范围。prompt 未明确时只读排查（`doc-inventory.ps1`、目标特性卡 `§4–§6`、上游设计文档、既有任务包），可唯一推断时列出结论与依据并**请用户确认后才写**；无法唯一推断立即停止并请用户澄清。**意图或范围不明确时不得写入文件。** 若用户要求写交付说明，停止并提示使用 `sdlc-implement`。
-2. **冲突检查**：目标编号/路径是否已存在、状态是否允许、所属特性是否已生效、涉及的上游文档是否已生效、是否属于本角色文档、是否存在阻塞本包的未处置/未结清 CR。存在冲突立即停止并说明（如上游未生效、缺接口/DB/UIUX 文档、任务包已生效需修订等），不得覆盖或绕过。缺陷修复任务须核对 BUG 编号与复现事实来自缺陷登记（本地 `docs/testing/<域>/<域>-bugs.md` 或 §3 登记的外部系统），不得编造 BUG 编号或把需求变更伪装成缺陷。
-3. **上下文充分性**：开始前按 `docs/standards/AGENTS.md` 第二、三节判定本任务触发的规范与必读章节，并读取《Agent 协作与使用规约》（`docs/standards/agent-collaboration-guideline.md`）第 2–5 章与附录 B（只读触发章节，不整篇加载）；并按 `docs/standards/AGENTS.md` 第三节映射读取涉及领域规范章节；确认项目已初始化，读取 `ownership-matrix.md`、`ssot-rules.md`、`task-pack-template.md`、`FEAT-<域>-<NN>` 及本任务所需的设计文档（TD、API、DB、UIUX、ADR），缺陷修复任务另读对应 BUG 记录。缺上下文先读项目文件补足；仍不足或关键上游未生效 → 停止并列出缺口，**不得在上下文不充分时编造引用、章节、校验值或任务内容**。
+- 触发：
+  - 从已生效 FEAT/TD/API/DB 拆 TASK
+  - 运行 `docpack build/refresh/verify`
+  - 定义 write_scope 与完成判据
+- 不触发：
+  - 上游未生效时直接放行正式编码（`TASK-UPSTREAM-NOT-EFFECTIVE` 拦截）
+  - 手改生成区或替上游改 AC
 
-任一不通过：只输出阻断原因与需澄清的问题，不写文件。
+## 2. 角色与上下游职责边界
 
-## 执行流程
+| 维度 | 边界约定 |
+|---|---|
+| 主责 | 负责任务粒度、§2 引用与章节声明、write_scope 与开发任务清单 |
+| 上游（只读） | 已生效 FEAT/MOD/PRD 及必要 TD/API/DB |
+| 下游接收 | sdlc-implement 与 test-driven-development |
+| 权限红线 | 禁手改 `SDLC:GENERATED` 生成区；禁把上游快照表行当 TASK 自定义编号；禁声明无关上游 |
+| 状态纪律 | 只写 `draft`/`in_review`；禁手写 `effective`，禁代填评审或签发人。 |
 
-1. **状态判定**：`pwsh docs/00-governance/scripts/doc-inventory.ps1 -Path docs/tasks` 与 `docs/requirements`，按表判定；查状态只报告。
+## 3. 上下文装配（唯一入口）
 
-   | 现状 | 判定 | 动作 |
-   |---|---|---|
-   | 目标不存在，功能任务且 FEAT 与所需上游均“已生效” | 新建任务包 | 取下一个 `TASK-<域>-<NN>-<NN>`；复制模板；状态=草稿；追加变更记录 |
-   | 目标不存在，缺陷修复任务且 BUG 已登记、关联 FEAT 与所需上游已生效 | 新建缺陷修复任务包 | 同上；任务类型=缺陷修复；§1 写明 BUG 编号/复现/影响/回归要求；§2 引用 FEAT 与相关设计章节 |
-   | 目标不存在，上游未生效/缺失或 BUG 未登记 | 阻断 | 列出缺口，不生成 |
-   | 目标存在，状态=草稿 | 续写/修订 | 修订编写区与引用区后重建生成区 |
-   | 已生效，开工前上游变更 | 按实质处理 | 见下方“粒度、变更与上游联动”；仅澄清→refresh、verify、R6 确认；实质变化→退回草稿重做并重审 |
-   | 已生效，范围澄清/调整 | 修订 | 状态退回草稿、评审/确认重置为“待评审”、追加变更记录；重跑 build/verify；列出受影响下游 |
+在目标项目根目录执行：
 
-   **粒度、变更与上游联动**
-   - **粒度**：1 个任务包 = 1 个可独立交给开发/Agent 完成并验证的任务单元（1–3 人日，可一次会话完成）；不按单个文件/函数拆，也不把跨多个特性/独立验收的大任务塞进同一包。每包只有一个所属 FEAT；**同一 FEAT 可拆多个任务包，跨多个迭代时由 R10 在迭代计划中分别安排，不得为排期要求 R1 拆分 FEAT**；缺陷修复包另关联 BUG 编号。
-   - **开工前上游变更/CR**：先 `docpack.ps1 verify`；若上游已更新，执行 `refresh` 并核对 diff。仅文字澄清且 §4 任务/§5 约束/§6 自测不变 → R6 确认后提交（追加变更记录，保持已生效）；范围、AC、接口、DB、UIUX 或完成判据有实质变化 → 状态退回草稿、重跑 `build`/`verify`、重新评审生效后才可开工；存在阻塞本包的未处置/未结清 CR → 不得开工。
-   - **实施中**：任务包/上游变化必须由 R6 处理，开发者按 `sdlc-implement` 停止；不得直接改任务包或继续按旧快照实现。
-   - **已交付/已合并后**：不得回改已生效任务包或交付说明去“对齐”代码；后续需求或缺陷另建任务包（缺陷修复包引用新 BUG/回归要求），并引用新版本上游；旧交付说明保留为历史。
-   - **废弃/取消**：不删除文档；未开工取消由 R6 人工将状态标“已废弃”并在变更记录注明原因及（如有）替代任务包；Agent 不得改状态。
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-tasks --task <TASK编号>
+```
 
-2. **任务拆解澄清（强制）**：读取已安装的 `grilling` 技能（`../grilling/SKILL.md`）与 `references/grilling-questions.md`；分轮提问、每问附推荐答案，事实先查上游文档；澄清摘要经用户确认后写正文。未决项放入 §9 开放问题并标“待确认”。
-3. **按模板落稿——任务包**：
-   - 复制 `task-pack-template.md` 到 `docs/tasks/<域>/<特性>/<域>-feat-<NN>-task-<NN>-<主题>.md`。
-   - 填写头部（Agent 自动填充可从上游文档/模板推导的字段：任务包编号、所属特性/模块/需求总纲、任务类型、对应服务、优先级、预估工时、唯一写者、复核人、迭代（以 R10 迭代计划为准）/适用版本；文档状态=草稿、评审/确认填“待评审”、起草填“Agent（由 Agent 生成）”、更新时间、模板版本）。迭代字段只记录 R10 已确认的安排；R10 未排期时留待确认，不自行填排期。优先级/工时如无法从上游或 R10 已确认安排推导，写“待确认”，由 R6 确认。
-   - 分支约定：§1.3 默认 `feature/TASK-<域>-<NN>-<NN>`；缺陷修复/热修复若按《发布与变更管理规范》7.1 从主分支或对应发布分支创建修复分支，在 §1.3 写明实际分支名并注明依据，不机械套用 feature 命名。
-   - 起草 A 编写区（Agent 依据已生效上游、模板与澄清结果自动填齐可推导内容；R6 仅确认关键范围/拆分/约束并签字，不要求人工从零手写）：§1.1–§1.6、§4 开发任务清单（颗粒度 1–3 人日，可被一人或一次 Agent 会话完成）、§5 实现约束（只写本包如何落实 §3.5 约束，不重述设计）、§6 自测要求（自测口径，不写测试用例编号；涉及 TD §4.2 模块依赖规则时，必须写入对应的自动化架构/依赖测试要求与证据）、§7 依赖与风险、§9 开放问题；§8 完成判据保持只读说明，**不写交付状态或完成结论**。无法从上下文推导的决策性内容写“待确认”，不得编造。
-   - 起草 §2 引用区（B 区）：Agent 根据已生效上游文档自动填写每行的引用 ID、来源（仓库/外部(MCP)）、定位（路径/链接）、版本、状态、需读章节；R6 确认引用选择与范围；校验值留空由 `docpack.ps1 build` 回填。**不涉及的引用整行删除**（§3.6 前端才填 UIUX，纯后端任务写“不涉及”并整节删除）；外部平台文档经 MCP 登记，当前未接入时不得编造修订时间，应停止并说明。
-   - 缺陷修复任务包：§1 写明 BUG 编号、复现步骤/预期与实际、影响范围与回归要求，§2 引用关联 FEAT/AC 与相关设计章节；如本地缺陷登记文档已生效且格式可被解析，可在 §2 增加 `BUG-<域>-<NNN>` 引用行（路径 `docs/testing/<域>/<域>-bugs.md`，校验值由 docpack 回填）；外部缺陷系统按 §3 登记并经 MCP 引用，不伪造引用行。BUG 的严重级别与状态以缺陷登记为权威，不在任务包重复判定。
-   - **§2 的校验值与 §3 生成区由脚本写入，禁止手改 §3**。依次执行：
+- 用 `context build --task <TASK编号>` 或 `--feature <FEAT编号>` 获取任务边界与快照规则。
+- `--allow-draft-upstream` 仅限测试沙箱；正式编码门禁强制上游已生效。
+- 执行前门禁：先读 `docs/standards/AGENTS.md` 与 `agent-collaboration-guideline.md` 明确适用规范；意图、上下文边界或规则冲突不清时停止并上报，不自行豁免。
+- P0 上下文覆盖 100%（P0 语义卡全注入，机器 P0 给索引由门禁拦截）；非 P0 按技能相关性打分与预算（默认 1200 token，`--max-tokens` 可调）裁剪，省略 ID 见 `omittedNonP0Ids`。
 
-     ```powershell
-     pwsh docs/00-governance/scripts/docpack.ps1 build   <任务包路径>
-     pwsh docs/00-governance/scripts/docpack.ps1 verify  <任务包路径>
-     pwsh docs/00-governance/scripts/doc-lint.ps1 -Path <任务包路径>
-     ```
+## 4. 产出契约与模板入口
 
-     `build` 首次生成并回填 §2 校验值；`verify` 必须退出码 0（否则修正上游/引用，不得手改生成区或校验值）；`doc-lint` 退出码 0。上游后续变更时用 `refresh` 并核对 diff：仅澄清且范围不变由 R6 确认后提交；若范围/AC/约束发生实质变化，按上方“粒度、变更与上游联动”退回草稿并重新评审，不得用 refresh 掩盖实质变化。
-   - 按 `AGENTS.md` §七标注「由 Agent 生成」；修改追加变更记录。
-4. **自检（review，必须执行）**：
-   - 运行 `docpack.ps1 verify` 与 `doc-lint.ps1 -Path <任务包路径>`，退出码均须为 0；核对 §2 引用均为“已生效”、§3 生成区与上游快照一致、§4 任务清单粒度为 1–3 人日且可独立完成、§5 约束可落实、§6 自测要求覆盖 AC 且包含 TD §4.2 模块依赖自动化测试（适用时），未手改 §2 校验值/§3 生成区。
-   - **改动清单与漂移检查（必须执行）**：按《Agent 协作与使用规约》5.5 列出本次新增/修改/删除的文件（路径与变更摘要），核对每项改动已实际落实、位置正确、无冲突/重复/遗漏，相关文档、脚本、版本号、测试与引用一致；涉及版本库或发布时核对 Git 工作区、提交与远端状态（如适用）。发现漂移或未同步项须如实说明并处理，无法处理时列为待处理并停止交接，不得声称已完成。
-   - **规范符合性 review（必须执行）**：对照本次开始前读取的规范条款、模板与对应检查清单，对本次执行结果逐项给出「符合 / 不适用 / 存在例外」并附规范条款编号与证据（命令退出码、文件/章节、核对结果、证据等级：实测/推断/猜测）；「必须」级条款不符须先修正，无法修正按对应规范例外的条款登记并停止交接；未执行项不得写成通过（《Agent 协作与使用规约》5.7）；自检不替代人工评审，不代签、不改状态。
-5. **评审交接**：汇报状态判定、文件清单、自检与 docpack 结果（含退出码）、评审要点、待确认项；说明 Agent 已自动填齐可推导内容，**R6 只需确认关键范围/拆分/约束并签字**。**不得改状态为已生效/已废弃**，**不写交付说明**（由 `sdlc-implement` 在实现与自检完成后编写）。提醒：开工前需 `docpack.ps1 verify` 通过，状态须由成员评审后本人改为“已生效”。
+模板位于 `docs/00-governance/templates/`（Codegen 生成，禁手改生成块）：
 
-## 输出与交接
+| 类型 | 模板文件 | 文件名正则 | 落位目录 | 必填字段 |
+|---|---|---|---|---|
+| TASK | task-pack-template.md | `^[a-z0-9][a-z0-9-]*task-[a-z0-9-]+\.md$` | docs/tasks/ | 所属特性、所属模块 |
 
-1. 状态判定与动作。
-2. 新增/修改/删除文件清单（路径与变更摘要）与落实/漂移检查结论（任务包路径、编号、版本或变更记录）。
-3. 命令执行结果：`docpack build/verify`、`doc-lint` 退出码与摘要；生成区快照区块清单。
-4. 评审要点清单（见 `references/domain-guide.md`）。
-5. 待确认项与 §9 开放问题。
-6. 下一步：成员评审 → 人工改状态为已生效 → 开发者使用 `sdlc-implement` 明确指定本任务包开工，实现、自检并编写交付说明 → R7 使用 `sdlc-test-execution` 按范围执行测试并产出 TR/BUG。
+**硬约束要点**：
+- 固定 10 个 H2（无「例外登记」）：1. 任务说明（A 编写）、2. 引用区（B，Agent 起草、机器校验，R6 确认）、3. 生成区（C，工具写入，禁止手改）、4. 开发任务清单（A 编写）、5. 实现约束（A 编写）、6. 自测要求（A 编写）、7. 依赖与风险（A 编写）、8. 完成判据（只读，不写结论）、9. 开放问题（A 编写）、变更记录；无版本摘要行（`versionLabel: null`）。
+- `write_scope` 双声明一致非空（frontmatter 数组 + `write-scope` 表）；`exec` 门禁按它拦截越界写（`EXEC-SCOPE-GATE`）。
+- §2 `task-refs`「需读章节」只写选择器（如 `§7`、`§4, §6`、`7-9`、`全文`），勿写中文标题。强制 **ctx 行声明 == §2 声明 == 生成快照章节集合**（`TASK-SLICE-SET-MATCH`）。
+- 切片哈希只校验被引用 `slice_sha256`：上游未引用章节改动或 CRLF 差异不误报，被引切片改动须 `docpack refresh`。
 
-## 参考文件
+## 5. 门禁、隔离评审与真人签发
 
-- `references/grilling-questions.md`
-- `references/domain-guide.md`
+门禁自检：
+
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs docpack build --path <TASK 路径>
+node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --path <TASK 路径>
+node docs/00-governance/scripts/sdlc-gate.cjs lint --path <TASK 路径>
+```
+
+- **退出码**：0=通过；1=违规（按 `rule_id` 修复）；2=环境/参数错（0 文档、未初始化 kit、未知参数、Node<20）；3=需后续动作（升级未迁移、基线被篡改）。
+- **版本锁**：`lint` 校验 `kit-manifest.json` 与门禁版本一致，不一致报 `INSTALL-VERSION-LOCK`（exit 2），须先升级 kit。
+- **规范符合性 review（必须执行）**：逐项核对适用规范，证据等级：实测/推断/猜测（未执行不得写通过）。
+- **改动清单与漂移检查（必须执行）**：输出与交接须列出新增/修改/删除文件清单，核对改动落实且无漂移、引用与 Git 状态一致。
+
+隔离 Critic 评审与真人签发（唯一合法生效链）：
+
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档路径> --mode independent --reviewer <独立模型标识>
+# 未参与起草的独立 Critic 只读评审包（不含作者自辩段）输出 critic-result.json
+node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档路径> --report <critic-result.json>
+node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档路径> --signer <.sdlc/owners.yaml登记的姓名或id>
+```
+
+- Critic JSON `verdict` 仅 `pass`/`fail`/`unknown` 且须带合法 `rule_id`；`review-submit` 由脚本重算结论（任一 P0 fail、任一 unknown 或无有效已批准例外的 P1 fail → 「不通过」；仅带有效已批准例外的 P1 fail → 「有条件通过」；全 pass → 「通过」），不信模型自报 verdict_summary。Rubric：SEM-FR-AC-SUFFICIENCY、SEM-AC-SCOPE-NO-CREEP、SEM-BR-CONSISTENCY-MATRIX、SEM-OPEN-ISSUE-HONESTY、SEM-API-MEANING、SEM-FEAT-DEP-DIRECTION（另加角色规则 SEM-ROLE-REGISTRY）。
+- 禁止作者 `self-review` 冒充 `independent`；`approve` 七步校验真人白名单（非角色代码、非作者本人）、门禁 0 error、独立报告与正文哈希绑定后写入 `approval`。
+- 生效后改动正文即报 `GATE-EFFECTIVE-TAMPERED`；直接上游实质变更触发下游 `UPSTREAM-STALE`，须走 CR/重评重签。

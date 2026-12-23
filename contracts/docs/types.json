@@ -1,0 +1,1327 @@
+{
+  "version": "v2.0",
+  "fuzzyWords": [
+    "正常",
+    "正确",
+    "符合预期",
+    "无异常",
+    "运行良好",
+    "友好提示"
+  ],
+  "htmlTagAllowlist": [
+    "br",
+    "p",
+    "ul",
+    "ol",
+    "li",
+    "b",
+    "strong",
+    "code",
+    "em",
+    "sub",
+    "sup",
+    "pre",
+    "span",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "td",
+    "th",
+    "details",
+    "summary"
+  ],
+  "types": {
+    "PRD": {
+      "template": "requirement-outline-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "PRD",
+      "codeLabel": "编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/requirements/"
+      ],
+      "pathMatchers": [
+        "^docs/requirements/[^/]*prd-\\d+",
+        "^docs/requirements/[^/]*prd-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^prd-\\d{3}-[a-z0-9-]+\\.md$",
+      "idFromFile": {
+        "regex": "^prd-(\\d{3})-",
+        "template": "PRD-{1}"
+      },
+      "requiredFields": {
+        "需求负责人": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 项目背景与目标",
+        "2. 范围",
+        "3. 用户角色与业务场景",
+        "4. 业务术语表",
+        "5. 全局业务规则",
+        "6. 模块清单",
+        "7. 端到端主干流程",
+        "8. 业务侧的总体要求",
+        "9. 验收与发布总体要求",
+        "10. 依赖与假设",
+        "11. 开放问题",
+        "变更记录",
+        "例外登记"
+      ],
+      "tables": [
+        {
+          "section": "5. 全局业务规则",
+          "anchor": "rule-list",
+          "columns": [
+            "编号",
+            "条件",
+            "结果",
+            "适用模块",
+            "正例",
+            "反例"
+          ],
+          "minRows": 1,
+          "keyColumn": "编号",
+          "kind": "rule"
+        },
+        {
+          "section": "6. 模块清单",
+          "anchor": "module-list",
+          "columns": [
+            "模块编号",
+            "模块名称",
+            "一句话职责",
+            "优先级"
+          ],
+          "minRows": 1,
+          "keyColumn": "模块编号",
+          "kind": "module"
+        },
+        {
+          "section": "11. 开放问题",
+          "anchor": "open-questions",
+          "columns": [
+            "序号",
+            "问题",
+            "需谁决策",
+            "期限",
+            "结论",
+            "状态",
+            "例外编号"
+          ],
+          "minRows": 0,
+          "keyColumn": "问题",
+          "kind": "openq"
+        }
+      ],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "MOD": {
+      "template": "module-requirement-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "MOD",
+      "codeLabel": "编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/requirements/"
+      ],
+      "pathMatchers": [
+        "^docs/requirements/[^/]+/[^/]+-mod\\.md$",
+        "^docs/requirements/[^/]+/[^/]+-mod"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9-]+-mod\\.md$",
+      "idFromFile": {
+        "regex": "^([a-z0-9]+)-mod\\.md$",
+        "template": "MOD-{1U}"
+      },
+      "requiredFields": {
+        "所属总纲": "nonempty",
+        "需求负责人": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 需求编号与名称",
+        "2. 需求负责人",
+        "3. 背景与目标",
+        "4. 范围",
+        "5. 用户角色与场景",
+        "6. 业务流程",
+        "7. 业务规则清单",
+        "8. 功能需求清单",
+        "9. 非功能需求（业务口径）",
+        "10. 数据需求（业务信息与留痕）",
+        "11. 权限矩阵",
+        "12. 外部交互需求",
+        "13. 验收标准（索引）",
+        "14. 依赖与假设",
+        "15. 统计与埋点需求",
+        "16. 发布要求",
+        "17. 开放问题清单",
+        "18. 变更记录",
+        "19. 例外登记",
+        "附录：业务侧评审检查要点"
+      ],
+      "tables": [
+        {
+          "section": "7. 业务规则清单",
+          "anchor": "rule-list",
+          "columns": [
+            "编号",
+            "条件",
+            "结果",
+            "公式/精度/时区",
+            "正例",
+            "反例"
+          ],
+          "minRows": 1,
+          "keyColumn": "编号",
+          "kind": "rule"
+        },
+        {
+          "section": "11. 权限矩阵",
+          "anchor": "role-matrix",
+          "columns": [
+            "角色",
+            "权限项",
+            "数据范围",
+            "说明"
+          ],
+          "minRows": 0,
+          "keyColumn": "角色",
+          "kind": "roles"
+        },
+        {
+          "section": "17. 开放问题清单",
+          "anchor": "open-questions",
+          "columns": [
+            "序号",
+            "问题",
+            "需谁决策",
+            "期限",
+            "结论",
+            "状态",
+            "例外编号"
+          ],
+          "minRows": 0,
+          "keyColumn": "问题",
+          "kind": "openq"
+        }
+      ],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "FEAT": {
+      "template": "feature-card-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "FEAT",
+      "codeLabel": "特性编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/requirements/"
+      ],
+      "pathMatchers": [
+        "^docs/requirements/[^/]+/[^/]+-feat-\\d{2}-",
+        "^docs/requirements/[^/]+/[^/]+-feat-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9]+-feat-\\d{2}-[a-z0-9-]+\\.md$",
+      "idFromFile": {
+        "regex": "^([a-z0-9]+)-feat-(\\d{2})-",
+        "template": "FEAT-{1U}-{2}"
+      },
+      "requiredFields": {
+        "所属模块": "nonempty",
+        "需求负责人": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 业务概述",
+        "2. 前置条件",
+        "3. 范围",
+        "4. 功能需求",
+        "5. 业务规则",
+        "6. 验收标准",
+        "7. 依赖关系",
+        "8. 开放问题",
+        "变更记录"
+      ],
+      "tables": [
+        {
+          "section": "4. 功能需求",
+          "anchor": "fr-list",
+          "columns": [
+            "编号",
+            "功能需求",
+            "优先级"
+          ],
+          "minRows": 1,
+          "keyColumn": "编号",
+          "kind": "fr"
+        },
+        {
+          "section": "6. 验收标准",
+          "anchor": "acceptance",
+          "columns": [
+            "编号",
+            "对应 FR",
+            "前提",
+            "操作",
+            "预期结果",
+            "类型"
+          ],
+          "minRows": 1,
+          "keyColumn": "编号",
+          "kind": "ac"
+        },
+        {
+          "section": "7. 依赖关系",
+          "anchor": "dependency",
+          "columns": [
+            "类型",
+            "对象",
+            "说明",
+            "若变更的影响"
+          ],
+          "minRows": 0,
+          "keyColumn": "类型",
+          "kind": "dependency"
+        },
+        {
+          "section": "8. 开放问题",
+          "anchor": "open-questions",
+          "columns": [
+            "序号",
+            "问题",
+            "需谁决策",
+            "期限",
+            "结论",
+            "状态",
+            "例外编号"
+          ],
+          "minRows": 0,
+          "keyColumn": "问题",
+          "kind": "openq"
+        }
+      ],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "TD": {
+      "template": "technical-design-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "TD",
+      "codeLabel": "编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/design/"
+      ],
+      "pathMatchers": [
+        "^docs/design/[^/]+/[^/]+-td-\\d{3}-",
+        "^docs/design/[^/]+/[^/]+-td-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9]+-td-\\d{3}-[a-z0-9-]+\\.md$",
+      "idFromFile": {
+        "regex": "^([a-z0-9]+)-td-(\\d{3})-",
+        "template": "TD-{1U}-{2}"
+      },
+      "requiredFields": {
+        "对应需求": "nonempty",
+        "技术负责人": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 背景与目标",
+        "2. 范围",
+        "3. 需求追溯",
+        "4. 模块划分与限界上下文",
+        "5. 领域模型",
+        "6. 数据模型",
+        "7. 接口清单",
+        "8. 非功能方案",
+        "9. 对既有功能的影响",
+        "10. 风险与依赖",
+        "11. 架构决策记录",
+        "12. 发布方案",
+        "13. 工作量估算",
+        "14. 开放问题",
+        "15. 变更记录",
+        "16. 例外登记",
+        "附录：评审检查清单"
+      ],
+      "tables": [
+        {
+          "section": "3. 需求追溯",
+          "anchor": "trace-map",
+          "columns": [
+            "需求编号",
+            "业务规则",
+            "实现归属",
+            "关键验收标准"
+          ],
+          "minRows": 1,
+          "keyColumn": "需求编号",
+          "kind": "trace"
+        },
+        {
+          "section": "7. 接口清单",
+          "anchor": "if-registry",
+          "columns": [
+            "接口项编号",
+            "用途",
+            "提供方",
+            "调用方"
+          ],
+          "minRows": 0,
+          "keyColumn": "接口项编号",
+          "kind": "if"
+        },
+        {
+          "section": "14. 开放问题",
+          "anchor": "open-questions",
+          "columns": [
+            "序号",
+            "问题",
+            "需谁决策",
+            "期限",
+            "结论",
+            "状态",
+            "例外编号"
+          ],
+          "minRows": 0,
+          "keyColumn": "问题",
+          "kind": "openq"
+        }
+      ],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "ADR": {
+      "template": "adr-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "ADR",
+      "codeLabel": "编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/design/"
+      ],
+      "pathMatchers": [
+        "^docs/design/[^/]+/[^/]+-adr-\\d{4}-",
+        "^docs/design/[^/]+/[^/]+-adr-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9]+-adr-\\d{4}-[a-z0-9-]+\\.md$",
+      "idFromFile": {
+        "regex": "^([a-z0-9]+)-adr-(\\d{4})-",
+        "template": "ADR-{2}"
+      },
+      "requiredFields": {
+        "所属模块": "nonempty",
+        "关联技术方案": "nonempty",
+        "决策人": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 背景",
+        "2. 可选方案",
+        "3. 选定方案",
+        "4. 被否决方案的原因",
+        "5. 影响与约束",
+        "6. 后续动作",
+        "变更记录"
+      ],
+      "tables": [],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "API": {
+      "template": "api-doc-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "API",
+      "codeLabel": "编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/design/"
+      ],
+      "pathMatchers": [
+        "^docs/design/[^/]+/[^/]+-api-\\d{3}-",
+        "^docs/design/[^/]+/[^/]+-api-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9]+-api-\\d{3}-[a-z0-9-]+\\.md$",
+      "idFromFile": {
+        "regex": "^([a-z0-9]+)-api-(\\d{3})-",
+        "template": "API-{1U}-{2}"
+      },
+      "requiredFields": {
+        "关联接口项": "nonempty",
+        "所属技术方案": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 接口总览",
+        "2. 接口详情",
+        "3. 消息契约",
+        "4. 契约文件",
+        "例外登记",
+        "变更记录"
+      ],
+      "tables": [
+        {
+          "section": "1. 接口总览",
+          "anchor": "api-overview",
+          "columns": [
+            "接口编号",
+            "接口项编号",
+            "方法",
+            "路径",
+            "operationId",
+            "用途",
+            "状态"
+          ],
+          "minRows": 1,
+          "keyColumn": "接口编号",
+          "kind": "api"
+        },
+        {
+          "section": "2. 接口详情",
+          "anchor": "api-response",
+          "columns": [
+            "字段",
+            "类型",
+            "可空",
+            "说明"
+          ],
+          "minRows": 4,
+          "keyColumn": "字段",
+          "kind": "response"
+        }
+      ],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "DB": {
+      "template": "db-design-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "DB",
+      "codeLabel": "编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/design/"
+      ],
+      "pathMatchers": [
+        "^docs/design/[^/]+/[^/]+-db-\\d{3}-",
+        "^docs/design/[^/]+/[^/]+-db-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9]+-db-\\d{3}-[a-z0-9-]+\\.md$",
+      "idFromFile": {
+        "regex": "^([a-z0-9]+)-db-(\\d{3})-",
+        "template": "DB-{1U}-{2}"
+      },
+      "requiredFields": {
+        "所属技术方案": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 设计前评估（基线引用与差异）",
+        "2. 表清单",
+        "3. 字段定义",
+        "4. 索引设计",
+        "5. 参照关系",
+        "6. 容量与性能",
+        "7. 保留期限与归档",
+        "8. 变更与回滚",
+        "9. 权限",
+        "10. 废弃标记",
+        "例外登记",
+        "变更记录"
+      ],
+      "tables": [
+        {
+          "section": "2. 表清单",
+          "anchor": "db-tables",
+          "columns": [
+            "表名",
+            "用途"
+          ],
+          "minRows": 1,
+          "keyColumn": "表名",
+          "kind": "table-list"
+        },
+        {
+          "section": "4. 索引设计",
+          "anchor": "db-indexes",
+          "columns": [
+            "索引名",
+            "表",
+            "字段",
+            "类型"
+          ],
+          "minRows": 0,
+          "keyColumn": "索引名",
+          "kind": "index"
+        }
+      ],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "UIUX": {
+      "template": "uiux-spec-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "UIUX",
+      "codeLabel": "编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/design/"
+      ],
+      "pathMatchers": [
+        "^docs/design/[^/]+/[^/]+-uiux-\\d{3}-",
+        "^docs/design/[^/]+/[^/]+-uiux-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9]+-uiux-\\d{3}-[a-z0-9-]+\\.md$",
+      "idFromFile": {
+        "regex": "^([a-z0-9]+)-uiux-(\\d{3})-",
+        "template": "UIUX-{1U}-{2}"
+      },
+      "requiredFields": {
+        "对应需求": "nonempty",
+        "对应特性": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 信息架构",
+        "2. 交互稿",
+        "3. 视觉稿",
+        "4. 标注稿",
+        "5. 界面文案清单",
+        "6. 设计令牌变更清单",
+        "7. 可访问性标注",
+        "8. 切图与资源",
+        "9. 走查记录",
+        "变更记录"
+      ],
+      "tables": [
+        {
+          "section": "4. 标注稿",
+          "anchor": "uiux-states",
+          "columns": [
+            "页面"
+          ],
+          "stateColumnsFromUiux": true,
+          "minRows": 1,
+          "keyColumn": "页面",
+          "kind": "uiux-states"
+        }
+      ],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "TASK": {
+      "template": "task-pack-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "TASK",
+      "codeLabel": "任务包编号",
+      "statusLabel": "文档状态",
+      "versionLabel": null,
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/tasks/"
+      ],
+      "pathMatchers": [
+        "^docs/tasks/.+task-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9][a-z0-9-]*task-[a-z0-9-]+\\.md$",
+      "idFromFile": null,
+      "requiredFields": {
+        "所属特性": "nonempty",
+        "所属模块": "nonempty"
+      },
+      "requireWriteScope": true,
+      "h2": [
+        "1. 任务说明（A 编写）",
+        "2. 引用区（B，Agent 起草、机器校验，R6 确认）",
+        "3. 生成区（C，工具写入，禁止手改）",
+        "4. 开发任务清单（A 编写）",
+        "5. 实现约束（A 编写）",
+        "6. 自测要求（A 编写）",
+        "7. 依赖与风险（A 编写）",
+        "8. 完成判据（只读，不写结论）",
+        "9. 开放问题（A 编写）",
+        "变更记录"
+      ],
+      "tables": [
+        {
+          "section": "2. 引用区（B，Agent 起草、机器校验，R6 确认）",
+          "anchor": "task-refs",
+          "columns": [
+            "引用的文档",
+            "来源",
+            "定位",
+            "版本",
+            "状态",
+            "需读章节",
+            "校验值"
+          ],
+          "minRows": 1,
+          "keyColumn": "引用的文档",
+          "kind": "task-ref"
+        },
+        {
+          "section": "5. 实现约束（A 编写）",
+          "anchor": "write-scope",
+          "columns": [
+            "允许写入路径（glob）",
+            "说明"
+          ],
+          "minRows": 1,
+          "keyColumn": "允许写入路径（glob）",
+          "kind": "write-scope"
+        },
+        {
+          "section": "9. 开放问题（A 编写）",
+          "anchor": "open-questions",
+          "columns": [
+            "序号",
+            "问题",
+            "需谁决策",
+            "期限",
+            "结论",
+            "状态",
+            "例外编号"
+          ],
+          "minRows": 0,
+          "keyColumn": "问题",
+          "kind": "openq"
+        }
+      ],
+      "requiresEffectiveVersion": false,
+      "requiresApprovalSignature": true
+    },
+    "DELIVERY": {
+      "template": "delivery-note-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": null,
+      "codeLabel": null,
+      "statusLabel": null,
+      "versionLabel": null,
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": true,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/tasks/"
+      ],
+      "pathMatchers": [
+        "^docs/tasks/.+delivery",
+        "^docs/tasks/.+交付说明"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9-]*delivery[a-z0-9-]*\\.md$|^[a-z0-9-]*交付说明[a-z0-9-]*\\.md$",
+      "idFromFile": null,
+      "requiredFields": {
+        "任务包": "nonempty",
+        "分支": "nonempty",
+        "提交范围": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 改动摘要",
+        "2. 逐章自检结果",
+        "3. 例外清单",
+        "4. 遗留清单",
+        "5. 验证记录",
+        "6. Agent 参与情况",
+        "变更记录"
+      ],
+      "tables": [],
+      "requiresEffectiveVersion": false,
+      "requiresApprovalSignature": false
+    },
+    "TP": {
+      "template": "test-plan-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "TP",
+      "codeLabel": "编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/testing/"
+      ],
+      "pathMatchers": [
+        "^docs/testing/[^/]+/[^/]+-tp-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9]+-tp-\\d{3}-[a-z0-9-]+\\.md$",
+      "idFromFile": {
+        "regex": "^([a-z0-9]+)-tp-(\\d{3})-",
+        "template": "TP-{1U}-{2}"
+      },
+      "requiredFields": {
+        "对应需求": "nonempty",
+        "被测版本": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 测试范围",
+        "2. 测试类型与覆盖对象",
+        "3. 需求覆盖映射",
+        "4. 测试环境与数据",
+        "5. 进度安排",
+        "6. 准入条件",
+        "7. 准出条件",
+        "8. 风险与应对",
+        "9. 人员与分工",
+        "变更记录"
+      ],
+      "tables": [],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "TC": {
+      "template": "test-case-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": null,
+      "codeLabel": null,
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": true,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/testing/"
+      ],
+      "pathMatchers": [
+        "^docs/testing/.+test-cases\\.md$",
+        "^docs/testing/.+-tc-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9-]+test-cases\\.md$|^[a-z0-9-]+tc-\\d+.*\\.md$|^[a-z0-9]+-tc-[a-z0-9-]+\\.md$",
+      "idFromFile": null,
+      "requiredFields": {
+        "特性": "nonempty",
+        "被测版本": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 用例索引",
+        "2. 用例详情",
+        "3. 设计方法记录",
+        "4. 覆盖统计",
+        "5. 未覆盖项",
+        "变更记录"
+      ],
+      "tables": [
+        {
+          "section": "1. 用例索引",
+          "anchor": "test-cases",
+          "columns": [
+            "用例编号",
+            "名称",
+            "类型",
+            "优先级",
+            "关联验收标准",
+            "结果",
+            "自动化测试标识",
+            "证据"
+          ],
+          "minRows": 1,
+          "keyColumn": "用例编号",
+          "kind": "tc"
+        }
+      ],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "TR": {
+      "template": "test-report-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "TR",
+      "codeLabel": "报告编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/testing/"
+      ],
+      "pathMatchers": [
+        "^docs/testing/[^/]+/[^/]+-tr-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9]+-tr-.+\\.md$",
+      "idFromFile": null,
+      "requiredFields": {
+        "被测版本": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 测试范围与被测版本",
+        "2. 执行环境",
+        "3. 执行统计",
+        "4. 缺陷统计",
+        "5. 需求覆盖情况",
+        "6. 未覆盖项与风险",
+        "7. 准出建议",
+        "8. Agent 参与情况",
+        "变更记录"
+      ],
+      "tables": [],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "BUG": {
+      "template": "bug-registry-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": null,
+      "codeLabel": null,
+      "statusLabel": "文档状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": true,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/testing/"
+      ],
+      "pathMatchers": [
+        "^docs/testing/.+bugs\\.md$",
+        "^docs/testing/.+bug-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9-]+bugs\\.md$|^[a-z0-9-]+bug-[a-z0-9-]+\\.md$",
+      "idFromFile": null,
+      "requiredFields": {
+        "适用域": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 缺陷索引",
+        "2. 缺陷详情",
+        "3. 缺陷分析",
+        "变更记录"
+      ],
+      "tables": [
+        {
+          "section": "1. 缺陷索引",
+          "anchor": "bug-list",
+          "columns": [
+            "缺陷编号",
+            "标题",
+            "严重级别",
+            "优先级",
+            "关联需求或用例",
+            "当前状态"
+          ],
+          "minRows": 0,
+          "keyColumn": "缺陷编号",
+          "kind": "bug"
+        }
+      ],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "ITER": {
+      "template": "iteration-plan-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "ITER",
+      "codeLabel": "编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": "迭代编号",
+      "roots": [
+        "docs/project/"
+      ],
+      "pathMatchers": [
+        "^docs/project/.+-iteration-plan\\.md$"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9.-]+-iteration-plan\\.md$",
+      "idFromFile": null,
+      "requiredFields": {
+        "迭代编号": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 迭代目标",
+        "2. 范围与优先级",
+        "3. 工作量估算",
+        "4. 排期",
+        "5. 风险",
+        "6. 完成标准",
+        "7. 迭代收尾",
+        "变更记录"
+      ],
+      "tables": [],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "RELEASE": {
+      "template": "release-plan-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "ITER",
+      "codeLabel": "版本号",
+      "statusLabel": "状态",
+      "versionLabel": "版本（文档）",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": "版本号",
+      "roots": [
+        "docs/project/"
+      ],
+      "pathMatchers": [
+        "^docs/project/.+-release-plan\\.md$"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9.-]+-release-plan\\.md$",
+      "idFromFile": null,
+      "requiredFields": {
+        "版本号": "nonempty",
+        "发布负责人": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 发布范围",
+        "2. 发布顺序",
+        "3. 灰度与特性开关",
+        "4. 配置变更",
+        "5. 数据库变更执行",
+        "6. 回滚方案",
+        "7. 发布前检查",
+        "8. 执行记录",
+        "9. 发布后观察",
+        "10. 复盘",
+        "变更记录"
+      ],
+      "tables": [
+        {
+          "section": "1. 发布范围",
+          "anchor": "release-scope",
+          "columns": [
+            "特性",
+            "模块",
+            "测试报告",
+            "任务包"
+          ],
+          "minRows": 1,
+          "keyColumn": "特性",
+          "kind": "release-scope"
+        }
+      ],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "RUNBOOK": {
+      "template": "ops-runbook-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": null,
+      "codeLabel": null,
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": true,
+      "fixedCode": "RUNBOOK-OPS",
+      "codeUsesField": null,
+      "roots": [
+        "docs/operations/"
+      ],
+      "pathMatchers": [
+        "^docs/operations/ops-runbook\\.md$",
+        "^docs/operations/.+runbook"
+      ],
+      "dirOwned": false,
+      "filePattern": "^ops-runbook\\.md$",
+      "idFromFile": null,
+      "requiredFields": {
+        "运维人员": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 系统概览",
+        "2. 环境",
+        "3. 值班安排",
+        "4. 常用操作",
+        "5. 告警处置",
+        "6. 故障处理流程",
+        "7. 外部依赖与联系人",
+        "变更记录"
+      ],
+      "tables": [],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "INCIDENT": {
+      "template": "incident-review-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "INCIDENT",
+      "codeLabel": "故障编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": "故障编号",
+      "roots": [
+        "docs/operations/"
+      ],
+      "pathMatchers": [
+        "^docs/operations/.+inc-",
+        "^docs/operations/.*incident"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9-]*inc-[a-z0-9-]+\\.md$|^[a-z0-9]{8}-inc[a-z0-9-]*\\.md$|inc-.*\\.md$",
+      "idFromFile": null,
+      "requiredFields": {
+        "故障编号": "nonempty",
+        "复盘负责人": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 影响",
+        "2. 时间线",
+        "3. 根因",
+        "4. 处置过程",
+        "5. 改进项",
+        "6. 需沉淀的知识",
+        "变更记录"
+      ],
+      "tables": [],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "SECURITY": {
+      "template": "security-incident-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "SECURITY",
+      "codeLabel": "事件编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": true,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": "事件编号",
+      "roots": [
+        "docs/operations/"
+      ],
+      "pathMatchers": [
+        "^docs/operations/.+sec-"
+      ],
+      "dirOwned": false,
+      "filePattern": "^[a-z0-9-]*sec-[a-z0-9-]+\\.md$|sec-.*\\.md$",
+      "idFromFile": null,
+      "requiredFields": {
+        "事件编号": "nonempty",
+        "安全负责人": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 事件概述",
+        "2. 时间线",
+        "3. 根因与影响范围",
+        "4. 处置",
+        "5. 改进项",
+        "6. 合规记录",
+        "变更记录"
+      ],
+      "tables": [],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": true
+    },
+    "CR": {
+      "template": "change-request-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "CR",
+      "codeLabel": "请求编号",
+      "statusLabel": null,
+      "versionLabel": null,
+      "hasReview": false,
+      "isReviewType": false,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/00-governance/changes/"
+      ],
+      "pathMatchers": [
+        "^docs/00-governance/changes/.+\\.md$"
+      ],
+      "dirOwned": true,
+      "filePattern": "^cr-\\d{8}-\\d{3}.*\\.md$",
+      "idFromFile": {
+        "regex": "^cr-(\\d{8}-\\d{3})",
+        "template": "CR-{1}"
+      },
+      "requiredFields": {
+        "目标文档": "nonempty",
+        "目标章节": "nonempty",
+        "提出方（角色/姓名）": "nonempty",
+        "提出时间": "nonempty",
+        "期望处置期限": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 问题",
+        "2. 影响",
+        "3. 建议",
+        "4. 处置",
+        "变更记录"
+      ],
+      "tables": [],
+      "requiresEffectiveVersion": false,
+      "requiresApprovalSignature": false
+    },
+    "REVIEW": {
+      "template": "review-report-template.md",
+      "templateVersion": "v2.0",
+      "codePatternKey": "REVIEW",
+      "codeLabel": "评审编号",
+      "statusLabel": "状态",
+      "versionLabel": "版本",
+      "hasReview": false,
+      "isReviewType": true,
+      "noCode": false,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/00-governance/reviews/"
+      ],
+      "pathMatchers": [
+        "^docs/00-governance/reviews/.+\\.md$"
+      ],
+      "dirOwned": true,
+      "filePattern": "^([a-z0-9-]*review[a-z0-9-]*|\\d{4}-\\d{2}-\\d{2}-.+)\\.md$",
+      "idFromFile": null,
+      "requiredFields": {
+        "评审日期": "nonempty",
+        "评审类型": "nonempty",
+        "评审范围": "nonempty",
+        "评审依据": "nonempty",
+        "评审人": "nonempty",
+        "目标文档编号": "nonempty"
+      },
+      "requireWriteScope": false,
+      "h2": [
+        "1. 评审结论",
+        "2. 检查证据",
+        "3. 发现与处置",
+        "4. 未覆盖项与残余风险",
+        "5. 完成门禁核对",
+        "6. 待确认项",
+        "变更记录"
+      ],
+      "tables": [],
+      "requiresEffectiveVersion": true,
+      "requiresApprovalSignature": false
+    }
+  },
+  "escapeAttribution": {
+    "rootCauseStageEnum": [
+      "requirement",
+      "design",
+      "contract",
+      "task_pack",
+      "implementation",
+      "test",
+      "ops"
+    ],
+    "pendingValue": "待归因",
+    "shouldGateHaveCaughtEnum": [
+      "yes",
+      "semantic",
+      "novel"
+    ],
+    "upstreamRequiredStages": [
+      "requirement",
+      "design",
+      "contract",
+      "task_pack"
+    ],
+    "closureStatusCr": [
+      "已完成"
+    ],
+    "closureStatusBug": [
+      "已关闭",
+      "closed",
+      "已解决"
+    ]
+  }
+}

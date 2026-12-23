@@ -1,64 +1,83 @@
 ---
 name: sdlc-test-execution
-description: R7 测试人员按明确测试范围执行测试并记录真实结果，编写与修订测试报告（TR）和缺陷登记（BUG，含缺陷台账维护与回归验证记录）。必须明确指定测试范围或结果任务（执行测试 / 出具或修订 TR / 登记或更新 BUG）；TP/TC 设计使用 sdlc-to-testing；不编造结果，不判定或修改缺陷严重级别与优先级，不关闭缺陷，不做准入准出决定。
+description: 按 TC 执行测试并产出 TR 报告与 BUG 单，用真实 JUnit XML 绑定 AC，落实逃逸归因三字段与 48 小时规则回流。当用户要求执行测试、出测试报告或登记缺陷时触发。
+version: "2.0.0"
 ---
 
-# sdlc-test-execution（R7 测试人员）
+# 测试执行与缺陷归因（TR / BUG）
 
-服务于测试人员 R7，负责**测试执行及结果**：在已授权测试环境执行明确范围内的测试并记录真实结果；编写、修订**测试报告（TR）**与**缺陷登记（BUG）**，包括不执行测试时的缺陷台账维护、回归验证记录与状态更新。
+> 契约生成（pack 2.0.0 / kit 2.0.0 / 模板 v2.0），硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
-**职责边界**：测试计划（TP）与测试用例（TC）由 `sdlc-to-testing` 编写与修订；本技能不改 TP/TC、不改代码、不改环境配置与测试数据（未授权时）、不做准入/准出决定、不判定或修改缺陷严重级别与优先级、不关闭缺陷。Agent 自动归集执行统计、填写可核对字段并预填 TR/BUG 草稿及准出建议草稿；R7 复核确认并签字后作为正式结论，Agent 不改文档状态为“已生效/已废弃”。
+## 1. 触发与不触发边界
 
-## 动作模式（可组合，按用户意图确定）
+- 触发：
+  - 执行测试写 TR / 登记 BUG
+  - 用 JUnit XML 核验 AC 覆盖与准出结论
+  - 对下游暴露缺陷做根因归因与回流
+- 不触发：
+  - 未运行测试或无 JUnit 就写“已通过”
+  - 上游根因 BUG 无规则回流证据就关闭
 
-| 模式 | 触发 | 必须明确的范围 / 输入 |
-|---|---|---|
-| A 执行测试 | 用户要求按范围执行测试/回归 | 明确测试范围（TP 编号或 TC 文件 / FEAT / 版本 / 回归 BUG 编号）、被测版本与环境、是否包含结果文档（TR/BUG） |
-| B 出具 / 修订测试报告（TR） | 用户要求写测试报告、更新报告 | 明确被测版本/测试轮次与已有执行记录或可核对的执行事实 |
-| C 登记 / 更新缺陷（BUG） | 用户要求登记缺陷、更新台账、合并重复、记录回归验证 | 明确 BUG 编号或缺陷候选及可核对事实（复现、预期/实际、环境、附件等） |
+## 2. 角色与上下游职责边界
 
-只执行 A 时：产出执行记录与失败用例/缺陷候选清单，不自动写 TR/BUG；用户要求“并出报告/登记缺陷”时在同一流程内继续 B/C。B/C 不要求先执行测试，但必须基于真实执行记录或 R7 明确提供并注明来源的事实；无证据不得写统计、结论或状态变更。
+| 维度 | 边界约定 |
+|---|---|
+| 主责 | 保证测试记录真实、TR 准出结论可靠、BUG 归因回流闭环 |
+| 上游（只读） | TC、JUnit XML 报告、被测实现 |
+| 下游接收 | sdlc-to-release（凭 TR 准出决定上线） |
+| 权限红线 | 禁把 failed/未跑测试写成通过；BUG 关闭禁留「待归因」；禁删归因字段逃避回流 |
+| 状态纪律 | 只写 `draft`/`in_review`；禁手写 `effective`，禁代填评审或签发人。 |
 
-## 执行前门禁（每次必做，缺一不可）
+## 3. 上下文装配（唯一入口）
 
-1. **意图、任务与范围**：解析 prompt，确定动作模式（A/B/C）、目标（TP/TC/FEAT/版本/TR/BUG）、范围与预期写入。A 无明确测试范围立即停止并请用户指定；B/C 目标或事实来源不明确时，先只读排查项目（`doc-inventory.ps1`、TP/TC、既有执行记录/TR/BUG）；可唯一推断时列出结论与依据并**请用户确认后才写**，无法唯一推断立即停止。**范围或意图不明确时不得执行测试或写文件。** 若要求编写/修订 TP/TC，停止并提示使用 `sdlc-to-testing`。
-2. **冲突与前置检查**：
-   - 核对 TP/TC 存在且状态为“已生效”、`doc-lint.ps1` 通过；TC 关联的 FEAT/AC 为当前生效版本；被测版本/提交与环境匹配（测试规范 6.3/8.1）。
-   - 系统/端到端测试确认准入条件（需求可追溯、版本一致、开发自检与交付说明齐全、无未修复致命/严重缺陷、环境健康、数据就绪）；不满足不得开始，输出未满足项。
-   - 检查目标 TR/BUG 是否存在、状态是否允许、`docs/README.md` §3 是否登记了外部缺陷系统（以系统为准，须经 MCP 读写；MCP 不可用即停止，不得用浏览器抓取或手工导出）、是否与既有记录矛盾。冲突立即停止并说明。
-3. **上下文充分性**：开始前按 `docs/standards/AGENTS.md` 第二、三节判定本任务触发的规范与必读章节，并读取《Agent 协作与使用规约》（`docs/standards/agent-collaboration-guideline.md`）第 2–5 章与附录 B（只读触发章节，不整篇加载）；读取 `ownership-matrix.md`、`ssot-rules.md`、`docs/standards/testing-standard.md` 全部及被测试代码所属编码规范的测试章节、`references/execution-guide.md`、`references/result-docs-guide.md`、`test-report-template.md`、`bug-registry-template.md`、TP/TC、既有执行记录/TR/BUG、交付说明；A 还需环境与版本信息、运行所需命令与授权。缺失先读项目文件补足；仍不足或关键上游未生效 → 停止并列出缺口，**不得编造执行结果、统计数字、缺陷级别或状态**。
+在目标项目根目录执行：
 
-任一不通过：只输出阻断原因与需澄清的问题，不执行测试或写文件。
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-test-execution
+```
 
-## 执行流程
+- 运行 `context build` 装配逃逸归因回流 P0 规则与测试证据纪律。
+- 执行前门禁：先读 `docs/standards/AGENTS.md` 与 `agent-collaboration-guideline.md` 明确适用规范；意图、上下文边界或规则冲突不清时停止并上报，不自行豁免。
+- P0 上下文覆盖 100%（P0 语义卡全注入，机器 P0 给索引由门禁拦截）；非 P0 按技能相关性打分与预算（默认 1200 token，`--max-tokens` 可调）裁剪，省略 ID 见 `omittedNonP0Ids`。
 
-1. **状态判定**：运行 `doc-inventory.ps1` 查 testing 目录与上游；按 `references/result-docs-guide.md` 判定 TR/BUG 新建/修订/版本规则；只查询时报告不写。
-2. **执行（模式 A）**：按 `references/execution-guide.md` 核对环境/版本/准入 → 在授权环境中执行范围用例（记录命令、环境、版本/提交、时间、执行人、逐条结果与证据）→ 失败用例重跑确认并区分产品缺陷/环境问题/用例问题 → 形成执行记录摘要、失败用例与缺陷候选。禁止修改生产代码或测试以让测试通过；禁止跳过、删除或禁用失败用例。
-3. **产出结果文档（模式 B/C 或 A 范围内包含）**：严格按 `references/result-docs-guide.md` 执行：
-   - **TR**：复制 `test-report-template.md` 到 `docs/testing/<域>/<域>-tr-<被测版本>.md`（已存在按版本规则处理），八项齐全；Agent 从执行记录自动归集统计（计划/执行/通过/失败/跳过、缺陷统计、覆盖情况、未覆盖风险），失败未重跑通过不得记为通过；Agent 逐项对照准出条件预填准出建议草稿及依据（标“待 R7 确认”），不得替 R7 选定或替 R10 决定；状态=草稿，评审/确认“待评审”，并在文首按 `AGENTS.md` §七标注一次「由 Agent 生成」并写明依据（不自行增加模板没有的头部字段）。
-   - **BUG**：默认唯一登记处 `docs/testing/<域>/<域>-bugs.md`（若已登记外部系统则只通过 MCP 读写该系统）；Agent 按域内递增取号并填写规范 10.1 十项可核对字段（唯一编号、标题、复现步骤、预期/实际、环境、附件、关联需求/用例、发现人、当前状态、处理记录）；严重级别/优先级字段写 R7 判定值，未提供时写“待 R7 判定（Agent 建议：…；依据：…）”，不得以建议值作为定级；不得写入或改成“关闭”，R7 验证通过的只能写验证记录并注明“建议关闭，由 R7 本人关闭”；状态流转、重复合并、不予修复（须 R10 批准+原因）、重新打开次数与回归用例关联按指南执行。
-   - 生成/修改内容按 `AGENTS.md` §七标注「由 Agent 生成」，追加变更记录；“Agent 参与情况”如实记录生成内容、人工复核人（未知写待确认）与复核结论（未复核写待复核，不代填）。
-   - 外部缺陷系统场景：先读 `docs/README.md` §3 获取系统与访问方式，通过 MCP 拉取/更新并记录编号与链接，不在仓库重复写正文（首次登记外部系统按既有决定另行接入）。
-4. **自检（必须执行）**：
+## 4. 产出契约与模板入口
 
-   ```powershell
-   pwsh docs/00-governance/scripts/doc-lint.ps1 -Path <TR 或 BUG 文件路径>
-   ```
+模板位于 `docs/00-governance/templates/`（Codegen 生成，禁手改生成块）：
 
-   退出码 0；按 `references/result-docs-guide.md` 清单核对八项/十项字段、统计与执行记录一致性、状态与定级规则、复核标注；Agent 已自检并附证据，供 R7 复核签字。
-   - **改动清单与漂移检查（必须执行）**：按《Agent 协作与使用规约》5.5 列出本次新增/修改/删除的文件（路径与变更摘要），核对每项改动已实际落实、位置正确、无冲突/重复/遗漏，相关文档、脚本、版本号、测试与引用一致；涉及版本库或发布时核对 Git 工作区、提交与远端状态（如适用）。发现漂移或未同步项须如实说明并处理，无法处理时列为待处理并停止交接，不得声称已完成。
-   - **规范符合性 review（必须执行）**：对照本次开始前读取的规范条款、模板与对应检查清单，对本次执行结果逐项给出「符合 / 不适用 / 存在例外」并附规范条款编号与证据（命令退出码、文件/章节、核对结果、证据等级：实测/推断/猜测）；「必须」级条款不符须先修正，无法修正按对应规范例外的条款登记并停止交接；未执行项不得写成通过（《Agent 协作与使用规约》5.7）；自检不替代人工评审，不代签、不改状态。
-5. **评审交接**：汇报动作模式、范围与结论、改动文件、自检结果、待 R7 复核签字项（Agent 已完成统计归集、字段填写与准出建议草稿）；**不得改文档状态为已生效/已废弃，不得关闭缺陷**。
+| 类型 | 模板文件 | 文件名正则 | 落位目录 | 必填字段 |
+|---|---|---|---|---|
+| TR | test-report-template.md | `^[a-z0-9]+-tr-.+\.md$` | docs/testing/ | 被测版本 |
+| BUG | bug-registry-template.md | `^[a-z0-9-]+bugs\.md$\|^[a-z0-9-]+bug-[a-z0-9-]+\.md$` | docs/testing/ | 适用域 |
 
-## 输出与交接
+**硬约束要点**：
+- 编号正则：TR `TR-[A-Z][A-Z0-9]{1,15}-v\d+\.\d+(\.\d+)?`、BUG `BUG-[A-Z][A-Z0-9]{1,15}-\d{3}`。TR 状态与发布结论受 `TRACE-TR-RELEASE-STATE` 校验（草稿或非准出通过不能支撑发布）。
+- JUnit 证据（`TRACE-COVERAGE-JUNIT`）：`trace --junit <XML>` 解析 testcase 与 failure/error/skipped，须存在绑定 AC 的 passed 且 0 failure/error。
+- 逃逸归因字段（CR/BUG 始终必填，关闭前强制正式归因）：`root_cause_stage`（requirement/design/contract/task_pack/implementation/test/ops）、`escaped_upstream_doc`（上游编号）、`should_gate_have_caught`（yes/semantic/novel）。未关闭可填 `待归因`；关闭时 `yes|semantic` 必须在 `gate_improvement_ref` 关联改进项（`yes`→新规则+变异测试 PR；`semantic`→新 Rubric+Golden Eval PR）。
+- 48h SLA：上游根因缺陷确认归因后 48 小时内合入新规则/Rubric 与回归用例，把教训固化为永久代码资产。
 
-1. 动作模式与范围判定。
-2. 执行结果摘要（模式 A）：范围、环境/版本、通过/失败/跳过数、失败原因分类、缺陷候选与证据位置。
-3. 新增/修改/删除文件清单（路径与变更摘要）与落实/漂移检查结论：TR/BUG 路径、编号/版本（或外部系统编号与链接）。
-4. 自检结果与待 R7 复核签字项（失败用例 100% 复核、通过用例抽查比例 ≥10%；Agent 已完成可自动填充的字段、统计与准出建议草稿；缺陷定级/关闭结论由 R7 本人确认）。
-5. 下一步：R7 复核确认 Agent 预填的统计与准出建议草稿并改文档状态 → 失败缺陷修复由 R6 通过 `sdlc-implement`（任务类型=缺陷修复，关联 BUG 编号）→ 回归通过后由 R7 用本技能登记回归结果与更新 BUG 状态（关闭由 R7 本人操作）→ 准出建议由 R7 确认签字、R10 决定准出。需求或设计变更批准后，先由 R7 通过 `sdlc-to-testing` 更新 TP/TC，再由本技能重新执行并更新 TR/BUG。
+## 5. 门禁、隔离评审与真人签发
 
-## 参考文件
+门禁自检：
 
-- `references/execution-guide.md`
-- `references/result-docs-guide.md`
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs lint --path <TR 或 BUG 路径> --junit <JUnit XML路径>
+node docs/00-governance/scripts/sdlc-gate.cjs trace --junit <JUnit XML路径>
+```
+
+- **退出码**：0=通过；1=违规（按 `rule_id` 修复）；2=环境/参数错（0 文档、未初始化 kit、未知参数、Node<20）；3=需后续动作（升级未迁移、基线被篡改）。
+- **版本锁**：`lint` 校验 `kit-manifest.json` 与门禁版本一致，不一致报 `INSTALL-VERSION-LOCK`（exit 2），须先升级 kit。
+- **规范符合性 review（必须执行）**：逐项核对适用规范，证据等级：实测/推断/猜测（未执行不得写通过）。
+- **改动清单与漂移检查（必须执行）**：输出与交接须列出新增/修改/删除文件清单，核对改动落实且无漂移、引用与 Git 状态一致。
+
+隔离 Critic 评审与真人签发（唯一合法生效链）：
+
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档路径> --mode independent --reviewer <独立模型标识>
+# 未参与起草的独立 Critic 只读评审包（不含作者自辩段）输出 critic-result.json
+node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档路径> --report <critic-result.json>
+node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档路径> --signer <.sdlc/owners.yaml登记的姓名或id>
+```
+
+- Critic JSON `verdict` 仅 `pass`/`fail`/`unknown` 且须带合法 `rule_id`；`review-submit` 由脚本重算结论（任一 P0 fail、任一 unknown 或无有效已批准例外的 P1 fail → 「不通过」；仅带有效已批准例外的 P1 fail → 「有条件通过」；全 pass → 「通过」），不信模型自报 verdict_summary。Rubric：SEM-FR-AC-SUFFICIENCY、SEM-AC-SCOPE-NO-CREEP、SEM-BR-CONSISTENCY-MATRIX、SEM-OPEN-ISSUE-HONESTY、SEM-API-MEANING、SEM-FEAT-DEP-DIRECTION（另加角色规则 SEM-ROLE-REGISTRY）。
+- 禁止作者 `self-review` 冒充 `independent`；`approve` 七步校验真人白名单（非角色代码、非作者本人）、门禁 0 error、独立报告与正文哈希绑定后写入 `approval`。
+- 生效后改动正文即报 `GATE-EFFECTIVE-TAMPERED`；直接上游实质变更触发下游 `UPSTREAM-STALE`，须走 CR/重评重签。

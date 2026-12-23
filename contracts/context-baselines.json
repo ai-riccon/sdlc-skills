@@ -1,0 +1,253 @@
+{
+  "note": "审计基线清单：从钉死提交 3ac21c2431d30eee6e2f7291731239836da79b56（整改前）的真实 SKILL.md、自身 references/*.md 及显式引用的 docs/standards/*.md git blob 计算（与方案 4.6 节口径一致，未计跨技能引用文档，属保守口径）。token 估算公式与 context.ts estimateTokens 完全一致。",
+  "tokenFormula": "ceil(cjkCount * 1.0 + nonWhitespaceNonCjkCount / 3.8)",
+  "skills": {
+    "grilling": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 1899,
+      "skillMdTokens": 414,
+      "referencedStandards": [],
+      "standardsTokens": 0,
+      "referenceFiles": [],
+      "referencesTokens": 0,
+      "totalRuleBaselineTokens": 414
+    },
+    "test-driven-development": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 9578,
+      "skillMdTokens": 2063,
+      "referencedStandards": [],
+      "standardsTokens": 0,
+      "referenceFiles": [],
+      "referencesTokens": 0,
+      "totalRuleBaselineTokens": 2063
+    },
+    "sdlc-install": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 6944,
+      "skillMdTokens": 2080,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md",
+        "docs/standards/document-knowledge-management-standard.md"
+      ],
+      "standardsTokens": 13750,
+      "referenceFiles": [],
+      "referencesTokens": 0,
+      "totalRuleBaselineTokens": 15830
+    },
+    "sdlc-governance": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 11669,
+      "skillMdTokens": 3593,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md",
+        "docs/standards/document-knowledge-management-standard.md",
+        "docs/standards/iteration-management-standard.md"
+      ],
+      "standardsTokens": 18842,
+      "referenceFiles": [
+        "sdlc-governance/references/governance-guide.md"
+      ],
+      "referencesTokens": 1987,
+      "totalRuleBaselineTokens": 24422
+    },
+    "sdlc-to-requirements": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 18054,
+      "skillMdTokens": 5508,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md",
+        "docs/standards/requirements-design-standard.md"
+      ],
+      "standardsTokens": 18065,
+      "referenceFiles": [
+        "sdlc-to-requirements/references/domain-guide.md",
+        "sdlc-to-requirements/references/grilling-questions.md"
+      ],
+      "referencesTokens": 10544,
+      "totalRuleBaselineTokens": 34117
+    },
+    "sdlc-to-tech-design": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 10823,
+      "skillMdTokens": 3294,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md",
+        "docs/standards/technical-design-standard.md"
+      ],
+      "standardsTokens": 15661,
+      "referenceFiles": [
+        "sdlc-to-tech-design/references/domain-guide.md",
+        "sdlc-to-tech-design/references/grilling-questions.md"
+      ],
+      "referencesTokens": 2884,
+      "totalRuleBaselineTokens": 21839
+    },
+    "sdlc-to-api": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 10133,
+      "skillMdTokens": 3091,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md",
+        "docs/standards/api-design-standard.md"
+      ],
+      "standardsTokens": 15713,
+      "referenceFiles": [
+        "sdlc-to-api/references/domain-guide.md",
+        "sdlc-to-api/references/grilling-questions.md"
+      ],
+      "referencesTokens": 2147,
+      "totalRuleBaselineTokens": 20951
+    },
+    "sdlc-to-database": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 10178,
+      "skillMdTokens": 3127,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md",
+        "docs/standards/mysql-database-design-standard.md"
+      ],
+      "standardsTokens": 25952,
+      "referenceFiles": [
+        "sdlc-to-database/references/domain-guide.md",
+        "sdlc-to-database/references/grilling-questions.md"
+      ],
+      "referencesTokens": 2190,
+      "totalRuleBaselineTokens": 31269
+    },
+    "sdlc-to-uiux": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 11590,
+      "skillMdTokens": 3554,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md",
+        "docs/standards/requirements-design-standard.md",
+        "docs/standards/ui-ux-design-standard.md"
+      ],
+      "standardsTokens": 29628,
+      "referenceFiles": [
+        "sdlc-to-uiux/references/design-guidance.md",
+        "sdlc-to-uiux/references/domain-guide.md",
+        "sdlc-to-uiux/references/grilling-questions.md"
+      ],
+      "referencesTokens": 6011,
+      "totalRuleBaselineTokens": 39193
+    },
+    "sdlc-to-tasks": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 12815,
+      "skillMdTokens": 3892,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md"
+      ],
+      "standardsTokens": 9199,
+      "referenceFiles": [
+        "sdlc-to-tasks/references/domain-guide.md",
+        "sdlc-to-tasks/references/grilling-questions.md"
+      ],
+      "referencesTokens": 2561,
+      "totalRuleBaselineTokens": 15652
+    },
+    "sdlc-implement": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 17361,
+      "skillMdTokens": 5349,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md"
+      ],
+      "standardsTokens": 9199,
+      "referenceFiles": [
+        "sdlc-implement/references/implementation-guide.md"
+      ],
+      "referencesTokens": 2724,
+      "totalRuleBaselineTokens": 17272
+    },
+    "sdlc-to-testing": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 8553,
+      "skillMdTokens": 2597,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md",
+        "docs/standards/testing-standard.md"
+      ],
+      "standardsTokens": 22580,
+      "referenceFiles": [
+        "sdlc-to-testing/references/domain-guide.md",
+        "sdlc-to-testing/references/grilling-questions.md"
+      ],
+      "referencesTokens": 1442,
+      "totalRuleBaselineTokens": 26619
+    },
+    "sdlc-test-execution": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 10201,
+      "skillMdTokens": 3155,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md",
+        "docs/standards/testing-standard.md"
+      ],
+      "standardsTokens": 22580,
+      "referenceFiles": [
+        "sdlc-test-execution/references/execution-guide.md",
+        "sdlc-test-execution/references/result-docs-guide.md"
+      ],
+      "referencesTokens": 3792,
+      "totalRuleBaselineTokens": 29527
+    },
+    "sdlc-to-release": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 11634,
+      "skillMdTokens": 3608,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md",
+        "docs/standards/mysql-database-design-standard.md",
+        "docs/standards/release-management-standard.md",
+        "docs/standards/testing-standard.md"
+      ],
+      "standardsTokens": 44526,
+      "referenceFiles": [],
+      "referencesTokens": 0,
+      "totalRuleBaselineTokens": 48134
+    },
+    "sdlc-to-operations": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 10638,
+      "skillMdTokens": 3286,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md",
+        "docs/standards/operations-observability-standard.md",
+        "docs/standards/secure-development-standard.md"
+      ],
+      "standardsTokens": 21433,
+      "referenceFiles": [],
+      "referencesTokens": 0,
+      "totalRuleBaselineTokens": 24719
+    },
+    "sdlc-change-request": {
+      "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
+      "skillMdBytes": 8442,
+      "skillMdTokens": 2604,
+      "referencedStandards": [
+        "docs/standards/AGENTS.md",
+        "docs/standards/agent-collaboration-guideline.md"
+      ],
+      "standardsTokens": 9199,
+      "referenceFiles": [],
+      "referencesTokens": 0,
+      "totalRuleBaselineTokens": 11803
+    }
+  }
+}

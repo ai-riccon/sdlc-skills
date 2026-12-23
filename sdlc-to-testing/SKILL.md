@@ -1,66 +1,82 @@
 ---
 name: sdlc-to-testing
-description: R7 测试人员编写与修订测试计划（TP）与测试用例集（TC）；测试设计前强制加载 grilling 澄清，覆盖测试范围、测试类型、覆盖映射、用例八要素与设计方法；上游需求或设计变更经批准后同步更新 TP/TC。测试执行、测试报告（TR）与缺陷登记（BUG）使用 sdlc-test-execution。用户要写测试计划、设计用例、补覆盖映射时使用。
+description: 编写测试计划（TP）与测试用例（TC），把用例精确绑定 FR/AC/接口项编号，覆盖正向、边界、异常与权限场景。当用户要求写测试计划或用例时触发。
+version: "2.0.0"
 ---
 
-# sdlc-to-testing（R7 测试人员）
+# 测试计划与用例设计（TP / TC）
 
-服务于测试人员 R7，只写 `docs/testing/<域>/` 下的**测试计划（TP）**与**测试用例集（TC）**。本技能只做测试设计与设计维护：不执行测试、不修改代码、不写执行记录、不写测试报告（TR）、不写缺陷登记（BUG）——这些由 `sdlc-test-execution` 负责。
+> 契约生成（pack 2.0.0 / kit 2.0.0 / 模板 v2.0），硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
-**职责边界**：单元/集成测试代码由 R6 在 `sdlc-implement` 编写；TP/TC 由本技能编写；TR 与 BUG 由 `sdlc-test-execution` 编写。两个技能都属于 R7，按“测试设计”与“测试执行及结果”划分，不按文档类型简单切割。
+## 1. 触发与不触发边界
 
-## 执行前门禁（每次必做，缺一不可）
+- 触发：
+  - 编写 TP / TC 测试设计文档
+  - 为 AC 设计正向/反向/边界用例
+  - 制定准入准出与数据准备方案
+- 不触发：
+  - 执行测试出报告（用 sdlc-test-execution）
+  - 降低需求 AC 标准以迁就实现（禁止）
 
-1. **意图、任务与范围**：明确操作（查状态 / 新建 / 修订）与目标文档类型（**仅 TP / TC**）、业务域、对应 `MOD-<域>` / `FEAT-<域>-<NN>` / 版本、范围。prompt 未明确时只读排查项目（`doc-inventory.ps1`、需求/设计文档、既有测试文档），可唯一推断时列出结论与依据并**请用户确认后才写**；无法唯一推断立即停止并请用户澄清。**意图或范围不明确时不得写入文件。** 若用户要求执行测试、写测试报告（TR）或登记/更新缺陷（BUG），停止本技能并提示使用 `sdlc-test-execution`。
-2. **冲突检查**：目标编号/路径是否已存在、状态是否允许、对应 MOD/FEAT 是否已生效、是否与既有 TP/TC 或需求矛盾、是否属于本角色测试设计文档。存在冲突立即停止并说明。
-3. **上下文充分性**：开始前按 `docs/standards/AGENTS.md` 第二、三节判定本任务触发的规范与必读章节，并读取《Agent 协作与使用规约》（`docs/standards/agent-collaboration-guideline.md`）第 2–5 章与附录 B（只读触发章节，不整篇加载）；并读取 `docs/standards/testing-standard.md` 相关章节与编码规范测试章节；确认项目已初始化，读取 `ownership-matrix.md`、`ssot-rules.md`、对应模板、`MOD-<域>`、相关 `FEAT-<域>-<NN>`（FR/BR/AC）、设计与接口文档、现有 TP/TC；若 TC 需关联既有缺陷作为回归用例，只读关联 BUG 编号与缺陷登记事实，不写 BUG。缺上下文先读项目文件补足；仍不足（如无 AC、无需求编号、无测试范围）→ 停止并列出缺口，**不得编造覆盖映射、用例或结论**。
+## 2. 角色与上下游职责边界
 
-任一不通过：只输出阻断原因与需澄清的问题，不写文件。
+| 维度 | 边界约定 |
+|---|---|
+| 主责 | 设计可机器核对关联 AC 的测试用例集 |
+| 上游（只读） | 已生效 FEAT（FR/AC）与 TD/API 契约 |
+| 下游接收 | sdlc-test-execution（按 TC 执行） |
+| 权限红线 | 禁编不存在 AC 当覆盖证据（`TRACE-GRAPH-FIELDS-ONLY`）；禁只测正常路径 |
+| 状态纪律 | 只写 `draft`/`in_review`；禁手写 `effective`，禁代填评审或签发人。 |
 
-## 执行流程
+## 3. 上下文装配（唯一入口）
 
-1. **状态判定**：`pwsh docs/00-governance/scripts/doc-inventory.ps1 -Path docs/testing` 与所需上游目录，按表判定；查状态只报告。
+在目标项目根目录执行：
 
-   | 目标 | 现状与判定 | 动作 |
-   |---|---|---|
-   | TP 测试计划 | 不存在且 MOD 已生效 | 取下一个 `TP-<域>-<NNN>`；复制 `test-plan-template.md` 到 `docs/testing/<域>/<域>-tp-<NNN>-<主题>.md`；状态=草稿；v0.1 |
-   | TC 用例集 | 不存在且 FEAT 已生效 | 路径 `docs/testing/<域>/<域>-feat-<NN>-test-cases.md`；复制 `test-case-template.md`；用例号 `TC-<域>-<NN>-001` 起递补 |
-   | 目标已存在 | 草稿/评审中 → 续写/修订；已生效 → 澄清/更正升 v1.x，范围/结构变化升 v2.0，状态退回草稿，评审/确认重置为“待评审”，追加变更记录 | 按模板补全；不得改他人文档 |
-   | 目标为 TR / BUG 或要求执行测试 | 不属于本技能 | 停止并提示使用 `sdlc-test-execution` |
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-testing
+```
 
-   **粒度、变更与上游联动**
-   - **粒度**：TP 按域/版本/迭代一份；TC 按特性一份（`<域>-feat-<NN>-test-cases.md`，覆盖该 FEAT 全部 AC）；不按单条用例拆 TC 文件，也不把多个特性的用例混入一份 TC。
-   - **上游变更（规范 4.6）**：FEAT/MOD 或 TD/API/DB/UIUX 经批准变更后，核对 TP 覆盖映射、受影响 TC、关联 AC/FR/BR 与设计方法记录；需修订的 TP/TC 按上表升版并重新评审生效；通知 R6/R8 受影响范围；已生成的 TR 与 BUG 状态由 `sdlc-test-execution` 按其规则更新/新出报告，本技能不改写执行结果。TC 与当前生效 FEAT/AC 不一致时不得进入执行。
-   - **缺陷回归用例**：TC 可关联 BUG 编号作为回归用例；BUG 的登记、状态、严重级别与回归结果归属 `sdlc-test-execution`，本技能不写 BUG。
-   - **收到针对本文档的 CR**：由 R7 给出接受/部分接受/不接受结论并按本技能流程修订（不编辑 CR 文件，由提出方更新 §4）；CR 不替代 TP/TC 评审。目标为 TR/BUG 的 CR 转 `sdlc-test-execution` 处理。
+- 运行 `context build` 获取测试真实断言规则与上游验收标准切片。
+- 执行前门禁：先读 `docs/standards/AGENTS.md` 与 `agent-collaboration-guideline.md` 明确适用规范；意图、上下文边界或规则冲突不清时停止并上报，不自行豁免。
+- P0 上下文覆盖 100%（P0 语义卡全注入，机器 P0 给索引由门禁拦截）；非 P0 按技能相关性打分与预算（默认 1200 token，`--max-tokens` 可调）裁剪，省略 ID 见 `omittedNonP0Ids`。
 
-2. **澄清（强制）**：测试计划与用例设计前读取已安装的 `grilling` 技能（`../grilling/SKILL.md`）与 `references/grilling-questions.md`，分轮澄清并给推荐答案；澄清摘要经用户确认后写正文。未决项写“待确认”，不得编造。
-3. **按模板落稿**：
-   - **TP**：复制 `test-plan-template.md`，保留 §1–§9；覆盖测试范围、测试类型（单元/组件/接口/契约/集成/系统/E2E/性能/安全，标明本版是否执行）、需求覆盖映射（每条 AC 至少一条用例）、环境与数据、进度、准入/准出条件、风险、人员分工。
-   - **TC**：复制 `test-case-template.md`；每条用例含八项要素（唯一标识、名称、所属测试类型、前置条件、操作步骤、预期结果、优先级、关联对象）；应用等价类、边界值、状态迁移、条件组合、异常注入并留下 §3 设计方法记录；每条用例至少关联 FR/AC/BUG；计算覆盖统计与未覆盖项。
-   - 头部字段齐全（编号/特性/被测版本等按模板），状态=草稿，评审/确认填“待评审”，更新时间，模板版本；生成内容按 `AGENTS.md` §七标注「由 Agent 生成」；修改追加变更记录。
-   - **不在本技能写**：TR 测试报告、BUG 缺陷登记、执行记录（归 `sdlc-test-execution`）。
-4. **自检（必须执行）**：
+## 4. 产出契约与模板入口
 
-   ```powershell
-   pwsh docs/00-governance/scripts/doc-lint.ps1 -Path <目标文件>
-   ```
+模板位于 `docs/00-governance/templates/`（Codegen 生成，禁手改生成块）：
 
-   退出码 0；按 `references/domain-guide.md` 清单复核 TP/TC 覆盖映射、八项要素、设计方法、覆盖统计。
-   - **改动清单与漂移检查（必须执行）**：按《Agent 协作与使用规约》5.5 列出本次新增/修改/删除的文件（路径与变更摘要），核对每项改动已实际落实、位置正确、无冲突/重复/遗漏，相关文档、脚本、版本号、测试与引用一致；涉及版本库或发布时核对 Git 工作区、提交与远端状态（如适用）。发现漂移或未同步项须如实说明并处理，无法处理时列为待处理并停止交接，不得声称已完成。
-   - **规范符合性 review（必须执行）**：对照本次开始前读取的规范条款、模板与对应检查清单，对本次执行结果逐项给出「符合 / 不适用 / 存在例外」并附规范条款编号与证据（命令退出码、文件/章节、核对结果、证据等级：实测/推断/猜测）；「必须」级条款不符须先修正，无法修正按对应规范例外的条款登记并停止交接；未执行项不得写成通过（《Agent 协作与使用规约》5.7）；自检不替代人工评审，不代签、不改状态。
-5. **评审交接**：汇报状态判定、文件清单、自检结果、评审要点、待确认项；**不得改文档状态为已生效/已废弃**。
+| 类型 | 模板文件 | 文件名正则 | 落位目录 | 必填字段 |
+|---|---|---|---|---|
+| TP | test-plan-template.md | `^[a-z0-9]+-tp-\d{3}-[a-z0-9-]+\.md$` | docs/testing/ | 对应需求、被测版本 |
+| TC | test-case-template.md | `^[a-z0-9-]+test-cases\.md$\|^[a-z0-9-]+tc-\d+.*\.md$\|^[a-z0-9]+-tc-[a-z0-9-]+\.md$` | docs/testing/ | 特性、被测版本 |
 
-## 输出与交接
+**硬约束要点**：
+- 编号正则：TP `TP-[A-Z][A-Z0-9]{1,15}-\d{3}`、TC `TC-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{3}`。TC 表「用例编号」「关联验收标准」列由机器解析进追溯图；幽灵 AC 被 `TRACE-ORPHAN-MATRIX` 拦截。
+- 每条核心 AC 有用例覆盖，含正常流、边界（阈值 ±1、空/超长）、无权限与并发冲突。
+- 测试数据禁真实个人信息与真实密钥样式（`SEC-CRED-SCAN`）。
 
-1. 状态判定与动作。
-2. 新增/修改/删除文件清单（路径与变更摘要）与落实/漂移检查结论（TP/TC 路径、编号/版本）。
-3. 自检结果；TP/TC 覆盖与未覆盖项摘要。
-4. 评审要点清单。
-5. 待确认项。
-6. 下一步：成员评审 → 人工改状态为已生效 → `sdlc-test-execution` 按明确范围执行测试并产出 TR/BUG；需求或设计变更批准后，R7 回到本技能同步 TP/TC，再由执行技能重新测试/回归并更新 TR/BUG。
+## 5. 门禁、隔离评审与真人签发
 
-## 参考文件
+门禁自检：
 
-- `references/grilling-questions.md`
-- `references/domain-guide.md`
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs lint --path <TP/TC 路径>
+node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root .
+```
+
+- **退出码**：0=通过；1=违规（按 `rule_id` 修复）；2=环境/参数错（0 文档、未初始化 kit、未知参数、Node<20）；3=需后续动作（升级未迁移、基线被篡改）。
+- **版本锁**：`lint` 校验 `kit-manifest.json` 与门禁版本一致，不一致报 `INSTALL-VERSION-LOCK`（exit 2），须先升级 kit。
+- **规范符合性 review（必须执行）**：逐项核对适用规范，证据等级：实测/推断/猜测（未执行不得写通过）。
+- **改动清单与漂移检查（必须执行）**：输出与交接须列出新增/修改/删除文件清单，核对改动落实且无漂移、引用与 Git 状态一致。
+
+隔离 Critic 评审与真人签发（唯一合法生效链）：
+
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档路径> --mode independent --reviewer <独立模型标识>
+# 未参与起草的独立 Critic 只读评审包（不含作者自辩段）输出 critic-result.json
+node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档路径> --report <critic-result.json>
+node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档路径> --signer <.sdlc/owners.yaml登记的姓名或id>
+```
+
+- Critic JSON `verdict` 仅 `pass`/`fail`/`unknown` 且须带合法 `rule_id`；`review-submit` 由脚本重算结论（任一 P0 fail、任一 unknown 或无有效已批准例外的 P1 fail → 「不通过」；仅带有效已批准例外的 P1 fail → 「有条件通过」；全 pass → 「通过」），不信模型自报 verdict_summary。Rubric：SEM-FR-AC-SUFFICIENCY、SEM-AC-SCOPE-NO-CREEP、SEM-BR-CONSISTENCY-MATRIX、SEM-OPEN-ISSUE-HONESTY、SEM-API-MEANING、SEM-FEAT-DEP-DIRECTION（另加角色规则 SEM-ROLE-REGISTRY）。
+- 禁止作者 `self-review` 冒充 `independent`；`approve` 七步校验真人白名单（非角色代码、非作者本人）、门禁 0 error、独立报告与正文哈希绑定后写入 `approval`。
+- 生效后改动正文即报 `GATE-EFFECTIVE-TAMPERED`；直接上游实质变更触发下游 `UPSTREAM-STALE`，须走 CR/重评重签。

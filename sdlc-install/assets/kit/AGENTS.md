@@ -99,3 +99,28 @@
 | v2.1 | 2026-12-22 | — | 任务包 A 手写区改为 A 编写区（Agent 起草、R6 确认）；B 引用区由 Agent 起草、机器校验；明确 Agent 承担可自动完成工作，人工只做关键评审、签字与状态变更；修正 §八第 4 条 | — |
 | v2.2 | 2026-12-23 | — | §七新增改动文件清单与落实/漂移检查（《Agent 协作与使用规约》5.5） | — |
 | v2.3 | 2026-12-23 | — | §七改文档级 Agent 标注，移除逐节补签；新增上下游单向变更与验证证据/完成门禁；补 §八禁止事项 | — |
+
+<!-- SDLC-KIT:MANAGED:BEGIN version="2.0.0" -->
+## SDLC 门禁托管区（由 sdlc-kit 自动维护，禁止手改）
+
+- 套件版本：pack 2.0.0 / kit 2.0.0 / 模板 v2.0
+- 优先级声明（P0 不可覆盖）：
+  - 1. P0 安全合规红线（三级等保、预付卡/支付牌照、资金安全、数据安全、凭据保护；overridable=false，任何文档/任务说明/ADR 均不得覆盖）
+  - 2. 项目显式签署的非 P0 ADR 覆盖（ADR 已生效且明确引用被覆盖的非 P0 规范条款，且理由与影响范围完整）
+  - 3. 工具包规范中的「必须」条款（未在第 2 层被有效 ADR 覆盖的部分）
+  - 4. 工具包规范中的「建议」条款与项目既有约定（须不与第 1–3 层冲突）
+  - 5. 任务说明中的一般偏好（仅在不违反第 1–4 层时生效）
+- P0 安全合规红线（三级等保、预付卡/支付牌照、资金安全、数据安全、凭据保护）不可被 ADR、任务说明或用户临时要求覆盖。
+- 门禁规则：38 条机器规则由 sdlc-gate 确定性执行；6 条语义 Rubric 由隔离 Critic 评审并由脚本重算结论。
+- 统一门禁命令（在仓库根目录执行）：
+  - 写前/提交前静态检查：`node docs/00-governance/scripts/sdlc-gate.cjs lint --all`
+  - 追溯与覆盖校验：`node docs/00-governance/scripts/sdlc-gate.cjs trace`
+  - 阶段门禁：`node docs/00-governance/scripts/sdlc-gate.cjs gate check --stage requirements|design|tasks|code|release`
+  - 评审签发链（真人签发，禁止自签）：`node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档>` → 隔离 Critic → `node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档> --report <rubric.json>` → `node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档> --signer <owners.yaml登记姓名>`
+  - 上下文装配（唯一入口）：`node docs/00-governance/scripts/sdlc-context.cjs build --skill <技能名> --feature <特性编号>`
+- API 契约：OpenAPI 3.1.0，字段 camelCase，外层固定 code/message/data/traceId，幂等头 Idempotency-Key。
+<!-- SDLC-KIT:MANAGED:END -->
+
+<!-- PROJECT:CUSTOM:BEGIN -->
+项目自定义约定写在此处，升级 kit 永不触碰本区块。
+<!-- PROJECT:CUSTOM:END -->

@@ -1,65 +1,83 @@
 ---
 name: sdlc-to-operations
-description: R9 运维与安全编写与修订值班手册（ops-runbook.md）、故障复盘（INC-<YYYYMMDD>-<NN>，文件 `<域>-inc-<YYYYMMDD>-<NN>-<主题>.md`）与安全事件记录（SEC-<YYYYMMDD>-<NN>，文件 `<域>-sec-<YYYYMMDD>-<NN>-<主题>.md`）；只记录可核对事实（监控、日志、工单），时间线带来源，敏感信息脱敏，不追责、不编造。用户要写值班手册、故障复盘、安全事件记录时使用。
+description: 编写运行手册（RUNBOOK）、故障事件报告（INCIDENT）与安全合规说明（SECURITY），保证应急步骤可执行、权限最小与凭据零泄漏。当用户要求写运维手册、复盘或安全合规文档时触发。
+version: "2.0.0"
 ---
 
-# sdlc-to-operations（R9 运维与安全）
+# 运维与安全运营文档（RUNBOOK / INCIDENT / SECURITY）
 
-服务于运维与安全 R9，只写 `docs/operations/` 下三类文档：值班手册、故障复盘、安全事件记录。只写文档，不执行线上变更、不获取凭据、不编造事实；安全事件记录是事后/过程记录，**不替代发现后 1 小时内向安全负责人报告及现场处置**（《安全开发规范》8.2）。
+> 契约生成（pack 2.0.0 / kit 2.0.0 / 模板 v2.0），硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
-## 执行前门禁（每次必做，缺一不可）
+## 1. 触发与不触发边界
 
-1. **意图、任务与范围**：明确操作（查状态 / 新建 / 修订）与目标文档类型（值班手册 / 故障复盘 / 安全事件记录）、业务域、日期/编号、主题与范围。prompt 未明确时只读排查项目（`doc-inventory.ps1`、现有运维文档、模板），可唯一推断时列出结论与依据并**请用户确认后才写**；无法唯一推断立即停止并请用户澄清。**意图或范围不明确时不得写入文件。**
-2. **冲突检查**：目标编号/路径是否已存在、状态是否允许、是否与既有记录或事实矛盾、是否属于本角色文档；安全事件记录中若出现凭据、密钥、完整身份证号、完整卡号等敏感值必须脱敏或删除。存在冲突立即停止并说明。
-3. **上下文充分性**：开始前按 `docs/standards/AGENTS.md` 第二、三节判定本任务触发的规范与必读章节，并读取《Agent 协作与使用规约》（`docs/standards/agent-collaboration-guideline.md`）第 2–5 章与附录 B（只读触发章节，不整篇加载）；并读取 `docs/standards/operations-observability-standard.md` 相关章节与 `docs/standards/secure-development-standard.md` 安全事件章节；确认项目已初始化，读取 `ownership-matrix.md`、`ssot-rules.md`、对应模板、已有文档、用户提供的监控/日志/工单事实；故障复盘/安全事件还须只读核对相关发布计划（`docs/project/`）、追溯矩阵、涉及需求/任务包编号（如可定位）。缺上下文先读项目文件补足；仍不足（如无时间线来源、无影响范围、无处置事实）→ 停止并列出缺口，**不得编造时间点、指标、根因或用推测补齐**。
+- 触发：
+  - 写 RUNBOOK 值班 SOP / 应急预案
+  - 写 INCIDENT 故障复盘与改进项
+  - 写 SECURITY 权限/等保/安全方案
+- 不触发：
+  - 上线发布计划（用 sdlc-to-release）
+  - 记录软件 BUG 单（用 sdlc-test-execution）
 
-任一不通过：只输出阻断原因与需澄清的问题，不写文件。
+## 2. 角色与上下游职责边界
 
-## 执行流程
+| 维度 | 边界约定 |
+|---|---|
+| 主责 | 编写值守规程、告警处置、应急恢复步骤与安全控制映射 |
+| 上游（只读） | RELEASE 方案与 TD 非功能/安全设计 |
+| 下游接收 | 运维团队与审计合规检查 |
+| 权限红线 | 禁贴生产密码/Token/私钥/完整连接串；高危操作须审批复核与回滚步骤 |
+| 状态纪律 | 只写 `draft`/`in_review`；禁手写 `effective`，禁代填评审或签发人。 |
 
-1. **状态判定**：`pwsh docs/00-governance/scripts/doc-inventory.ps1 -Path docs/operations`，按表判定；查状态只报告。
+## 3. 上下文装配（唯一入口）
 
-   | 目标 | 路径/编号 | 动作 |
-   |---|---|---|
-   | 值班手册 | `docs/operations/ops-runbook.md`（单文件，无编号，版本以模板初始值起） | 不存在→复制 `ops-runbook-template.md`；存在→草稿续写/修订；已生效修订按版本规则并退回草稿 |
-   | 故障复盘 | `docs/operations/<域>-inc-<YYYYMMDD>-<NN>-<主题>.md`（如 `card-inc-20261221-01-pay-timeout.md`），编号 `INC-<YYYYMMDD>-<NN>` | 不存在→复制 `incident-review-template.md` 并按序号递增；已存在修订时追加变更记录 |
-   | 安全事件记录 | `docs/operations/<域>-sec-<YYYYMMDD>-<NN>-<主题>.md`（如 `card-sec-20261221-01-key-leak.md`），编号 `SEC-<YYYYMMDD>-<NN>` | 不存在→复制 `security-incident-template.md`；已存在修订时追加变更记录 |
-   | 已生效文档修订 | 澄清/更正→升 v1.x；结构变化→v2.0；状态退回草稿，评审/确认重置为“待评审”，追加变更记录 | 不得改状态为已生效/已废弃 |
+在目标项目根目录执行：
 
-   **粒度、时限与闭环**
-   - **粒度**：值班手册为 `docs/operations/ops-runbook.md` 单文件（按系统/环境/告警/流程组织章节，不按团队拆多份）；故障复盘一次故障/事件一份 `INC-<YYYYMMDD>-<NN>`（文件名 `<域>-inc-<YYYYMMDD>-<NN>-<主题>.md`）；安全事件一次事件一份 `SEC-<YYYYMMDD>-<NN>`（文件名 `<域>-sec-<YYYYMMDD>-<NN>-<主题>.md`）。不把多个故障合并成一份复盘，也不把安全事件混入故障复盘。
-   - **P1/P2 复盘时限（运维规范 6.4）**：P1、P2 级故障必须在**关闭后 5 个工作日内**完成复盘；复盘包含时间线、影响范围、根本原因、为何未被更早发现、改进项、责任人与完成时间，改进项必须跟踪到完成。Agent 只记录用户提供的事实与状态；缺失项标“待确认”，不得编造根因或完成时间。
-   - **故障复盘与发布复盘边界**：若故障由发布失败/中止/回滚引发，R8 在发布计划 §10 做发布复盘（5 个工作日内）；构成 P1/P2 故障的，本技能 INC 记录故障时间线/根因/改进项，发布复盘引用 INC 编号，不重复编写；两份文档互相引用编号/路径。
-   - **改进项闭环**：复盘中的改进项若需改需求、设计、接口、表结构、代码或配置，R9 不直接修改上游文档或生产；通过交接列出建议责任角色与 CR/需求/缺陷任务包入口，由 R10 跟踪至完成并回写/关联证据。未完成的改进项保持“待完成/待确认”，不标完成。
-   - **安全事件**：记录发现/报告/遏制/根因/恢复/验证/关闭各时间点与操作来源；敏感值脱敏（凭据、密钥、完整身份证号/卡号等不写或脱敏）；需要通报的按安全规范 8.3 由安全负责人决定，Agent 不代办。
-   - **CR 处理**：收到针对本文档的 CR，由 R9 给出接受/部分接受/不接受结论并按其流程修订（不编辑 CR 文件，由提出方更新 §4）；CR 不替代复盘评审或安全事件流程。
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-operations
+```
 
-2. **按模板落稿**：
-   - **值班手册**：复制 `ops-runbook-template.md`，保留 §1–§7：系统概览、环境（prod 默认禁止写操作）、值班安排、常用操作（含风险与是否需审批）、告警处置、故障处理流程、外部依赖与联系人。不得写入密码/密钥等凭据。
-   - **故障复盘**：复制 `incident-review-template.md`，保留 §1–§6：影响、时间线（时间含时区，必须标注来源：监控告警 ID/日志/工单）、根因（直接原因/根本原因/为何监控未提前发现/为何变更评审未拦住）、处置过程、改进项、需沉淀的知识。§1 必须填写关联发布版本/发布计划、涉及特性/任务包（无则写“无”）；只写事实与改进，不追究个人；所有时间点来自监控/日志/工单，不得估计。头部记录故障级别、关闭时间与复盘完成时间；若为 P1/P2，核对是否在关闭后 5 个工作日内完成，逾期须在待确认/改进项中如实说明并提示 R10，不补造日期。改进项逐条写责任人、期限、当前状态与关联编号（CR/FEAT/BUG/发布计划/任务包或文档），并提示 R10 在追溯矩阵 §4 事件与改进项追溯登记。
-   - **关联发布复盘**：若发布失败/中止/回滚同时触发本复盘，在文档中注明对应 `<版本>-release-plan.md` §10；由 R9 本文件保留故障时间线/根因权威记录，R8 不重复编写。
-   - **安全事件记录**：复制 `security-incident-template.md`，保留 §1–§6：事件概述、时间线、根因与影响范围、处置（隔离/阻断、凭据轮换、数据修复、通知）、改进项、合规记录；§1 必须填写涉及系统与模块、关联发布版本/发布计划、涉及特性/任务包（无则写“无”）；不得出现凭据、密钥、完整身份证号、完整卡号等敏感值（脱敏或不写）；改进项提示 R10 登记追溯矩阵 §4。
-   - 头部字段齐全（编号/级别/状态=草稿/版本/负责人/评审/确认填“待评审”/更新时间/模板版本）；按 `AGENTS.md` §七标注「由 Agent 生成」；修改追加变更记录。
-3. **自检（必须执行）**：
+- 运行 `context build --tags security` 获取安全红线、防提示词注入与最小权限规则。
+- 执行前门禁：先读 `docs/standards/AGENTS.md` 与 `agent-collaboration-guideline.md` 明确适用规范；意图、上下文边界或规则冲突不清时停止并上报，不自行豁免。
+- P0 上下文覆盖 100%（P0 语义卡全注入，机器 P0 给索引由门禁拦截）；非 P0 按技能相关性打分与预算（默认 1200 token，`--max-tokens` 可调）裁剪，省略 ID 见 `omittedNonP0Ids`。
 
-   ```powershell
-   pwsh docs/00-governance/scripts/doc-lint.ps1 -Path <目标文件>
-   ```
+## 4. 产出契约与模板入口
 
-   退出码 0；Agent 自检核对并附证据：时间线均有来源、无敏感值、无估计数字、改进项有责任人与期限（模板要求处）、关联发布/特性/任务包字段已填、不足项标“待确认”。
-   - **改动清单与漂移检查（必须执行）**：按《Agent 协作与使用规约》5.5 列出本次新增/修改/删除的文件（路径与变更摘要），核对每项改动已实际落实、位置正确、无冲突/重复/遗漏，相关文档、脚本、版本号、测试与引用一致；涉及版本库或发布时核对 Git 工作区、提交与远端状态（如适用）。发现漂移或未同步项须如实说明并处理，无法处理时列为待处理并停止交接，不得声称已完成。
-   - **规范符合性 review（必须执行）**：对照本次开始前读取的规范条款、模板与对应检查清单，对本次执行结果逐项给出「符合 / 不适用 / 存在例外」并附规范条款编号与证据（命令退出码、文件/章节、核对结果、证据等级：实测/推断/猜测）；「必须」级条款不符须先修正，无法修正按对应规范例外的条款登记并停止交接；未执行项不得写成通过（《Agent 协作与使用规约》5.7）；自检不替代人工评审，不代签、不改状态。
-4. **评审交接**：汇报状态判定、文件清单、自检结果、评审要点、待确认项；**不得改状态为已生效/已废弃**。
+模板位于 `docs/00-governance/templates/`（Codegen 生成，禁手改生成块）：
 
-## 输出与交接
+| 类型 | 模板文件 | 文件名正则 | 落位目录 | 必填字段 |
+|---|---|---|---|---|
+| RUNBOOK | ops-runbook-template.md | `^ops-runbook\.md$` | docs/operations/ | 运维人员 |
+| INCIDENT | incident-review-template.md | `^[a-z0-9-]*inc-[a-z0-9-]+\.md$\|^[a-z0-9]{8}-inc[a-z0-9-]*\.md$\|inc-.*\.md$` | docs/operations/ | 故障编号、复盘负责人 |
+| SECURITY | security-incident-template.md | `^[a-z0-9-]*sec-[a-z0-9-]+\.md$\|sec-.*\.md$` | docs/operations/ | 事件编号、安全负责人 |
 
-1. 状态判定与动作。
-2. 新增/修改/删除文件清单（路径与变更摘要）与落实/漂移检查结论（路径、编号、版本）。
-3. 自检结果（含敏感信息脱敏检查结论）。
-4. 评审要点清单。
-5. 待确认项（缺失的事实/来源；P1/P2 是否在关闭后 5 个工作日内完成、改进项责任人与期限、未完成项）。
-6. 下一步：成员评审 → 人工改状态为已生效 → 改进项交接 R10 跟踪并在追溯矩阵 §4 登记（需求/设计变更走 CR 或 R1 流程、缺陷走缺陷任务包、发布问题关联 R8 发布复盘）；需更新值班手册的另起修订；不得改上游文档或删除记录。
+**硬约束要点**：
+- 编号正则：SECURITY `SEC-\d{8}-\d{2}`、INCIDENT `INC-\d{8}-\d{2}`；RUNBOOK 遵循模板 filePattern。
+- MCP 隔离（`SEC-MCP-ISOLATION`）：禁止 `autoApprove`/`trust: true` 或工具通配符 `*` 全放行，只许显式最小只读白名单。
+- 凭据红线（`SEC-CRED-SCAN`）：真实样式密钥/password 赋值即 error；`${ENV_NAME}`、`your-xxx` 等占位值不误报。
 
-## 参考文件
+## 5. 门禁、隔离评审与真人签发
 
-无（模板见 `docs/00-governance/templates/` 下 `ops-runbook-template.md`、`incident-review-template.md`、`security-incident-template.md`）。
+门禁自检：
+
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs lint --path <RUNBOOK/INCIDENT/SECURITY 路径>
+node docs/00-governance/scripts/sdlc-gate.cjs lint --rules SEC-CRED-SCAN,SEC-MCP-ISOLATION
+```
+
+- **退出码**：0=通过；1=违规（按 `rule_id` 修复）；2=环境/参数错（0 文档、未初始化 kit、未知参数、Node<20）；3=需后续动作（升级未迁移、基线被篡改）。
+- **版本锁**：`lint` 校验 `kit-manifest.json` 与门禁版本一致，不一致报 `INSTALL-VERSION-LOCK`（exit 2），须先升级 kit。
+- **规范符合性 review（必须执行）**：逐项核对适用规范，证据等级：实测/推断/猜测（未执行不得写通过）。
+- **改动清单与漂移检查（必须执行）**：输出与交接须列出新增/修改/删除文件清单，核对改动落实且无漂移、引用与 Git 状态一致。
+
+隔离 Critic 评审与真人签发（唯一合法生效链）：
+
+```bash
+node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档路径> --mode independent --reviewer <独立模型标识>
+# 未参与起草的独立 Critic 只读评审包（不含作者自辩段）输出 critic-result.json
+node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档路径> --report <critic-result.json>
+node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档路径> --signer <.sdlc/owners.yaml登记的姓名或id>
+```
+
+- Critic JSON `verdict` 仅 `pass`/`fail`/`unknown` 且须带合法 `rule_id`；`review-submit` 由脚本重算结论（任一 P0 fail、任一 unknown 或无有效已批准例外的 P1 fail → 「不通过」；仅带有效已批准例外的 P1 fail → 「有条件通过」；全 pass → 「通过」），不信模型自报 verdict_summary。Rubric：SEM-FR-AC-SUFFICIENCY、SEM-AC-SCOPE-NO-CREEP、SEM-BR-CONSISTENCY-MATRIX、SEM-OPEN-ISSUE-HONESTY、SEM-API-MEANING、SEM-FEAT-DEP-DIRECTION（另加角色规则 SEM-ROLE-REGISTRY）。
+- 禁止作者 `self-review` 冒充 `independent`；`approve` 七步校验真人白名单（非角色代码、非作者本人）、门禁 0 error、独立报告与正文哈希绑定后写入 `approval`。
+- 生效后改动正文即报 `GATE-EFFECTIVE-TAMPERED`；直接上游实质变更触发下游 `UPSTREAM-STALE`，须走 CR/重评重签。

@@ -1,0 +1,59 @@
+# GitLab CI（自托管 Windows Runner，executor=shell / pwsh，需安装 Node.js >= 20、PowerShell 7 (pwsh)）
+# 说明：Windows Runner 标签按实际自托管 Runner 标签调整（默认使用 windows）。
+# 若 Runner 默认 shell 为 Windows PowerShell 5.1，本脚本不使用 &&/||，兼容 PS 5.1，并显式调用 pwsh 执行 kit 脚本。
+
+stages:
+  - verify
+
+variables:
+  GIT_DEPTH: '0'
+
+sdlc-gate-windows:
+  stage: verify
+  tags:
+    - windows
+  timeout: 30 minutes
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+  before_script:
+    - node -e "const m = Number(process.versions.node.split('.')[0]); if (m < 20) { console.error('Node >= 20 required, current=' + process.version); process.exit(1); } console.log('Node', process.version);"
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - Set-Location tools/gate
+    - npm ci
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - Set-Location ../..
+  script:
+    - Set-Location tools/gate
+    - node node_modules/typescript/bin/tsc --noEmit
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - Set-Location ../..
+    - node tools/gate/scripts/build.mjs
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - pwsh -NoProfile -File scripts/verify-kit.ps1
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - node tools/codegen/generate.mjs --check
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - node tools/codegen/check-consistency.mjs
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - node scripts/verify-supply-chain.mjs
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - Set-Location tools/gate
+    - node --test --test-concurrency=1 test/contract.test.mjs test/unit.test.mjs test/e2e.test.mjs
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - Set-Location ../..
+    - $mutOut = Join-Path (Get-Location).Path 'evals/reports/mutation-report.json'
+    - Set-Location tools/gate
+    - node test/mutation.mjs --out $mutOut
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - Set-Location ../..
+    - node evals/run-golden-eval.mjs
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - pwsh -NoProfile -File scripts/test-pack.ps1
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - evals/reports/*.json
