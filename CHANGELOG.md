@@ -2,6 +2,21 @@
 
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
+## v1.3.0
+
+- **文档边界（自上而下单一事实源）**：TD §6 只保留表清单、数据主权与架构级约束基线，不写逐表五项/字段/索引/DDL；DB §1 引用 TD §6 基线并记录逐表五项细化/差异，已批准表内的字段/索引归 R4；新增/删除表、改变数据主权或突破基线须先 CR 修订 TD/ADR。TD §7 改用稳定 `IF-<域>-<NN>`/`MSG-<域>-<NN>`，不再预填 API 编号、契约文件名或字段表；API 文档头部声明 `关联接口项`，§1 建 `IF → API + operationId` 映射，`doc-lint` 强制校验。新增/更新 `technical-design-standard.md`、`mysql-database-design-standard.md`、`api-design-standard.md`、TD/DB/API 模板，并新增 TD §4 架构视图（系统上下文/容器、模块依赖规则、运行与部署约束、关键运行链路、扩展接入边界）与风险/依赖、例外字段。
+- **需求侧**：MOD 不预留下游原型链接/设计稿路径，界面交互要求写业务口径，原型/UIUX 由 R5 产出并回链 MOD/FEAT；不涉及章节可预填“不涉及（理由）”。FEAT §6 增加 `对应 FR` 列，强制每条 FR 至少被一条 AC 覆盖、每条 AC 必填对应 FR，禁止 AC 预期结果出现“正常/正确/符合预期”；§7 删除“被依赖特性”，只维护单边依赖，新增 `build-dependency-index.ps1` 生成反向索引。同步更新 `requirements-design-standard.md`、MOD/FEAT 模板与 `sdlc-to-requirements`。
+- **治理与评审**：新增 `review-report-template.md`（评审编号 `REVIEW-<域>-<NNN>`、证据等级、发现处置、独立性声明、完成门禁），`doc-lint` 纳入 `reviews/` 扫描并强制校验头部字段与独立性声明；所有受治理文档“评审/确认”只允许 `待评审` 或 `<姓名> <YYYY-MM-DD> <通过|有条件通过|不通过>`，已生效/已采纳不得仍为待评审。`check-traceability.ps1` 新增 `-RequireComplete`，把矩阵 §2 覆盖完成度与引用结构校验分开输出。`ssot-rules.md`、`ownership-matrix.md`、`traceability-matrix.md`、`design-decisions.md`（DD-20~DD-24）、`agent-collaboration-guideline.md`（文档级一次性 Agent 标注；新增 5.6 上下游单向变更、5.7 验证证据与完成门禁）、kit `AGENTS.md`、`docs/README.md` 同步。
+- **技能统一**：14 个 `sdlc-*` 技能的规范符合性 review 均要求证据等级与“未执行不得写通过”；`sdlc-governance` 补评审报告与 `-RequireComplete`/反向依赖索引；`sdlc-to-uiux`、`sdlc-to-tasks`、`sdlc-implement` 等标注口径改为整份文档文首一次性标注。
+- **测试与发布**：`verify-kit.ps1` 更新为模板 21 / 脚本 7；`test-pack.ps1` 增加新契约与负向用例（共 21 组全部通过）；版本升至 pack 1.3.0、kit 1.2.0。`sync-standards.ps1` 的 `-Source` 改为必填（不再内置本机路径）；`sdlc-implement` 去除本机绝对路径示例；kit 文档计数修正为“17 份规范 + AGENTS.md 索引（共 18 个 .md）”。
+- **其他校验收紧**：`doc-lint` 增加 API §1 映射表的 `接口项编号` / `operationId` 列与逐行核对（缺少列/operationId 或映射缺失均报错）；`评审/确认` 不再接受未经签名的“待确认”；已生效 FEAT 若 §4 无有效 FR 或 §6 无效 AC 也报错；`check-traceability -RequireComplete` 在矩阵缺少 §2 可判定检查项时失败。
+- **升级步骤（从 v1.2.1 / kit 1.1.8 升级）**：
+  1. 技能包：`pwsh install.ps1 -Force`（旧技能自动备份到 `<Target>/.sdlc-backup/<时间>/`），再运行 `pwsh install.ps1 -Check` 应退出 0。
+  2. 项目 kit：`pwsh sdlc-skills/sdlc-install/scripts/install-kit.ps1 -Action upgrade -ProjectRoot <项目根>`；replace 类（模板/脚本/规范）自动更新，`seed` 文件（`AGENTS.md`、`README.md`、`docs/README.md`、`ssot-rules.md`、`ownership-matrix.md`、`templates/README.md`）若有本地改动会保留并列冲突，由 Agent 生成差异与建议合并稿、R10 确认签字；`traceability-matrix.md` 与 `design-decisions.md` 为 living 文件不被覆盖，可按模板手工合并新增章节。
+  3. 旧项目迁移：旧文档中裸 `通过` 的评审/确认需补为 `<姓名> <YYYY-MM-DD> <通过|有条件通过|不通过>`（由本人确认）；旧 FEAT 补 `对应 FR` 列并补全 FR↔AC 覆盖、替换模糊 AC 预期结果；旧 TD §7 补 `IF-`/`MSG-` 编号并移除预填的 API 编号/契约文件名/字段表；旧 API 文档补头部 `关联接口项`、§1 `接口项编号` 与 `operationId` 列；旧 DB 文档补 §1 对 TD §6 基线的引用与差异；`reviews/` 下历史评审报告补头部字段与独立性声明（或移入归档目录）。
+  4. 迁移后运行 `doc-lint.ps1 -Strict` 与 `check-traceability.ps1 -Strict`（发布前加 `-RequireComplete`），受影响任务包执行 `docpack.ps1 refresh` 后重跑 `verify`；升级 `docs/standards/` 后无需重新安装技能，但引用新模板/新门禁的文档需重新评审签字。
+- **影响范围**：新增技能脚本 `build-dependency-index.ps1` 与评审报告模板；变更 TD/DB/API/需求规范与 7 份模板、`agent-collaboration-guideline`（5.1/5.6/5.7）、kit `AGENTS.md`、治理规则（ssot/ownership/traceability/design-decisions）、`doc-lint`/`check-traceability`/`sync-standards`；不兼容变化：旧项目评审/确认裸“通过”、无 `对应 FR` 列的旧 FEAT、未声明 `IF-` 的旧 API、旧格式评审报告会在 `doc-lint -Strict` 失败；可沿用既有技能调用方式，无需改安装路径。
+
 ## v1.2.1
 
 - 新增《Agent 协作与使用规约》5.5“改动清单与漂移检查”必须级条款：每次任务完成必须列出全部新增、修改、删除文件并核对改动已落实、无冲突/重复/遗漏、相关文档/脚本/版本号/测试/引用一致且无漂移；涉及版本库或发布时核对 Git 工作区、提交与远端状态；发现漂移或未同步项须如实说明并处理，无法处理时列为待处理并停止交接；附录 B 增加对应禁止事项。

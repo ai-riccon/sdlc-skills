@@ -1,6 +1,6 @@
 ---
 name: sdlc-install
-description: 初始化或升级项目中的 SDLC 文档 kit（AGENTS.md、docs/ 骨架、治理文件、20 份模板、脚本、18 份规范），检查 kit 版本与本地改动，维护 docs/00-governance/kit-manifest.json。当用户要求初始化研发文档体系、升级模板/规范/脚本、检查文档 kit 是否最新时使用。
+description: 初始化或升级项目中的 SDLC 文档 kit（AGENTS.md、docs/ 骨架、治理文件、21 份模板、7 个脚本、17 份规范 + AGENTS.md 索引），检查 kit 版本与本地改动，维护 docs/00-governance/kit-manifest.json。当用户要求初始化研发文档体系、升级模板/规范/脚本、检查文档 kit 是否最新时使用。
 ---
 
 # sdlc-install（R10 项目负责人）
@@ -46,9 +46,9 @@ pwsh <skill_dir>/scripts/install-kit.ps1 -Action upgrade -ProjectRoot <项目根
 
 ## 执行后自检（review，必须执行）
 
-1. 运行 `pwsh <skill_dir>/scripts/install-kit.ps1 -Action check -ProjectRoot <项目根>`，核对 kit 版本与 `kit-manifest.json` 一致、备份/冲突清单与实际结果一致、只改动 kit 文件、未修改任何业务文档或文档状态。
+1. 运行 `pwsh <skill_dir>/scripts/install-kit.ps1 -Action check -ProjectRoot <项目根>`，核对 kit 版本与 `kit-manifest.json` 一致、备份/冲突清单与实际结果一致、只改动 kit 文件、未修改任何业务文档或文档状态。自检结论必须附实际命令、退出码与文件证据；未执行项如实标“未执行”，不得写成通过（《Agent 协作与使用规约》5.7）。
 2. **改动清单与漂移检查（必须执行）**：按《Agent 协作与使用规约》5.5 列出本次新增/修改/删除的文件（路径与变更摘要），核对每项改动已实际落实、位置正确、无冲突/重复/遗漏，相关文档、脚本、版本号、测试与引用一致；涉及版本库或发布时核对 Git 工作区、提交与远端状态（如适用）。发现漂移或未同步项须如实说明并处理，无法处理时列为待处理并停止交接，不得声称已完成。
-3. **规范符合性 review（必须执行）**：以本次开始前读取的 kit 规范条款与 `assets/kit-policy.json` 策略为核对依据，对本次执行结果逐项给出「符合 / 不适用 / 存在例外」并附条款编号与证据（命令退出码、文件/章节、核对结果）；「必须」级条款不符须先修正，无法修正则停止交接；自检不替代人工评审，不代签、不改状态。
+3. **规范符合性 review（必须执行）**：以本次开始前读取的 kit 规范条款与 `assets/kit-policy.json` 策略为核对依据，对本次执行结果逐项给出「符合 / 不适用 / 存在例外」并附条款编号与证据（命令退出码、文件/章节、核对结果、证据等级：实测/推断/猜测）；「必须」级条款不符须先修正，无法修正则停止交接；未执行项不得写成通过（《Agent 协作与使用规约》5.7）；自检不替代人工评审，不代签、不改状态。
 
 ## 输出与交接
 

@@ -1,9 +1,9 @@
 # 模板索引
 
 **状态**：已生效
-**版本**：v1.4
+**版本**：v1.5
 **责任人**：R10 项目负责人
-**更新时间**：2026-12-22
+**更新时间**：2026-12-23
 
 使用方式：复制对应模板到目标目录并按 `docs/README.md` §4 命名；**不要在模板上直接写正文**。修改模板须经 R10，递增模板头部"模板版本"，并在本文件"变更记录"登记（本文件是模板变更记录的单一事实源）。
 
@@ -12,12 +12,12 @@
 | 模板 | 模板版本 | 产出文档 | 编号 | 写者 | 存放（`docs/` 下） |
 |---|---|---|---|---|---|
 | `requirement-outline-template.md` | v1.1 | 需求总纲（L1） | PRD-<NNN> | R1 | `requirements/` |
-| `module-requirement-template.md` | v1.1 | 模块需求文档（L2） | MOD-<域> | R1 | `requirements/<域>/` |
-| `feature-card-template.md` | v1.1 | 特性卡（L3） | FEAT-<域>-<NN> | R1 | `requirements/<域>/` |
-| `technical-design-template.md` | v1.2 | 技术方案 | TD-<域>-<NNN> | R2 | `design/<域>/` |
-| `adr-template.md` | v1.2 | 架构决策记录 | ADR-<NNNN> | R2 | `design/<域>/` |
-| `api-doc-template.md` | v1.0 | 接口文档（配 `openapi-skeleton.yaml`） | API-<域>-<NNN> | R3 | `design/<域>/` |
-| `db-design-template.md` | v1.0 | 数据库设计 | DB-<域>-<NNN> | R4 | `design/<域>/` |
+| `module-requirement-template.md` | v1.2 | 模块需求文档（L2） | MOD-<域> | R1 | `requirements/<域>/` |
+| `feature-card-template.md` | v1.2 | 特性卡（L3） | FEAT-<域>-<NN> | R1 | `requirements/<域>/` |
+| `technical-design-template.md` | v1.3 | 技术方案 | TD-<域>-<NNN> | R2 | `design/<域>/` |
+| `adr-template.md` | v1.3 | 架构决策记录 | ADR-<NNNN> | R2 | `design/<域>/` |
+| `api-doc-template.md` | v1.1 | 接口文档（配 `openapi-skeleton.yaml`） | API-<域>-<NNN> | R3 | `design/<域>/` |
+| `db-design-template.md` | v1.1 | 数据库设计 | DB-<域>-<NNN> | R4 | `design/<域>/` |
 | `uiux-spec-template.md` | v1.1 | UI/UX 设计稿与标注 | UIUX-<域>-<NNN> | R5 | `design/<域>/` |
 | `task-pack-template.md` | v1.3 | 任务包（L4） | TASK-<域>-<NN>-<NN> | R6 | `tasks/<域>/<特性>/` |
 | `delivery-note-template.md` | v1.2 | 交付说明 | 同任务包 | R6 | `tasks/<域>/<特性>/` |
@@ -31,12 +31,16 @@
 | `incident-review-template.md` | v1.2 | 故障复盘 | INC-<YYYYMMDD>-<NN> | R9 | `operations/` |
 | `security-incident-template.md` | v1.2 | 安全事件记录 | SEC-<YYYYMMDD>-<NN> | R9 | `operations/` |
 | `change-request-template.md` | v1.0 | 变更请求 | CR-<YYYYMMDD>-<序号> | 提出方 | `00-governance/changes/` |
-| `openapi-skeleton.yaml` | v1.0 | 接口契约骨架（非独立文档） | 随 API 编号 | R3 | 与接口文档同目录 |
+| `review-report-template.md` | v1.0 | 评审/审计报告 | REVIEW-<域>-<NNN> | R10 / 评审人 | `00-governance/reviews/` |
+| `openapi-skeleton.yaml` | v1.1 | 接口契约骨架（非独立文档） | 随 API 编号 | R3 | 与接口文档同目录 |
 
 ## 2. 头部字段约定
 
 - 每份模板头部按文档类型约定字段。通用字段包括：编号（任务包/报告/请求/故障/事件使用各自编号）、状态（适用时）、版本（适用时）、责任人/负责人/写者、评审/确认、更新时间（适用时）、模板版本。使用时不删字段；"评审/确认"未填视为未生效。
 - 各类模板的差异以模板正文为准：任务包用"文档状态"；交付说明与变更请求不设状态/版本；ADR 使用"决策人/决策日期/替代关系"；缺陷登记清单使用"适用域/维护人"；ops-runbook 无编号。`doc-lint.ps1` 按文档类型校验必需字段。
+- **评审/确认格式**：仅允许 `待评审`（草稿/评审中）或 `<姓名> <YYYY-MM-DD> <通过|有条件通过|不通过>`；状态为“已生效/已采纳”的文档不得仍为“待评审”。`doc-lint.ps1` 强制校验。
+- **Agent 生成标注**：整份文档由 Agent 起草时只在文首标注一次 `由 Agent 生成` 并写明依据，不逐节重复标注或设置逐节人工补签位；仅人工文档中夹入 Agent 段落时在该段前单独标注（《Agent 协作与使用规约》5.1）。
+- **评审报告**：使用 `review-report-template.md`，须写明独立性声明（无独立评审标 `self-review（未独立评审）`）、实际执行证据（命令/退出码/文件/证据等级）与发现处置（accept/fix/reject/defer，reject 附证据）。
 
 ## 3. 占位符约定
 
@@ -59,3 +63,4 @@
 | v1.2 | 2026-12-22 | — | 特性卡补多迭代交付口径、迭代计划区分任务包完成与 FEAT 验收；任务包声明同一 FEAT 可多任务包跨迭代；UIUX 补对应特性；测试报告补 TP/TC 引用；发布计划补 TR 引用；故障复盘与安全事件补关联发布/特性/任务包及矩阵 §4 改进项追溯 | — |
 | v1.3 | 2026-12-22 | R10 项目负责人 | 明确 Agent 负责起草与自动填充可推导内容，人工只做关键判断、确认与签字；同步任务包、交付说明、测试报告、ADR、技术方案、测试计划等模板口径 | R10 项目负责人 |
 | v1.4 | 2026-12-22 | — | 模板版本统一在头部与本节索引登记；清理误写入产出文档变更记录的模板版本行；§2 头部字段约定改按模板类型说明；统一双下划线占位符为 `___`；ADR 示例状态改"已采纳"；发布计划 §6/§7/§10 对齐《发布与变更管理规范》与 `sdlc-to-release`；事故模板编号改 `INC/SEC-<YYYYMMDD>-<NN>` 并补关闭时间/复盘完成时间；统一故障/安全事件文件命名 | — |
+| v1.5 | 2026-12-23 | — | 新增评审报告模板（模板总数 21）；ADR 补版本字段；TD 补架构视图、数据边界（§6 基线）、IF 编号（§7）、风险/依赖与例外字段、NFR 去重；DB 改为基线引用与差异；API 补关联接口项与 §1 映射、统一 `/v1` 路径；MOD 去原型链接并允许预填不涉及；FEAT 补对应 FR、移除被依赖特性；明确评审/确认格式、Agent 标记与评审证据要求 | — |

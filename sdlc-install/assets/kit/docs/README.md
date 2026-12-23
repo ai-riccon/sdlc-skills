@@ -1,9 +1,9 @@
 # 文档索引
 
 **状态**：已生效
-**版本**：v0.7
+**版本**：v0.8
 **责任人**：R10 项目负责人
-**更新时间**：2026-12-22
+**更新时间**：2026-12-23
 
 ## 1. 存放原则
 
@@ -20,7 +20,7 @@
 ├── README.md                          # 仓库说明
 └── docs/
     ├── README.md                      # 本文件
-    ├── standards/                     # 规范库（18 份）
+    ├── standards/                     # 规范库（17 份规范 + AGENTS.md 索引）
     ├── 00-governance/
     │   ├── ownership-matrix.md        # 所有权矩阵
     │   ├── ssot-rules.md              # 单一事实源规则
@@ -29,7 +29,7 @@
     │   ├── kit-manifest.json          # kit 版本与文件哈希（sdlc-install 维护）
     │   ├── changes/                   # 变更请求 CR
     │   ├── reviews/                   # 审计与评审报告
-    │   ├── scripts/                   # docpack / check-req-layering / check-traceability / sync-standards / doc-inventory / doc-lint
+    │   ├── scripts/                   # docpack / doc-lint / doc-inventory / check-* / sync-standards / build-dependency-index
     │   └── templates/                 # 模板与示例骨架
     ├── requirements/                  # L1 需求总纲、L2 模块需求文档、L3 特性卡
     │   └── <域>/
@@ -78,7 +78,7 @@
 | 安全事件记录 | `security-incident-template.md` | `operations/<域>-sec-<YYYYMMDD>-<NN>-<主题>.md` |
 | 变更请求 | `change-request-template.md` | `00-governance/changes/CR-<YYYYMMDD>-<序号>.md` |
 | 治理文件 | — | `00-governance/{ownership-matrix,ssot-rules,traceability-matrix,design-decisions}.md` |
-| 审计/评审报告 | — | `00-governance/reviews/<日期>-<主题>.md` |
+| 审计/评审报告 | `review-report-template.md` | `00-governance/reviews/<日期>-<主题>.md` |
 
 不涉及的文档类型在表中保留行并写"不涉及"，不得删除行（《文档与知识管理规范》2.1）。
 
@@ -94,7 +94,9 @@
 | 验收标准（AC） | `AC-<域>-<NN>-<NN>` | `AC-CARD-01-01` | R1 |
 | 任务包（L4） | `TASK-<域>-<NN>-<NN>` | `TASK-CARD-01-01` | R6 |
 | 技术方案 / 架构决策 | `TD-<域>-<NNN>` / `ADR-<NNNN>` | `ADR-0001` | R2 |
+| 技术方案接口项 / 消息项 | `IF-<域>-<NN>` / `MSG-<域>-<NN>` | `IF-CARD-01` | R2 |
 | 接口 / 数据库设计 | `API-<域>-<NNN>` / `DB-<域>-<NNN>` | `API-CARD-001` | R3 / R4 |
+| 审计/评审报告 | `REVIEW-<域>-<NNN>` | `REVIEW-CARD-001` | R10 / 评审人 |
 | 设计稿 | `UIUX-<域>-<NNN>` | `UIUX-CARD-001` | R5 |
 | 用例 / 缺陷 | `TC-<域>-<NN>-<NNN>` / `BUG-<域>-<NNN>` | `TC-CARD-01-001` | R7 |
 | 测试计划 / 测试报告 | `TP-<域>-<NNN>` / `TR-<域>-<版本>` | `TP-CARD-001` | R7 |
@@ -119,16 +121,18 @@
 
 - 版本号：小版本修订 `v1.0 → v1.1`（澄清、更正）；结构性修改或范围变化 `v1.0 → v2.0`（须重新评审）。
 - 版本号是文档级，不写进文件名。
-- 评审或确认记录写在模板头部"评审/确认"字段，不另建评审记录文件（《文档与知识管理规范》5.4）。
+- 逐文档的评审/确认记录写在模板头部"评审/确认"字段，格式仅允许 `待评审`（草稿/评审中）或 `<姓名> <YYYY-MM-DD> <通过|有条件通过|不通过>`；已生效/已采纳文档不得仍为待评审。跨文档的专项审计/评审使用 `review-report-template.md` 记录在 `reviews/`，须含独立性声明、实际执行证据与发现处置，不替代各文档头部的评审/确认。
+- 变更流必须自上而下：下游文档不得反向修改上游；发现上游缺口/越界必须先走变更请求，待上游重新生效后再刷新下游。上游文档不提前绑定下游编号、路径或待补链接。
 
 ## 7. 门禁
 
 | 门禁 | 检查内容 | 检查方式 |
 |---|---|---|
 | 开工 | 任务包 §2 引用区全部"已生效"且校验值一致；§3 生成区非空且可重建 | `scripts/docpack.ps1 verify <任务包>` |
-| 提交 | 需求侧文档无技术内容；模板头部字段齐全；文档引用可双向追溯 | `scripts/check-req-layering.ps1`；`scripts/doc-lint.ps1`；MR 模板 |
-| 迭代收尾 / 发布前 | 追溯矩阵与受治理文档引用闭合，自上而下/自下而上无悬空；上线特性关联 TR 与发布计划 | `scripts/check-traceability.ps1`；R10 复核 `traceability-matrix.md` §2 |
-| 合入 | 接口文档与契约文件同 MR；文档与表结构一致 | 评审（《接口设计规范》8.2、《MySQL 数据库设计规范》13.3） |
+| 提交 | 需求侧文档无技术内容；模板头部字段与评审/确认格式齐全；FR↔AC 覆盖、接口 IF 映射与评审报告要素符合；文档引用可追溯 | `scripts/check-req-layering.ps1`；`scripts/doc-lint.ps1 -Strict`；MR 模板 |
+| 迭代收尾 | 追溯矩阵与受治理文档引用结构闭合；脚本分别报告 §2 覆盖完成度，不把结构通过误认为覆盖通过 | `scripts/check-traceability.ps1 -Strict`；R10 复核 `traceability-matrix.md` §2 |
+| 发布前 | 追溯矩阵 §2 覆盖完成度全部为“是/不适用”；上线特性关联 TR 与发布计划 | `scripts/check-traceability.ps1 -RequireComplete`；R10 复核 |
+| 合入 | 接口文档与契约文件同 MR；文档与表结构一致；交付/评审结论附实际执行证据 | 评审（《接口设计规范》8.2、《MySQL 数据库设计规范》13.3、《Agent 协作与使用规约》5.7） |
 | 提测 | 用例执行完成并有测试报告 | 《测试规范》第 8 章 |
 | 上线 | 发布计划已生效，回滚方案就绪 | 《迭代管理与完成标准规范》第 5 章 |
 
@@ -142,7 +146,7 @@
 ## 9. 维护
 
 - 每季度核对一次本索引、目录结构与实际目录。
-- 规范升级：由 R10 整体替换 `docs/standards/`（不零散修改），同步检查 `AGENTS.md` 与模板引用；可运行 `scripts/sync-standards.ps1` 比对 `docs/standards/` 与规范源目录，`-Apply` 执行整体覆盖。
+- 规范升级：由 R10 整体替换 `docs/standards/`（不零散修改），同步检查 `AGENTS.md` 与模板引用；可运行 `scripts/sync-standards.ps1 -Source <规范源目录>` 比对 `docs/standards/` 与规范源目录，`-Apply` 执行整体覆盖。
 - 模板升级：`docs/00-governance/templates/` 头部"模板版本"递增，同步更新 `templates/README.md` 索引与变更记录（模板版本的单一事实源）。
 - 项目 kit 升级：由 R10 执行技能 `sdlc-install`（技能包 `sdlc-skills`）；kit 自管文件整体更新，本地改动冲突保留，Agent 生成差异与建议合并稿，R10 确认签字后合并；活文档不被覆盖。
 - 外部平台文档：每季度通过 MCP 刷新登记表中的修订时间。
@@ -158,3 +162,4 @@
 | v0.5 | 2026-12-22 | — | 新增 `check-traceability.ps1` 门禁与脚本说明；追溯矩阵升级为双向覆盖并新增事件追溯表（见 `traceability-matrix.md` v0.3） | — |
 | v0.6 | 2026-12-22 | — | kit 升级冲突处理调整为 Agent 生成差异与建议合并稿、R10 确认签字 |
 | v0.7 | 2026-12-22 | — | 统一故障/安全事件文件命名为小写域前缀；测试报告补多轮次后缀；澄清废弃文档归档与 CR 保留在 `changes/` 的区别；明确模板变更记录以 `templates/README.md` 为单一事实源 | — |
+| v0.8 | 2026-12-23 | — | 补评审报告模板、IF/MSG 与 REVIEW 编号；明确评审/确认格式与评审报告证据要求；写入自上而下单向变更；门禁区分结构校验与 `-RequireComplete` 覆盖完成度；补 `build-dependency-index.ps1` | — |

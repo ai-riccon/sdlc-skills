@@ -1,5 +1,5 @@
 # 接口契约骨架（OpenAPI 3.1）
-# 模板版本：v1.0
+# 模板版本：v1.1
 # 用法：复制为 <域>-api-<NNN>-<主题>.openapi.yaml，与接口文档同目录、同 MR 提交。
 # 最小要求：
 #   1. 每个 operation 的 operationId 全局唯一
@@ -13,6 +13,7 @@ info:
   version: 1.0.0
   description: |
     对应接口文档：docs/design/<域>/<域>-api-<NNN>-<主题>.md
+    关联接口项：IF-<域>-<NN>（与接口文档 §1 映射一致）
     兼容性声明：向后兼容（新增字段为可选）/ 不兼容（须升主版本并在发布计划标注）
 servers:
   - url: https://api.example.internal
@@ -21,7 +22,7 @@ tags:
   - name: <域>
     description: <业务域>
 paths:
-  /api/v1/<资源>:
+  /v1/<资源>:
     post:
       operationId: createXxx
       summary: <一句话说明>

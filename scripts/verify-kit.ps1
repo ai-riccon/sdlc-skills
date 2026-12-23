@@ -8,7 +8,7 @@
   1. manifest.yaml 与 kit-policy.json 的版本一致
   2. manifest 列出的技能目录均存在且 SKILL.md 的 name 与目录名一致
   3. kit 快照中的 docs/** 与本仓库 docs/** 哈希一致（README.md 为 kit 种子豁免），并反向检查仓库受管文件均已同步进 kit
-  4. kit 快照清单数量：规范 18 份、模板 20 份、脚本 6 个
+  4. kit 快照清单数量：规范库 .md 18 个（17 份规范 + AGENTS.md 索引）、模板 21 份、脚本 7 个
 
 .EXAMPLE
 pwsh sdlc-skills/scripts/verify-kit.ps1
@@ -75,9 +75,9 @@ if ($skills.Count -gt 0) { Pass "技能目录与 manifest 对应：$($skills.Cou
 $stdCount = @(Get-ChildItem -LiteralPath (Join-Path $KitRoot 'docs\standards') -File -Filter '*.md' -ErrorAction SilentlyContinue).Count
 $tplCount = @(Get-ChildItem -LiteralPath (Join-Path $KitRoot 'docs\00-governance\templates') -File -Filter '*template.md' -ErrorAction SilentlyContinue).Count
 $scriptCount = @(Get-ChildItem -LiteralPath (Join-Path $KitRoot 'docs\00-governance\scripts') -File -Filter '*.ps1' -ErrorAction SilentlyContinue).Count
-if ($stdCount -ne 18) { Fail "kit 规范库 .md 数量应为 18，实际 $stdCount" } else { Pass 'kit 规范库 18 份' }
-if ($tplCount -ne 20) { Fail "kit 模板数量应为 20，实际 $tplCount" } else { Pass 'kit 模板 20 份' }
-if ($scriptCount -ne 6) { Fail "kit 脚本数量应为 6，实际 $scriptCount" } else { Pass 'kit 脚本 6 个' }
+if ($stdCount -ne 18) { Fail "kit 规范库 .md 数量应为 18（17 份规范 + AGENTS.md 索引），实际 $stdCount" } else { Pass 'kit 规范库 .md 18 个（17 份规范 + AGENTS.md 索引）' }
+if ($tplCount -ne 21) { Fail "kit 模板数量应为 21，实际 $tplCount" } else { Pass 'kit 模板 21 份' }
+if ($scriptCount -ne 7) { Fail "kit 脚本数量应为 7，实际 $scriptCount" } else { Pass 'kit 脚本 7 个' }
 
 # kit vs repo（开发仓库模式：kit 快照须与上级仓库 docs/ 及 AGENTS.md 镜像一致；独立仓库模式跳过）
 $HasExternalRepo = (Test-Path -LiteralPath (Join-Path $RepoRoot 'AGENTS.md') -PathType Leaf) -and

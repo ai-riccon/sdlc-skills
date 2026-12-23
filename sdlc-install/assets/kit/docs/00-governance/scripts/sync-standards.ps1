@@ -8,18 +8,18 @@
 带 -Apply 时以源目录整体覆盖 docs/standards/（仅管理 .md 文件，删除目标目录中多余的 .md；非 .md 文件保留）。
 
 .PARAMETER Source
-规范源目录，默认 D:\Documents\文档模板\研发规范。
+规范源目录，必填（例如团队维护的规范目录或另一项目的 docs/standards/）。
 
 .PARAMETER Apply
 执行整体覆盖。不加此开关只读比对。
 
 .EXAMPLE
-pwsh docs/00-governance/scripts/sync-standards.ps1
-pwsh docs/00-governance/scripts/sync-standards.ps1 -Apply
+pwsh docs/00-governance/scripts/sync-standards.ps1 -Source <规范源目录>
+pwsh docs/00-governance/scripts/sync-standards.ps1 -Source <规范源目录> -Apply
 #>
 [CmdletBinding()]
 param(
-    [string]$Source = 'D:\Documents\文档模板\研发规范',
+    [string]$Source = '',
     [switch]$Apply,
     [string]$Target = ''
 )
@@ -27,6 +27,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $RepoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\..')).Path
 if ([string]::IsNullOrWhiteSpace($Target)) { $Target = Join-Path $RepoRoot 'docs\standards' }
+if ([string]::IsNullOrWhiteSpace($Source)) {
+    Write-Host "[FAIL] 请用 -Source 指定规范源目录（例如 <团队规范目录> 或 <基准项目>/docs/standards）" -ForegroundColor Red
+    exit 2
+}
 
 if (-not (Test-Path -LiteralPath $Source -PathType Container)) {
     Write-Host "[FAIL] 规范源目录不存在：$Source" -ForegroundColor Red

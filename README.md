@@ -1,9 +1,9 @@
 # sdlc-skills
 
-面向研发团队各角色的 SDLC 技能包：文档编写、按任务包编码实现与自检、按范围执行测试，完全遵循项目 `AGENTS.md`、`docs/standards/`（18 份规范）与 `docs/00-governance/`（所有权矩阵、单一事实源规则、20 份模板与脚本）。**Agent 负责自动起草文档、填齐可推导内容与执行证据，并由脚本自动回填可计算字段；成员只做关键判断、评审确认、签字与本人状态变更。** Agent 不替成员评审，也不把文档状态改为“已生效/已废弃”。
+面向研发团队各角色的 SDLC 技能包：文档编写、按任务包编码实现与自检、按范围执行测试，完全遵循项目 `AGENTS.md`、`docs/standards/`（17 份规范 + AGENTS.md 索引）与 `docs/00-governance/`（所有权矩阵、单一事实源规则、21 份模板、7 个脚本）。**Agent 负责自动起草文档、填齐可推导内容与执行证据，并由脚本自动回填可计算字段；成员只做关键判断、评审确认、签字与本人状态变更。** Agent 不替成员评审，也不把文档状态改为“已生效/已废弃”。
 
-- 技能包版本：v1.2.1
-- 项目 kit 版本：v1.1.8
+- 技能包版本：v1.3.0
+- 项目 kit 版本：v1.2.0
 - 许可证：MIT
 
 ## 1. 安装与升级
@@ -43,11 +43,11 @@ pwsh <skills_dir>/sdlc-install/scripts/install-kit.ps1 -Action upgrade -ProjectR
 
 | 阶段 | 何时进入 | 执行角色 | 技能 | 主要输入 | 主要输出 | 门禁与人工确认 |
 |---|---|---|---|---|---|---|
-| 0 初始化/升级 | 新项目、kit 升级 | R10 项目负责人 | `sdlc-install` | 项目根、kit 快照与策略、升级决定 | `AGENTS.md`、`README.md`、`docs/` 骨架、18 份规范、20 份模板、6 个脚本、`kit-manifest.json` | `install-kit.ps1 -Action check`；`seed` 冲突由 Agent 生成差异与建议合并稿、R10 确认签字 |
+| 0 初始化/升级 | 新项目、kit 升级 | R10 项目负责人 | `sdlc-install` | 项目根、kit 快照与策略、升级决定 | `AGENTS.md`、`README.md`、`docs/` 骨架、17 份规范 + AGENTS.md 索引、21 份模板、7 个脚本、`kit-manifest.json` | `install-kit.ps1 -Action check`；`seed` 冲突由 Agent 生成差异与建议合并稿、R10 确认签字 |
 | 1 需求 | 新需求、既有需求变更 | R1 需求负责人 | `sdlc-to-requirements`（强制 `grilling`） | 用户意图、现有 PRD/MOD/FEAT、状态与审批证据、阶段判定信息 | PRD / MOD / FEAT 草稿、粒度与阶段判定、评审清单 | `check-req-layering.ps1`、`doc-lint.ps1`；R1 评审后本人改状态为“已生效” |
-| 2 技术方案/架构 | 上游需求已生效，进入设计 | R2 技术负责人 | `sdlc-to-tech-design`（强制 `grilling`） | 已生效 MOD、FEAT、AC、约束与现状 | TD（16 节，含 §6 表清单、§7 接口清单）、ADR（保持“提议”）、评审清单 | 澄清摘要经用户确认；Agent 起草方案对比/建议与 ADR，架构决策由决策人评审选定并签字采纳；`doc-lint.ps1` |
-| 3 接口设计 | TD §7 已列接口 | R3 接口提供方 | `sdlc-to-api`（强制 `grilling`） | 已生效 TD §7、FEAT/AC、现有接口与兼容要求 | 接口文档 + 同名 `.openapi.yaml` 契约、评审清单 | 必须属于生效 TD §7；文档与契约同 MR；`doc-lint.ps1 -Strict` |
-| 4 数据库设计 | TD §6 已列表 | R4 数据设计负责人 | `sdlc-to-database`（强制 `grilling`） | 已生效 TD §6、数据量/迁移/回滚约束 | DB 设计（表、字段、索引、迁移与回滚脚本说明）、评审清单 | 必须属于生效 TD §6；表结构变更按规范第 15 章评审；不连接、不执行生产库 |
+| 2 技术方案/架构 | 上游需求已生效，进入设计 | R2 技术负责人 | `sdlc-to-tech-design`（强制 `grilling`） | 已生效 MOD、FEAT、AC、约束与现状 | TD（16 节，含 §4 架构视图、§6 表清单基线与数据主权、§7 `IF-`/`MSG-` 接口项清单）、ADR（保持“提议”）、评审清单 | 澄清摘要经用户确认；Agent 起草方案对比/建议与 ADR，架构决策由决策人评审选定并签字采纳；`doc-lint.ps1` |
+| 3 接口设计 | TD §7 已列接口项 | R3 接口提供方 | `sdlc-to-api`（强制 `grilling`） | 已生效 TD §7、FEAT/AC、现有接口与兼容要求 | 接口文档（头部声明关联接口项 `IF-`，§1 建 `IF → API + operationId` 映射）+ 同名 `.openapi.yaml` 契约、评审清单 | 必须属于生效 TD §7；文档与契约同 MR；`doc-lint.ps1 -Strict` |
+| 4 数据库设计 | TD §6 表清单与基线已生效 | R4 数据设计负责人 | `sdlc-to-database`（强制 `grilling`） | 已生效 TD §6 表清单与架构约束基线、数据量/迁移/回滚约束 | DB 设计（§1 引用 TD §6 基线并记录逐表五项细化/差异、字段、索引、迁移与回滚脚本说明）、评审清单 | 表清单与数据主权以 TD §6 为准，新增/删除表或突破基线须先 CR 修订 TD；在已批准表内细化字段/索引属 R4；表结构变更按规范第 15 章评审；不连接、不执行生产库 |
 | 5 UI/UX 设计 | 需求/架构已生效，涉及页面或界面变更 | R5 设计人员 | `sdlc-to-uiux`（强制 `grilling` + 内置 `design-guidance`；可选外部 `ui-ux-pro-max`） | 已生效 MOD、FEAT/AC、TD/ADR 约束、现有页面/设计系统、确认后的候选设计基线（可选） | UIUX 设计稿与标注（头部含 MOD + FEAT）、评审清单 | 共享页面在 §1 列全部覆盖 FEAT；候选设计基线经 R5/用户确认后写入 UIUX；禁止 `--persist` 生成第二事实源；页面/令牌变更按版本审批 |
 | 6 任务包 | 设计与测试前置文档就绪，且 R10 已排迭代 | R6 开发负责人 | `sdlc-to-tasks`（强制 `grilling`） | 已生效 PRD/MOD/FEAT/TD/API/DB/UIUX、R10 迭代计划、既有任务包 | L4 任务包（A 编写区 / B 引用区 / C 生成区；Agent 起草、R6 确认）、评审清单 | 所有引用“已生效”；Agent 起草 A/B 区，`docpack.ps1 build` 生成并在开工前 `verify` 通过；无阻塞 CR |
 | 7 实现与自检 | 任务包已生效且明确指定任务范围 | R6 / 开发者 | `sdlc-implement`；范围确定后强制加载 `test-driven-development` | 已生效任务包、通过的 `docpack verify`、代码库、编码规范、未结清 CR 情况 | 测试与代码（RED→GREEN→REFACTOR）、自检报告、交付说明、MR | 不明确任务包即停止；实现完成自检，交付说明通过 `doc-lint.ps1`；人工代码评审 |
@@ -73,7 +73,15 @@ PRD → MOD → FEAT → TD / UIUX / ADR → API / DB → TASK → 代码提交
      → TC → TR → BUG → RELEASE → INC / SEC（矩阵 §4）
 ```
 
-`docs/00-governance/traceability-matrix.md` 主表保存特性级追溯；`check-traceability.ps1` 检查：文档引用的编号存在、头部上游字段有效、生效 FEAT 必须登记矩阵、待测试/已验收/已上线 FEAT 有 TC 覆盖全部 AC、已验收/已上线有 TR、已上线有发布计划、任务包/TR/BUG/事件必须登记、事件改进项可追溯。
+`docs/00-governance/traceability-matrix.md` 主表保存特性级追溯；`check-traceability.ps1` 检查：文档引用的编号存在、头部上游字段有效、生效 FEAT 必须登记矩阵、待测试/已验收/已上线 FEAT 有 TC 覆盖全部 AC、已验收/已上线有 TR、已上线有发布计划、任务包/TR/BUG/事件必须登记、事件改进项可追溯。脚本把“引用结构通过”与“矩阵 §2 覆盖完成度”分开输出；发布前用 `-RequireComplete` 要求覆盖项全部为“是/不适用”。
+
+### 2.3 文档与评审硬契约（由脚本校验）
+
+- **上游不预留下游编号/路径**：TD §6 只给表清单、数据主权与架构级约束基线；DB §1 引用基线并记录逐表五项细化/差异，字段/索引在已批准表内由 R4 细化；TD §7 使用稳定 `IF-<域>-<NN>` / `MSG-<域>-<NN>`，API 文档头部声明关联接口项并在 §1 建 `IF → API + operationId` 映射。越界必须先走 CR 修订上游。
+- **FEAT 契约**：§6 验收标准表必须含 `对应 FR` 列，每条 FR 至少一条 AC 覆盖，每条 AC 预期结果不得用“正常/正确/符合预期”等模糊表述；§7 只维护单边依赖，不手工写“被依赖特性”。
+- **文档确认格式**：评审/确认只允许 `待评审` 或 `<姓名> <YYYY-MM-DD> <通过|有条件通过|不通过>`；状态为已生效/已采纳时不得仍为待评审。
+- **评审报告**：使用 `docs/00-governance/reviews/` + `review-report-template.md`，头部含评审编号、日期、范围、评审人、独立性声明（无独立评审必须标 `self-review（未独立评审）`）与状态；正文须记录检查证据（含证据等级）、发现处置与未覆盖风险。
+- **Agent 标注**：整份文档由 Agent 起草时只在文首标注一次「由 Agent 生成」并写明依据，不逐节重复设置补签位。
 
 ## 3. 角色与技能对应
 
@@ -145,27 +153,27 @@ PRD → MOD → FEAT → TD / UIUX / ADR → API / DB → TASK → 代码提交
 
 ### 4.5 `sdlc-to-api`（R3，阶段 3）
 
-- **输入**：已生效的 TD（接口必须在 §7 清单内）、FEAT/AC、现有接口与兼容要求；强制 `grilling`。
-- **输出**：接口文档 + 同名 `.openapi.yaml` 契约、评审清单。
+- **输入**：已生效的 TD（接口项必须在 §7 清单内）、FEAT/AC、现有接口与兼容要求；强制 `grilling`。
+- **输出**：接口文档（头部 `关联接口项` 声明显式覆盖的 `IF-`，§1 逐 endpoint 映射 `IF → API + operationId`）+ 同名 `.openapi.yaml` 契约、评审清单。
 - **示例**：
 
 ```text
 用 sdlc-to-api 根据 TD-CARD-001 §7 为 POST /v1/cards/orders 编写 API-CARD-001 和配套 OpenAPI 契约。先加载 grilling 澄清请求响应、错误码、幂等头和兼容策略；如发现 TD §7 没有该接口，请停止并让我先发起 TD 变更。
 ```
 
-- **边界**：必须属于生效 TD §7；八项必备内容齐全；契约与文档同一 MR；不改 TD。
+- **边界**：必须属于生效 TD §7 接口项并完成 `IF → API + operationId` 映射；八项必备内容齐全；契约与文档同一 MR；不改 TD，能力范围不一致先走 CR。
 
 ### 4.6 `sdlc-to-database`（R4，阶段 4）
 
-- **输入**：已生效的 TD（表必须在 §6 清单内）、数据与迁移/回滚要求；强制 `grilling`。
-- **输出**：DB 设计文档（表、字段、索引、约束、迁移与回滚方案）、评审清单。
+- **输入**：已生效的 TD（表清单与数据主权以 §6 为基线）、数据与迁移/回滚要求；强制 `grilling`。
+- **输出**：DB 设计文档（§1 引用 TD §6 基线并记录逐表五项细化/差异；在已批准表内细化字段、类型、索引与约束；迁移与回滚方案）、评审清单。
 - **示例**：
 
 ```text
 用 sdlc-to-database 根据 TD-CARD-001 §6 为 t_card_order 编写 DB-CARD-001，先加载 grilling 澄清数据规模、唯一索引和回滚窗口，补齐迁移与回滚脚本说明；不要连接或执行生产数据库。
 ```
 
-- **边界**：必须属于生效 TD §6；表结构变更按规范第 15 章单独评审；不执行生产库操作。
+- **边界**：不得新增/删除 TD §6 表、改变数据主权或突破基线，越界先走 CR 修订 TD/ADR；在已批准表内细化字段与索引属 R4 职责；表结构变更按规范第 15 章单独评审；不执行生产库操作。
 
 ### 4.7 `sdlc-to-uiux`（R5，阶段 5）
 
@@ -294,12 +302,15 @@ PRD → MOD → FEAT → TD / UIUX / ADR → API / DB → TASK → 代码提交
 3. **规范读取与上下文充分性**：开始前按 `docs/standards/AGENTS.md` 第二、三节判定触发规范与必读章节，并读取《Agent 协作与使用规约》（`docs/standards/agent-collaboration-guideline.md`）第 2–5 章与附录 B 及对应领域规范触发章节（只读触发章节，不整篇加载），再读项目上下文；仍不足或关键上游未生效立即停止澄清，不用推测或编造补齐。
 4. **单一事实源与所有权**：只写本角色文档；上游只引用编号/快照；他人文档走 `sdlc-change-request`；任务包生成区只由 `docpack.ps1` 写入。
 5. **设计类先澄清**：加载 `grilling` 及对应问题清单，确认摘要后才写正文。
-6. **评审交接与规范符合性 review**：运行 `doc-lint.ps1` 等自检，并按本次读取的规范条款逐项 review 本次执行结果，给出「符合 / 不适用 / 存在例外」、条款编号与证据（命令退出码、文件/章节、核对结果）；「必须」级不符先修正，无法修正按对应规范例外的条款登记并停止交接；输出改动清单、自检结果、评审要点、待确认项；Agent 不把文档状态改为“已生效/已废弃”。
+6. **评审交接与规范符合性 review**：运行 `doc-lint.ps1` 等自检，并按本次读取的规范条款逐项 review 本次执行结果，给出「符合 / 不适用 / 存在例外」、条款编号与证据（命令退出码、文件/章节、核对结果、证据等级）；「必须」级不符先修正，无法修正按对应规范例外的条款登记并停止交接；输出改动清单、自检结果、评审要点、待确认项；Agent 不把文档状态改为“已生效/已废弃”。
 7. **改动清单与漂移检查**：每次任务完成按《Agent 协作与使用规约》5.5 列出全部新增、修改、删除文件（路径与变更摘要），核对改动已落实、位置正确、无冲突/重复/遗漏，相关文档、脚本、版本号、测试、生成物与引用一致，以及 Git 工作区/提交/远端状态（如适用）；存在漂移或未同步项须如实说明并处理，无法处理时列为待处理并停止交接，不得声称已完成。
-8. **编码与测试执行额外门禁**：`sdlc-implement` 必须明确指定已生效任务包，`docpack verify` 通过且范围确定后才加载 TDD；`sdlc-test-execution` 必须明确指定测试范围或结果任务，TP/TC 已生效、版本/环境/准入核对无缺项，不关闭缺陷、不定级/改级、不做准入准出决定。
-9. **生成物标注**：Agent 生成的文档内容按 `AGENTS.md` §七 标注“由 Agent 生成”与复核人/日期；交付说明按模板四部分齐全。
-10. **外部平台**：文档默认放项目 `docs/`；确需放飞书等外部平台时先在 `docs/README.md` §3 登记，通过 MCP 读取或写入，仓库不保存正文副本。MCP 接入按既定决定在首次登记外部文档时再完成。
-11. **Agent 起草与人工分工**：模板中的 `___` 不是“只能人工手写”的标记。Agent 依据已生效上游、项目事实与脚本自动起草并预填可推导内容（编号、路径、版本、章节、引用、清单、统计、字段、执行证据、准出/定级建议草稿等），无法推断的写“待确认”；成员只做关键范围/方案判断、复核确认、签字与本人状态变更，Agent 不代签、不代改状态。
+8. **验证证据与完成门禁**：按《Agent 协作与使用规约》5.7，任何“通过/已完成”结论必须附实际命令/检查项、退出码或结果、文件/章节与证据等级（实测/推断/猜测）；未执行或未覆盖项不得写成通过；新增校验须配可失败的负向用例；自审必须标 `self-review（未独立评审）`；未关闭阻断发现不得宣称完成。
+9. **上下游单向变更**：变更流自上而下，下游文档不得反向修改所依赖上游正文；发现上游缺口走 `sdlc-change-request`。上游只给稳定编号/基线（TD §6 表清单基线、§7 `IF-`/`MSG-`），下游维护映射/细化，不预留下游编号或产物路径；FEAT 只维护单边“依赖特性”，依赖反向索引由 `build-dependency-index.ps1` 生成。
+10. **评审报告与确认格式**：评审/审计报告用 `review-report-template.md`（`docs/00-governance/reviews/`，编号 `REVIEW-<域>-<NNN>`），含证据等级、发现处置与独立性声明；文档“评审/确认”填 `待评审` 或 `<姓名> <YYYY-MM-DD> <通过|有条件通过|不通过>`，已生效/已采纳不得仍为待评审，由责任人本人确认。
+11. **编码与测试执行额外门禁**：`sdlc-implement` 必须明确指定已生效任务包，`docpack verify` 通过且范围确定后才加载 TDD；`sdlc-test-execution` 必须明确指定测试范围或结果任务，TP/TC 已生效、版本/环境/准入核对无缺项，不关闭缺陷、不定级/改级、不做准入准出决定。
+12. **生成物标注**：整份文档由 Agent 起草时只在文首标注一次「由 Agent 生成」并写明依据，不逐节重复标注或设置逐节人工补签位；行内片段用 `〔AI〕`；交付说明按模板四部分齐全。
+13. **外部平台**：文档默认放项目 `docs/`；确需放飞书等外部平台时先在 `docs/README.md` §3 登记，通过 MCP 读取或写入，仓库不保存正文副本。MCP 接入按既定决定在首次登记外部文档时再完成。
+14. **Agent 起草与人工分工**：模板中的 `___` 不是“只能人工手写”的标记。Agent 依据已生效上游、项目事实与脚本自动起草并预填可推导内容（编号、路径、版本、章节、引用、清单、统计、字段、执行证据、准出/定级建议草稿等），无法推断的写“待确认”；成员只做关键范围/方案判断、复核确认、签字与本人状态变更，Agent 不代签、不代改状态。
 
 ## 6. 常见场景操作序列
 
@@ -312,7 +323,7 @@ PRD → MOD → FEAT → TD / UIUX / ADR → API / DB → TASK → 代码提交
 ## 7. 常用校验脚本
 
 ```powershell
-# 文档模板、头部字段、状态、占位符、契约配套检查
+# 文档模板、头部字段、状态、评审/确认格式、模板章节、占位符与契约配套检查（默认扫描含 reviews/ 与 changes/）
 pwsh docs/00-governance/scripts/doc-lint.ps1
 pwsh docs/00-governance/scripts/doc-lint.ps1 -Path docs/requirements/card/card-feat-01-order.md -Strict
 
@@ -324,13 +335,17 @@ pwsh docs/00-governance/scripts/docpack.ps1 verify  docs/tasks/<域>/<特性>/<�
 pwsh docs/00-governance/scripts/docpack.ps1 build   docs/tasks/<域>/<特性>/<任务包>.md
 pwsh docs/00-governance/scripts/docpack.ps1 refresh docs/tasks/<域>/<特性>/<任务包>.md
 
-# 双向追溯检查
-pwsh docs/00-governance/scripts/check-traceability.ps1
+# 双向追溯检查（默认检查引用结构并统计覆盖完成度；-RequireComplete 要求 §2 覆盖无非“是/不适用”项）
 pwsh docs/00-governance/scripts/check-traceability.ps1 -Strict
+pwsh docs/00-governance/scripts/check-traceability.ps1 -Strict -RequireComplete
+
+# 从特性卡 §7 单边“依赖特性”生成反向依赖索引
+pwsh docs/00-governance/scripts/build-dependency-index.ps1
+pwsh docs/00-governance/scripts/build-dependency-index.ps1 -OutputPath docs/00-governance/dependency-index.md
 
 # 规范库同步
-pwsh docs/00-governance/scripts/sync-standards.ps1
-pwsh docs/00-governance/scripts/sync-standards.ps1 -Apply
+pwsh docs/00-governance/scripts/sync-standards.ps1 -Source <规范源目录>
+pwsh docs/00-governance/scripts/sync-standards.ps1 -Source <规范源目录> -Apply
 
 # 技能包自动化回归与负向测试（开发/交付前必跑）
 pwsh scripts/test-pack.ps1

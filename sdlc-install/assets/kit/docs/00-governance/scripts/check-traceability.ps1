@@ -19,13 +19,18 @@
 .PARAMETER Strict
 把草稿类警告也视为失败（用于迭代收尾/发布前的严格检查）。
 
+.PARAMETER RequireComplete
+要求追溯矩阵 §2“双向追溯与覆盖检查”的结论全部为“是/不适用”；存在部分、否或待填即失败（用于发布前完成度门禁）。
+
 .EXAMPLE
 pwsh docs/00-governance/scripts/check-traceability.ps1
 pwsh docs/00-governance/scripts/check-traceability.ps1 -Strict
+pwsh docs/00-governance/scripts/check-traceability.ps1 -RequireComplete
 #>
 [CmdletBinding()]
 param(
-    [switch]$Strict
+    [switch]$Strict,
+    [switch]$RequireComplete
 )
 
 $ErrorActionPreference = 'Stop'
@@ -364,10 +369,35 @@ foreach ($d in $docs) {
 
 # 3. 追溯矩阵解析
 $matrixPath = Join-Path $docsRoot '00-governance/traceability-matrix.md'
+$coverageTotal = 0
+$coveragePass = 0
+$coveragePartial = 0
+$coverageNo = 0
+$coverageTodo = 0
 if (-not (Test-Path -LiteralPath $matrixPath)) {
     Add-Error '缺少 docs/00-governance/traceability-matrix.md'
 } else {
     $matrixContent = Get-Content -LiteralPath $matrixPath -Raw -Encoding UTF8
+    # §2 覆盖完成度统计（与结构校验分开报告，避免“结构通过”被误读为“覆盖达标”）
+    $sec2Lines = @()
+    $inSec2 = $false
+    foreach ($line in ($matrixContent -split "`r?`n")) {
+        if ($line -match '^##\s+2[\.、\s]') { $inSec2 = $true; continue }
+        if ($inSec2 -and $line -match '^##\s+') { break }
+        if ($inSec2 -and $line.Trim().StartsWith('|')) { $sec2Lines += $line }
+    }
+    foreach ($line in $sec2Lines) {
+        $cells = Split-MdRow $line
+        if ($cells.Count -lt 3) { continue }
+        if (($cells -join '') -match '^[:\-\s]+$') { continue }
+        $conclusion = $cells[2].Trim()
+        if ($conclusion -eq '结论' -or [string]::IsNullOrWhiteSpace($conclusion) -or $conclusion -eq '—') { continue }
+        $coverageTotal++
+        if ($conclusion -match '^(是|不适用)') { $coveragePass++ }
+        elseif ($conclusion -match '^部分') { $coveragePartial++ }
+        elseif ($conclusion -match '^否') { $coverageNo++ }
+        else { $coverageTodo++ }
+    }
     $mainLines = @()
     $inMain = $false
     foreach ($line in ($matrixContent -split "`r?`n")) {
@@ -566,6 +596,19 @@ if (-not (Test-Path -LiteralPath $matrixPath)) {
 }
 
 foreach ($w in $warnings) { Write-Output "[WARN] $w" }
+$coverageIncomplete = ($coveragePartial + $coverageNo + $coverageTodo) -gt 0
+if ($coverageTotal -gt 0) {
+    Write-Output ("[INFO] 追溯矩阵 §2 覆盖完成度：是/不适用 {0}，部分 {1}，否 {2}，待填 {3}（共 {4} 项）。" -f $coveragePass, $coveragePartial, $coverageNo, $coverageTodo, $coverageTotal)
+    if ($coverageIncomplete) {
+        Write-Output '[INFO] 覆盖完成度未全部达标，详见追溯矩阵 §2；结构校验通过不等于覆盖通过。'
+    }
+}
+if ($RequireComplete -and $coverageTotal -eq 0) {
+    Add-Error '追溯矩阵 §2 缺少可判定的覆盖检查项，无法确认覆盖完成度'
+}
+if ($RequireComplete -and $coverageIncomplete) {
+    Add-Error ("追溯矩阵 §2 覆盖完成度未全部达标（部分 {0}、否 {1}、待填 {2}）" -f $coveragePartial, $coverageNo, $coverageTodo)
+}
 foreach ($e in $errors) { Write-Output "[FAIL] $e" }
 Write-Output ''
 Write-Output ("受治理文档 {0} 份（FEAT {1}、TASK {2}、TC {3}、TR {4}、BUG 登记 {5}、RELEASE {6}、事件 {7}）；错误 {8} 条，警告 {9} 条。" -f $docs.Count, $featDocs.Count, $taskDocs.Count, $tcDocs.Count, $trDocs.Count, $bugDocs.Count, $releaseDocs.Count, $eventDocs.Count, $errors.Count, $warnings.Count)
@@ -573,5 +616,9 @@ Write-Output ("受治理文档 {0} 份（FEAT {1}、TASK {2}、TC {3}、TR {4}�
 if ($errors.Count -gt 0 -or ($Strict -and $warnings.Count -gt 0)) {
     exit 1
 }
-Write-Output '[OK] 双向追溯检查通过。'
+if ($coverageIncomplete) {
+    Write-Output '[OK] 双向追溯结构校验通过（覆盖完成度未全部达标，见上）。'
+} else {
+    Write-Output '[OK] 双向追溯检查通过。'
+}
 exit 0
