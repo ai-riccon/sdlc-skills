@@ -566,10 +566,18 @@ $sections
     }
 
     # 12. 技能契约与参考文件自洽
-    Run-Test '14 个 sdlc 技能具备统一门禁/交接契约、规范读取与规范符合性 review，设计类加载 grilling，实现类加载 TDD，参考文件均存在' {
+    Run-Test '14 个 sdlc 技能具备统一门禁/交接契约、规范读取、规范符合性 review 与改动清单/漂移检查，设计类加载 grilling，实现类加载 TDD，参考文件均存在' {
         $skillDirs = @(Get-ChildItem -LiteralPath $PackRoot -Directory | Where-Object { $_.Name -like 'sdlc-*' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf) })
         Assert-Equal $skillDirs.Count 14 'sdlc 技能数量应为 14'
         $designSkills = @('sdlc-to-requirements', 'sdlc-to-tech-design', 'sdlc-to-api', 'sdlc-to-database', 'sdlc-to-uiux', 'sdlc-to-tasks', 'sdlc-to-testing')
+        $agentGuide = Get-Content -LiteralPath (Join-Path $KitRoot 'docs\standards\agent-collaboration-guideline.md') -Raw -Encoding UTF8
+        foreach ($needle in @('### 5.5 改动清单与漂移检查', '新增、修改、删除的文件', 'Git 工作区、提交与远端追踪状态', '未列出新增、修改、删除文件或未完成落实与漂移检查即声称任务完成')) {
+            Assert-Contains $agentGuide $needle "《Agent 协作与使用规约》缺少改动清单与漂移检查规约：$needle"
+        }
+        $kitAgents = Get-Content -LiteralPath (Join-Path $KitRoot 'AGENTS.md') -Raw -Encoding UTF8
+        Assert-Contains $kitAgents '改动已落实到位、无任何漂移' 'kit AGENTS.md §七缺少改动清单与漂移检查要求'
+        $standardsAgents = Get-Content -LiteralPath (Join-Path $KitRoot 'docs\standards\AGENTS.md') -Raw -Encoding UTF8
+        Assert-Contains $standardsAgents '《Agent 协作与使用规约》5.5' 'docs/standards/AGENTS.md 缺少 5.5 固定规则引用'
         foreach ($sd in $skillDirs) {
             $text = [System.IO.File]::ReadAllText((Join-Path $sd.FullName 'SKILL.md'), [System.Text.Encoding]::UTF8)
             foreach ($kw in @('执行前门禁', '输出与交接', '意图', '上下文', '停止')) {
@@ -578,6 +586,8 @@ $sections
             Assert-Contains $text 'docs/standards/AGENTS.md' "$($sd.Name) 执行前门禁未要求按规范入口读取规范"
             Assert-Contains $text 'agent-collaboration-guideline.md' "$($sd.Name) 执行前门禁未要求读取《Agent 协作与使用规约》"
             Assert-Contains $text '规范符合性 review（必须执行）' "$($sd.Name) 缺少执行后按规范逐项 review 要求"
+            Assert-Contains $text '改动清单与漂移检查（必须执行）' "$($sd.Name) 缺少改动清单与漂移检查要求"
+            Assert-Contains $text '新增/修改/删除文件清单' "$($sd.Name) 输出与交接未要求列出新增/修改/删除文件清单"
             if ($designSkills -contains $sd.Name) { Assert-Contains $text 'grilling' "$($sd.Name) 未声明加载 grilling" }
             if ($sd.Name -eq 'sdlc-to-uiux') {
                 Assert-Contains $text 'design-guidance.md' 'sdlc-to-uiux 未声明加载内置设计指南'

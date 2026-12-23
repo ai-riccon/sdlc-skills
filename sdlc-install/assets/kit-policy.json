@@ -1,6 +1,6 @@
 {
-  "kitVersion": "1.1.7",
-  "packVersion": "1.2.0",
+  "kitVersion": "1.1.8",
+  "packVersion": "1.2.1",
   "replacePrefixes": [
     "docs/00-governance/templates/",
     "docs/00-governance/scripts/",
