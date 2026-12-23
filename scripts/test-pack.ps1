@@ -189,6 +189,16 @@ try {
 
         $r = Invoke-Script $lint @('-Path', $projTpl, '-Strict')
         Assert-Equal $r.Code 0 "模板实例化后 doc-lint -Strict 失败`n$($r.Output)"
+
+        # ADR 缺版本负向断言：删除实例化 ADR 的版本字段后必须被 doc-lint 拒绝
+        $adrGen = Join-Path $projTpl 'docs\design\test\test-adr-0001-test.md'
+        $adrOrig = Get-Content -LiteralPath $adrGen -Raw -Encoding UTF8
+        $adrNoVer = [regex]::Replace($adrOrig, '(?m)^\*\*版本\*\*：.*\r?\n?', '')
+        Write-Utf8NoBom $adrGen $adrNoVer
+        $rBad = Invoke-Script $lint @('-Path', $adrGen, '-Strict')
+        Assert-True ($rBad.Code -ne 0) 'ADR 缺版本字段时 doc-lint 应失败'
+        Assert-Contains $rBad.Output '缺少版本字段' 'ADR 缺版本未报缺少版本字段'
+        Write-Utf8NoBom $adrGen $adrOrig
     }
 
     # 4. 技能安装脚本：安装、校验、冲突保留、强制更新与备份

@@ -5,7 +5,7 @@
 ## v1.3.1
 
 - **ADR 修订边界**：`adr-template.md`（模板 v1.4）新增不编号的 `## 变更记录` 与修订边界说明：仅编辑性澄清可递增 ADR 次版本并登记变更记录；决策实质变更必须新建 ADR 替代原 ADR，不得改写已采纳决策。`technical-design-standard.md` §5.2/§5.3、`sdlc-to-tech-design` 技能与领域指南同步明确 ADR 生命周期与评审要求；模板章节保持 §1–§6，存量 ADR 不因新增章节被 `doc-lint` 强制报错。
-- **模板实例化自检门禁**：`scripts/test-pack.ps1` 新增“21 份模板实例化后全部通过 `doc-lint -Strict`”测试组，按文档类型填入合法头部与编号、生成配套 OpenAPI 契约后运行严格 lint；并增加 ADR 变更记录、TD §4.2 自动化校验与任务包 §6 自检项断言。测试总数升至 22 组。
+- **模板实例化自检门禁**：`scripts/test-pack.ps1` 新增“21 份模板实例化后全部通过 `doc-lint -Strict`”测试组，按文档类型填入合法头部与编号、生成配套 OpenAPI 契约后运行严格 lint；并增加 ADR 变更记录、ADR 缺版本负向断言、TD §4.2 自动化校验与任务包 §6 自检项断言。测试总数升至 22 组。
 - **模块边界自动化校验强制化**：`technical-design-template.md`（模板 v1.4）§4.2 移除“或评审清单”，要求模块依赖规则必须落地自动化架构/依赖测试（ArchUnit、Spring Modulith 或等价方案）；`technical-design-standard.md` §4.5、`sdlc-to-tech-design`/`sdlc-to-tasks`/`sdlc-implement` 技能与指南、任务包模板 §6 自检表与附录检查清单同步要求；任务包 §6 必须记录模块依赖自动化测试命令与退出码，未执行不得写通过。
 - **记录与文档**：`design-decisions.md`（v1.4）新增 DD-25（ADR 修订边界与模块边界自动化校验）、DD-26（全模板实例化自检）；`templates/README.md`（v1.6）同步 TD/ADR/任务包模板版本至 v1.4、登记变更记录并补充 ADR 变更记录说明。
 - **升级步骤（从 v1.3.0 / kit 1.2.0 升级）**：
