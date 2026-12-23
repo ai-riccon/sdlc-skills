@@ -2,6 +2,12 @@
 
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
+## v1.1.13
+
+- 14 个 `sdlc-*` 技能的执行前门禁统一补齐：先按 `docs/standards/AGENTS.md` 第二、三节判定触发规范，读取《Agent 协作与使用规约》第 2–5 章与附录 B，并读取对应领域规范触发章节。
+- 14 个 `sdlc-*` 技能的执行后自检统一补齐“规范符合性 review”：逐项给出「符合 / 不适用 / 存在例外」、条款编号与证据；为 `sdlc-install`、`sdlc-governance`、`sdlc-to-tasks` 补齐独立自检步骤，`sdlc-implement` 增加统一的规范符合性 review 条款。
+- `manifest.yaml` 与 `kit-policy.json` 版本同步至 1.1.13，README 共同门禁同步更新；`test-pack.ps1` 增加规范读取与规范符合性 review 契约断言。
+
 ## v1.1.12
 
 - 修复 `docpack.ps1` 在 Windows CRLF 行尾任务包下无法回填校验值的问题：`build` 回填正则未兼容行尾 `\r`，导致 `verify` 报“校验值格式无效”。

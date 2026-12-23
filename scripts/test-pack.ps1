@@ -566,7 +566,7 @@ $sections
     }
 
     # 12. 技能契约与参考文件自洽
-    Run-Test '14 个 sdlc 技能具备统一门禁/交接契约，设计类加载 grilling，实现类加载 TDD，参考文件均存在' {
+    Run-Test '14 个 sdlc 技能具备统一门禁/交接契约、规范读取与规范符合性 review，设计类加载 grilling，实现类加载 TDD，参考文件均存在' {
         $skillDirs = @(Get-ChildItem -LiteralPath $PackRoot -Directory | Where-Object { $_.Name -like 'sdlc-*' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf) })
         Assert-Equal $skillDirs.Count 14 'sdlc 技能数量应为 14'
         $designSkills = @('sdlc-to-requirements', 'sdlc-to-tech-design', 'sdlc-to-api', 'sdlc-to-database', 'sdlc-to-uiux', 'sdlc-to-tasks', 'sdlc-to-testing')
@@ -575,6 +575,9 @@ $sections
             foreach ($kw in @('执行前门禁', '输出与交接', '意图', '上下文', '停止')) {
                 Assert-Contains $text $kw "$($sd.Name) 缺少统一契约要素：$kw"
             }
+            Assert-Contains $text 'docs/standards/AGENTS.md' "$($sd.Name) 执行前门禁未要求按规范入口读取规范"
+            Assert-Contains $text 'agent-collaboration-guideline.md' "$($sd.Name) 执行前门禁未要求读取《Agent 协作与使用规约》"
+            Assert-Contains $text '规范符合性 review（必须执行）' "$($sd.Name) 缺少执行后按规范逐项 review 要求"
             if ($designSkills -contains $sd.Name) { Assert-Contains $text 'grilling' "$($sd.Name) 未声明加载 grilling" }
             if ($sd.Name -eq 'sdlc-implement') { Assert-Contains $text 'test-driven-development' 'sdlc-implement 未声明加载 test-driven-development' }
             foreach ($m in [regex]::Matches($text, 'references/[A-Za-z0-9._/-]+\.md')) {

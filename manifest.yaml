@@ -1,5 +1,5 @@
 name: sdlc-skills
-version: "1.1.12"
+version: "1.1.13"
 kitVersion: "1.1.7"
 description: "面向研发团队各角色的 SDLC 技能包：文档编写、编码实现与测试执行（遵循 docs/standards 与 docs/00-governance/templates）"
 skills:

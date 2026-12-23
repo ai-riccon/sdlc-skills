@@ -13,7 +13,7 @@ description: R10 项目负责人维护治理文档：追溯矩阵（traceability
 
 1. **意图、任务与范围**：明确操作（更新追溯矩阵 / 迭代计划 / 追加设计决策 / 写评审报告 / 登记外部平台文档 / 只读总览）与目标、范围、版本/日期。prompt 未明确时只读排查（`doc-inventory.ps1`、治理文档、相关角色文档），可唯一推断时列出结论与依据并**请用户确认后才写**；无法唯一推断立即停止并请用户澄清。**意图或范围不明确时不得写入文件。**
 2. **冲突检查**：目标文件是否存在、状态是否允许、拟写入内容是否与各源文档事实矛盾、是否属于 R10 文档、是否试图修改他人文档。存在冲突立即停止并说明。
-3. **上下文充分性**：确认项目已初始化，读取 `ownership-matrix.md`、`ssot-rules.md`、`traceability-matrix.md`、`design-decisions.md`、`docs/README.md`、相关模板与源文档（需求/设计/测试/发布等）。缺上下文先读项目文件补足；仍不足（如缺证据、缺实际状态记录）→ 停止并列出缺口，**不得编造状态、日期、优先级或统计**。
+3. **上下文充分性**：开始前按 `docs/standards/AGENTS.md` 第二、三节判定本任务触发的规范与必读章节，并读取《Agent 协作与使用规约》（`docs/standards/agent-collaboration-guideline.md`）第 2–5 章与附录 B（只读触发章节，不整篇加载）；并按治理动作读取 `docs/standards/iteration-management-standard.md`（全部）或 `docs/standards/document-knowledge-management-standard.md`（全部）；确认项目已初始化，读取 `ownership-matrix.md`、`ssot-rules.md`、`traceability-matrix.md`、`design-decisions.md`、`docs/README.md`、相关模板与源文档（需求/设计/测试/发布等）。缺上下文先读项目文件补足；仍不足（如缺证据、缺实际状态记录）→ 停止并列出缺口，**不得编造状态、日期、优先级或统计**。
 
 任一不通过：只输出阻断原因与需澄清的问题，不写文件。
 
@@ -49,6 +49,11 @@ description: R10 项目负责人维护治理文档：追溯矩阵（traceability
 - 仅当用户明确要把某文档放外部平台（如飞书）时，在 §3 表格追加一行：文档、编号、平台、链接/token、责任人、状态、最近同步修订时间；不在仓库保存正文副本。
 - MCP 接入完成前：只登记不搬运正文，并提示该文档暂不能作为任务包引用依据；不得用浏览器抓取或手工导出内容。
 - 本技能只改 §3 登记表相关行，不改 `docs/README.md` 其他章节；若 kit 升级提示该 seed 文件冲突，由 Agent 生成差异与建议合并稿、R10 确认签字后再登记。
+
+## 执行后自检（review，必须执行）
+
+- 运行 `pwsh docs/00-governance/scripts/doc-lint.ps1 -Path <修改的治理文档>`（适用时）与 `pwsh docs/00-governance/scripts/check-traceability.ps1 -Strict`；逐项核对仅修改 R10 拥有的治理文档、追溯矩阵“状态”列未被改写、迭代计划字段与 R10 输入一致、DD/评审报告/外部登记均有事实依据。
+- **规范符合性 review（必须执行）**：对照本次开始前读取的规范条款、模板与对应检查清单，对本次执行结果逐项给出「符合 / 不适用 / 存在例外」并附规范条款编号与证据（命令退出码、文件/章节、核对结果）；「必须」级条款不符须先修正，无法修正按对应规范例外的条款登记并停止交接；自检不替代人工评审，不代签、不改状态。
 
 ## 输出与交接
 

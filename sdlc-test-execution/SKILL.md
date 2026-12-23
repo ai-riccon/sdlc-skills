@@ -26,7 +26,7 @@ description: R7 测试人员按明确测试范围执行测试并记录真实结�
    - 核对 TP/TC 存在且状态为“已生效”、`doc-lint.ps1` 通过；TC 关联的 FEAT/AC 为当前生效版本；被测版本/提交与环境匹配（测试规范 6.3/8.1）。
    - 系统/端到端测试确认准入条件（需求可追溯、版本一致、开发自检与交付说明齐全、无未修复致命/严重缺陷、环境健康、数据就绪）；不满足不得开始，输出未满足项。
    - 检查目标 TR/BUG 是否存在、状态是否允许、`docs/README.md` §3 是否登记了外部缺陷系统（以系统为准，须经 MCP 读写；MCP 不可用即停止，不得用浏览器抓取或手工导出）、是否与既有记录矛盾。冲突立即停止并说明。
-3. **上下文充分性**：读取 `ownership-matrix.md`、`ssot-rules.md`、`docs/standards/testing-standard.md` 相关章节、`references/execution-guide.md`、`references/result-docs-guide.md`、`test-report-template.md`、`bug-registry-template.md`、TP/TC、既有执行记录/TR/BUG、交付说明；A 还需环境与版本信息、运行所需命令与授权。缺失先读项目文件补足；仍不足或关键上游未生效 → 停止并列出缺口，**不得编造执行结果、统计数字、缺陷级别或状态**。
+3. **上下文充分性**：开始前按 `docs/standards/AGENTS.md` 第二、三节判定本任务触发的规范与必读章节，并读取《Agent 协作与使用规约》（`docs/standards/agent-collaboration-guideline.md`）第 2–5 章与附录 B（只读触发章节，不整篇加载）；读取 `ownership-matrix.md`、`ssot-rules.md`、`docs/standards/testing-standard.md` 全部及被测试代码所属编码规范的测试章节、`references/execution-guide.md`、`references/result-docs-guide.md`、`test-report-template.md`、`bug-registry-template.md`、TP/TC、既有执行记录/TR/BUG、交付说明；A 还需环境与版本信息、运行所需命令与授权。缺失先读项目文件补足；仍不足或关键上游未生效 → 停止并列出缺口，**不得编造执行结果、统计数字、缺陷级别或状态**。
 
 任一不通过：只输出阻断原因与需澄清的问题，不执行测试或写文件。
 
@@ -46,6 +46,7 @@ description: R7 测试人员按明确测试范围执行测试并记录真实结�
    ```
 
    退出码 0；按 `references/result-docs-guide.md` 清单核对八项/十项字段、统计与执行记录一致性、状态与定级规则、复核标注；Agent 已自检并附证据，供 R7 复核签字。
+   - **规范符合性 review（必须执行）**：对照本次开始前读取的规范条款、模板与对应检查清单，对本次执行结果逐项给出「符合 / 不适用 / 存在例外」并附规范条款编号与证据（命令退出码、文件/章节、核对结果）；「必须」级条款不符须先修正，无法修正按对应规范例外的条款登记并停止交接；自检不替代人工评审，不代签、不改状态。
 5. **评审交接**：汇报动作模式、范围与结论、改动文件、自检结果、待 R7 复核签字项（Agent 已完成统计归集、字段填写与准出建议草稿）；**不得改文档状态为已生效/已废弃，不得关闭缺陷**。
 
 ## 输出与交接
