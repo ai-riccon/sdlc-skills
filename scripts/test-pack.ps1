@@ -116,6 +116,79 @@ try {
         }
         $openapi = Get-Content -LiteralPath (Join-Path $TemplatesDir 'openapi-skeleton.yaml') -Raw -Encoding UTF8
         Assert-Contains $openapi '模板版本：v1.1' 'openapi-skeleton.yaml 缺少模板版本'
+
+        $adrTpl = Get-Content -LiteralPath (Join-Path $TemplatesDir 'adr-template.md') -Raw -Encoding UTF8
+        Assert-Contains $adrTpl '## 变更记录' 'ADR 模板缺少变更记录章节'
+        $taskTpl = Get-Content -LiteralPath (Join-Path $TemplatesDir 'task-pack-template.md') -Raw -Encoding UTF8
+        Assert-Contains $taskTpl '模块依赖规则自动化测试通过' '任务包模板缺少模块依赖自动化测试自检项'
+        $tdTpl = Get-Content -LiteralPath (Join-Path $TemplatesDir 'technical-design-template.md') -Raw -Encoding UTF8
+        Assert-Contains $tdTpl '自动化校验方式' 'TD 模板未要求模块依赖自动化校验'
+        Assert-True ($tdTpl -notmatch '或评审清单') 'TD 模板不应允许仅用评审清单替代自动化校验'
+    }
+
+    # 3.1 21 份模板逐一实例化并通过 doc-lint -Strict
+    Run-Test '21 份模板实例化后全部通过 doc-lint -Strict' {
+        $projTpl = Join-Path $TempRoot 'project-template-lint'
+        New-Item -ItemType Directory -Path $projTpl | Out-Null
+        $r = Invoke-Script $InstallKit @('-Action', 'init', '-ProjectRoot', $projTpl)
+        Assert-Equal $r.Code 0 "init 失败：$($r.Output)"
+        $tplDir = Join-Path $projTpl 'docs\00-governance\templates'
+        $lint = Join-Path $projTpl 'docs\00-governance\scripts\doc-lint.ps1'
+
+        function Set-TplHeader {
+            param([string]$Text, [string]$Key, [string]$Value)
+            $pattern = '(?m)^\*\*' + [regex]::Escape($Key) + '\*\*：.*$'
+            if ([regex]::IsMatch($Text, $pattern)) {
+                return [regex]::Replace($Text, $pattern, "**$Key**：$Value")
+            }
+            return $Text
+        }
+
+        $defs = @(
+            @{ Tpl='requirement-outline-template.md'; Rel='docs\requirements\prd-001-test.md'; Status='草稿'; Repls=@( @('PRD-<NNN>','PRD-001') ); Headers=@{ '编号'='PRD-001' } },
+            @{ Tpl='module-requirement-template.md'; Rel='docs\requirements\test\test-mod.md'; Status='草稿'; Repls=@( @('MOD-<域>','MOD-TEST'), @('PRD-<NNN>','PRD-001') ); Headers=@{ '编号'='MOD-TEST'; '所属总纲'='PRD-001' } },
+            @{ Tpl='feature-card-template.md'; Rel='docs\requirements\test\test-feat-01-test.md'; Status='草稿'; Repls=@( @('FEAT-<域>-<NN>','FEAT-TEST-01'), @('FR-<域>-<NN>-01','FR-TEST-01-01'), @('AC-<域>-<NN>-01','AC-TEST-01-01'), @('BR-<域>-<NN>-01','BR-TEST-01-01'), @('BR-<域>-00-<NN>','BR-TEST-00-01'), @('MOD-<域>','MOD-TEST') ); Headers=@{ '特性编号'='FEAT-TEST-01'; '所属模块'='MOD-TEST' } },
+            @{ Tpl='technical-design-template.md'; Rel='docs\design\test\test-td-001-test.md'; Status='草稿'; Repls=@( @('TD-<域>-<NNN>','TD-TEST-001'), @('MOD-<域>','MOD-TEST'), @('FEAT-<域>-<NN>','FEAT-TEST-01'), @('IF-<域>-<NN>','IF-TEST-01') ); Headers=@{ '编号'='TD-TEST-001' } },
+            @{ Tpl='adr-template.md'; Rel='docs\design\test\test-adr-0001-test.md'; Status='提议'; Title='# ADR-0001：测试决策'; Repls=@( @('ADR-<NNNN>','ADR-0001'), @('MOD-<域>','MOD-TEST'), @('TD-<域>-<NNN>','TD-TEST-001') ); Headers=@{ '所属模块'='MOD-TEST'; '关联技术方案'='TD-TEST-001'; '评审/确认'='待评审'; '更新时间'='2026-12-23' } },
+            @{ Tpl='api-doc-template.md'; Rel='docs\design\test\test-api-001-test.md'; Status='草稿'; Repls=@( @('API-<域>-<NNN>-01','API-TEST-001-01'), @('API-<域>-<NNN>','API-TEST-001'), @('IF-<域>-<NN>','IF-TEST-01'), @('TD-<域>-<NNN>','TD-TEST-001') ); Headers=@{ '编号'='API-TEST-001'; '关联接口项'='IF-TEST-01'; '所属技术方案'='TD-TEST-001' }; ApiMap=$true },
+            @{ Tpl='db-design-template.md'; Rel='docs\design\test\test-db-001-test.md'; Status='草稿'; Repls=@( @('DB-<域>-<NNN>','DB-TEST-001'), @('TD-<域>-<NNN>','TD-TEST-001') ); Headers=@{ '编号'='DB-TEST-001'; '所属技术方案'='TD-TEST-001' } },
+            @{ Tpl='uiux-spec-template.md'; Rel='docs\design\test\test-uiux-001-test.md'; Status='草稿'; Repls=@( @('UIUX-<域>-<NNN>','UIUX-TEST-001'), @('MOD-<域>','MOD-TEST'), @('FEAT-<域>-<NN>','FEAT-TEST-01') ); Headers=@{ '编号'='UIUX-TEST-001'; '对应需求'='MOD-TEST'; '对应特性'='FEAT-TEST-01' } },
+            @{ Tpl='task-pack-template.md'; Rel='docs\tasks\test\feat-01\test-feat-01-task-01-test.md'; Status='草稿'; Repls=@( @('TASK-<域>-<NN>-<NN>','TASK-TEST-01-01'), @('FEAT-<域>-<NN>','FEAT-TEST-01'), @('MOD-<域>','MOD-TEST'), @('PRD-<NNN>','PRD-001'), @('UIUX-<域>-<NNN>','UIUX-TEST-001'), @('TD-<域>-<NNN>','TD-TEST-001'), @('API-<域>-<NNN>','API-TEST-001'), @('DB-<域>-<NNN>','DB-TEST-001'), @('ADR-<NNNN>','ADR-0001') ); Headers=@{ '任务包编号'='TASK-TEST-01-01（L4）' } },
+            @{ Tpl='delivery-note-template.md'; Rel='docs\tasks\test\feat-01\test-feat-01-task-01-delivery.md'; Status='草稿'; Repls=@( @('TASK-<域>-<NN>-<NN>','TASK-TEST-01-01') ); Headers=@{ '任务包'='TASK-TEST-01-01'; '评审/确认'='待评审' } },
+            @{ Tpl='test-plan-template.md'; Rel='docs\testing\test\test-tp-001-test.md'; Status='草稿'; Repls=@( @('TP-<域>-<NNN>','TP-TEST-001'), @('MOD-<域>','MOD-TEST') ); Headers=@{ '编号'='TP-TEST-001' } },
+            @{ Tpl='test-case-template.md'; Rel='docs\testing\test\test-test-cases.md'; Status='草稿'; Repls=@( @('FEAT-<域>-<NN>','FEAT-TEST-01'), @('TC-<域>-<NN>-001','TC-TEST-01-001') ); Headers=@{} },
+            @{ Tpl='test-report-template.md'; Rel='docs\testing\test\test-tr-v1.0.md'; Status='草稿'; Repls=@( @('TR-<域>-<版本>','TR-TEST-v1.0') ); Headers=@{ '报告编号'='TR-TEST-v1.0' } },
+            @{ Tpl='bug-registry-template.md'; Rel='docs\testing\test\test-bugs.md'; Status='草稿'; Repls=@( @('BUG-<域>-001','BUG-TEST-001'), @('MOD-<域>','MOD-TEST') ); Headers=@{} },
+            @{ Tpl='iteration-plan-template.md'; Rel='docs\project\v1.0-iteration-plan.md'; Status='草稿'; Repls=@(); Headers=@{ '迭代编号'='ITER-001' } },
+            @{ Tpl='release-plan-template.md'; Rel='docs\project\v1.0-release-plan.md'; Status='草稿'; Repls=@(); Headers=@{ '版本号'='v1.0' } },
+            @{ Tpl='ops-runbook-template.md'; Rel='docs\operations\ops-runbook.md'; Status='草稿'; Repls=@(); Headers=@{} },
+            @{ Tpl='incident-review-template.md'; Rel='docs\operations\inc-20261223-01-test.md'; Status='草稿'; Repls=@( @('INC-<YYYYMMDD>-<NN>','INC-20261223-01') ); Headers=@{ '故障编号'='INC-20261223-01' } },
+            @{ Tpl='security-incident-template.md'; Rel='docs\operations\sec-20261223-01-test.md'; Status='草稿'; Repls=@( @('SEC-<YYYYMMDD>-<NN>','SEC-20261223-01') ); Headers=@{ '事件编号'='SEC-20261223-01' } },
+            @{ Tpl='change-request-template.md'; Rel='docs\00-governance\changes\cr-20261223-1-test.md'; Status='草稿'; Repls=@( @('CR-<YYYYMMDD>-<序号>','CR-20261223-1') ); Headers=@{ '请求编号'='CR-20261223-1' } },
+            @{ Tpl='review-report-template.md'; Rel='docs\00-governance\reviews\2026-12-23-test.md'; Status='草稿'; Repls=@( @('REVIEW-<域>-<NNN>','REVIEW-TEST-001') ); Headers=@{ '评审编号'='REVIEW-TEST-001'; '评审日期'='2026-12-23'; '评审范围'='全量'; '评审依据'='规范'; '评审人'='R10'; '独立性声明'='独立评审'; '更新时间'='2026-12-23' } }
+        )
+        Assert-Equal $defs.Count 21 '实例化模板定义数量应为 21'
+
+        foreach ($def in $defs) {
+            $tplPath = Join-Path $tplDir $def.Tpl
+            Assert-True (Test-Path -LiteralPath $tplPath) "缺少模板：$($def.Tpl)"
+            $text = Get-Content -LiteralPath $tplPath -Raw -Encoding UTF8
+            if ($def.ContainsKey('Title')) { $text = [regex]::Replace($text, '(?m)^# .*$', $def.Title) }
+            foreach ($pair in @($def.Repls)) { if ($pair.Count -eq 2) { $text = $text.Replace([string]$pair[0], [string]$pair[1]) } }
+            $headers = @{ '状态' = $def.Status; '文档状态' = $def.Status; '评审/确认' = '待评审'; '更新时间' = '2026-12-23' }
+            foreach ($k in $def.Headers.Keys) { $headers[$k] = $def.Headers[$k] }
+            foreach ($k in $headers.Keys) { $text = Set-TplHeader -Text $text -Key $k -Value $headers[$k] }
+            if ($def.ContainsKey('ApiMap') -and $def.ApiMap) {
+                $text = [regex]::Replace($text, '(?m)^\| API-TEST-001-01 .*$', '| API-TEST-001-01 | IF-TEST-01 | POST | /v1/ | createTest | 测试用途 | 生效 |')
+                Write-Utf8NoBom (Join-Path $projTpl 'docs\design\test\test-api-001-test.openapi.yaml') "openapi: 3.0.3`n"
+            }
+            $text = [regex]::Replace($text, '<[^<>\r\n]{1,40}>', 'X')
+            $text = [regex]::Replace($text, '(?<![A-Za-z0-9_])_{2,}(?![A-Za-z0-9_])', 'X')
+            Write-Utf8NoBom (Join-Path $projTpl $def.Rel) $text
+        }
+
+        $r = Invoke-Script $lint @('-Path', $projTpl, '-Strict')
+        Assert-Equal $r.Code 0 "模板实例化后 doc-lint -Strict 失败`n$($r.Output)"
     }
 
     # 4. 技能安装脚本：安装、校验、冲突保留、强制更新与备份

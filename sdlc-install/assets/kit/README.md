@@ -66,7 +66,7 @@ pwsh docs/00-governance/scripts/sync-standards.ps1 -Source <规范源目录> -Ap
 
 ## SDLC 全流程与 sdlc-skills 技能使用
 
-`sdlc-skills/` 是团队各角色使用的技能包（当前技能包 v1.3.0、kit 1.2.0）：14 个 `sdlc-*` 技能 + 预装 `grilling`、`test-driven-development`，共 16 个。安装、完整逐技能说明、常见场景与 kit 维护见 `sdlc-skills/README.md`。**Agent 自动起草并填齐可推导内容与执行证据，成员只做关键判断、评审签字与本人状态变更；代码与文档均遵守“变更自上而下、下游不反改上游”，Agent 不替成员评审，不把文档状态改为“已生效/已废弃”。**
+`sdlc-skills/` 是团队各角色使用的技能包（当前技能包 v1.3.1、kit 1.2.1）：14 个 `sdlc-*` 技能 + 预装 `grilling`、`test-driven-development`，共 16 个。安装、完整逐技能说明、常见场景与 kit 维护见 `sdlc-skills/README.md`。**Agent 自动起草并填齐可推导内容与执行证据，成员只做关键判断、评审签字与本人状态变更；代码与文档均遵守“变更自上而下、下游不反改上游”，Agent 不替成员评审，不把文档状态改为“已生效/已废弃”。**
 
 ```powershell
 # 安装 / 升级 / 检查

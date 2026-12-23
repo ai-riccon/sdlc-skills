@@ -2,6 +2,19 @@
 
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
+## v1.3.1
+
+- **ADR 修订边界**：`adr-template.md`（模板 v1.4）新增不编号的 `## 变更记录` 与修订边界说明：仅编辑性澄清可递增 ADR 次版本并登记变更记录；决策实质变更必须新建 ADR 替代原 ADR，不得改写已采纳决策。`technical-design-standard.md` §5.2/§5.3、`sdlc-to-tech-design` 技能与领域指南同步明确 ADR 生命周期与评审要求；模板章节保持 §1–§6，存量 ADR 不因新增章节被 `doc-lint` 强制报错。
+- **模板实例化自检门禁**：`scripts/test-pack.ps1` 新增“21 份模板实例化后全部通过 `doc-lint -Strict`”测试组，按文档类型填入合法头部与编号、生成配套 OpenAPI 契约后运行严格 lint；并增加 ADR 变更记录、TD §4.2 自动化校验与任务包 §6 自检项断言。测试总数升至 22 组。
+- **模块边界自动化校验强制化**：`technical-design-template.md`（模板 v1.4）§4.2 移除“或评审清单”，要求模块依赖规则必须落地自动化架构/依赖测试（ArchUnit、Spring Modulith 或等价方案）；`technical-design-standard.md` §4.5、`sdlc-to-tech-design`/`sdlc-to-tasks`/`sdlc-implement` 技能与指南、任务包模板 §6 自检表与附录检查清单同步要求；任务包 §6 必须记录模块依赖自动化测试命令与退出码，未执行不得写通过。
+- **记录与文档**：`design-decisions.md`（v1.4）新增 DD-25（ADR 修订边界与模块边界自动化校验）、DD-26（全模板实例化自检）；`templates/README.md`（v1.6）同步 TD/ADR/任务包模板版本至 v1.4、登记变更记录并补充 ADR 变更记录说明。
+- **升级步骤（从 v1.3.0 / kit 1.2.0 升级）**：
+  1. 技能包：`pwsh install.ps1 -Force`（旧技能自动备份到 `<Target>/.sdlc-backup/<时间>/`），再运行 `pwsh install.ps1 -Check` 应退出 0。
+  2. 项目 kit：`pwsh sdlc-skills/sdlc-install/scripts/install-kit.ps1 -Action upgrade -ProjectRoot <项目根>`；`replace` 类（模板、脚本、规范）自动更新；`seed` 文件（`AGENTS.md`、`README.md`、`docs/README.md`、kit `README.md` 等）如有本地改动会保留并列出冲突，由 Agent 生成差异与建议合并稿、R10 确认签字；`living` 文件（`traceability-matrix.md`、`design-decisions.md`）不被覆盖，可按模板合并 DD-25/DD-26。
+  3. 已有项目文档无需重写：新增的 ADR 模板变更记录章节不编号，存量 ADR 不强制回填；若已有 ADR 涉及决策实质变更，须新建 ADR 替代；若 TD §4.2 曾以“评审清单”代替自动化校验，须补充架构/依赖测试并在相关任务包 §6 与交付说明记录命令和退出码。
+  4. 升级后运行 `doc-lint.ps1 -Strict`、`check-traceability.ps1 -Strict`；模板更新后使用新模板起草的文档按 v1.4 填写头部；受影响任务包按需 `docpack.ps1 refresh` 后重跑 `verify`。
+- **影响范围**：变更模板 `adr-template.md`、`technical-design-template.md`、`task-pack-template.md`（均升至 v1.4）与模板索引；变更规范 `technical-design-standard.md`；变更技能 `sdlc-to-tech-design`、`sdlc-to-tasks`、`sdlc-implement` 及对应参考指南；新增测试用例并更新版本文件、README 与 CHANGELOG。兼容性：存量文档不强制迁移；新门禁仅对新增/修订文档与任务包交付生效，不引入技能安装方式变化。
+
 ## v1.3.0
 
 - **文档边界（自上而下单一事实源）**：TD §6 只保留表清单、数据主权与架构级约束基线，不写逐表五项/字段/索引/DDL；DB §1 引用 TD §6 基线并记录逐表五项细化/差异，已批准表内的字段/索引归 R4；新增/删除表、改变数据主权或突破基线须先 CR 修订 TD/ADR。TD §7 改用稳定 `IF-<域>-<NN>`/`MSG-<域>-<NN>`，不再预填 API 编号、契约文件名或字段表；API 文档头部声明 `关联接口项`，§1 建 `IF → API + operationId` 映射，`doc-lint` 强制校验。新增/更新 `technical-design-standard.md`、`mysql-database-design-standard.md`、`api-design-standard.md`、TD/DB/API 模板，并新增 TD §4 架构视图（系统上下文/容器、模块依赖规则、运行与部署约束、关键运行链路、扩展接入边界）与风险/依赖、例外字段。
