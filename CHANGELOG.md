@@ -2,6 +2,12 @@
 
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
+## v1.2.0
+
+- 优化 `sdlc-to-uiux`：新增内置 `references/design-guidance.md`，提炼产品类型设计方向、设计规则优先级、令牌与可访问性要求、交付前检查清单；`grilling-questions.md` 与 `domain-guide.md` 同步补充设计基线确认与评审要求。
+- 支持可选外部 `ui-ux-pro-max` 作为设计基线输入端：需求与架构生效后，可用其生成候选 design-system，经 R5/用户确认后写入 UIUX 文档；禁止在仓库执行 `--persist` 生成第二事实源，未安装时使用内置指南不阻断流程；不预装该技能、不增加 Python 依赖。
+- 新增 `THIRD-PARTY-NOTICES.md` 记录设计指南参考来源与 MIT 许可；README、`test-pack.ps1` 同步更新；版本升至 1.2.0，kit 版本保持 1.1.7。
+
 ## v1.1.13
 
 - 14 个 `sdlc-*` 技能的执行前门禁统一补齐：先按 `docs/standards/AGENTS.md` 第二、三节判定触发规范，读取《Agent 协作与使用规约》第 2–5 章与附录 B，并读取对应领域规范触发章节。

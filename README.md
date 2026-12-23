@@ -2,7 +2,7 @@
 
 面向研发团队各角色的 SDLC 技能包：文档编写、按任务包编码实现与自检、按范围执行测试，完全遵循项目 `AGENTS.md`、`docs/standards/`（18 份规范）与 `docs/00-governance/`（所有权矩阵、单一事实源规则、20 份模板与脚本）。**Agent 负责自动起草文档、填齐可推导内容与执行证据，并由脚本自动回填可计算字段；成员只做关键判断、评审确认、签字与本人状态变更。** Agent 不替成员评审，也不把文档状态改为“已生效/已废弃”。
 
-- 技能包版本：v1.1.13
+- 技能包版本：v1.2.0
 - 项目 kit 版本：v1.1.7
 - 许可证：MIT
 
@@ -48,7 +48,7 @@ pwsh <skills_dir>/sdlc-install/scripts/install-kit.ps1 -Action upgrade -ProjectR
 | 2 技术方案/架构 | 上游需求已生效，进入设计 | R2 技术负责人 | `sdlc-to-tech-design`（强制 `grilling`） | 已生效 MOD、FEAT、AC、约束与现状 | TD（16 节，含 §6 表清单、§7 接口清单）、ADR（保持“提议”）、评审清单 | 澄清摘要经用户确认；Agent 起草方案对比/建议与 ADR，架构决策由决策人评审选定并签字采纳；`doc-lint.ps1` |
 | 3 接口设计 | TD §7 已列接口 | R3 接口提供方 | `sdlc-to-api`（强制 `grilling`） | 已生效 TD §7、FEAT/AC、现有接口与兼容要求 | 接口文档 + 同名 `.openapi.yaml` 契约、评审清单 | 必须属于生效 TD §7；文档与契约同 MR；`doc-lint.ps1 -Strict` |
 | 4 数据库设计 | TD §6 已列表 | R4 数据设计负责人 | `sdlc-to-database`（强制 `grilling`） | 已生效 TD §6、数据量/迁移/回滚约束 | DB 设计（表、字段、索引、迁移与回滚脚本说明）、评审清单 | 必须属于生效 TD §6；表结构变更按规范第 15 章评审；不连接、不执行生产库 |
-| 5 UI/UX 设计 | 涉及页面或界面变更 | R5 设计人员 | `sdlc-to-uiux`（强制 `grilling`） | 已生效 MOD、FEAT/AC、TD 约束、现有页面 | UIUX 设计稿与标注（头部含 MOD + FEAT）、评审清单 | 共享页面在 §1 列全部覆盖 FEAT；页面/令牌变更按版本审批 |
+| 5 UI/UX 设计 | 需求/架构已生效，涉及页面或界面变更 | R5 设计人员 | `sdlc-to-uiux`（强制 `grilling` + 内置 `design-guidance`；可选外部 `ui-ux-pro-max`） | 已生效 MOD、FEAT/AC、TD/ADR 约束、现有页面/设计系统、确认后的候选设计基线（可选） | UIUX 设计稿与标注（头部含 MOD + FEAT）、评审清单 | 共享页面在 §1 列全部覆盖 FEAT；候选设计基线经 R5/用户确认后写入 UIUX；禁止 `--persist` 生成第二事实源；页面/令牌变更按版本审批 |
 | 6 任务包 | 设计与测试前置文档就绪，且 R10 已排迭代 | R6 开发负责人 | `sdlc-to-tasks`（强制 `grilling`） | 已生效 PRD/MOD/FEAT/TD/API/DB/UIUX、R10 迭代计划、既有任务包 | L4 任务包（A 编写区 / B 引用区 / C 生成区；Agent 起草、R6 确认）、评审清单 | 所有引用“已生效”；Agent 起草 A/B 区，`docpack.ps1 build` 生成并在开工前 `verify` 通过；无阻塞 CR |
 | 7 实现与自检 | 任务包已生效且明确指定任务范围 | R6 / 开发者 | `sdlc-implement`；范围确定后强制加载 `test-driven-development` | 已生效任务包、通过的 `docpack verify`、代码库、编码规范、未结清 CR 情况 | 测试与代码（RED→GREEN→REFACTOR）、自检报告、交付说明、MR | 不明确任务包即停止；实现完成自检，交付说明通过 `doc-lint.ps1`；人工代码评审 |
 | 8 测试设计 | 特性可测或任务包已拆分，准备测试 | R7 测试人员 | `sdlc-to-testing`（强制 `grilling`） | 已生效 FEAT（全部 AC）、相关设计、任务包、测试规范 | TP 测试计划（按域/版本/迭代）、TC 测试用例集（按特性，覆盖全部 AC）、评审清单 | `doc-lint.ps1`；R7 评审后生效；不执行测试、不产出 TR/BUG |
@@ -169,15 +169,16 @@ PRD → MOD → FEAT → TD / UIUX / ADR → API / DB → TASK → 代码提交
 
 ### 4.7 `sdlc-to-uiux`（R5，阶段 5）
 
-- **输入**：已生效的 MOD、FEAT/AC、TD 约束、现有页面与设计规范；强制 `grilling`。
-- **输出**：UIUX 设计稿与标注文档（头部必须有 `对应需求 MOD` 与 `对应特性 FEAT`）、评审清单。
+- **输入**：已生效的 MOD、FEAT/AC、TD/ADR 约束、现有页面与设计规范；强制 `grilling` 及内置 `references/design-guidance.md`；可选外部 `ui-ux-pro-max` 生成的候选设计基线（经 R5/用户确认后作为输入）。
+- **输出**：UIUX 设计稿与标注文档（头部必须有 `对应需求 MOD` 与 `对应特性 FEAT`）、评审清单、设计基线来源与确认记录。
 - **示例**：
 
 ```text
-用 sdlc-to-uiux 为 FEAT-CARD-01 的购卡确认页编写 UIUX-CARD-001。先加载 grilling 澄清页面状态、异常文案和设计令牌；头部写清 MOD-CARD 与 FEAT-CARD-01。如果这是多个特性共享的页面，在 §1 列出全部覆盖 FEAT。
+用 sdlc-to-uiux 为 FEAT-CARD-01 的购卡确认页编写 UIUX-CARD-001。先按 design-guidance 检查既有设计系统；若环境已安装 ui-ux-pro-max，生成候选 design-system 作为参考（只输出到临时目录，不要 --persist 写入仓库）；再加载 grilling 澄清页面状态、异常文案和设计令牌，确认后写入文档。头部写清 MOD-CARD 与 FEAT-CARD-01；如果这是多个特性共享的页面，在 §1 列出全部覆盖 FEAT。
 ```
 
-- **边界**：页面/结构/令牌变更遵循版本与审批规则；不替 R1/R2 修改上游。
+- **可选外部设计工具**：`ui-ux-pro-max` 不随技能包预装；如团队自行安装，可按 `design-guidance.md` §1 用其生成候选设计基线，但禁止在仓库执行 `--persist` 或以 `MASTER.md`/`tokens.json` 作为权威事实源；最终基线写入 UIUX 文档，外部产物仅登记为设计稿附件。未安装时直接使用内置指南，不阻断流程。
+- **边界**：页面/结构/令牌变更遵循版本与审批规则；不替 R1/R2 修改上游；不写前端代码或引入依赖；不将候选设计基线直接视为已确认方案。
 
 ### 4.8 `sdlc-to-tasks`（R6，阶段 6）
 

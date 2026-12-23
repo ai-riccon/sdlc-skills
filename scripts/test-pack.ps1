@@ -579,6 +579,11 @@ $sections
             Assert-Contains $text 'agent-collaboration-guideline.md' "$($sd.Name) 执行前门禁未要求读取《Agent 协作与使用规约》"
             Assert-Contains $text '规范符合性 review（必须执行）' "$($sd.Name) 缺少执行后按规范逐项 review 要求"
             if ($designSkills -contains $sd.Name) { Assert-Contains $text 'grilling' "$($sd.Name) 未声明加载 grilling" }
+            if ($sd.Name -eq 'sdlc-to-uiux') {
+                Assert-Contains $text 'design-guidance.md' 'sdlc-to-uiux 未声明加载内置设计指南'
+                Assert-Contains $text 'ui-ux-pro-max' 'sdlc-to-uiux 未声明可选 ui-ux-pro-max 设计基线输入'
+                Assert-True (Test-Path -LiteralPath (Join-Path $sd.FullName 'references\design-guidance.md') -PathType Leaf) 'sdlc-to-uiux 缺少 references/design-guidance.md'
+            }
             if ($sd.Name -eq 'sdlc-implement') { Assert-Contains $text 'test-driven-development' 'sdlc-implement 未声明加载 test-driven-development' }
             foreach ($m in [regex]::Matches($text, 'references/[A-Za-z0-9._/-]+\.md')) {
                 $ref = Join-Path $sd.FullName ($m.Value -replace '/', '\')
