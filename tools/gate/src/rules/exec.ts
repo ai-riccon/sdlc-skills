@@ -210,7 +210,7 @@ export function runBranchGateRules(ctx: RepoContext, opts: { branch?: string; ta
 
 export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; changedFiles?: string[]; base?: string } = {}): Finding[] {
   const out: Finding[] = [];
-  const push = (d: Doc, line: number, msg: string) => out.push(finding('EXEC-SCOPE-GATE', d, line, msg));
+  const push = (d: Doc | string, line: number, msg: string) => out.push(finding('EXEC-SCOPE-GATE', d, line, msg));
 
   let taskDoc: Doc | undefined;
   if (opts.taskCode) {
@@ -221,11 +221,13 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
       taskDoc = ctx.docs.find(d => d.type === 'TASK' && (d.relPath === opts.taskCode || path.resolve(ctx.repoRoot, d.relPath) === path.resolve(ctx.repoRoot, tcArg)));
     }
   } else {
-    taskDoc = ctx.docs.find(d => d.type === 'TASK');
+    // Fail-closed: never guess the first TASK in the repo (multi-task repos would silently check the wrong write scope).
+    push(ctx.docs.find(d => d.type === 'TASK') || 'docs/tasks', 1, 'EXEC-SCOPE-GATE 必须通过 --task 显式指定任务包编号或路径（存在多个任务包时禁止默认取第一个 TASK）');
+    return out;
   }
   if (!taskDoc) {
-    const anchor = ctx.docs[0];
-    if (anchor) push(anchor, 1, `EXEC-SCOPE-GATE 无法定位任务包（taskCode=${opts.taskCode || '(未传)'} 在仓库中不存在）`);
+    const anchor = ctx.docs[0] || 'docs/tasks';
+    push(anchor, 1, `EXEC-SCOPE-GATE 无法定位任务包（taskCode=${opts.taskCode || '(未传)'} 在仓库中不存在）`);
     return out;
   }
 
@@ -258,9 +260,20 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
 
   const allowedGlobs = fmN.length > 0 ? fmN : tbN;
 
-  // Gather changed files
+  // Gather changed files. CLI passes absolute paths; normalize every path relative to repoRoot before glob matching.
   const changedSet = new Set<string>();
-  for (const f of opts.changedFiles || []) changedSet.add(String(f).replace(/\\/g, '/').replace(/^\.\//, ''));
+  const addChanged = (raw: string) => {
+    const rawStr = String(raw || '').trim();
+    if (!rawStr) return;
+    const abs = path.isAbsolute(rawStr) ? path.resolve(rawStr) : path.resolve(ctx.repoRoot, rawStr);
+    const rel = path.relative(ctx.repoRoot, abs).replace(/\\/g, '/');
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+      push(taskDoc!, 1, `改动文件【${rawStr}】不在项目仓库内（拒绝越界路径匹配）`);
+      return;
+    }
+    changedSet.add(rel);
+  };
+  for (const f of opts.changedFiles || []) addChanged(f);
   if (opts.base && changedSet.size === 0) {
     try {
       const outTxt = execFileSync('git', ['diff', '--name-only', opts.base], { cwd: ctx.repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -275,7 +288,7 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
     /^\.git\//i,
     /^docs\/00-governance\/scripts\//i,
     /^docs\/00-governance\/templates\//i,
-    /^docs\/00-governance\/standards\//i,
+    /^docs\/standards\//i,
     /^docs\/00-governance\/kit-manifest\.json$/i,
     /^\.sdlc\/owners\.yaml$/i,
     /^docs\/00-governance\/gate-policy\.json$/i

@@ -421,12 +421,17 @@ export function buildCaseDefs(lib) {
 
     def('GATE-ENV-UNRECOGNIZED',
       (c) => c.run({ paths: [B.FEAT], command: 'lint' }),
-      [0, 1, 2].map((i) => ({
-        name: `未识别受管目录下普通 md 文档变体 ${i + 1}`,
-        run: (c) => { const e = getEnvRoots(); return c.runAt(e.unrecRoot, { command: 'lint', paths: [e.unrecRels[i]] }); },
-        exitCode: 2,
-        messageIncludes: '篇文档全部无法识别文档类型',
-      }))),
+      [
+        ...[0, 1, 2].map((i) => ({
+          name: `未识别受管目录下普通 md 文档变体 ${i + 1}`,
+          run: (c) => { const e = getEnvRoots(); return c.runAt(e.unrecRoot, { command: 'lint', paths: [e.unrecRels[i]] }); },
+          exitCode: 2,
+          messageIncludes: '篇文档全部无法识别文档类型',
+        })),
+        { name: '--rules 传未知 rule_id 必须 fail-closed', exitCode: 2, messageIncludes: '未知 rule_id', run: (c) => c.run({ paths: [B.FEAT], rules: ['NO-SUCH-RULE-XYZ'] }) },
+        { name: '--exclude-rules 传未知 rule_id 必须 fail-closed', exitCode: 2, messageIncludes: '未知 rule_id', run: (c) => c.run({ paths: [B.FEAT], excludeRules: ['NO-SUCH-RULE-XYZ'] }) },
+        { name: 'exec 未知子动作必须 fail-closed', exitCode: 2, messageIncludes: '未知 exec 子动作', run: (c) => c.run({ command: 'exec', families: ['exec'], execAction: 'bogus-action', paths: [B.FEAT] }) },
+      ]),
 
     def('LINT-FRONTMATTER-SCHEMA',
       (c) => c.run({ paths: [B.FEAT] }),
@@ -680,6 +685,11 @@ export function buildCaseDefs(lib) {
         { name: 'AWS AKIA 形态访问密钥', run: (c) => c.run({ paths: [B.FEAT], overlay: { [B.FEAT]: appendToSectionBody(feat(), '1. 业务概述', '配置项示例字符串（测试拼接）：' + 'AKIA' + '1234567890ABCDEF') } }) },
         { name: 'GitHub ghp_ 形态令牌', run: (c) => c.run({ paths: [B.FEAT], overlay: { [B.FEAT]: appendToSectionBody(feat(), '1. 业务概述', '令牌字面量：' + 'ghp_' + 'A1b2C3d4'.repeat(5)) } }) },
         { name: 'password 明文赋值', run: (c) => c.run({ paths: [B.FEAT], overlay: { [B.FEAT]: appendToSectionBody(feat(), '1. 业务概述', 'password = "' + 'Q9w8E7r6T5y4' + '"') } }) },
+        { name: 'db_password 明文赋值（覆盖组合键名）', run: (c) => c.run({ paths: [B.FEAT], overlay: { [B.FEAT]: appendToSectionBody(feat(), '1. 业务概述', 'db_password = "' + 'Q9w8E7r6T5y4' + '"') } }) },
+        { name: 'client_secret 明文赋值', run: (c) => c.run({ paths: [B.FEAT], overlay: { [B.FEAT]: appendToSectionBody(feat(), '1. 业务概述', 'client_secret = "' + 'Q9w8E7r6T5y4' + '"') } }) },
+        { name: 'apiKey 明文赋值', run: (c) => c.run({ paths: [B.FEAT], overlay: { [B.FEAT]: appendToSectionBody(feat(), '1. 业务概述', 'apiKey = "' + 'Q9w8E7r6T5y4' + '"') } }) },
+        { name: 'access_token 明文赋值', run: (c) => c.run({ paths: [B.FEAT], overlay: { [B.FEAT]: appendToSectionBody(feat(), '1. 业务概述', 'access_token = "' + 'Q9w8E7r6T5y4' + '"') } }) },
+        { name: '真实密钥伪装 example 前缀不被子串白名单放行', run: (c) => c.run({ paths: [B.FEAT], overlay: { [B.FEAT]: appendToSectionBody(feat(), '1. 业务概述', 'client_secret = "exampleRealSecret123"') } }) },
         { name: 'OpenAI sk- 形态密钥', run: (c) => c.run({ paths: [B.FEAT], overlay: { [B.FEAT]: appendToSectionBody(feat(), '1. 业务概述', '密钥字面量：' + 'sk-' + 'Ab3Cd4Ef5'.repeat(3)) } }) },
       ]),
 

@@ -332,22 +332,22 @@ try {
         Assert-Equal $c.Code 0 "干净 init 后 check 应返回 0：`n$($c.Output)"
     }
 
-    Run-Test 'KIT-02 init 同名不同内容冲突：默认 exit 2 零写盘，-BackupConflicts 备份后覆盖' {
+    Run-Test 'KIT-02 init replace 同名不同内容冲突：默认 exit 2 零写盘，-BackupConflicts 备份后覆盖' {
         $proj = New-Sandbox 'kit-02'
-        $rel = 'docs/00-governance/ssot-rules.md'
+        $rel = 'docs/standards/technical-design-standard.md'
         $dst = Join-Path $proj ($rel -replace '/', '\')
         Write-Utf8NoBom $dst "用户预置自定义内容 CONFLICT_SENTINEL_001（覆盖前不得丢失）`n"
         $before = Get-TreeSnapshot $proj
 
         $r1 = Invoke-PwshScript $InstallKit @('-Action', 'init', '-ProjectRoot', $proj)
-        Assert-Equal $r1.Code 2 'init 遇冲突未加 -BackupConflicts 应返回 2'
+        Assert-Equal $r1.Code 2 'init 遇 replace 冲突未加 -BackupConflicts 应返回 2'
         Assert-TreeEqual $before (Get-TreeSnapshot $proj) '预检失败（exit 2）不得写任何文件'
 
         $r2 = Invoke-PwshScript $InstallKit @('-Action', 'init', '-ProjectRoot', $proj, '-BackupConflicts')
         Assert-Equal $r2.Code 0 "-BackupConflicts 覆盖失败：`n$($r2.Output)"
         $kitBytes = Get-FileSha (Join-Path $KitAssets ($rel -replace '/', '\'))
         Assert-Equal (Get-FileSha $dst) $kitBytes '冲突文件覆盖后内容不等于 kit 版本'
-        $bkFiles = @(Get-ChildItem -LiteralPath (Join-Path $proj '.sdlc-backup') -Recurse -File -Filter 'ssot-rules.md')
+        $bkFiles = @(Get-ChildItem -LiteralPath (Join-Path $proj '.sdlc-backup') -Recurse -File -Filter 'technical-design-standard.md')
         Assert-True (@($bkFiles | Where-Object { (Read-Utf8 $_.FullName).Contains('CONFLICT_SENTINEL_001') }).Count -ge 1) '备份中未找到原始用户自定义文件'
     }
 

@@ -236,7 +236,7 @@ function upsertManagedAgentsBlock(content, contracts) {
     '  - 追溯与矩阵 17 项覆盖校验：`' + gate + ' trace`（可加 `--junit <真实JUnit XML路径>` 核验测试证据）',
     '  - 开工/编码执行门禁（上游生效 + 写域 write_scope + 分支规范 + 未结清 CR）：`' + gate + ' exec preflight --task <TASK编号> --branch <当前分支名> --base <基线分支>`',
     '  - 发布准出总门禁（lint + trace 全族与 kit 版本锁，0 error 通过）：`' + gate + ' pre-release`（注意：不存在 `gate` 子命令，不得使用 `check-traceability.ps1 -RequireComplete`）',
-    '  - 评审签发链（真人签发，禁止自签）：`' + gate + ' review-pack --file <文档>` → 隔离 Critic → `' + gate + ' review-submit --file <文档> --report <rubric.json>` → `' + gate + ' approve --file <文档> --signer <owners.yaml登记姓名>`',
+    '  - 评审签发链（真人签发，禁止自签）：`' + gate + ' review-pack --file <文档> --mode independent --reviewer <独立评审模型标识>` → 隔离 Critic → `' + gate + ' review-submit --file <文档> --report <rubric.json>` → `' + gate + ' approve --file <文档> --signer <owners.yaml登记姓名>`',
     '  - 上下文装配（唯一入口）：`' + gate + ' context build --skill <技能名> [--feature <特性编号>|--task <任务编号>]`（等价 `sdlc-context.cjs build ...`）',
     `- API 契约：OpenAPI ${api.openApiVersion}，字段 ${api.namingConvention}，外层固定 ${api.envelope.fields.map(f => f.name).join('/')}，幂等头 ${api.idempotency.headerName}。`,
   ];

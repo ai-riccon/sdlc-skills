@@ -16,7 +16,15 @@ import { REVIEW_RESULT_SCHEMA } from './review-schema';
 import { atomicWriteText } from './docpack';
 import type { Finding } from './types';
 
-const SELF_DEFENSE_HEADING_RE = /自检|自评|规范符合性|Agent\s*参与|自辩|自我检查|独立性自证/;
+// 保护审计证据类标题（如 TR 的“Agent 参与情况”、DELIVERY 的“逐章自检结果/完成门禁核对/检查证据”），
+// 仅剥离作者自辩/自评类声明（自辩、自评、自我检查、规范符合性、独立性自证、自检说明/自检结论）。
+const PROTECTED_EVIDENCE_HEADING_RE = /(?:Agent\s*参与|逐章自检结果|自检结果|完成门禁核对|检查证据)/;
+const SELF_DEFENSE_HEADING_RE = /(?:自辩|自评|自我检查|规范符合性|独立性自证|自检说明|自检结论)/;
+
+function isInsideRepo(repoRoot: string, absPath: string): boolean {
+  const rel = path.relative(path.resolve(repoRoot), path.resolve(absPath)).replace(/\\/g, '/');
+  return Boolean(rel) && !rel.startsWith('..') && !path.isAbsolute(rel);
+}
 
 export function stripSelfDefenseSections(markdown: string): string {
   const astLines = markdown.split('\n');
@@ -49,7 +57,7 @@ export function stripSelfDefenseSections(markdown: string): string {
       if (hm) {
         const level = hm[1].length;
         if (skipLevel !== null && level <= skipLevel) skipLevel = null;
-        if (skipLevel === null && SELF_DEFENSE_HEADING_RE.test(hm[2])) {
+        if (skipLevel === null && SELF_DEFENSE_HEADING_RE.test(hm[2]) && !PROTECTED_EVIDENCE_HEADING_RE.test(hm[2])) {
           skipLevel = level;
           continue;
         }
@@ -224,6 +232,9 @@ export function buildReviewPack(opts: {
   const repoRoot = path.resolve(opts.repoRoot);
   const ctx = buildRepoContext({ repoRoot });
   const { doc, absPath } = findTargetDoc(ctx, opts.target);
+  if (!isInsideRepo(repoRoot, absPath)) {
+    return { ok: false, exitCode: 1, message: `目标文档路径越出项目仓库：${opts.target}` };
+  }
   if (!doc || !doc.type || doc.unrecognized) {
     return { ok: false, exitCode: 1, message: `无法识别的目标文档：${opts.target}（须属于 21 类受治理模板文档）` };
   }
@@ -231,6 +242,13 @@ export function buildReviewPack(opts: {
     return { ok: false, exitCode: 1, message: nonApprovalGateMessage(doc.type) };
   }
   const reviewMode = opts.mode || 'independent';
+  if (reviewMode !== 'independent' && reviewMode !== 'self-review') {
+    return { ok: false, exitCode: 2, message: `review-pack --mode 非法：${String(opts.mode)}（仅支持 independent | self-review）` };
+  }
+  const reviewerModel = String(opts.reviewerModel || '').trim();
+  if (!reviewerModel || isPlaceholderText(reviewerModel)) {
+    return { ok: false, exitCode: 2, message: 'review-pack 必须显式提供 --reviewer <评审模型/评审人标识>（非占位文本）；不再默认使用 independent-critic-agent 冒充独立评审' };
+  }
   const pre = applyPreReviewState(doc, ctx, { reviewMode, bump: opts.bump });
 
   // (a) Upstream relevant slices (with HTML comments and self-defense text stripped)
@@ -276,7 +294,7 @@ export function buildReviewPack(opts: {
     target_content_sha256: pre.hash,
     signing_version: pre.signingVersion,
     review_mode: reviewMode,
-    reviewer_agent_model: opts.reviewerModel || 'independent-critic-agent',
+    reviewer_agent_model: reviewerModel,
     upstream: pre.upstream,
     rubric_set: RUBRICS.map((r: any) => ({ id: r.id, title: r.title, criteria: r.criteria || [], output_rule: r.output_rule || '' })),
     machine_gate_report: {
@@ -389,6 +407,9 @@ export function submitReview(opts: {
   if (!fs.existsSync(targetAbsResolved)) {
     return { ok: false, exitCode: 1, message: `目标文件不存在：${opts.target}` };
   }
+  if (!isInsideRepo(repoRoot, targetAbsResolved)) {
+    return { ok: false, exitCode: 1, message: `目标文件路径越出项目仓库：${opts.target}` };
+  }
   const rubricAbs = fs.existsSync(opts.rubricFile) ? opts.rubricFile : path.resolve(repoRoot, opts.rubricFile);
   if (!fs.existsSync(rubricAbs)) {
     return { ok: false, exitCode: 1, message: `评审结果 JSON 不存在：${opts.rubricFile}` };
@@ -423,6 +444,9 @@ export function submitReview(opts: {
   const ctx = buildRepoContext({ repoRoot });
   const { doc: target, absPath: targetAbs } = findTargetDoc(ctx, targetAbsResolved);
   if (!target || !target.type) return { ok: false, exitCode: 1, message: `目标文档类型无法识别：${opts.target}` };
+  if (!isInsideRepo(repoRoot, targetAbs)) {
+    return { ok: false, exitCode: 1, message: `目标文件路径越出项目仓库：${opts.target}` };
+  }
   if (!target.spec || target.spec.requiresApprovalSignature === false) {
     return { ok: false, exitCode: 1, message: nonApprovalGateMessage(target.type || '') };
   }
@@ -622,9 +646,34 @@ export function submitReview(opts: {
     return { ok: false, exitCode: 1, message: '内部不变量校验失败：绑定评审报告后目标哈希改变，已中止' };
   }
 
-  // Write both atomically
-  atomicWriteText(reviewAbs, reviewRaw);
-  atomicWriteText(targetAbs, targetFinalRaw);
+  // Write both atomically; if the second write fails, restore both files to their pre-write state
+  // (README: 两份原子写入、失败整体回滚).
+  const targetExistedBefore = fs.existsSync(targetAbs);
+  const targetBeforeRaw = targetExistedBefore ? fs.readFileSync(targetAbs, 'utf8') : null;
+  const reviewExistedBefore = fs.existsSync(reviewAbs);
+  const reviewBeforeRaw = reviewExistedBefore ? fs.readFileSync(reviewAbs, 'utf8') : null;
+  let reviewWritten = false;
+  try {
+    atomicWriteText(reviewAbs, reviewRaw);
+    reviewWritten = true;
+    atomicWriteText(targetAbs, targetFinalRaw);
+  } catch (e: any) {
+    const rollbackErrors: string[] = [];
+    try {
+      if (reviewWritten) {
+        if (reviewExistedBefore && reviewBeforeRaw !== null) atomicWriteText(reviewAbs, reviewBeforeRaw);
+        else fs.rmSync(reviewAbs, { force: true });
+      }
+    } catch (re: any) { rollbackErrors.push(`评审报告回滚失败：${re.message}`); }
+    try {
+      if (targetExistedBefore && targetBeforeRaw !== null) atomicWriteText(targetAbs, targetBeforeRaw);
+    } catch (re: any) { rollbackErrors.push(`目标回滚失败：${re.message}`); }
+    return {
+      ok: false,
+      exitCode: 2,
+      message: `写入评审报告/目标文件失败（已尝试整体回滚${rollbackErrors.length ? '，但存在回滚错误：' + rollbackErrors.join('；') : ''}）：${e.message}`,
+    };
+  }
 
   return {
     ok: true,
@@ -660,6 +709,9 @@ export function approveDocument(opts: {
     : path.resolve(repoRoot, opts.file);
   if (!fs.existsSync(absTarget)) {
     return { ok: false, exitCode: 1, step: 'step0-locate', message: `文件不存在：${opts.file}` };
+  }
+  if (!isInsideRepo(repoRoot, absTarget)) {
+    return { ok: false, exitCode: 1, step: 'step0-locate', message: `签发目标路径越出项目仓库：${opts.file}` };
   }
   const originalRaw = fs.readFileSync(absTarget, 'utf8');
   const ctx = buildRepoContext({ repoRoot });
@@ -706,6 +758,9 @@ export function approveDocument(opts: {
     return { ok: false, exitCode: 1, step: 'step3-review-evidence', message: '目标缺少 frontmatter review.report 评审报告绑定：请先 review-pack → review-submit（或补充评审绑定）' };
   }
   const reviewAbs = path.resolve(repoRoot, reviewRel);
+  if (!isInsideRepo(repoRoot, reviewAbs)) {
+    return { ok: false, exitCode: 1, step: 'step3-review-evidence', message: `绑定的评审报告路径越出项目仓库：${reviewRel}` };
+  }
   const reviewRaw = ctx.readFile(reviewAbs);
   if (reviewRaw == null) {
     return { ok: false, exitCode: 1, step: 'step3-review-evidence', message: `绑定的评审报告文件不存在：${reviewRel}` };
@@ -713,6 +768,23 @@ export function approveDocument(opts: {
   const rDoc = parseDocFromRaw(reviewAbs, reviewRaw, repoRoot, false);
   if (rDoc.type !== 'REVIEW') {
     return { ok: false, exitCode: 1, step: 'step3-review-evidence', message: `绑定的报告不是 REVIEW 类型（${reviewRel} → ${rDoc.type}）` };
+  }
+  const reportTargetCode = String(rDoc.frontmatter['目标文档编号'] || '').trim();
+  if (!reportTargetCode || reportTargetCode !== target.code) {
+    return { ok: false, exitCode: 1, step: 'step3-review-evidence', message: `评审报告目标文档编号（${reportTargetCode || '(空)'}）与签发目标编号（${target.code || '(空)'}）不一致，拒绝签发` };
+  }
+  const embeddedEarly = extractEmbeddedReviewResult(reviewRaw);
+  if (!embeddedEarly) {
+    return { ok: false, exitCode: 1, step: 'step3-review-evidence', message: '评审报告缺少可解析的 <!-- sdlc-review-result --> 嵌入判定块，拒绝签发' };
+  }
+  if (String(embeddedEarly.target_code || '') !== target.code) {
+    return { ok: false, exitCode: 1, step: 'step3-review-evidence', message: `评审报告嵌入结果 target_code（${embeddedEarly.target_code || '(空)'}）与签发目标编号（${target.code}）不一致，拒绝签发` };
+  }
+  if (String(embeddedEarly.review_mode || '') !== rDoc.reviewMode) {
+    return { ok: false, exitCode: 1, step: 'step3-review-evidence', message: `评审报告嵌入结果 review_mode（${embeddedEarly.review_mode || '(空)'}）与 frontmatter review_mode（${rDoc.reviewMode}）不一致，拒绝签发` };
+  }
+  if (!docHashEq(String(embeddedEarly.target_content_sha256 || ''), String(rDoc.frontmatter.reviewed_target_sha256 || ''))) {
+    return { ok: false, exitCode: 1, step: 'step3-review-evidence', message: '评审报告嵌入结果 target_content_sha256 与 frontmatter reviewed_target_sha256 不一致，拒绝签发' };
   }
   if (target.spec.requiresApprovalSignature && rDoc.reviewMode !== 'independent') {
     return { ok: false, exitCode: 1, step: 'step3-review-evidence', message: `评审报告 review_mode=${rDoc.reviewMode}（非 independent）：self-review 报告不得作为生效签发依据` };
@@ -786,8 +858,8 @@ export function approveDocument(opts: {
 
   // Build approval block & simulated effective content for overlay check
   const signedAt = opts.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date) ? `${opts.date}T12:00:00+08:00` : isoNowPlus8();
-  const embedded = extractEmbeddedReviewResult(reviewRaw);
   const exceptionIds: string[] = [];
+  const embedded = embeddedEarly;
   if (rDoc.reviewDecision === '有条件通过') {
     const exSet = new Set<string>(Array.isArray(embedded?.exception_ids) ? embedded.exception_ids.map(String) : []);
     if (embedded && Array.isArray(embedded.items)) {

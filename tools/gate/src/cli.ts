@@ -4,7 +4,7 @@ import path from 'node:path';
 import { META } from './contracts';
 import { buildRepoContext, Doc } from './doc-model';
 import { EngineOptions, resolveRepoRoot, runGate } from './engine';
-import { runTaskSliceRule, runUpstreamEffectiveRule, refreshOrBuildTask, atomicWriteText } from './docpack';
+import { runTaskSliceRule, runUpstreamEffectiveRule, refreshOrBuildTask, atomicWriteText, normalizeSliceFilter } from './docpack';
 import { finding } from './finding';
 import { Finding, GateResult } from './types';
 import { approveDocument, buildReviewPack, submitReview } from './review';
@@ -31,7 +31,7 @@ const CANON_VALUE_KEYS = [
 ];
 
 const CANON_BOOL_KEYS = [
-  'json', 'fail-on-warn', 'write', 'apply', 'apply-migration', 'force', 'force-shrink', 'freeze-baseline', 'skip-kit-lock', 'require-kit-manifest', 'all', 'help', 'version', 'allow-draft-upstream', 'no-cards', 'allow-machine-lint-warnings', 'backup-conflicts', 'dry-run', 'scan-explicit-any',
+  'json', 'fail-on-warn', 'write', 'apply', 'apply-migration', 'force', 'force-shrink', 'freeze-baseline', 'skip-kit-lock', 'require-kit-manifest', 'all', 'help', 'version', 'allow-draft-upstream', 'no-cards', 'allow-machine-lint-warnings', 'backup-conflicts', 'dry-run', 'scan-explicit-any', 'clear-filter',
 ];
 
 const CANON_VALUE_SET = new Set(CANON_VALUE_KEYS);
@@ -226,9 +226,9 @@ function helpText(): string {
     '      --task TASK-xxx --branch feat/... --files a.java,b.java 或 --base origin/main',
     '  docpack [build|refresh|verify]            任务包 C 区切片生成与快照校验',
     '      build/refresh 默认拒绝非 effective 上游；--allow-draft-upstream 仅用于测试',
-    '      --filter-fr FR-... --filter-ac AC-... --filter-module 模块名',
-    '  review-pack --file <doc> [--mode independent|self-review] [--bump minor]',
-    '                                           生成 Critic 评审包（剥离自辩节），输出 target_content_sha256',
+    '      --filter-fr FR-... --filter-ac AC-... --filter-module 模块名（持久化 slice_filter；verify 须一致，--clear-filter 清除）',
+    '  review-pack --file <doc> [--mode independent|self-review] --reviewer <评审模型标识> [--bump minor]',
+    '                                           生成 Critic 评审包（剥离自辩节），输出 target_content_sha256（--reviewer 必填）',
     '  review-submit --file <doc> --report <critic-result.json> [--reviewer id]',
     '                                           校验 Schema/规则 ID/哈希并重算结论，原子写入 REVIEW 报告',
     '  approve --file <doc> --signer <owners.yaml中的姓名或id> [--date YYYY-MM-DD]',
@@ -416,8 +416,14 @@ export function main(rawArgv?: string[]): number {
 
         const frFilter = h.listVals(['filter-fr']);
         const acFilter = h.listVals(['filter-ac']);
-        const modFilter = h.firstVal(['filter-module']);
-        const cliFilter = (frFilter.length || acFilter.length || modFilter) ? { fr: frFilter.length ? frFilter : undefined, ac: acFilter.length ? acFilter : undefined, module: modFilter || undefined } : undefined;
+        const modFilter = h.listVals(['filter-module']).join(',');
+        const clearFilter = h.has('clear-filter');
+        const cliFilterRaw = (frFilter.length || acFilter.length || modFilter) ? { fr: frFilter.length ? frFilter : undefined, ac: acFilter.length ? acFilter : undefined, module: modFilter || undefined } : undefined;
+        const cliFilter = normalizeSliceFilter(cliFilterRaw);
+        if (cliFilter && clearFilter) {
+          const msg = 'docpack 不能同时使用 --clear-filter 与 --filter-fr/--filter-ac/--filter-module';
+          return emitResult({ ok: false, exitCode: 2, command: `docpack ${action}`, message: msg }, 2, `[sdlc-gate] ${msg}\n`);
+        }
 
         if (action === 'build' || action === 'refresh') {
           if (!taskDocs.length) {
@@ -425,7 +431,7 @@ export function main(rawArgv?: string[]): number {
             exitCode = 2;
           }
           for (const t of taskDocs) {
-            const r = refreshOrBuildTask(t, ctx, { allowDraftUpstream: h.has('allow-draft-upstream'), filter: cliFilter || undefined });
+            const r = refreshOrBuildTask(t, ctx, { allowDraftUpstream: h.has('allow-draft-upstream'), filter: cliFilter || undefined, clearFilter });
             if (r.error) {
               exitCode = 1;
               results.push({ file: t.relPath, ok: false, written: false, error: r.error });
@@ -438,12 +444,20 @@ export function main(rawArgv?: string[]): number {
           }
         } else if (action === 'verify') {
           // Read-only verification: slice hash + ctx set + generated region body integrity (NEVER checks whole-doc hash)
-          findings.push(...runTaskSliceRule(ctx, taskDocs));
-          findings.push(...runUpstreamEffectiveRule(ctx, taskDocs));
           if (!taskDocs.length) {
             findings.push(finding('GATE-ENV-NO-DOCS', 'docs/tasks', 1, 'docpack verify 未找到任何 TASK 文档（防 0 文档假绿）'));
             exitCode = 2;
           } else {
+            const requestedFilter = clearFilter ? null : cliFilter;
+            for (const t of taskDocs) {
+              const persisted = normalizeSliceFilter(t.frontmatter?.slice_filter);
+              if ((cliFilter || clearFilter) && JSON.stringify(persisted) !== JSON.stringify(requestedFilter)) {
+                findings.push(finding('TASK-SLICE-SET-MATCH', t.relPath, 1,
+                  `verify 过滤参数与任务包持久化的 frontmatter.slice_filter 不一致（持久化=${JSON.stringify(persisted)}，校验参数=${JSON.stringify(requestedFilter)}）；请先运行 docpack build/refresh 将过滤持久化后再 verify`));
+              }
+              findings.push(...runTaskSliceRule(ctx, [t]));
+            }
+            findings.push(...runUpstreamEffectiveRule(ctx, taskDocs));
             for (const t of taskDocs) {
               const fsList = findings.filter((f) => f.file === t.relPath);
               results.push({ file: t.relPath, ok: fsList.length === 0, findingCount: fsList.length });
@@ -473,12 +487,18 @@ export function main(rawArgv?: string[]): number {
         if (!target) {
           return emitResult({ ok: false, exitCode: 2, message: 'review-pack 需要 --file <目标文档>' }, 2, '[sdlc-gate] review-pack 需要 --file <目标文档>');
         }
-        const mode = h.firstVal(['mode']) === 'self-review' ? 'self-review' : 'independent';
+        const modeRaw = h.firstVal(['mode']);
+        const mode = modeRaw === undefined ? 'independent' : modeRaw;
+        if (mode !== 'independent' && mode !== 'self-review') {
+          const msg = `review-pack --mode 非法：${String(modeRaw)}（仅支持 independent | self-review，拒绝静默降级）`;
+          return emitResult({ ok: false, exitCode: 2, message: msg }, 2, `[sdlc-gate] ${msg}\n`);
+        }
+        const reviewer = h.firstVal(['reviewer']);
         const res = buildReviewPack({
           repoRoot,
           target,
           mode,
-          reviewerModel: h.firstVal(['reviewer']) || undefined,
+          reviewerModel: reviewer,
           bump: h.firstVal(['bump']) || undefined,
           outDir: h.firstVal(['out-dir']) || undefined,
           skipKitLock,
@@ -543,7 +563,7 @@ export function main(rawArgv?: string[]): number {
       }
 
       case 'context': {
-        const skill = h.firstVal(['skill']) || 'sdlc-coding';
+        const skill = h.firstVal(['skill']) || '';
         const maxTokensRaw = h.firstVal(['max-tokens']);
         const res = buildContext({
           repoRoot,
@@ -553,12 +573,17 @@ export function main(rawArgv?: string[]): number {
           tags: h.listVals(['tags']),
           maxTokens: maxTokensRaw ? Number(maxTokensRaw) : undefined,
         });
+        const code = res.ok ? 0 : (res.exitCode || 2);
         // Non-json context output defaults to raw markdown for direct prompt consumption (unless --out given)
         if (!jsonMode && !h.firstVal(['out'])) {
+          if (!res.ok) {
+            process.stderr.write(`[sdlc-gate] context build 失败：${res.error || '未知错误'}\n`);
+            return code;
+          }
           process.stdout.write(res.markdown);
           return 0;
         }
-        return emitResult(res, 0, res.markdown, { content: res.markdown });
+        return emitResult(res, code, res.ok ? res.markdown : `[sdlc-gate] context build 失败：${res.error || '未知错误'}\n`, { content: res.ok ? res.markdown : '' });
       }
 
       case 'inventory': {

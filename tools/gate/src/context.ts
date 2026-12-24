@@ -61,6 +61,8 @@ export interface ContextBuildOptions {
 
 export interface ContextBuildResult {
   ok: boolean;
+  exitCode?: number;
+  error?: string;
   command: 'context build';
   skill: string;
   feature: string | null;
@@ -130,9 +132,56 @@ function cardTagsMatch(card: CardItem, tags: string[]): boolean {
 
 export function buildContext(opts: ContextBuildOptions): ContextBuildResult {
   const repoRoot = path.resolve(opts.repoRoot);
-  const skill = LEGACY_SKILL_ALIASES[opts.skill || 'sdlc-coding'] || opts.skill || 'sdlc-coding';
-  const tags = (opts.tags || []).map((t) => t.trim()).filter(Boolean);
   const allCards = loadCards();
+  const bundleAny: any = CARDS_BUNDLE;
+  const knownSkills = Object.keys(bundleAny.skillBaselines || {}).sort();
+  const rawSkill = String(opts.skill || '').trim();
+  const badResult = (message: string, skillLabel: string): ContextBuildResult => ({
+    ok: false,
+    exitCode: 2,
+    error: message,
+    command: 'context build',
+    skill: skillLabel,
+    feature: null,
+    tags: (opts.tags || []).map((t) => t.trim()).filter(Boolean),
+    markdown: '',
+    cards: {
+      totalInRegistry: allCards.length,
+      applicableCount: 0,
+      p0Total: 0,
+      p0Injected: 0,
+      p0SemanticTotal: 0,
+      p0SemanticInjected: 0,
+      p0Coverage: 0,
+      machineIndexedCount: 0,
+      semanticInjectedCount: 0,
+      omittedNonP0Ids: [],
+    },
+    tokens: {
+      emittedTotal: 0,
+      cardSectionTokens: 0,
+      upstreamSliceTokens: 0,
+      baselineFullUpstreamTokens: 0,
+      baselineFullCardTokens: 0,
+      baselineTotalTokens: 0,
+      reductionVsFullBundlePct: 0,
+      cardOnlyReductionPct: 0,
+      machineRuleInliningSavedTokens: 0,
+      semanticBudgetTokens: opts.maxTokens && opts.maxTokens > 0 ? opts.maxTokens : 1200,
+      vsPreRefactorRuleContextReductionPct: null,
+      vsPreRefactorTotalReductionPct: null,
+    },
+    preRefactorBaseline: null,
+    measurementNote: 'context build 参数校验失败（fail-closed，exit 2）。',
+  });
+  if (!rawSkill) {
+    return badResult(`context build 必须显式提供 --skill <技能名>（支持 ${knownSkills.length} 个已登记技能：${knownSkills.join('、')}），不再默认不存在的 sdlc-coding`, '');
+  }
+  const skill = LEGACY_SKILL_ALIASES[rawSkill] || rawSkill;
+  if (!knownSkills.includes(skill)) {
+    return badResult(`未知 skill：${rawSkill}（不在已登记的 ${knownSkills.length} 个技能内：${knownSkills.join('、')}；兼容别名：${Object.keys(LEGACY_SKILL_ALIASES).join('、')}）`, skill);
+  }
+  const tags = (opts.tags || []).map((t) => t.trim()).filter(Boolean);
 
   const machineRuleMap = new Map<string, any>();
   for (const r of (RULES_CONTRACT as any).rules || []) machineRuleMap.set(r.id, r);
@@ -188,14 +237,23 @@ export function buildContext(opts: ContextBuildOptions): ContextBuildResult {
 
   const machineIndexLines: string[] = [];
   const seenRuleLine = new Set<string>();
+  const machineCardLine = new Map<string, string>();
   for (const c of machineCards.sort((a, b) => a.id.localeCompare(b.id, 'en'))) {
     const line = renderMachineIndexLine(c);
+    machineCardLine.set(c.id, line);
     if (seenRuleLine.has(line)) continue;
     seenRuleLine.add(line);
     machineIndexLines.push(line);
   }
+  const machineP0Cards = p0Cards.filter((c) => (c.enforceable_by || []).length > 0 && c.kind !== 'semantic');
+  const machineP0Injected = machineP0Cards.filter((c) => {
+    const line = machineCardLine.get(c.id);
+    return Boolean(line && seenRuleLine.has(line));
+  }).length;
 
   const p0Lines = semanticP0.map(renderSemanticCardFull);
+  const p0Injected = p0Lines.length + machineP0Injected;
+  const p0Coverage = p0Cards.length > 0 ? Number((p0Injected / p0Cards.length).toFixed(4)) : 1;
   const p0CardTokens = p0Lines.reduce((a, t) => a + estimateTokens(t), 0);
   const budget = opts.maxTokens && opts.maxTokens > 0 ? opts.maxTokens : 1200;
 
@@ -232,13 +290,20 @@ export function buildContext(opts: ContextBuildOptions): ContextBuildResult {
     let focusDoc: Doc | undefined;
     if (opts.feature) {
       focusDoc = (ctx.docsByCode.get(opts.feature) || []).find((d) => d.type === 'FEAT');
-    }
-    if (!focusDoc && opts.task) {
-      const taskDoc = (ctx.docsByCode.get(opts.task) || []).find((d) => d.type === 'TASK');
-      if (taskDoc) {
-        const featIds = String(taskDoc.fields['所属特性'] || '').match(/FEAT-[A-Z0-9-]+/g) || [];
-        if (featIds.length) focusDoc = (ctx.docsByCode.get(featIds[0]!) || []).find((d) => d.type === 'FEAT');
+      if (!focusDoc) {
+        return badResult(`指定的特性文档不存在或类型不是 FEAT：${opts.feature}（--feature 需为仓库内已存在 FEAT 编号，拒绝空上下文假成功）`, skill);
       }
+    }
+    let taskDoc: Doc | undefined;
+    if (opts.task) {
+      taskDoc = (ctx.docsByCode.get(opts.task) || []).find((d) => d.type === 'TASK');
+      if (!taskDoc) {
+        return badResult(`指定的任务包不存在或类型不是 TASK：${opts.task}（--task 需为仓库内已存在 TASK 编号，拒绝空上下文假成功）`, skill);
+      }
+    }
+    if (!focusDoc && taskDoc) {
+      const featIds = String(taskDoc.fields['所属特性'] || '').match(/FEAT-[A-Z0-9-]+/g) || [];
+      if (featIds.length) focusDoc = (ctx.docsByCode.get(featIds[0]!) || []).find((d) => d.type === 'FEAT');
     }
 
     const upstreamDocs: Doc[] = [];
@@ -302,7 +367,7 @@ export function buildContext(opts: ContextBuildOptions): ContextBuildResult {
   mdParts.push('> 生成方：sdlc-gate context build。机器可检规则不重复注入长正文，只给规则 ID 索引（门禁强制执行）；语义规则给出正反例；P0 规则强制 100% 覆盖。');
   mdParts.push(`## 一、机器门禁规则索引（${machineIndexLines.length} 条索引，由 sdlc-gate 强制校验）`);
   mdParts.push(machineIndexLines.length ? machineIndexLines.join('\n') : '- 无匹配的机器规则索引');
-  mdParts.push(`## 二、P0 规则覆盖：语义 P0 全量注入 ${semanticP0.length}/${semanticP0.length}，机器 P0 由门禁强制校验并给索引（P0 覆盖率 100%）`);
+  mdParts.push(`## 二、P0 规则覆盖：语义 P0 全量注入 ${p0Lines.length}/${semanticP0.length}，机器 P0 索引注入 ${machineP0Injected}/${machineP0Cards.length}（P0 覆盖率 ${(p0Coverage * 100).toFixed(1)}%）`);
   mdParts.push(p0Lines.length ? p0Lines.join('\n\n') : '- 本技能范围内无额外 P0 语义卡片');
   mdParts.push(`## 三、非 P0 语义规则与边界正反例（已注入 ${nonP0Lines.length} 条${omittedNonP0Ids.length ? `，预算裁剪 ${omittedNonP0Ids.length} 条非 P0` : ''}）`);
   mdParts.push(nonP0Lines.length ? nonP0Lines.join('\n\n') : '- 无');
@@ -322,7 +387,6 @@ export function buildContext(opts: ContextBuildOptions): ContextBuildResult {
   const upstreamSliceTokens = estimateTokens(upstreamSliceMd);
   const emittedTotal = estimateTokens(markdown);
   const baselineTotal = baselineFullUpstreamTokens + baselineFullCardTokens;
-  const bundleAny: any = CARDS_BUNDLE;
   const sb = bundleAny.skillBaselines && bundleAny.skillBaselines[skill] ? bundleAny.skillBaselines[skill] : null;
   const preRefactorBaseline = sb ? {
     commit: sb.preRefactorCommit,
@@ -350,10 +414,10 @@ export function buildContext(opts: ContextBuildOptions): ContextBuildResult {
       totalInRegistry: allCards.length,
       applicableCount: dedupCards.length,
       p0Total: p0Cards.length,
-      p0Injected: p0Cards.length, // all P0 cards are always injected (index line or full semantic block)
+      p0Injected,
       p0SemanticTotal: semanticP0.length,
       p0SemanticInjected: p0Lines.length,
-      p0Coverage: p0Cards.length === 0 ? 1 : 1.0,
+      p0Coverage,
       machineIndexedCount: machineIndexLines.length,
       semanticInjectedCount: p0Lines.length + nonP0Lines.length,
       omittedNonP0Ids,

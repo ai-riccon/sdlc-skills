@@ -237,21 +237,32 @@ if ($Action -eq 'init') {
         $dst = Get-TargetPath $rel
         if (Test-Path -LiteralPath $dst -PathType Leaf) {
             $src = Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-            if ((Get-Sha256 $dst) -ne (Get-Sha256 $src)) { $conflicts += $rel }
+            if ((Get-Sha256 $dst) -ne (Get-Sha256 $src)) {
+                $pol = Get-FilePolicy $rel
+                # Only kit-owned replace files require -BackupConflicts to overwrite.
+                # managed files merge managed blocks; living/seed files preserve existing local content (including in init).
+                if ($pol -eq 'replace') { $conflicts += $rel }
+            }
         }
     }
     if ($conflicts.Count -gt 0 -and -not $BackupConflicts) {
-        Write-Output "[BLOCKED] 目标项目存在内容不同的同名文件 $($conflicts.Count) 个，未做任何修改（退出码 2）："
+        Write-Output "[BLOCKED] 目标项目存在内容不同的 kit 托管 replace 文件 $($conflicts.Count) 个，未做任何修改（退出码 2）："
         $conflicts | Select-Object -First 30 | ForEach-Object { Write-Output "  - $_" }
-        Write-Output '请确认后加 -BackupConflicts 重新执行（所有被覆盖文件会先备份）。'
+        Write-Output 'managed 文件会自动合并托管块并保留本地内容；living/seed 文件保留本地内容不覆盖。上述 replace 文件请确认后加 -BackupConflicts 重新执行（覆盖前会备份）。'
         exit 2
     }
-    $created = 0; $keptSame = 0; $overwritten = 0; $mergedCount = 0
+    $created = 0; $keptSame = 0; $overwritten = 0; $mergedCount = 0; $keptLocal = 0; $seedLocal = 0
     foreach ($rel in $kitFiles) {
         $dst = Get-TargetPath $rel
         $pol = Get-FilePolicy $rel
         $src = Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-        if ($pol -eq 'managed' -and (Test-Path -LiteralPath $dst -PathType Leaf) -and -not $BackupConflicts) {
+        if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) {
+            Copy-KitFile $rel
+            $created++
+            continue
+        }
+        $sameHash = ((Get-Sha256 $dst) -eq (Get-Sha256 $src))
+        if ($pol -eq 'managed') {
             $kitText = [System.IO.File]::ReadAllText($src)
             $localText = [System.IO.File]::ReadAllText($dst)
             $merged = Merge-ManagedBlockContent -LocalText $localText -KitText $kitText
@@ -259,19 +270,26 @@ if ($Action -eq 'init') {
             $mergedCount++
             continue
         }
-        if (Test-Path -LiteralPath $dst -PathType Leaf) {
-            if ((Get-Sha256 $dst) -eq (Get-Sha256 $src)) { $keptSame++; continue }
-            if ($BackupConflicts) { Backup-TargetFile $rel }
-            Copy-KitFile $rel
-            $overwritten++
-        } else {
-            Copy-KitFile $rel
-            $created++
+        if ($sameHash) { $keptSame++; continue }
+        if ($pol -eq 'living') {
+            # living files belong to the project: never overwritten on init, regardless of -BackupConflicts
+            $keptLocal++
+            continue
         }
+        if ($pol -eq 'seed') {
+            # seed files are local starting assets: preserve existing content even if -BackupConflicts is passed
+            $seedLocal++
+            $keptLocal++
+            continue
+        }
+        # replace policy: precheck guarantees -BackupConflicts is present for differing files here
+        if ($BackupConflicts) { Backup-TargetFile $rel }
+        Copy-KitFile $rel
+        $overwritten++
     }
     Write-Manifest (New-Manifest -Old $null)
-    $summary = [ordered]@{ action = 'init'; ok = $true; exitCode = 0; kitVersion = $policy['kitVersion']; created = $created; overwritten = $overwritten; merged = $mergedCount; keptSame = $keptSame }
-    Write-Output "[OK] 项目 kit 初始化完成（kit $($policy['kitVersion'])）：新建 $created，覆盖 $overwritten，托管块合并 $mergedCount，一致保留 $keptSame"
+    $summary = [ordered]@{ action = 'init'; ok = $true; exitCode = 0; kitVersion = $policy['kitVersion']; created = $created; overwritten = $overwritten; merged = $mergedCount; keptSame = $keptSame; keptLocal = $keptLocal; seedLocal = $seedLocal }
+    Write-Output "[OK] 项目 kit 初始化完成（kit $($policy['kitVersion'])）：新建 $created，覆盖 replace $overwritten，托管块合并 $mergedCount，一致保留 $keptSame，保留本地 living/seed $keptLocal（其中 seed 本地差异 $seedLocal）"
     Show-BackupNote
     if ($Json) { $summary | ConvertTo-Json -Depth 6 }
     exit 0

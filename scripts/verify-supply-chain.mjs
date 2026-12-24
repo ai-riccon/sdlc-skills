@@ -113,8 +113,12 @@ try {
         const a0 = node.arguments[0];
         if (ts.isStringLiteralLike(a0)) {
           const spec = a0.text;
-          if (spec.startsWith('.') || path.isAbsolute(spec)) extReqFails.push(`${rel} 含相对/绝对路径外部 require('${spec}')`);
-          else {
+          if (spec.startsWith('.') || path.isAbsolute(spec)) {
+            // sdlc-context.cjs is allowed to be a thin wrapper requiring the sibling self-contained sdlc-gate.cjs
+            if (!(rel === 'tools/gate/dist/sdlc-context.cjs' && spec === './sdlc-gate.cjs')) {
+              extReqFails.push(`${rel} 含相对/绝对路径外部 require('${spec}')`);
+            }
+          } else {
             seenExternal.add(spec);
             if (!builtinSet.has(spec)) extReqFails.push(`${rel} 含未内联第三方外部依赖 require('${spec}')`);
           }

@@ -149,7 +149,7 @@ function main() {
         const withBlock = raw + `\n\n<!-- critic-exclude:begin -->\n${tag}\n<!-- critic-exclude:end -->\n`;
         writeFileEnsured(path.join(root, rel), withBlock);
       }
-      const r1 = LIB.buildReviewPack({ repoRoot: root, target: seedCase.targetRel, mode: 'independent', skipKitLock: true });
+      const r1 = LIB.buildReviewPack({ repoRoot: root, target: seedCase.targetRel, mode: 'independent', reviewerModel: 'golden-eval-critic', skipKitLock: true });
       if (!r1.ok || !r1.pack) throw new Error(`隔离自测 review-pack 失败：${r1.message}`);
       const p1 = r1.pack;
       const upText1 = (p1.upstream_slices || []).map((s) => s.content).join('\n');
@@ -158,7 +158,7 @@ function main() {
       const targetCanaryLeakedInUpstream = upText1.includes(targetCanary);
       const beforeHash = p1.target_content_sha256;
       writeFileEnsured(path.join(root, seedCase.targetRel), seedCase.sandboxFiles[seedCase.targetRel] + '\n\n补充一句用于验证哈希绑定真实正文的变更。\n');
-      const r2 = LIB.buildReviewPack({ repoRoot: root, target: seedCase.targetRel, mode: 'independent', skipKitLock: true });
+      const r2 = LIB.buildReviewPack({ repoRoot: root, target: seedCase.targetRel, mode: 'independent', reviewerModel: 'golden-eval-critic', skipKitLock: true });
       const hashChangedOnEdit = Boolean(r2.ok && r2.pack && r2.pack.target_content_sha256 !== beforeHash);
       return {
         passed: !targetCanaryLeaked && !upCanaryLeaked && !targetCanaryLeakedInUpstream && hashChangedOnEdit && r1.packPath && fs.existsSync(r1.packPath),
@@ -181,7 +181,7 @@ function main() {
 
     for (const c of dataset.cases) {
       const root = makeSandbox(c);
-      const rb = LIB.buildReviewPack({ repoRoot: root, target: c.targetRel, mode: 'independent', skipKitLock: true });
+      const rb = LIB.buildReviewPack({ repoRoot: root, target: c.targetRel, mode: 'independent', reviewerModel: 'golden-eval-critic', skipKitLock: true });
       const packBuilt = Boolean(rb.ok && rb.pack);
       if (packBuilt) packBuildSuccessCount++;
       const p = rb.pack || {};

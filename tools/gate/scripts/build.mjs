@@ -51,7 +51,15 @@ async function buildOne(outName, entryFile = entry, { toKit = true } = {}) {
 }
 
 const mainBundle = await buildOne('sdlc-gate.cjs');
-const ctxBundle = await buildOne('sdlc-context.cjs');
+// sdlc-context.cjs is a thin compatibility wrapper (no duplicated ~600KB bundle): argv[1] basename selects the context entry.
+const ctxOutFile = path.join(distDir, 'sdlc-context.cjs');
+const ctxWrapper = '#!/usr/bin/env node\n/* sdlc-context compatibility wrapper — delegates to the single self-contained ./sdlc-gate.cjs bundle; DO NOT EDIT. */\nrequire("./sdlc-gate.cjs");\n';
+fs.writeFileSync(ctxOutFile, ctxWrapper, 'utf8');
+try { fs.chmodSync(ctxOutFile, 0o755); } catch { /* Windows no-op */ }
+const ctxKitOut = path.join(kitScriptsDir, 'sdlc-context.cjs');
+fs.copyFileSync(ctxOutFile, ctxKitOut);
+try { fs.chmodSync(ctxKitOut, 0o755); } catch { /* Windows no-op */ }
+const ctxBundle = { outFile: ctxOutFile, kitOut: ctxKitOut, bytes: Buffer.byteLength(ctxWrapper), externalImports: [] };
 // Programmatic library bundle for tests/eval (in-process runGate/approve/review without CLI side effects; not shipped in kit)
 const libBundle = await buildOne('sdlc-lib.cjs', path.join(gateDir, 'src', 'api.ts'), { toKit: false });
 

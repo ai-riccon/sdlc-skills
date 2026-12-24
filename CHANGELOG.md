@@ -12,7 +12,7 @@
 - **契约单一源 `contracts/` 与 CodeGen（59 个产物）**：统一管理 21 类文档类型/H2/表头/filePattern/必填字段、38 条机器规则（**30 P0 + 8 P1**）、6 个语义 Rubric 与规则卡片、编号正则、状态机、API 信封/幂等/六位错误码、DB 逻辑删除、UIUX 10 状态、角色与凭据/MCP 安全契约。生成产物覆盖 kit 的 21 份 `.md` 模板、`openapi-skeleton.yaml`、`api-boundary-schema.template.ts`、模板 README、追溯矩阵种子、规范受管更新块、`error-codes.yaml`、`AGENTS.md` 生成块、规则卡汇总与 **16 份 `SKILL.md`**；`generate.mjs --check` 与 `check-consistency.mjs` 保证零漂移（`violationCount = 0`）。
 - **TypeScript 门禁引擎 `sdlc-gate.cjs`（v2 唯一检查实现）**：
   - 基于 Markdown AST（remark-parse + remark-gfm）、YAML 解析、TypeScript AST 与 AJV Schema 校验实现 38 条机器规则（GATE 4、LINT 14、API 3、DB 1、TRACE 5、REQ 1、EXEC 3、SEC 2、UPSTREAM 1、TASK 2、SEM 1、INSTALL 1）。
-  - 打包为单文件自包含 CJS bundle：`docs/00-governance/scripts/sdlc-gate.cjs` 与上下文入口别名 `sdlc-context.cjs`（同一 bundle，按入口文件名默认执行 `context build`）。**无需项目安装 node_modules**。
+  - 打包为单文件自包含 CJS bundle：`docs/00-governance/scripts/sdlc-gate.cjs` 为唯一实现，上下文入口别名 `sdlc-context.cjs` 为薄包装（`require("./sdlc-gate.cjs")`，按入口文件名默认执行 `context build`）。**无需项目安装 node_modules**。
   - 原 7 个 PowerShell 门禁脚本改为**兼容薄包装**（`#requires -Version 5.1`），只做旧参数名映射、透传退出码；kit `scripts/` 目录合计为 **7 个 `.ps1` 薄包装 + 2 个 `.cjs` bundle**。
   - 统一退出码契约：`0` 通过；`1` 规则/门禁违规；`2` 环境/参数/版本锁错误（未知 flag、缺参、Node<20、`INSTALL-VERSION-LOCK`、`GATE-ENV-NO-DOCS`、`GATE-ENV-UNRECOGNIZED`）；`3` 需人工后续动作（如升级未迁移、metrics 基线哈希校验失败）。开启 `noImplicitAny` 严格类型检查。
 - **角色词典契约收紧（含评审更正）**：角色词典 = `.sdlc/roles.yaml` ∪ MOD §5 用户角色表 ∪ MOD §11 权限矩阵「角色」列（`builtinRoles` 默认为空，**绝不预置“超级管理员”**）。复核更正：早期只读评审方案中的 `SEM-3`（称样本 AC 出现未注册的“超级管理员”）经核对源仓 `auth-mod.md` 第 78 行角色表与第 189–190 行权限矩阵后确认**指控不成立、正式撤销**；`SEM-ROLE-REGISTRY` 只拦截真正未登记的角色引用。同时明确 BR 6 列 `编号|条件|结果|公式/精度/时区|正例|反例` 中**第 6 列为「反例」列**。
@@ -29,7 +29,7 @@
   - `kit-policy.json` 四类文件策略：`replacePrefixes`（templates / scripts / standards）、`managedBlockFiles`（`AGENTS.md`，只合并 `SDLC-KIT:MANAGED` 托管块、保留 `PROJECT:CUSTOM` 与块外自定义）、`livingFiles`（`traceability-matrix.md`、`design-decisions.md`、`error-codes.yaml` 永不覆盖）、`seed`（本地改过保留并列冲突；官方废弃的未改文件移入备份 `obsolete/`）。
 - **`metrics` 质量度量诚实性护栏**：基线文件 `.sdlc/metrics-baseline.json` 带 `sha256` 自校验，事后篡改基线数字 `metrics` **exit 3**；重复 `--freeze-baseline` 不静默覆盖基线；输出区分 `dataSource`（`measured`/`pilot` 与 `synthetic`/`simulation`）。`claimed100xSupported` 仅在基线冻结未篡改、实测/试点数据源、`frTotal >= 200` 且当前 EDD 的 Wilson 95% CI 上限 < 基线 EDD 的 1/100 时方为 `true`，否则明确输出统计上不支持 100 倍压降宣称。
 - **四层自动化测试与供应链/CI**：
-  - L1 契约测试、L2 38 规则正反例电池（`L2-META` + 38 规则 + 1 项下游误报回归测试共 40 项子测试）、L3 端到端全流程测试（共 **58 个测试全绿**）。
+  - L1 契约测试、L2 38 规则正反例电池（`L2-META` + 38 规则 + 1 项下游误报回归测试共 40 项子测试）、L3 端到端全流程测试（本次收口修复后共 **63 个测试全绿**，含新增 5 个 E2E 子测试）。
   - L4 变异测试（`test/mutation.mjs`）：门槛总体 ≥98%、P0 =100%；当前基线 **149/149 = 100%**、P0 **117/117 = 100%**、38/38 规则全部 100% KILL-ALL、`invalidCount = 0`，报告在 `evals/reports/mutation-report.json`。清理了 `lint.ts` 中 `requiredFields` 仅枚举 `'nonempty'` 导致恒不可达的正则子分支（死代码清理，非删变异点抬分）。
   - 安装/升级/策略/版本锁/7 薄包装/CLI/metrics 黑盒测试 `scripts/test-pack.ps1` 重构为 **18 组全部 PASS**（覆盖 `install.ps1`、`install-kit.ps1`、策略保护、版本锁、隔离环境、薄包装参数等价与 metrics 篡改 exit 3）。
   - 隔离 Critic Golden 种子数据集 `evals/golden/critic-golden-v1.json`（自包含 14 例：4 real-excerpt / 8 derived-mutation / 2 derived-synthetic，含 5 条复核更正说明）与双模式运行器 `evals/run-golden-eval.mjs`（离线 `deterministic-oracle` 模式 14/14 pack 成功、30/30 证据可观测率 100%、金丝雀零泄露；`--critic-command` live 接口支持外部隔离 Critic 输出 TP/FP/FN/TN、Wilson 95% CI 与分 Rubric 召回）。
@@ -63,7 +63,17 @@
 - **kit 种子文档与仓库主 README 对齐真实契约**：
   - 校准 kit 种子 `docs/00-governance/ownership-matrix.md`（v0.7）、`design-decisions.md`（v1.5）、`ssot-rules.md`（头部 v0.6 不变）、`docs/README.md` 以及 kit 根 `README.md` 与 `AGENTS.md` 正文，统一使用 16 个 `sdlc-` 新技能名、真实的门禁/上下文命令与 16 类/5 类签发边界。
   - 主 `README.md` 新增 **§4 软件研发全流程使用指南**：S0–S7 阶段地图与准出、五层规则优先级与六条动作时序优先级、21 类文档落位/FM/精确 H2/表锚点/生效闭环速查双表、16 个 Skill 分工总表、全部脚本说明（安装器、`install-kit.ps1`、`sdlc-gate.cjs` 全部 17 个合法子命令、7 个 `.ps1` 薄包装映射）、**16 份六要素最佳实践 Prompt**（每份给出执行阶段、角色、优先级、输入、输出、真实命令与禁止事项）与 12 条易踩坑硬规则。原 §4–§12 顺延为 §5–§13，并同步修正 §3 旧技能名、`--feature` 示例（`FEAT-AUTH-01`）、`critic-exclude:begin` 标记、`review-submit` 真实参数（`--file` 与 `--report`）、`owners.yaml` `owners` 键说明与交叉引用；`CONTRIBUTING.md` 中指向 README §10 的引用同步改为 §11。
-- **防回归测试补强（测试总数与分组不变）**：断言写入 `tools/gate/test/contract.test.mjs`——`L1-02` 校验 `requiresApprovalSignature` 精确 16/5 分类集合、沙箱内 `TASK` 可经 `approve` 成功签发、`CR`/`DELIVERY`/`TC`/`BUG`/`REVIEW` 三个评审/签发命令全部返回退出码 1 且目标文件字节零变化；`L1-07` 校验 16 个磁盘 `SKILL.md` 均 `< 6144` 字节。`scripts/test-pack.ps1` 覆盖旧前缀目录安装即退休、`-Check [LEGACY]` 与第三方同名目录保护场景。L1+L2+L3 仍为 58 个测试，`test-pack.ps1` 仍为 18 组。
+- **防回归测试补强（测试总数与分组不变）**：断言写入 `tools/gate/test/contract.test.mjs`——`L1-02` 校验 `requiresApprovalSignature` 精确 16/5 分类集合、沙箱内 `TASK` 可经 `approve` 成功签发、`CR`/`DELIVERY`/`TC`/`BUG`/`REVIEW` 三个评审/签发命令全部返回退出码 1 且目标文件字节零变化；`L1-07` 校验 16 个磁盘 `SKILL.md` 均 `< 6144` 字节。`scripts/test-pack.ps1` 覆盖旧前缀目录安装即退休、`-Check [LEGACY]` 与第三方同名目录保护场景。该阶段 L1+L2+L3 为 58 个测试、`test-pack.ps1` 为 18 组；发布前全量评审修复后 L1+L2+L3 增至 63 个测试（见上节）。
+
+### 发布前全量评审修复（2.0.0 收口）
+
+- **门禁与安装器 fail-closed 加固**：`lint --rules/--exclude-rules` 不可再过滤掉强制规则（`GATE-ENV-NO-DOCS`/`GATE-ENV-UNRECOGNIZED`/`INSTALL-VERSION-LOCK`），未知 rule_id 或未知 `exec` 子动作直接 exit 2；`install.ps1 -Check` 对缺失/空目标按差异 exit 1（不再假绿）；`install-kit.ps1 init` 仅 `replace` 冲突要求 `-BackupConflicts`，`managed` 合并保留本地、`living` 永不覆盖、`seed` 保留本地；`exec scope/preflight --files` 先按仓库根归一化并拒绝仓库外路径、无 `--task` 不再默认取首个 TASK、受保护规范目录修正为 `docs/standards/`。
+- **docpack 过滤链自洽**：`--filter-fr/--filter-ac/--filter-module` 持久化到 TASK frontmatter `slice_filter`，`build`/`refresh`/`verify`/`lint` 共用同一过滤；`verify` 要求 CLI 过滤与持久化一致；新增 `--clear-filter`；修复 GFM 单行表过滤失效（表格行遍历从 `i=1` 开始）。
+- **context fail-closed**：必须显式 `--skill`；缺/未知技能、显式不存在的 `--feature`/`--task` 均 exit 2，不再回退默认 `sdlc-coding`；CLI 退出码跟随失败结果，`p0Coverage`/`p0Injected` 按真实注入计算。
+- **评审/签发绑定加固**：`review-pack` 必须显式 `--reviewer`（缺失/占位 exit 2），非法 `--mode` exit 2，目标与输出目录限仓库内；保护证据标题（`Agent 参与`/`逐章自检结果`/`自检结果`/`完成门禁核对`/`检查证据`）不被当自辩剥离；`review-submit`/`approve` 对目标文档编号与报告嵌入 JSON（`target_code`/`review_mode`/`target_content_sha256`）双重绑定，报告路径限仓库内，两份写盘失败整体回滚。
+- **安全与治理工具**：`SEC-CRED-SCAN` 扩大敏感键名匹配、占位符须完整匹配（不再子串放行）；显式路径只扫目标文档及显式文件；DB 字段表按表分组、显式路径限制 SQL 扫描；`sync-standards` 精确输出 `created/updated/unchanged/obsolete` 且只写变更文件；纯代码/配置 MR 的 `check-diff` 返回 exit 0 并标 `skippedReason="no-governed-markdown-changes"`；`metrics` 只读不创建 `.sdlc`；`sdlc-context.cjs` 改为 169 字节薄包装 `require("./sdlc-gate.cjs")`。
+- **恢复 1.3.1 被误删的 Agent 规则**：16 份 `SKILL.md` 重新生成（仍全部 <6144 字节），恢复“意图/范围唯一推断须列依据并先确认后写、多候选或无法推断即停、不明确不写文件”、开发前/中/验收后阶段先判与下游不改上游（变更走 CR）、规范上下文不足即停与禁编造推测、按 `sdlc-grilling` 分轮澄清并给推荐结论确认后才写、执行后逐条对照规范自检与「改动清单 + 漂移检查」、未执行/不符不得写通过，以及 9 个技能入口显式列出必读 `references/*.md`；恢复 grilling 设计树分轮提问、TDD 铁律（无失败测试不写生产代码/红-绿-重构）、`sdlc-implement` 仅接受 prompt 明确指定 TASK/路径、`sdlc-change-request` 不重复建未结 CR 等专项规则。
+- **回归测试补强**：`tools/gate/test/e2e.test.mjs` 新增 `L3-GATE-FILTER-01`、`L3-EXEC-02`、`L3-CONTEXT-02`、`L3-DOCPACK-FILTER-01`、`L3-GOV-01`；`rule-battery.mjs` 增加 `SEC-CRED-SCAN` 正例（`db_password`/`client_secret`/`apiKey`/`access_token`/防子串白名单）与 `GATE-ENV-UNRECOGNIZED` 未知 rule/未知 exec 子动作负例；`DB-LOGIC-DELETE` 合并两段等价的唯一索引缺 `delete_token` 分支以消除等价变异体。最终验证：L1+L2+L3 **63 tests / 63 pass / 0 fail**，L4 变异 **149/149 = 100%**（P0 117/117，38/38 规则 KILL-ALL），`test-pack.ps1` **18/18 PASS**。README 同步所有行为变化与 `--reviewer` 必填示例。
 
 ### 兼容性变化（Breaking Changes）
 
@@ -87,7 +97,7 @@
    - `replace` 模板/脚本/规范自动更新；`AGENTS.md` 只合并托管块；`living`（追溯矩阵、设计决策、`error-codes.yaml`）不覆盖；本地改过的 `seed` 保留并列冲突需人工合并（生成合并稿后由真人确认）。
    - 如需单独重跑或检查迁移：`node docs/00-governance/scripts/sdlc-gate.cjs migrate --repo-root . [--write]`。
 4. **人工修复迁移后剩余 lint/trace findings** 并确认 `.sdlc/owners.yaml`（真人签发白名单）、`.sdlc/roles.yaml`（补充项目角色）配置正确。
-5. **重新评审签发退回文档**：所有从 `effective` 退回 `in_review`（`legacy_review.legacy_unverified: true`）的文档，由真人审阅确认后逐份执行 `review-pack --mode independent` → 独立 Critic 评审 → `review-submit` → 真人 `approve`。Agent 不得代跑签字人或直接改回 `effective`。
+5. **重新评审签发退回文档**：所有从 `effective` 退回 `in_review`（`legacy_review.legacy_unverified: true`）的文档，由真人审阅确认后逐份执行 `review-pack --mode independent --reviewer <独立评审模型标识>` → 独立 Critic 评审 → `review-submit` → 真人 `approve`。Agent 不得代跑签字人或直接改回 `effective`。
 6. **刷新任务包切片**：上游重新 `effective` 后，对相关 TASK 执行 `docpack refresh --path <TASK>` 与 `docpack verify --path <TASK>`，再进入编码。
 
 ### 影响范围

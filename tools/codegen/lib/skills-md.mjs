@@ -11,9 +11,15 @@ const M = {
     notTrig: ['直接按已明确上游写 PRD/MOD/FEAT（用 sdlc-to-requirements）', '写代码或跑测试（用 sdlc-implement / sdlc-test-driven-development）'],
     role: ['只提问、质疑假设、暴露矛盾与未决边界，输出访谈结论', '用户原始想法、草稿或 PRD 草案（只读）', 'sdlc-to-requirements（接收澄清结论与待入 open-questions 项）', '不替用户拍板商业决策；不编造阈值或权限；答不上来的必须记开放问题'],
     ctxMode: 'plain',
-    ctxNotes: ['本技能以对话访谈为主，不批量加载规格模板与编码规则；只读用户草稿或上游相关段落。', '新想法尚无 FEAT 时直接运行下方基础命令即可，禁止编造编号；复盘已有特性时可附加 `--feature <已存在的FEAT编号>` 抽取上游角色/规则关键节作对照底稿。'],
+    refs: [],
+    clarify: false,
+    ctxNotes: ['以对话访谈为主，不批量加载模板与编码规则；只读草稿或上游相关段落。', '新想法尚无 FEAT 时直接运行基础命令，禁止编造编号；复盘已有特性时可加 `--feature <已存在FEAT编号>` 抽取上游角色/规则关键节作对照底稿。'],
     owned: [],
-    rules: ['访谈顺序：资金精度与口径 → 角色权限 → 状态全分支与回退 → 并发/重复提交 → 失败补偿 → 留痕审计。', '未闭环项写入正式文档开放问题表（open），禁止默认“应该没问题”。'],
+    rules: [
+      '访谈顺序：资金精度与口径 → 角色权限 → 状态全分支与回退 → 并发/重复提交 → 失败补偿 → 留痕审计。',
+      '按设计树分轮提问：每轮只问前置已定且当前可答的 frontier 问题，整轮编号列出并每题给推荐答案（用户答“是”即接受）；等回答后再推下一轮，依赖未决问题留到后续轮。',
+      '事实自己查（文件/环境/工具），不向用户索要可查到的事实；决策由用户拍板；未闭环项记开放问题，用户确认共识前不执行。',
+    ],
     gates: ['访谈纪要不走规格门禁；结论移交 sdlc-to-requirements 后统一执行 sdlc-gate lint。'],
     review: 'none',
   },
@@ -24,9 +30,16 @@ const M = {
     notTrig: ['写需求规格（用 sdlc-to-requirements）', '拆任务包（用 sdlc-to-tasks）'],
     role: ['在 write_scope 内实现代码与测试，让每个 AC 有真实断言与运行证据', 'TASK 生成区切片 + 现有测试框架', 'sdlc-implement（交付说明）；sdlc-test-execution（执行报告）', '禁改测试期望迎合错实现；禁删失败测试；禁越 write_scope 或改门禁脚本'],
     ctxMode: 'task',
-    ctxNotes: ['先运行 `docpack verify` 确认任务包快照有效；编码切片已内嵌在 TASK 第 3 节。', '下方 `context build` 补充写路径边界、真实断言与快照纪律规则。'],
+    refs: [],
+    clarify: false,
+    ctxNotes: ['先运行 `docpack verify` 确认任务包快照有效；编码切片已内嵌在 TASK 第 3 节，下方 `context build` 补充写路径与快照纪律。'],
     owned: [],
-    rules: ['测试名/注解绑定 AC 编号（如 `@Tag("AC-AUTH-01-01")`），门禁从测试代码与 JUnit XML 提取证据，文档字符串不算覆盖。', '分支须符合 `branchPattern`（`feat/<域>/TASK-...` 或 `fix/<域>/TASK-...`）并与 `--task` 一致。', '`trace --junit <XML>` 校验真实 passed 且 0 failure/error，未跑测试不能通过 `TRACE-COVERAGE-JUNIT`。'],
+    rules: [
+      '铁律：无失败测试不写生产代码。先写一个最小失败测试并实跑确认因缺功能而失败（红）→ 最小实现到全绿 → 重构保持全绿；先写的生产代码须删除重来。',
+      '测试名/注解绑定 AC（如 `@Tag("AC-AUTH-01-01")`），测试验证真实行为（避免只测 mock）；门禁从测试代码与 JUnit XML 取证，文档字符串不算覆盖，禁删失败测试。',
+      '分支须符合 `branchPattern`（`feat/<域>/TASK-...` 或 `fix/<域>/TASK-...`）并与 `--task` 一致。',
+      '`trace --junit <XML>` 校验真实 passed 且 0 failure/error，未跑测试不能通过 `TRACE-COVERAGE-JUNIT`。',
+    ],
     gates: [
       'node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task <TASK编号>',
       'node docs/00-governance/scripts/sdlc-gate.cjs exec --branch <当前分支名> --task <TASK编号>',
@@ -41,14 +54,16 @@ const M = {
     notTrig: ['起草 PRD/API 等业务规格（用 sdlc-to-*）', '手改 status: effective 或代签（绝对禁止）'],
     role: ['执行官方安装脚本、kit 初始化/预检/迁移并保护本地自定义配置', '仓库 contracts/ 与 sdlc-install/assets/kit（kit 唯一事实源）', '全部 SDLC 技能（依赖安装后的版本锁与 bundle）', '绝不伪造 owners.yaml 姓名或代跑 approve；未确认迁移的破坏性升级不写盘（exit 3）'],
     ctxMode: 'install',
-    ctxNotes: ['安装升级以文件哈希、manifest 与脚本退出码为准，无需注入业务规则卡片。', '规范同步用 `sync-standards`（默认 dry-run，`--write` 才落盘且防缩水）。'],
+    refs: [],
+    clarify: false,
+    ctxNotes: ['安装升级以文件哈希、manifest 与脚本退出码为准，无需注入业务规则卡片；规范同步用 `sync-standards`（默认 dry-run，`--write` 才落盘且防缩水）。'],
     owned: [],
     rules: [
-      '技能安装：`install.ps1`（`-Target` 指定目录、`-Check` 只读校验、`-Force` 覆盖前备份到 `<Target>/.sdlc-backup/`）；强制校验各 SKILL.md version 与 manifest.yaml 一致。',
-      'kit 初始化：`install-kit.ps1 -Action init -ProjectRoot <根>`；同名不同内容未加 `-BackupConflicts` → exit 2 且零写入。',
+      '技能安装：`install.ps1`（`-Target` 指定目录、`-Check` 只读校验且目标缺失/为空按差异 exit 1、`-Force` 覆盖前备份到 `<Target>/.sdlc-backup/`）；各 SKILL.md version 须与 manifest.yaml 一致。',
+      'kit 初始化：`install-kit.ps1 -Action init -ProjectRoot <根>`；仅 replace 类同名差异冲突未加 `-BackupConflicts` → exit 2 且零写入；managed 永远合并托管块保留本地内容，living 永不覆盖，seed 保留本地。',
       'kit 升级：`install-kit.ps1 -Action upgrade`。遇破坏性升级（主版本或 templateVersion 变化）未加 `-ApplyMigration` → 不写文件并 **exit 3**；加 `-ApplyMigration` 自动备份并跑 `migrate --write`。',
       'install-kit 退出码：0=成功且 lint 无 error；1=check 发现版本/replace 文件/managed 块漂移；2=环境错/未初始化/init 冲突；3=需后续动作（预检未迁移、迁移后仍有 lint error 或待真人重新签发）。',
-      '`AGENTS.md` 只合并 `SDLC-KIT:MANAGED` 托管块，完整保留 `PROJECT:CUSTOM` 块与用户外部自定义；`living`（追溯矩阵、设计决策、error-codes.yaml）永不覆盖；未改动的 obsolete kit 文件移入备份 `obsolete/`，本地改过的保留。',
+      '`AGENTS.md` 只合并 `SDLC-KIT:MANAGED` 托管块，完整保留 `PROJECT:CUSTOM` 块与外部自定义；未改动的 obsolete kit 文件移入备份 `obsolete/`，本地改过的保留。',
       '迁移诚实：`migrate` 幂等（二次 `--write` 零字节变化）；旧“已生效”无 v2 签发的文档退回 `in_review`，原签署存入 `legacy_review`（`legacy_unverified: true`），绝不伪造 approval。',
     ],
     gates: [
@@ -65,6 +80,8 @@ const M = {
     notTrig: ['代写某份 PRD/API/DB 正文（交对应领域技能）', '替真人签发或批准 CR 结论'],
     role: ['维护追溯图、角色与评审纪律，组织独立 Critic 与度量', '全量受管文档受管字段、`.sdlc/owners.yaml`、角色登记表', '全体 SDLC 技能与项目负责人', '追溯只认 frontmatter 与受管表格字段，正文备注提及编号不算追溯；禁把活文档口头“是”当证据'],
     ctxMode: 'skill',
+    refs: ['governance-guide.md'],
+    clarify: false,
     ctxNotes: ['下方 `context build` 装配治理评审语义规则与机器规则索引；可用 `--tags security,traceability` 聚焦专题。'],
     owned: [],
     rules: [
@@ -81,17 +98,19 @@ const M = {
   },
   'sdlc-to-requirements': {
     cn: '需求三件套编写（PRD / MOD / FEAT）',
-    description: '按契约起草/修订 PRD（总纲）、MOD（模块需求）与 FEAT（特性卡），保证业务规则不越技术层、角色已登记、FR/AC 可测可追溯。当用户要求写需求、拆模块或写 AC 时触发；不写 OpenAPI 或 SQL 表结构。',
+    description: '按契约编写/修订 PRD、MOD、FEAT，保证不越技术层、角色已登记、FR/AC 可测可追溯。写需求/拆模块/写 AC 时触发；不写接口/表。',
     trig: ['新建/修订 PRD、MOD、FEAT', '补充 GBR/BR/FR/AC 与权限矩阵', '把 sdlc-grilling 访谈结论落成正式需求'],
     notTrig: ['写接口契约（用 sdlc-to-api）', '写表 DDL/索引（用 sdlc-to-database）', '拆开发任务（用 sdlc-to-tasks）'],
-    role: ['编写 L1 PRD → L2 MOD → L3 FEAT 与 GBR/BR/FR/AC 定义', '业务诉求、访谈结论、已生效上游需求（PRD→MOD→FEAT）', 'sdlc-to-tech-design、sdlc-to-uiux、sdlc-to-tasks', '需求层禁写 SQL、`/v1/` 路径、缓存 Key、字段类型/长度/超时毫秒、Service/Controller 类名（`REQ-LAYERING-AST`）'],
+    role: ['编写 L1 PRD → L2 MOD → L3 FEAT 与 GBR/BR/FR/AC 定义', '业务诉求、访谈结论、已生效上游需求（PRD→MOD→FEAT）', 'sdlc-to-tech-design、sdlc-to-uiux、sdlc-to-tasks', '需求层禁写 SQL、`/v1/`、缓存 Key、字段类型/长度/超时、Service/Controller 类名（`REQ-LAYERING-AST`）'],
     ctxMode: 'skill',
-    ctxNotes: ['写作前先跑 `context build` 获取 AC 充分性、范围不膨胀、开放问题诚实、无环依赖 P0 规则及上游切片。', '角色名必须在上游 MOD 权限矩阵或角色登记表中存在。'],
+    refs: ['domain-guide.md', 'grilling-questions.md'],
+    clarify: true,
+    ctxNotes: ['`context build` 获取需求 P0 与上游；写前按 `domain-guide.md` §2/§4 判粒度/阶段/多迭代；角色须登记。'],
     owned: ['PRD', 'MOD', 'FEAT'],
     rules: [
-      '编号正则：PRD `{PRD}`、MOD `{MOD}`、FEAT `{FEAT}`、FR `{FR}`、GBR `{GBR}`、AC `{AC}`；文件名与编号域一致（如 `prd-100-auth.md` ↔ `PRD-100`）。',
-      'AC 可测（`LINT-AC-TESTABLE`）：前提/操作非空；预期结果禁模糊词（{fuzzy}），须写可观察状态/返回值；`对应 FR` 引用本特性已定义 FR，每条 FR 至少被 1 条 AC 覆盖。',
-      'H2 标题及顺序与模板完全一致（「变更记录」「例外登记」按该类型模板实际 H2 保留，模板无此节不增）；禁全 `—` 假行（`LINT-TABLE-ALL-NOT-FIRST`）、禁 `<...>` 与占位符（`LINT-PLACEHOLDER-ZERO`）。',
+      '编号与文件名按 `contracts/conventions/id-patterns.json` 且编号域一致（如 `prd-100-auth.md` ↔ `PRD-100`）。',
+      'AC 可测（`LINT-AC-TESTABLE`）：前提/操作非空；预期禁模糊词（{fuzzy}），写可观察状态/返回值；`对应 FR` 引用已定义 FR，每条 FR 至少 1 条 AC。',
+      'H2 标题/顺序与模板一致；禁全 `—` 假行、`<...>` 与占位符。',
       'MOD `所属总纲` 指向有效 PRD；FEAT `所属模块` 指向域一致的 MOD（`MOD-AUTH` ↔ `FEAT-AUTH-...`）。',
     ],
     gates: [
@@ -102,12 +121,14 @@ const M = {
   },
   'sdlc-to-tech-design': {
     cn: '技术方案与 ADR 编写（TD / ADR）',
-    description: '把已生效需求转成技术方案（TD：边界、领域/数据模型、接口项登记、非功能与安全）及 ADR 架构决策记录。当用户要求写技术方案、系统设计或 ADR 时触发。',
+    description: '把已生效需求转成技术方案（TD：边界、领域/数据模型、接口项登记、非功能与安全）及 ADR。写技术方案/系统设计/ADR 时触发。',
     trig: ['编写/修订 TD 技术方案', '重大选型编写 ADR', '为 API/DB/TASK 提供上游设计'],
     notTrig: ['写 OpenAPI YAML 细节（用 sdlc-to-api）', '写完整建表设计（用 sdlc-to-database）', '拆任务（用 sdlc-to-tasks）'],
     role: ['设计模块边界、领域/数据模型、IF 接口项登记与非功能安全方案', '已生效 PRD/MOD/FEAT（`对应需求` 指向真实编号）', 'sdlc-to-api（IF 须在 TD 登记）、sdlc-to-database、sdlc-to-tasks', '禁引未定义需求/AC；开放问题未闭环禁称“全部关闭”；禁设计绕过 P0 安全红线的后门'],
     ctxMode: 'skill',
-    ctxNotes: ['运行 `context build --feature <FEAT编号>` 获取接口语义、IF 登记纪律、ADR 取舍准则与上游关键节。'],
+    refs: ['domain-guide.md', 'grilling-questions.md'],
+    clarify: true,
+    ctxNotes: ['`context build --feature <FEAT编号>` 获取接口语义、IF 登记、ADR 取舍与上游关键节。'],
     owned: ['TD', 'ADR'],
     rules: [
       '接口清单 `if-registry`：TD 第 7 章显式定义 `IF-` 接口项；下游 API 的 `接口项编号` 只能引用 TD 已登记的 IF（`API-IF-IN-TD`）。',
@@ -122,18 +143,20 @@ const M = {
   },
   'sdlc-to-api': {
     cn: '接口契约编写（API 与 OpenAPI）',
-    description: '编写符合统一信封、幂等与六位错误码契约的 API 文档与 OpenAPI 3.1 文件，保证 Markdown 表与 YAML 一致、字段 camelCase、接口项已在 TD 登记。当用户要求设计接口或写 OpenAPI 时触发。',
+    description: '编写统一信封/幂等/六位错误码的 API 文档与 OpenAPI 3.1：Markdown 与 YAML 一致、camelCase、接口项在 TD 登记。写接口时触发；不写需求/DDL。',
     trig: ['新建/修订 API 文档与 `.openapi.yaml`', '定义请求/响应、错误码、分页与幂等', '把 TD 接口项落成 OpenAPI'],
     notTrig: ['写业务需求/AC（用 sdlc-to-requirements）', '写建表 DDL（用 sdlc-to-database）'],
-    role: ['定义 REST API Markdown + OpenAPI 3.1 契约与消息契约', '已生效 FEAT 与 TD（`接口项编号` 来自 TD if-registry）', 'sdlc-implement 后端实现、前端联调与契约测试', '禁改响应信封字段/类型；禁把 Idempotency-Key 放 body；禁文档与 YAML 方法/路径/operationId 不一致'],
+    role: ['定义 REST API + OpenAPI 3.1 与消息契约', '已生效 FEAT/TD（`接口项编号` 来自 if-registry）', '后端实现/前端联调/契约测试（sdlc-implement）', '禁改信封字段/类型、Idempotency-Key 放 body、文档与 YAML 不一致'],
     ctxMode: 'skill',
-    ctxNotes: ['运行 `context build` 获取幂等重放语义、接口业务语义 P0 规则与上游切片。', 'OpenAPI 文件落位 `docs/design/**/*.openapi.yaml`，门禁自动扫描该目录契约文件。'],
+    refs: ['domain-guide.md', 'grilling-questions.md'],
+    clarify: true,
+    ctxNotes: ['`context build` 获取接口 P0 与上游；OpenAPI 落位 `docs/design/**/*.openapi.yaml` 自动扫描。'],
     owned: ['API'],
     rules: [
-      '信封字段：{envelope}；`code` 为 integer（成功 0，业务错为六位整数，正则 `{errPat}`）；`data` 必须是 `object|null`。',
-      '路径：{pathRule}（正则 `{pathPat}`）；字段命名 `{naming}`。',
-      '幂等：{methods} 非豁免路径须在 OpenAPI 声明 header `{idemHeader}`（`required: true`）和 2xx 响应头 `{replayHeader}`；同键同参返回首次状态码/响应体并带 `{replayHeader}: true`，同键异参报幂等参数不一致码；HTTP 409 仅用于并发/状态冲突，严禁表示幂等重放成功。豁免词：{exempt}。',
-      '一致性（`API-CONTRACT-MATCH` / `API-IF-IN-TD`）：API 文档「文件」列指向 `.openapi.yaml`（如 `docs/design/auth/auth-api-001-card.openapi.yaml`），表内方法+路径+operationId 与 YAML 一致；错误码列只能是 `0` 或已注册六位整数；`接口项编号` 同时写入 `关联接口项` 字段。',
+      '信封：{envelope}；成功 code=0，业务错六位（`{errPat}`）；`data` 为 `object|null`。',
+      '路径：REST 路径须以 `/v<版本号>/` 开头（如 `/v1/cards/{cardNo}/freeze`），资源用小写复数名词，禁 `/api/v1` 双前缀；字段 `{naming}`。',
+      '幂等：{methods} 非豁免路径 OpenAPI 声明 `{idemHeader}`（header `required: true`）与 2xx `{replayHeader}`；同键同参返回首次状态码/体且 `{replayHeader}: true`，同键异参报幂等参数不一致码；HTTP 409 仅用于并发/状态冲突，严禁表示幂等重放成功。豁免：{exempt}。',
+      '一致性（`API-CONTRACT-MATCH`/`API-IF-IN-TD`）：「文件」指向 `.openapi.yaml`，方法+路径+operationId 与 YAML 一致；错误码列仅 `0` 或已注册六位；`接口项编号` 须 TD 登记且写入 `关联接口项`。',
     ],
     gates: [
       'node docs/00-governance/scripts/sdlc-gate.cjs lint --path <API 文档路径> --openapi <对应 .openapi.yaml>',
@@ -148,6 +171,8 @@ const M = {
     notTrig: ['写 HTTP 接口契约（用 sdlc-to-api）', '写业务 AC（用 sdlc-to-requirements）'],
     role: ['负责表结构、资金 DECIMAL 精度、索引并发兜底与生命周期', '已生效 TD 数据模型与 FEAT 数据需求', 'sdlc-implement（迁移脚本）、DBA', '禁 `t_`/`tb_` 表前缀；逻辑删除唯一索引禁直接用 `is_deleted`；禁明文凭据落盘'],
     ctxMode: 'skill',
+    refs: ['domain-guide.md', 'grilling-questions.md'],
+    clarify: true,
     ctxNotes: ['运行 `context build` 获取唯一约束兜底 P0 规则与上游数据需求切片。'],
     owned: ['DB'],
     rules: [
@@ -163,12 +188,14 @@ const M = {
   },
   'sdlc-to-uiux': {
     cn: 'UI/UX 设计规格编写（UIUX）',
-    description: '编写界面信息架构、交互/视觉标注、文案清单与 10 种界面状态规格（UIUX）。当用户要求写 UI 规格、交互说明或界面状态稿清单时触发；不用于生成海报图片。',
+    description: '编写界面信息架构、交互/视觉标注、文案清单与 10 种界面状态规格。写 UI 规格/交互说明/状态稿清单时触发；不生成海报图片。',
     trig: ['编写 UIUX 设计规格', '补齐加载/空态/异常/权限/长文本状态表', '定义文案与字段展示映射'],
     notTrig: ['生成海报/插画（用图像生成工具）', '写接口路径或表结构（用 sdlc-to-api / sdlc-to-database）'],
     role: ['设计信息架构、交互流程、标注、10 状态与文案映射', '已生效 FEAT（填 `对应特性`、`对应需求`）', '前端开发（sdlc-implement）与测试走查', '禁删改 10 状态列名；不适用须写具体原因而非留空或全 `—`；禁私造上游未定义角色'],
     ctxMode: 'skill',
-    ctxNotes: ['运行 `context build` 获取 UIUX 10 状态真实性 P0 规则、术语一致性与上游 FEAT 切片。'],
+    refs: ['design-guidance.md', 'domain-guide.md', 'grilling-questions.md'],
+    clarify: true,
+    ctxNotes: ['`context build --feature <FEAT编号>` 获取 10 状态真实性 P0 规则、术语一致性与上游 FEAT 切片。'],
     owned: ['UIUX'],
     rules: [
       '强制 10 状态列（`contracts/uiux/states.json`）：{uiuxStates}。',
@@ -183,18 +210,20 @@ const M = {
   },
   'sdlc-to-tasks': {
     cn: '任务包拆解与生成区构建（TASK）',
-    description: '把已生效需求与设计拆成原子 TASK 任务包：定义 write_scope 白名单、§2 需读章节声明并用 docpack 生成上游切片生成区。当用户要求拆开发任务、生成或刷新任务包时触发。',
+    description: '把已生效需求/设计拆成原子 TASK：定义 write_scope、§2 需读章节并用 docpack 生成上游切片生成区。拆任务/构建或刷新任务包时触发；不编码。',
     trig: ['从已生效 FEAT/TD/API/DB 拆 TASK', '运行 `docpack build/refresh/verify`', '定义 write_scope 与完成判据'],
     notTrig: ['上游未生效时直接放行正式编码（`TASK-UPSTREAM-NOT-EFFECTIVE` 拦截）', '手改生成区或替上游改 AC'],
     role: ['负责任务粒度、§2 引用与章节声明、write_scope 与开发任务清单', '已生效 FEAT/MOD/PRD 及必要 TD/API/DB', 'sdlc-implement 与 sdlc-test-driven-development', '禁手改 `SDLC:GENERATED` 生成区；禁把上游快照表行当 TASK 自定义编号；禁声明无关上游'],
     ctxMode: 'task',
-    ctxNotes: ['用 `context build --task <TASK编号>` 或 `--feature <FEAT编号>` 获取任务边界与快照规则。', '`--allow-draft-upstream` 仅限测试沙箱；正式编码门禁强制上游已生效。'],
+    refs: ['domain-guide.md', 'grilling-questions.md'],
+    clarify: true,
+    ctxNotes: ['`context build --task <TASK编号>` 或 `--feature <FEAT编号>` 获取任务边界与快照规则；`--allow-draft-upstream` 仅限测试沙箱，正式门禁强制上游生效。'],
     owned: ['TASK'],
     rules: [
-      '固定 10 个 H2（无「例外登记」）：{taskH2}；无版本摘要行（`versionLabel: null`）。',
-      '`write_scope` 双声明一致非空（frontmatter 数组 + `write-scope` 表）；`exec` 门禁按它拦截越界写（`EXEC-SCOPE-GATE`）。',
-      '§2 `task-refs`「需读章节」只写选择器（如 `§7`、`§4, §6`、`7-9`、`全文`），勿写中文标题。强制 **ctx 行声明 == §2 声明 == 生成快照章节集合**（`TASK-SLICE-SET-MATCH`）。',
-      '切片哈希只校验被引用 `slice_sha256`：上游未引用章节改动或 CRLF 差异不误报，被引切片改动须 `docpack refresh`。',
+      '固定 10 H2（无「例外登记」）：任务说明、引用区、生成区（工具写入禁手改）、开发任务清单、实现约束、自测要求、依赖与风险、完成判据、开放问题、变更记录；无版本摘要行。',
+      '`write_scope` 双声明一致非空（frontmatter 数组 + `write-scope` 表）；`exec` 按它拦截越界写（`EXEC-SCOPE-GATE`）。',
+      '§2 `task-refs`「需读章节」只写选择器（`§7`、`§4, §6`、`7-9`、`全文`），勿写中文标题；强制 **ctx 行声明 == §2 声明 == 生成快照章节集合**（`TASK-SLICE-SET-MATCH`）。',
+      '切片哈希只校验被引用 `slice_sha256`：未引用章节改动或 CRLF 差异不误报，被引切片改动须 `docpack refresh`。',
     ],
     gates: [
       'node docs/00-governance/scripts/sdlc-gate.cjs docpack build --path <TASK 路径>',
@@ -210,13 +239,15 @@ const M = {
     notTrig: ['擅改 PRD/FEAT 业务口径（走 CR 交 sdlc-change-request）', '手改任务生成区或自批生效'],
     role: ['按任务包快照与 write_scope 交付代码、测试与证据，写 DELIVERY', 'TASK（docpack 校验通过）+ 已生效 FEAT/TD/API/DB', 'sdlc-test-execution 与评审签发人', '禁改门禁脚本/模板/AGENTS.md 托管块/owners.yaml；未结 CR 禁编码（`EXEC-CR-GATE`）；禁编造测试证据'],
     ctxMode: 'task',
-    ctxNotes: ['编码前运行 `context build --task <TASK编号>` 装配执行红线与任务切片。', '离线层：生成区已内嵌所需切片；受控追读层：仅在允许且确需核对时读 §2 白名单文件，上游变动须停手刷新。'],
+    refs: ['implementation-guide.md'],
+    clarify: false,
+    ctxNotes: ['编码前运行 `context build --task <TASK编号>` 装配执行红线与任务切片。', '离线层：生成区已内嵌所需切片；受控追读层仅在允许且确需核对时读 §2 白名单文件，上游变动须停手刷新。'],
     owned: ['DELIVERY'],
     rules: [
+      '**必须由 prompt 明确指定 TASK 编号或路径**；未指定时仅只读列出候选并立即停止请用户指定，严禁自动选择或“仅一个任务包默认开工”；仅补交付说明不改代码，须核对任务包/代码/提交/验证事实。',
       '分支匹配 `{branchPat}`（示例 `{branchExample}`）且与 `--task` 一致（`EXEC-BRANCH-GATE`）。',
-      '改动须在 `write_scope` 内，托管禁改区（门禁/模板/规范/脚本/owners.yaml/AGENTS.md 等）一律拦截（`EXEC-SCOPE-GATE`）。',
-      '存在未结清 CR 时报 `EXEC-CR-GATE` 阻断编码。',
-      'DELIVERY 固定 H2 含「2. 逐章自检结果」（只填真实门禁退出码、测试报告证据，禁写空话）与「6. Agent 参与情况」（如实披露 AI 生成范围）。',
+      '改动须在 `write_scope` 内，托管禁改区（门禁/模板/规范/脚本/owners.yaml/AGENTS.md 等）一律拦截（`EXEC-SCOPE-GATE`）；存在未结清 CR 时报 `EXEC-CR-GATE` 阻断编码。',
+      'DELIVERY 固定 H2 含「2. 逐章自检结果」（只填真实门禁退出码、测试报告证据，禁空话）与「6. Agent 参与情况」（如实披露 AI 生成范围）。',
     ],
     gates: [
       'node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task <TASK编号>',
@@ -232,6 +263,8 @@ const M = {
     notTrig: ['执行测试出报告（用 sdlc-test-execution）', '降低需求 AC 标准以迁就实现（禁止）'],
     role: ['设计可机器核对关联 AC 的测试用例集', '已生效 FEAT（FR/AC）与 TD/API 契约', 'sdlc-test-execution（按 TC 执行）', '禁编不存在 AC 当覆盖证据（`TRACE-GRAPH-FIELDS-ONLY`）；禁只测正常路径'],
     ctxMode: 'skill',
+    refs: ['domain-guide.md', 'grilling-questions.md'],
+    clarify: true,
     ctxNotes: ['运行 `context build` 获取测试真实断言规则与上游验收标准切片。'],
     owned: ['TP', 'TC'],
     rules: [
@@ -247,18 +280,20 @@ const M = {
   },
   'sdlc-test-execution': {
     cn: '测试执行与缺陷归因（TR / BUG）',
-    description: '按 TC 执行测试并产出 TR 报告与 BUG 单，用真实 JUnit XML 绑定 AC，落实逃逸归因三字段与 48 小时规则回流。当用户要求执行测试、出测试报告或登记缺陷时触发。',
+    description: '按 TC 执行测试并产出 TR 与 BUG，用真实 JUnit XML 绑定 AC，落实归因与 48h 回流。执行测试/出测试报告/登记缺陷时触发。',
     trig: ['执行测试写 TR / 登记 BUG', '用 JUnit XML 核验 AC 覆盖与准出结论', '对下游暴露缺陷做根因归因与回流'],
     notTrig: ['未运行测试或无 JUnit 就写“已通过”', '上游根因 BUG 无规则回流证据就关闭'],
     role: ['保证测试记录真实、TR 准出结论可靠、BUG 归因回流闭环', 'TC、JUnit XML 报告、被测实现', 'sdlc-to-release（凭 TR 准出决定上线）', '禁把 failed/未跑测试写成通过；BUG 关闭禁留「待归因」；禁删归因字段逃避回流'],
     ctxMode: 'skill',
-    ctxNotes: ['运行 `context build` 装配逃逸归因回流 P0 规则与测试证据纪律。'],
+    refs: ['execution-guide.md', 'result-docs-guide.md'],
+    clarify: false,
+    ctxNotes: ['`context build` 装配归因回流 P0 规则与测试证据纪律。'],
     owned: ['TR', 'BUG'],
     rules: [
-      '编号正则：TR `{TR}`、BUG `{BUG}`。TR 状态与发布结论受 `TRACE-TR-RELEASE-STATE` 校验（草稿或非准出通过不能支撑发布）。',
-      'JUnit 证据（`TRACE-COVERAGE-JUNIT`）：`trace --junit <XML>` 解析 testcase 与 failure/error/skipped，须存在绑定 AC 的 passed 且 0 failure/error。',
-      '逃逸归因字段（CR/BUG 始终必填，关闭前强制正式归因）：`root_cause_stage`（{stages}）、`escaped_upstream_doc`（上游编号）、`should_gate_have_caught`（{catchEnum}）。未关闭可填 `{pending}`；关闭时 `yes|semantic` 必须在 `gate_improvement_ref` 关联改进项（`yes`→新规则+变异测试 PR；`semantic`→新 Rubric+Golden Eval PR）。',
-      '48h SLA：上游根因缺陷确认归因后 48 小时内合入新规则/Rubric 与回归用例，把教训固化为永久代码资产。',
+      '编号：TR `{TR}`、BUG `{BUG}`；TR 状态受 `TRACE-TR-RELEASE-STATE` 校验（草稿/非准出不能支撑发布）。',
+      'JUnit 证据（`TRACE-COVERAGE-JUNIT`）：`trace --junit <XML>` 须存在绑定 AC 的 passed 且 0 failure/error。',
+      '逃逸归因（CR/BUG 必填，关闭前强制正式归因）：`root_cause_stage`（{stages}）、`escaped_upstream_doc`、`should_gate_have_caught`（{catchEnum}）；未关闭填 `{pending}`，关闭时 `yes|semantic` 须以 `gate_improvement_ref` 关联改进项（`yes`→新规则+变异测试 PR；`semantic`→新 Rubric+Golden Eval PR）。',
+      '48h SLA：上游根因确认归因后 48 小时内合入新规则/Rubric 与回归用例，把教训固化为永久代码资产。',
     ],
     gates: [
       'node docs/00-governance/scripts/sdlc-gate.cjs lint --path <TR 或 BUG 路径> --junit <JUnit XML路径>',
@@ -273,6 +308,8 @@ const M = {
     notTrig: ['编写测试报告（用 sdlc-test-execution）', '写值班手册（用 sdlc-to-operations）'],
     role: ['组织发布范围、灰度步骤、回滚预案与准出核验', '已生效且准出通过的 TR、ITER 迭代信息', 'sdlc-to-operations 与发布负责人', 'TR 草稿或非准出通过禁放行；未结 CR 不得默认豁免；P0 安全问题不得特批'],
     ctxMode: 'skill',
+    refs: [],
+    clarify: false,
     ctxNotes: ['运行 `context build` 获取发布治理规则与上游关键结论切片。'],
     owned: ['RELEASE', 'ITER'],
     rules: [
@@ -293,6 +330,8 @@ const M = {
     notTrig: ['上线发布计划（用 sdlc-to-release）', '记录软件 BUG 单（用 sdlc-test-execution）'],
     role: ['编写值守规程、告警处置、应急恢复步骤与安全控制映射', 'RELEASE 方案与 TD 非功能/安全设计', '运维团队与审计合规检查', '禁贴生产密码/Token/私钥/完整连接串；高危操作须审批复核与回滚步骤'],
     ctxMode: 'skill',
+    refs: [],
+    clarify: false,
     ctxNotes: ['运行 `context build --tags security` 获取安全红线、防提示词注入与最小权限规则。'],
     owned: ['RUNBOOK', 'INCIDENT', 'SECURITY'],
     rules: [
@@ -313,11 +352,14 @@ const M = {
     notTrig: ['绕过 CR 直改已生效正文（触发 `GATE-EFFECTIVE-TAMPERED`）', '写普通开发任务包（用 sdlc-to-tasks）'],
     role: ['记录 CR 问题、影响面、处置方案与结清状态', '被变更文档（`目标文档`、`目标章节` 必填）', 'sdlc-governance 与责任人；未结清 CR 阻塞 `exec`（`EXEC-CR-GATE`）', '未确认不得伪造「已完成」；属上游逃逸缺陷须落实归因与回流'],
     ctxMode: 'skill',
+    refs: [],
+    clarify: false,
     ctxNotes: ['运行 `context build` 获取变更与规则回流纪律卡片。'],
     owned: ['CR'],
     rules: [
       'CR 编号正则 `{CR}`；文件 `{crFilePat}`；必填 `目标文档`、`目标章节`、`提出方（角色/姓名）`、`提出时间`、`期望处置期限`。',
-      '初始 `结论`=`待评审`、`提出方确认`=`待确认`（可通过 lint）。`exec` 门禁对未结清 CR 拦截（`EXEC-CR-GATE`）：`结论` 为 `待评审`/`处理中`/`已接受待迁移` 即未结清；`结论` 为 `已完成` 但 `提出方确认` 非 `已确认` 同样未结清（`已拒绝` 不属于未结清结论枚举，但须有明确拒绝理由留痕）。',
+      '若目标属于提出方当前角色自有文档或目标内容其实正确（仅理解偏差）→ 不走 CR 并停止说明；同一目标已有未结同主题 CR 不重复新建。',
+      '初始 `结论`=`待评审`、`提出方确认`=`待确认`（可通过 lint）。`exec` 对未结清 CR 拦截（`EXEC-CR-GATE`）：`结论` 为 `待评审`/`处理中`/`已接受待迁移` 即未结清；`结论`=`已完成` 但 `提出方确认` 非 `已确认` 同样未结清（`已拒绝` 须留拒绝理由）。',
       'CR 状态枚举取自 `status-machines.json` `cr` 配置；下游暴露的上游根因变更同步补齐逃逸归因三字段与 48h 回流。',
     ],
     gates: [
@@ -373,30 +415,29 @@ export function renderSkillMarkdown(skillName, contracts) {
   L.push(`version: "${meta.packVersion}"`);
   L.push('---');
   L.push('', `# ${m.cn}`, '');
-  L.push(`> 契约生成（pack ${meta.packVersion} / kit ${meta.kitVersion} / 模板 ${meta.templateVersion}），硬约束以 \`contracts/\` 与 \`sdlc-gate\` 为准。`);
+  L.push(`> 契约生成 pack ${meta.packVersion}/kit ${meta.kitVersion}/模板 ${meta.templateVersion}；硬约束以 \`contracts/\` 与 \`sdlc-gate\` 为准。`);
   L.push('');
 
   // 1
-  L.push('## 1. 触发与不触发边界', '', '- 触发：');
-  for (const t of m.trig) L.push(`  - ${t}`);
-  L.push('- 不触发：');
-  for (const t of m.notTrig) L.push(`  - ${t}`);
+  L.push('## 1. 触发与不触发边界', '');
+  L.push(`- 触发：${m.trig.join('；')}。`);
+  L.push(`- 不触发：${m.notTrig.join('；')}。`);
   L.push('');
 
   // 2
-  L.push('## 2. 角色与上下游职责边界', '', '| 维度 | 边界约定 |', '|---|---|');
-  L.push(`| 主责 | ${escCell(m.role[0])} |`);
-  L.push(`| 上游（只读） | ${escCell(m.role[1])} |`);
-  L.push(`| 下游接收 | ${escCell(m.role[2])} |`);
-  L.push(`| 权限红线 | ${escCell(m.role[3])} |`);
+  L.push('## 2. 角色与上下游职责边界', '');
+  L.push(`- 主责：${m.role[0]}`);
+  L.push(`- 上游：${m.role[1]}`);
+  L.push(`- 下游：${m.role[2]}`);
+  L.push(`- 红线：${m.role[3]}`);
   const statusRule = skillName === 'sdlc-change-request'
-    ? 'CR 无 `status`/`version` 字段：只写契约受控的「结论」与「提出方确认」枚举；上游文档生效写入统一由 `approve` 完成。'
-    : '起草阶段只写 `draft`（`in_review` 由 `review-submit` 或评审流程写入）；禁手写 `effective`，禁代填评审或签发人，禁手改头部粗体摘要行。';
-  L.push(`| 状态纪律 | ${statusRule} |`);
+    ? 'CR 无 `status`/`version`：只写「结论」「提出方确认」枚举；上游生效写入由 `approve` 完成。'
+    : '只写 `draft`（`in_review` 由 `review-submit` 写入）；禁手写 `effective`、代签、改头部摘要行。';
+  L.push(`- 状态：${statusRule}`);
   L.push('');
 
   // 3
-  L.push('## 3. 上下文装配（唯一入口）', '', '在目标项目根目录执行：', '', '```bash');
+  L.push('## 3. 上下文装配（唯一入口）', '', '项目根目录执行：', '', '```bash');
   const baseCmd = `${gate} context build --skill ${skillName}`;
   if (m.ctxMode === 'task') {
     L.push(`${baseCmd} --task <TASK编号>`);
@@ -409,20 +450,27 @@ export function renderSkillMarkdown(skillName, contracts) {
   }
   L.push('```', '');
   for (const n of m.ctxNotes) L.push(`- ${n}`);
-  L.push('- 执行前先读 `docs/standards/AGENTS.md` 明确适用规范；意图或边界不清时停手上报，不自行豁免。');
-  L.push('- P0 卡片 100% 覆盖注入；非 P0 按相关性在默认 1200 token（`--max-tokens` 可调）预算内裁剪，省略项见 `omittedNonP0Ids`。');
+  if (m.refs?.length) L.push(`- **必读 references**：${m.refs.map(r => `\`references/${r}\``).join('、')}（先读相关章节）。`);
+  L.push('- P0 全注入；非 P0 按相关性在 1200 token 内裁剪（`--max-tokens` 调，省略见 `omittedNonP0Ids`）。');
+  L.push('');
+  L.push('**执行前门禁（任一不通过仅报阻断原因与待澄清问题，不写文件）**：');
+  L.push('- **意图范围**：操作/目标/范围不明先只读排查，唯一可推断时列依据并**请用户确认后才写**；多候选或无法推断即停；**不明确不写文件**。');
+  L.push('- **冲突阶段**：核对编号/路径/状态/归属与上游生效；已生效目标先判阶段（开发前/开发中/验收后），矛盾即停，不默认开发前；下游不改上游，变更走 CR。');
+  L.push('- **规范上下文**：先读 `docs/standards/AGENTS.md` 与必读 `references/`，确认初始化并核对上游；不足或上游未生效即停列缺口，**禁编造/推测**。');
+  if (m.clarify) L.push('- **澄清前置**：新建/实质修订前按 `sdlc-grilling` 与 `references/grilling-questions.md` 分轮澄清并给推荐结论，确认后才写；未决项记开放问题。');
   L.push('');
 
   // 4
   L.push('## 4. 产出契约与模板入口', '');
   if (m.owned.length) {
-    L.push('模板位于 `docs/00-governance/templates/`（Codegen 生成，禁手改生成块）：', '', '| 类型 | 模板文件 | 文件名正则 | 落位目录 | 必填字段 |', '|---|---|---|---|---|');
-    for (const t of m.owned) {
-      const spec = types[t];
-      if (!spec) continue;
-      const roots = (spec.roots || []).map(r => r).join('、');
+    const ownSpecs = m.owned.map(t => ({ t, spec: types[t] })).filter(x => x.spec);
+    const rootsAll = ownSpecs.map(x => (x.spec.roots || []).join('、'));
+    const sameRoot = rootsAll.length > 1 && rootsAll.every(r => r === rootsAll[0]);
+    L.push(`模板在 \`docs/00-governance/templates/\`（Codegen 生成，禁手改${sameRoot ? `；落位 \`${rootsAll[0]}\`` : ''}）：`, '');
+    for (const { t, spec } of ownSpecs) {
+      const roots = (spec.roots || []).join('、');
       const req = Object.keys(spec.requiredFields || {}).join('、') || '通用字段';
-      L.push(`| ${t} | ${escCell(String(spec.template).split('/').pop())} | \`${escCell(spec.filePattern || '')}\` | ${escCell(roots)} | ${escCell(req)} |`);
+      L.push(`- ${t}：\`${String(spec.template).split('/').pop()}\`（\`${spec.filePattern || ''}\`；${sameRoot ? '' : roots + '；'}必填：${req}）`);
     }
     L.push('');
   } else {
@@ -448,22 +496,21 @@ export function renderSkillMarkdown(skillName, contracts) {
   if (cmdGates.length) { L.push('', '```bash'); for (const g of cmdGates) L.push(g); L.push('```'); }
   L.push('');
   for (const n of noteGates) L.push(`- 门禁说明：${n}`);
-  L.push('- **退出码与版本锁**：0=通过；1=规则违规（按 rule_id 修复）；2=环境/参数/版本锁（`INSTALL-VERSION-LOCK` 须先升级 kit）或未知参数；3=需后续动作（迁移确认等）。');
-  L.push('- **必做自检与披露**：逐项核对规范符合性（证据分实测/推断/猜测，未执行禁写通过）；交接列出全部改动文件清单并确认无漂移。');
+  L.push('- **退出码**：0 通过；1 规则违规；2 环境/参数/版本锁（`INSTALL-VERSION-LOCK` 升 kit）或未知参数；3 待后续动作（迁移确认等）。');
+  L.push('- **执行后自检与规范 review（必做）**：跑完门禁，记录命令/退出码/证据等级（实测/推断/猜测）；对照开工前规范条款、模板与 `references/` 清单逐项判定「符合/不适用/存在例外」+条款号+证据；「必须」不符先修正，否则例外登记并停交接；未执行禁写通过。');
+  L.push('- **改动清单与漂移检查（必做）**：列出新增/修改/删除文件及摘要，核对已落实、位置正确、无冲突/重复/遗漏，文档/脚本/版本/测试/引用一致；涉 Git/发布核对工作区/提交/远端；漂移如实说明并处理，未处理列待处理并停交接，**不得称已完成**。');
+  L.push('- **交付**：状态动作、改动清单与漂移结论、自检退出码、评审要点、待确认项、下一步（独立评审→真人 `approve`）；不得改 `effective`/代签/改评审结论。');
 
   if (m.review === 'independent' || m.review === 'governance') {
-    L.push('', '隔离 Critic 评审与真人签发（唯一合法生效链）：', '', '```bash');
     const sigOwned = m.owned.filter(t => types[t] && types[t].requiresApprovalSignature !== false);
-    L.push(`# 适用 approve 生效链的类型：${sigOwned.join(' / ')}（CR/DELIVERY/TC/BUG/REVIEW 调本链会被拒绝且零写盘）`);
+    L.push('', `隔离 Critic 与真人签发（唯一链；仅 ${sigOwned.join(' / ')} 适用，其他类型拒绝且零写盘）：`, '', '```bash');
     L.push(`${gate} review-pack --file <文档路径> --mode independent --reviewer <独立模型标识>`);
-    L.push('# 未参与起草的独立 Critic 只读评审包（不含作者自辩段）输出 critic-result.json');
     L.push(`${gate} review-submit --file <文档路径> --report <critic-result.json>`);
     L.push(`${gate} approve --file <文档路径> --signer <${ownersRel}登记的姓名或id>`);
     L.push('```', '');
-    const rubrics = (rulesDoc.semanticRubrics || []).map(r => r.id).join('、');
-    L.push(`- Critic JSON：\`verdict\`∈pass/fail/unknown（unknown 阻断），\`review-submit\` 重算结论不信模型自报（任一 P0 fail/unknown 或无有效例外 P1 fail→不通过；仅有效例外 P1 fail→有条件通过；全 pass→通过）。Rubric 须全覆盖：${rubrics} 及 SEM-ROLE-REGISTRY。`);
-    L.push(`- 禁止作者 \`self-review\` 冒充 \`independent\`；\`approve\` 七步校验真人白名单（非角色代码、非作者本人）、门禁 0 error、独立报告与正文哈希绑定后写入 \`approval\`。`);
-    L.push('- 生效后改动正文即报 `GATE-EFFECTIVE-TAMPERED`；直接上游实质变更触发下游 `UPSTREAM-STALE`，须走 CR/重评重签。');
+    L.push('- Critic（独立只读产出 critic-result.json）：`verdict` 为 pass/fail/unknown（unknown 阻断）；`review-submit` 重算：P0 fail/unknown 或无效例外 P1 fail→不通过，仅有效例外 P1 fail→有条件通过，全 pass→通过；Rubric 全覆盖 context `rubric_ids` 与 SEM-ROLE-REGISTRY。');
+    L.push('- 禁作者 `self-review` 冒充 `independent`；`approve` 校验真人白名单（非角色码/非作者）、门禁 0 error、报告与正文哈希绑定后写 `approval`。');
+    L.push('- 生效后改正文报 `GATE-EFFECTIVE-TAMPERED`；上游变更报 `UPSTREAM-STALE`，走 CR/重评重签。');
 
     const nonSigNotes = {
       TC: '`TC` 用例集（多行表、无 `code`）不走签发：保持 `draft` 经 MR 评审与 `lint`/`trace` 0 error 闭环，禁标 `effective`。',

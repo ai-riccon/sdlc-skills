@@ -58,6 +58,9 @@ export function resolveRepoRoot(start: string): string | null {
   return null;
 }
 
+const FORCED_RULES = new Set(['GATE-ENV-NO-DOCS', 'GATE-ENV-UNRECOGNIZED', 'INSTALL-VERSION-LOCK']);
+const VALID_EXEC_ACTIONS = new Set(['all', 'preflight', 'auto', 'cr', 'branch', 'scope', 'upstream']);
+
 function makeGateResult(command: string, repoRoot: string, findings: Finding[], checkedFiles: string[], startMs: number, opts?: EngineOptions, extra?: Record<string, unknown>): GateResult {
   // De-duplicate & sort deterministically
   const seen = new Set<string>();
@@ -70,7 +73,10 @@ function makeGateResult(command: string, repoRoot: string, findings: Finding[], 
   }
   dedup.sort((a, b) => a.file.localeCompare(b.file, 'en') || a.line - b.line || a.rule_id.localeCompare(b.rule_id, 'en'));
 
-  let filtered = dedup;
+  // GATE-ENV-NO-DOCS / GATE-ENV-UNRECOGNIZED / INSTALL-VERSION-LOCK are never filterable:
+  // --rules/--exclude-rules must not turn an environment/version-lock failure into a false green.
+  const forced = dedup.filter(f => FORCED_RULES.has(f.rule_id));
+  let filtered = dedup.filter(f => !FORCED_RULES.has(f.rule_id));
   if (opts?.rules && opts.rules.length > 0) {
     const allow = new Set(opts.rules);
     filtered = filtered.filter(f => allow.has(f.rule_id));
@@ -79,10 +85,10 @@ function makeGateResult(command: string, repoRoot: string, findings: Finding[], 
     const deny = new Set(opts.excludeRules);
     filtered = filtered.filter(f => !deny.has(f.rule_id));
   }
+  filtered = [...forced, ...filtered];
   if (opts?.failOnWarn) {
     for (const f of filtered) if (f.severity === 'warning') f.severity = 'error';
   }
-
   const errorFindings = filtered.filter(f => f.severity === 'error');
   const exit2Rules = new Set(['GATE-ENV-NO-DOCS', 'GATE-ENV-UNRECOGNIZED', 'INSTALL-VERSION-LOCK']);
   let exitCode = 0;
@@ -145,6 +151,13 @@ export function runGate(opts: EngineOptions): GateResult {
   const startMs = Date.now();
   const command = opts.command || 'check';
   const repoRoot = path.resolve(opts.repoRoot);
+  const requestedRuleIds = [...(opts.rules || []), ...(opts.excludeRules || [])].map((x) => String(x).trim()).filter(Boolean);
+  const unknownRuleIds = Array.from(new Set(requestedRuleIds.filter((id) => !RULE_MAP.has(id))));
+  if (unknownRuleIds.length > 0) {
+    return makeGateResult(command, repoRoot, [
+      finding('GATE-ENV-UNRECOGNIZED', 'contracts/rules.json', 1, `未知 rule_id：${unknownRuleIds.join(', ')}（--rules/--exclude-rules 只接受 contracts/rules.json 登记的规则，拒绝静默忽略）`),
+    ], [], startMs, opts);
+  }
   if (!fs.existsSync(repoRoot)) {
     return makeGateResult(command, repoRoot, [
       finding('GATE-ENV-NO-DOCS', 'docs', 1, `项目根目录不存在：${repoRoot}`),
@@ -266,6 +279,11 @@ export function runGate(opts: EngineOptions): GateResult {
 
   if (families.has('exec') || command === 'exec') {
     const execAction = (opts.execAction || (opts.task || opts.changedFiles?.length || opts.base ? 'auto' : 'all')).toLowerCase();
+    if (!VALID_EXEC_ACTIONS.has(execAction)) {
+      return makeGateResult(command, repoRoot, [
+        finding('GATE-ENV-UNRECOGNIZED', 'cli', 1, `未知 exec 子动作：${execAction}（支持 ${Array.from(VALID_EXEC_ACTIONS).join('|')}，拒绝静默成功）`),
+      ], [], startMs, opts);
+    }
     const wantCr = execAction === 'cr' || execAction === 'all' || execAction === 'auto' || execAction === 'preflight';
     const wantBranch = execAction === 'branch' || execAction === 'all' || execAction === 'preflight' || Boolean(opts.branch);
     const wantScope = execAction === 'scope' || execAction === 'preflight' || Boolean(opts.changedFiles || opts.base);

@@ -31,7 +31,7 @@ v2.0.0 的核心变化是从“文档模板 + 脚本各自为政 + 长提示词�
 # 1. 安装到指定技能目录（不指定 -Target 时默认为 $HOME/.agents/skills）
 pwsh -NoProfile -File ./install.ps1 -Target <你的Agent技能目录>
 
-# 2. 只读检查安装一致性（不修改文件；有漂移/不一致退出 1，一致退出 0）
+# 2. 只读检查安装一致性（不修改文件；有漂移/不一致，或目标目录缺失/为空退出 1，一致退出 0）
 pwsh -NoProfile -File ./install.ps1 -Target <你的Agent技能目录> -Check
 ```
 
@@ -39,6 +39,7 @@ pwsh -NoProfile -File ./install.ps1 -Target <你的Agent技能目录> -Check
 
 - 参数仅三个：`-Target <目录>`、`-Check`、`-Force`。
 - 目标目录已存在同名技能且内容不同、未加 `-Force`：**退出 1 且不覆盖**；加 `-Force` 时先把旧技能目录备份到 `<Target>/.sdlc-backup/<时间戳>/<技能名>/` 再覆盖安装。
+- `-Check` 遇到目标目录缺失或为空直接按差异处理并 **退出 1**（不再假绿）；发现任何缺失/内容不一致/未退休本包旧目录均退出 1。
 - 安装后写入 `<Target>/.sdlc-skills-install.json`，记录 `packVersion` / `kitVersion` / `templateVersion`、安装时间与各技能哈希，供版本锁与漂移核验。
 - 用 `-Target` 指定自定义目录时不会写全局 `~/.sdlc-skills`。
 - **旧无前缀技能目录安全退休**：自 2.0.0 起 `grilling`、`test-driven-development` 正式改名为 `sdlc-grilling`、`sdlc-test-driven-development`。`install.ps1` 安装时只退休**本包安装过且哈希未改动**的旧目录（按清单哈希核对后移入 `<Target>/.sdlc-backup/<时间戳>/retired/`）；第三方同名技能或被你本地修改过的目录**绝不自动删除/移动**。`-Check` 发现尚未退休的本包旧目录会输出 `[LEGACY]` 并返回退出码 `1`，提示执行一次 `install.ps1 -Target ... -Force` 完成退休。若暂不退休或外部工具仍传旧名，`context build --skill grilling` / `--skill test-driven-development` 也会经 `LEGACY_SKILL_ALIASES` 自动映射为新技能且输出完全一致。
@@ -55,7 +56,7 @@ pwsh -NoProfile -File <技能目录>/sdlc-install/scripts/install-kit.ps1 -Actio
 
 `install-kit.ps1` 参数：`[-Action init|upgrade|check]`（默认 `check`，也支持位置参数如 `...install-kit.ps1 init`）、`-ProjectRoot`（默认当前目录）、`-BackupConflicts`、`-ApplyMigration`、`-Json`。
 
-- `init` 遇到同名不同内容的受管文件时，**不加 `-BackupConflicts` 直接 exit 2 且零写盘**；加 `-BackupConflicts` 才备份冲突文件后覆盖（随后按检查流程给出最终退出码）。
+- `init` 只把 **`replace` 类**同名不同内容文件视为冲突：不加 `-BackupConflicts` 直接 **exit 2 且零写盘**；加 `-BackupConflicts` 才备份并覆盖 replace 冲突文件。`managed`（`AGENTS.md`）始终合并 `SDLC-KIT:MANAGED` 托管块并保留本地内容，`living` 永不覆盖，`seed` 保留本地文件（均不会因 `init` 被覆盖）。
 
 ### 2.3 配置真人签发白名单与角色词典
 
@@ -322,8 +323,8 @@ S1 需求澄清与规格 ── [按需 sdlc-grilling] → sdlc-to-requirements(
 
 | 脚本与位置 | 阶段 | 由谁执行 | 执行优先级 | 输入 | 输出 / 副作用 | 退出码与说明 |
 |---|---|---|---|---|---|---|
-| `install.ps1`（技能包根） | S0 首次安装 / 每次升级技能包 | 维护者或项目负责人（人工执行；Agent 可协助预检，但安装目标须用户确认） | **P0-第一步**：先于 `install-kit.ps1`；若只更新项目内 kit，单独跑本脚本不够 | 包内 16 个 `sdlc-*` 技能目录与 `sdlc-install/assets/kit`；参数 `-Target <技能根>`（默认 `$HOME\.agents\skills`）、`-Force`、`-Check` | `-Target` 下 16 个技能目录、安装清单 `<Target>\.sdlc-skills-install.json`（含 `packVersion`/`kitVersion`/`templateVersion`、逐文件哈希与 `skillTreeDigests`、技能根外记录 `retiredLegacySkills`） | `0` 成功 / `-Check` 一致；`1` 同名冲突未加 `-Force` 或 `-Check` 检出漂移。见下方冲突与旧目录保护细则 |
-| `install-kit.ps1`（`sdlc-install/scripts/`） | S0 初始化 kit、日常 kit 升级、升级后健康检查 | 维护者 / R10（人工确认后执行；Agent 可先跑只读 `-Action check`） | **P0-先于业务写作**：新仓库写规格前必须 init；升级技能包后若 kit 契约/模板/引擎升级，须同步 upgrade kit | 技能包内 `sdlc-install/assets/kit` + `kit-policy.json`、目标 `-ProjectRoot`、开关 `-BackupConflicts`、`-ApplyMigration`、`-Json`、`-Action init\|upgrade\|check` | 项目 `docs/00-governance/`、`docs/standards/`、模板、脚本（含 bundle）、`AGENTS.md` 托管块、`docs/00-governance/kit-manifest.json`（含哈希）、按需备份目录与迁移写入 | `0` 成功 / `check` 一致；`1` `check` 发现受管文件漂移；`2` 环境错误、目标未 init 或 `init` 同名冲突未加 `-BackupConflicts`；`3` 升级预检需确认迁移（加 `-ApplyMigration`）或迁移后仍有 error / 待重签 |
+| `install.ps1`（技能包根） | S0 首次安装 / 每次升级技能包 | 维护者或项目负责人（人工执行；Agent 可协助预检，但安装目标须用户确认） | **P0-第一步**：先于 `install-kit.ps1`；若只更新项目内 kit，单独跑本脚本不够 | 包内 16 个 `sdlc-*` 技能目录与 `sdlc-install/assets/kit`；参数 `-Target <技能根>`（默认 `$HOME\.agents\skills`）、`-Force`、`-Check` | `-Target` 下 16 个技能目录、安装清单 `<Target>\.sdlc-skills-install.json`（含 `packVersion`/`kitVersion`/`templateVersion`、逐文件哈希与 `skillTreeDigests`、技能根外记录 `retiredLegacySkills`） | `0` 成功 / `-Check` 一致；`1` 同名冲突未加 `-Force`、`-Check` 检出漂移或目标目录缺失/为空。见下方冲突与旧目录保护细则 |
+| `install-kit.ps1`（`sdlc-install/scripts/`） | S0 初始化 kit、日常 kit 升级、升级后健康检查 | 维护者 / R10（人工确认后执行；Agent 可先跑只读 `-Action check`） | **P0-先于业务写作**：新仓库写规格前必须 init；升级技能包后若 kit 契约/模板/引擎升级，须同步 upgrade kit | 技能包内 `sdlc-install/assets/kit` + `kit-policy.json`、目标 `-ProjectRoot`、开关 `-BackupConflicts`（仅 replace 冲突覆盖）、`-ApplyMigration`、`-Json`、`-Action init\|upgrade\|check` | 项目 `docs/00-governance/`、`docs/standards/`、模板、脚本（含 bundle）、`AGENTS.md` 托管块、`docs/00-governance/kit-manifest.json`（含哈希）、按需备份目录与迁移写入 | `0` 成功 / `check` 一致；`1` `check` 发现受管文件漂移；`2` 环境错误、目标未 init 或 `init` 存在未授权的 `replace` 冲突（managed/living/seed 不覆盖）；`3` 升级预检需确认迁移（加 `-ApplyMigration`）或迁移后仍有 error / 待重签 |
 | `scripts/verify-kit.ps1`（仅源码仓） | 维护 / 发布前 | 包维护者、CI | **P1-发布门禁** | 源码仓 `manifest.yaml`（16 技能）与 kit 种子资产 | 只读输出校验报告（16 技能全 `sdlc-` 前缀、无残留无前缀目录、21 模板、7 脚本、18 规范 md、版本一致） | `0` 通过；非 0 失败 |
 | `scripts/verify-supply-chain.mjs`（仅源码仓） | 维护 / 发布前 | 包维护者、CI | **P1-发布门禁**：`test-pack.ps1` 与完整测试通过后 | `package.json` 等版本声明、16 `SKILL.md`、`tools/gate/dist` 与 kit bundle、lockfile、CHANGELOG、契约计数 | 只读输出 10 项供应链 JSON 报告（版本一致、SKILL `<6144B`、bundle 哈希同步、AST 外部依赖仅 Node 内置、隔离无 `node_modules` 下 AJV 正反实测、lockfile v3、无开发机绝对路径/私钥、CHANGELOG 段落、契约计数） | `0` 10 项全过；非 0 失败 |
 | `scripts/test-pack.ps1`（仅源码仓） | 维护 / 发布前 | 包维护者、CI | **P1-发布门禁** | 源码仓（在系统临时目录自建隔离沙箱，不动真实 `~/.agents/skills`） | 18 组黑盒安装/升级/幂等/冲突备份/旧目录安全退休/`-Check` 探测/薄包装端到端断言结果 | `0` 18 组全过；非 0 有组失败 |
@@ -349,7 +350,7 @@ pwsh -NoProfile -File <PACK>/install.ps1 -Target <SKILL_TARGET> -Check
 # 3. 新项目初始化 kit（在项目目录下执行；--ProjectRoot 也可显式指定）
 pwsh -NoProfile -File <SKILL_TARGET>/sdlc-install/scripts/install-kit.ps1 -Action init -ProjectRoot D:\work\my-project -Json
 
-# 4. 升级已有项目的 kit：先预检（可能返回 exit 3 提示需迁移），再加 -ApplyMigration 执行；本地改过的 seed/living 冲突加 -BackupConflicts 备份后覆盖
+# 4. 升级已有项目的 kit：先预检（可能返回 exit 3 提示需迁移），再加 -ApplyMigration 执行；仅 replace 类冲突被替换前备份，managed 合并、living/seed 保留本地，不因 -BackupConflicts 覆盖本地内容
 pwsh -NoProfile -File <SKILL_TARGET>/sdlc-install/scripts/install-kit.ps1 -Action upgrade -ProjectRoot D:\work\my-project
 pwsh -NoProfile -File <SKILL_TARGET>/sdlc-install/scripts/install-kit.ps1 -Action upgrade -ProjectRoot D:\work\my-project -BackupConflicts -ApplyMigration
 
@@ -372,6 +373,7 @@ pwsh -NoProfile -File scripts/test-pack.ps1
 - `node docs/00-governance/scripts/sdlc-gate.cjs <子命令> [子动作] [选项]`
 - 加 `--json` 输出结构化 JSON 到 stdout（便于 CI 解析）；加 `--fail-on-warn`（或薄包装 `-Strict`）把 warn 也升级为阻断。
 - 所有受 `GATE-ENV-NO-DOCS` 约束的检查类命令（`lint`/`trace`/`check`/`pre-release`/`exec`/`check-diff` 等），如果 `--path` 指向不存在路径、匹配不到任何受治理文档，或不传 `--path` 时全仓扫描到 **0 篇受治理文档**，都会报 `GATE-ENV-NO-DOCS` **exit 2**（拒绝空跑假绿）。
+- `lint --rules` / `--exclude-rules` **不能过滤掉强制环境/版本规则**（`GATE-ENV-NO-DOCS`、`GATE-ENV-UNRECOGNIZED`、`INSTALL-VERSION-LOCK` 始终生效）；传入未知 `rule_id` 或未知 `exec` 子动作会 fail-closed 报 `GATE-ENV-UNRECOGNIZED` 并 **exit 2**。
 
 | # | 子命令（及子动作） | 阶段 | 执行优先级 / 时机 | 由谁执行 | 核心参数（只用白名单 flag） | 输入 | 输出 / 写盘副作用与退出码 |
 |---|---|---|---|---|---|---|---|
@@ -381,17 +383,17 @@ pwsh -NoProfile -File scripts/test-pack.ps1
 | 4 | `check` | S1–S6 综合检查 | **P0-合入前**：默认一次跑 `lint` + `trace`；加 `--all` 扩为 `lint` + `trace` + `exec` 三族 | Agent 提交前自检、CI | `--all`、`--branch`、`--task`、`--openapi`、`--fail-on-warn`、`--out`、`--junit-out` | 受管文档、追溯矩阵、Git 分支/任务信息（`--all` 时） | lint+trace（`--all` 时含 exec）合并 findings 与退出码；只读 |
 | 5 | `pre-release` | S7 发布准出 | **P0-发布放行硬门禁**：上线前最后一次必须 exit 0 | R8 发布负责人触发、Agent/CI 执行 | `--path`、`--openapi`、`--fail-on-warn`、`--out`、`--junit-out` | 全仓文档、`kit-manifest.json` 版本锁、`traceability-matrix.md`、`TR` 等 | 默认执行 `check`（lint+trace 全族 + 版本锁，如 `INSTALL-VERSION-LOCK`、`TRACE-TR-RELEASE-STATE`）；加 `--all` 额外包含 `exec` 族。只读；退出码 0/1/2 |
 | 6 | `exec`（子动作 `cr` / `branch` / `scope` / `upstream` / `preflight` / `all`） | S5 编码前与 S5 过程中 | **P0-写码前硬门禁**：默认子动作 `all`；`preflight` 四组全开，是开工前标准动作 | Agent 每次开工与改代码前自检、CI | 子动作 + `--branch`、`--task`（任务编号或路径）、`--base`（对比基线分支/commit，如 `origin/main`）、`--files`（变更文件路径列表） | 当前 Git 分支、基线 diff 或 `--files`、`CR` 目录文件、任务包 `write_scope` 与上游状态 | `EXEC-CR-GATE`/`EXEC-BRANCH-GATE`/`EXEC-SCOPE-GATE`/`TASK-UPSTREAM-NOT-EFFECTIVE` 等 exec 族 findings；只读，0/1/2 |
-| 7 | `docpack`（子动作 `build` / `refresh` / `verify`） | S4 任务拆解后、S5 每次写码前 | **P0-阻断**：TASK 改 §1 或 §2 `需读章节` 后必须 `build`/`refresh`（两者代码路径完全相同）；写码前必须 `verify` | Agent 在 `sdlc-to-tasks`/`sdlc-implement` 中执行 | `--path`（TASK 文件或目录）或 `--task <任务编号>`、`--allow-draft-upstream`（仅限测试/草稿拼装）、`--filter-fr`/`--filter-ac`/`--filter-module` | TASK 文档 A 区、§2 `task-refs`（含 `定位` 与 `需读章节`）与上游文档 | `build`/`refresh`：重算并原子重写 §2 `版本`/`状态`/`校验值` 与 §3 `SDLC:GENERATED` 快照、同步 `write-scope` 表到 FM `write_scope`；`verify`（默认子动作）：只读核对 `TASK-SLICE-SET-MATCH`、切片哈希、`TASK-UPSTREAM-NOT-EFFECTIVE`。退出码 0 通过 / 1 不一致 / 2 找不到 TASK 或非 build/refresh/verify 子动作。**禁止其它子动作名（除 build/refresh/verify 外均 exit 2）** |
-| 8 | `review-pack` | 所有走 `approve` 类型的评审发起前（16 类） | **P0-评审第一步**：目标定稿准备评审时先生成；源文档或上游改动后须重跑 | Agent 执行，产出给独立 Critic | `--file <目标md>`（或 `--target`）、`--mode independent\|self-review`（默认 `independent`）、`--bump patch\|minor\|major\|vX.Y`、`--out-dir <目录>`（默认 `.sdlc/review-packs`）、`--reviewer <模型>` | 目标文档 + 上游文档 + 项目 lint 配置 | 对 16 类可签发类型：在内存应用预评审状态（冻结 `signingVersion` 默认 `v1.0`、设置 `review.mode/decision`、写入 `upstream` 快照、向变更记录表追加一行）后算 `target_content_sha256`（内容哈希 `H`：`canonicalHashPayload` 从 frontmatter 中剔除 `status`、`approval`、`upstream` 以及 `review.decision/report/report_sha256`（**`version` 与 `review.mode` 计入哈希**），正文剔除 `**状态**`/`**文档状态**`/`**评审/确认**`/`**评审结论**` 粗体摘要行），剥离自辩节、`<!-- critic-exclude:begin -->...<!-- critic-exclude:end -->` 块与 HTML 注释后，写 `<out-dir>/<code>-<时间戳>-<hash8>.json` 与同名 `.md`。**不回写目标文档**。对 CR/DELIVERY/TC/BUG/REVIEW 拒绝并 exit 1（零写盘） |
-| 9 | `review-submit` | 独立 Critic 交回结果后（16 类） | **P0-评审第二步**：紧跟 `review-pack` 之后；被拒后改完必须重新从 `review-pack` 开始 | 评审协调方（Agent 机械录入，严禁篡改 Critic 裁决）执行 | `--file <目标md>`、`--report <critic-result.json>`（兼容 `--target`、`--rubric-file`）、可选 `--reviewer <评审人标识>` | 目标文档当前状态 + 独立 Critic 按 `REVIEW_RESULT_SCHEMA` 输出的 JSON | 校验：① 当前目标+上游重算哈希 == `target_content_sha256`（不等则 `UPSTREAM-STALE` exit 1）；② JSON Schema（禁多余字段）与 6 个语义 Rubric 覆盖（漏项拒绝）；③ 评审人标识取 `--reviewer` 或 JSON `reviewer_agent_model`：不能为空/占位词/角色或大写短代码（正则 `^(TO\|R\d{1,2}\|[A-Z]{1,5})$`），`independent` 模式下还不能是 `作者本人`/`本人`/`self`（忽略大小写）或去括号备注后等于目标 `author`；④ 脚本独立重算裁决（不信自报 `verdict_summary`）：任一 `unknown` 或任一 `P0 fail` → `不通过`（两者均不可被例外豁免）；否则若有 `P1 fail` 但任一缺少有效已批准 `exception_id` → `不通过`；否则若存在任何 `fail`（全部 P1 fail 均已被有效例外覆盖，或仅有 `P2 fail`）→ `有条件通过`；全 `pass` → `通过`；⑤ 结论非 `不通过` 时目标模拟机器 `lint` 必须 0 error。通过后回写目标 `version`/`review`/`status`（draft→in_review）并新建 `docs/00-governance/reviews/review-YYYYMMDD-NNN-<slug>.md`（`REVIEW` 报告自身 `status`：通过/有条件通过为 `effective`，否则 `in_review`），两份原子写入、失败整体回滚，并断言内容哈希不变。退出码 **`0` = 提交受理成功（只要 Schema/覆盖/哈希/模拟 lint 通过就写盘并返回 `reviewDecision`；结论为 `不通过` 时也返回 0，但目标仍是 `in_review`，后续 `approve` 会因结论非 `通过/有条件通过` 拒绝）** / `1` = 提交校验失败（哈希过期、Schema/6 Rubric 未全覆盖、独立性问题、非 `不通过` 时目标 lint 有 error、生成报告自检失败等，全部零写盘）/ `2` = 参数缺失 |
+| 7 | `docpack`（子动作 `build` / `refresh` / `verify`） | S4 任务拆解后、S5 每次写码前 | **P0-阻断**：TASK 改 §1 或 §2 `需读章节` 后必须 `build`/`refresh`（两者代码路径完全相同）；写码前必须 `verify` | Agent 在 `sdlc-to-tasks`/`sdlc-implement` 中执行 | `--path`（TASK 文件或目录）或 `--task <任务编号>`、`--allow-draft-upstream`（仅限测试/草稿拼装）、`--filter-fr`/`--filter-ac`/`--filter-module`（按行过滤生成切片并持久化到 TASK frontmatter `slice_filter`）、`--clear-filter`（清除持久化过滤） | TASK 文档 A 区、§2 `task-refs`（含 `定位` 与 `需读章节`）与上游文档 | `build`/`refresh`：重算并原子重写 §2 `版本`/`状态`/`校验值` 与 §3 `SDLC:GENERATED` 快照、同步 `write-scope` 表到 FM `write_scope`，并写入/更新 `slice_filter`；`verify`（默认子动作）：只读核对 `TASK-SLICE-SET-MATCH`、切片哈希、`TASK-UPSTREAM-NOT-EFFECTIVE`，且 CLI 传入的过滤参数必须与已持久化 `slice_filter` 一致（不一致 exit 1）。过滤会改变任务包正文/哈希，若 TASK 已 `effective` 须走 CR/重评重签。退出码 0 通过 / 1 不一致 / 2 找不到 TASK、非 build/refresh/verify 子动作或同时传 `--clear-filter` 与过滤参数 |
+| 8 | `review-pack` | 所有走 `approve` 类型的评审发起前（16 类） | **P0-评审第一步**：目标定稿准备评审时先生成；源文档或上游改动后须重跑 | Agent 执行，产出给独立 Critic | `--file <目标md>`（或 `--target`）、`--mode independent\|self-review`（默认 `independent`）、`--reviewer <模型标识>`（**必填**，非占位文本）、`--bump patch\|minor\|major\|vX.Y`、`--out-dir <目录>`（默认 `.sdlc/review-packs`） | 目标文档 + 上游文档 + 项目 lint 配置 | 对 16 类可签发类型且目标/输出目录位于仓库内：在内存应用预评审状态（冻结 `signingVersion` 默认 `v1.0`、设置 `review.mode/decision`、写入 `upstream` 快照、向变更记录表追加一行）后算 `target_content_sha256`（内容哈希 `H`：`canonicalHashPayload` 从 frontmatter 中剔除 `status`、`approval`、`upstream` 以及 `review.decision/report/report_sha256`（**`version` 与 `review.mode` 计入哈希**），正文剔除 `**状态**`/`**文档状态**`/`**评审/确认**`/`**评审结论**` 粗体摘要行），剥离自辩节、`<!-- critic-exclude:begin -->...<!-- critic-exclude:end -->` 块与 HTML 注释后，写 `<out-dir>/<code>-<时间戳>-<hash8>.json` 与同名 `.md`。**受保护证据标题（Agent 参与/逐章自检结果/自检结果/完成门禁核对/检查证据）不会被当作自辩剥离**。**不回写目标文档**。缺 `--reviewer`、非法 `--mode` exit 2；对 CR/DELIVERY/TC/BUG/REVIEW 拒绝并 exit 1（零写盘） |
+| 9 | `review-submit` | 独立 Critic 交回结果后（16 类） | **P0-评审第二步**：紧跟 `review-pack` 之后；被拒后改完必须重新从 `review-pack` 开始 | 评审协调方（Agent 机械录入，严禁篡改 Critic 裁决）执行 | `--file <目标md>`、`--report <critic-result.json>`（兼容 `--target`、`--rubric-file`）、可选 `--reviewer <评审人标识>` | 目标文档当前状态 + 独立 Critic 按 `REVIEW_RESULT_SCHEMA` 输出的 JSON | 校验：① 当前目标+上游重算哈希 == `target_content_sha256`（不等则 `UPSTREAM-STALE` exit 1）；② JSON Schema（禁多余字段）与 6 个语义 Rubric 覆盖（漏项拒绝）；③ 评审人标识取 `--reviewer` 或 JSON `reviewer_agent_model`：不能为空/占位词/角色或大写短代码（正则 `^(TO\|R\d{1,2}\|[A-Z]{1,5})$`），`independent` 模式下还不能是 `作者本人`/`本人`/`self`（忽略大小写）或去括号备注后等于目标 `author`；④ 脚本独立重算裁决（不信自报 `verdict_summary`）：任一 `unknown` 或任一 `P0 fail` → `不通过`（两者均不可被例外豁免）；否则若有 `P1 fail` 但任一缺少有效已批准 `exception_id` → `不通过`；否则若存在任何 `fail`（全部 P1 fail 均已被有效例外覆盖，或仅有 `P2 fail`）→ `有条件通过`；全 `pass` → `通过`；⑤ 结论非 `不通过` 时目标模拟机器 `lint` 必须 0 error。目标与报告路径必须位于仓库内。通过后回写目标 `version`/`review`/`status`（draft→in_review）并新建 `docs/00-governance/reviews/review-YYYYMMDD-NNN-<slug>.md`（`REVIEW` 报告自身 `status`：通过/有条件通过为 `effective`，否则 `in_review`），两份原子写入、任意一份写盘失败整体回滚，并断言内容哈希不变。退出码 **`0` = 提交受理成功（只要 Schema/覆盖/哈希/模拟 lint 通过就写盘并返回 `reviewDecision`；结论为 `不通过` 时也返回 0，但目标仍是 `in_review`，后续 `approve` 会因结论非 `通过/有条件通过` 拒绝）** / `1` = 提交校验失败（哈希过期、Schema/6 Rubric 未全覆盖、独立性问题、非 `不通过` 时目标 lint 有 error、生成报告自检失败等，全部零写盘）/ `2` = 参数缺失 |
 | 10 | `approve` | 16 类可签发文档的生效时刻 | **P0-不可逆门禁（原子可回滚）**：`review-submit` 通过后，由非作者真人执行 | **必须是真人签发人**（`.sdlc/owners.yaml` 登记的姓名或 `id`，且 ≠ `author`） | `--file <目标md>`、`--signer <姓名或id>`、可选 `--date <YYYY-MM-DD>`（默认当天） | 目标文档、绑定的 `REVIEW` 报告（`review.report`）、上游快照、`owners.yaml`、全仓当前文档 | 内部依次执行：定位与 `kit-manifest.json` 版本锁（step0，exit 2）→ 签发人白名单且非作者（step1）→ 计算内容哈希 `H` 并校验评审证据（step3：报告存在且为 REVIEW、要求独立签发的类型 `review.mode` 须 `independent`、结论为 `通过`/`有条件通过`、`reviewed_target_sha256` 与 `report_sha256` 匹配、报告 lint 0 error）→ 上游新鲜度（step4，`UPSTREAM-STALE`；已 `deprecated` 上游移除不报错）→ 开放问题闭环（step5）→ SemVer 与变更记录末行版本一致（step6）→ **step2 全仓模拟签发 lint 预检（含本目标签发生效的 overlay 跑全仓 lint，必须 `exitCode === 0`，因此仓内其它文档有 lint error 也会拦截本次签发）** → step7 原子写入 `status: effective`、真人 `approval`、自动重建头部粗体摘要行、重解析自检（失败回滚）、追加审计日志 `.sdlc/approval-audit.jsonl`。16 类：PRD、MOD、FEAT、TD、ADR、API、DB、UIUX、TASK、TP、TR、ITER、RELEASE、RUNBOOK、INCIDENT、SECURITY。**其余 5 类（CR/DELIVERY/TC/BUG/REVIEW）入口直接拒绝，exit 1 且零写盘** |
 | 11 | `migrate` | 老项目升级 v2 / 文档结构治理迁移 | **P1-先 dry-run 后落盘**：`install-kit.ps1 -Action upgrade` 内部也会按需调用 | R10/维护者（人工确认后 `--write`） | `--path`（限定子集，可多次）、`--write`、`--date`、`--json` | 项目内现有 `docs/` 文档 | 默认 **DRY-RUN 只输出不落盘**：打印 `scanned/changed/unchanged/written` 与迁移计划；`--write`（或 `--apply`）实际写盘——补全 frontmatter、迁移旧字段/章节、收敛变更记录，并把无 v2 签发哈希绑定的旧“已生效”诚实退回 `in_review`（`legacy_review.legacy_unverified: true`，绝不伪造 approval，后续须重新评审签发）。退出码：报告 `ok=true` 为 `0`，仍有阻断项为 `1` |
-| 12 | `context`（子动作 `build`；或直接 `node .../sdlc-context.cjs build ...`） | S1–S7 每个技能动笔前 | **P1-每次任务开始先装配**：替换“全文灌入”，按技能精准取切片与 P0 卡片 | Agent（各 `sdlc-*` 技能 §3 标准动作） | `--skill <16个技能名之一>`（强烈建议显式传）、可选 `--feature <FEAT-...>`、`--task <TASK-...>`、`--tags t1,t2`、`--max-tokens 1200`、`--out <输出md路径>` | 当前项目文档与 `contracts/cards` 规则卡片、`skillBaselines` | 非 `--json` 且未给 `--out` 时默认把 Markdown 上下文包直接输出到 stdout（供直接贴入上下文），加 `--out` 时写 Markdown 到指定文件，`--json` 时输出含 `markdown`/`omittedNonP0Ids` 等字段的对象。只读（不写项目文档），成功 exit 0。**注意：CLI 缺省 skill 字符串为 `'sdlc-coding'`（非 16 正式技能名之一），省略 `--skill` 只会命中通用卡片回退而丢失技能专属基线，因此务必显式传 `--skill sdlc-...`** |
+| 12 | `context`（子动作 `build`；或直接 `node .../sdlc-context.cjs build ...`） | S1–S7 每个技能动笔前 | **P1-每次任务开始先装配**：替换“全文灌入”，按技能精准取切片与 P0 卡片 | Agent（各 `sdlc-*` 技能 §3 标准动作） | `--skill <16个技能名之一>`（**必填**）、可选 `--feature <已存在FEAT-...>`、`--task <已存在TASK-...>`、`--tags t1,t2`、`--max-tokens 1200`、`--out <输出md路径>` | 当前项目文档与 `contracts/cards` 规则卡片、`skillBaselines` | 非 `--json` 且未给 `--out` 时默认把 Markdown 上下文包直接输出到 stdout，加 `--out` 时写 Markdown 到指定文件，`--json` 时输出含 `markdown`/`omittedNonP0Ids` 等字段的对象。只读，成功 exit 0。**fail-closed：缺 `--skill`、未知技能、`--feature`/`--task` 不存在一律 exit 2，不再回退默认 `sdlc-coding`**；`p0Injected/p0Coverage` 按真实注入计算 |
 | 13 | `inventory` | 任意阶段盘点资产 | **P2-按需**：R10 盘点文档数量/状态/编号时使用 | Agent / R10 / 人工 | 无专有必填参数（支持全局 `--repo-root`、`--out` 等通用参数） | `docs/` 下受管文档 | 生成 Markdown 文档清单；非 `--json` 时输出 Markdown 到 stdout（也可配 `--out <文件>` 落盘清单 md），只读，exit 0 |
 | 14 | `dependency-index` | 影响分析与升级前 | **P2-按需（CR 前必用）**：提 CR、迁移或批量重签前查依赖方向 | Agent / R10 | `--write`（不加则 dry-run 不写盘）、`--out <路径>`（指定索引文件落盘位置） | `docs/` 下文档 frontmatter `upstream` 与正文引用 | 文档依赖方向索引（上游 ← 下游）。默认只输出 dry-run 报告与内容预览，`--write` 才写索引文件（`--out` 指定路径，默认路径由引擎决定）。只读模式 exit 0 |
-| 15 | `sync-standards` | S0 基座同步、规范更新 | **P1-谨慎写盘**：规范源升级后同步到项目 `docs/standards/`，默认 dry-run | R10 / 维护者人工确认 | `--source-dir <kit的docs/standards>`（兼容 `--source`；缺省查环境变量 `SDLC_KIT_STANDARDS` → `~/.sdlc-skills/current.json` 的 `kitPath`）、`--target-dir`（默认项目 `docs/standards`）、`--write`、`--force-shrink` | 源规范目录 + 项目现有 `docs/standards` | 比对源与目标规范文件差异（新增/更新/多余/缩减比例）；默认 dry-run 输出报告，加 `--write` 才写盘；若目标文件数缩减超 50% 会拒绝防误清空，须显式加 `--force-shrink` 才允许大幅缩减。源目录找不到 exit 2；返回 `rep.exitCode` |
-| 16 | `check-diff` | S5/S6 MR 合入与增量门禁 | **P0-MR 增量检查**：代码/文档 MR 对基线分支跑增量门禁 | CI Runner / Agent | `--base <基线分支/commit>`（不传由引擎默认）、`--files f1,f2`（显式变更文件）、`--mode check`（默认 check，也可 `lint`）、`--junit <XML>`、`--branch <分支>`、`--junit-out`/`--out` | Git diff（或 `--files`）涉及文档与代码、JUnit XML（若传） | 对变更范围执行 `check`（lint+trace，含 `TRACE-COVERAGE-JUNIT`/`TRACE-COVERAGE-ALL-ITEMS` 等按 `--mode` 裁剪）并支持 `--junit-out`/`--out` 输出报告；只读，0/1/2 |
-| 17 | `metrics` | S7 复盘与阶段性质量度量 | **P2-按需（里程碑/试点后）**：衡量逃逸率与上下文压缩效果，遵守统计诚实边界 | R10 / 质量负责人 | `--input <metrics-input.json>`（指标数据 JSON）、`--freeze-baseline`（首次冻结基线）、`--write`（写 Markdown 报告）、`--out <输出md路径>` | 指标输入 JSON（结构见下方示例，含 `dataSource`/`baseline`/`escape` 等） | 计算 EDD/100FR 压降比与 Wilson 95% 置信上限、Golden 召回/误报、变异击杀率、上下文装配压降。默认只输出 Markdown 报告到 stdout；加 `--write` 才把报告写到 `--out` 指定路径（默认 `docs/00-governance/quality-metrics.md`）。基线首次 `--freeze-baseline` 写入 `.sdlc/metrics-baseline.json` 并记 `sha256`/`frozenAt`。退出码：`baselineUntouched=false`（基线被篡改）→ **3**；其余正常计算（即使统计样本不足未达宣称门槛）→ **0**（看报告中 `claimed100xSupported` 布尔值） |
+| 15 | `sync-standards` | S0 基座同步、规范更新 | **P1-谨慎写盘**：规范源升级后同步到项目 `docs/standards/`，默认 dry-run | R10 / 维护者人工确认 | `--source-dir <kit的docs/standards>`（兼容 `--source`；缺省查环境变量 `SDLC_KIT_STANDARDS` → `~/.sdlc-skills/current.json` 的 `kitPath`）、`--target-dir`（默认项目 `docs/standards`）、`--write`、`--force-shrink` | 源规范目录 + 项目现有 `docs/standards` | 比对源与目标规范文件差异，输出精确区分 `created` / `updated` / `unchanged` / `obsolete`（目标多余文件仅列入 `obsolete` 报告、不自动删除）；默认 dry-run 只报告，`--write` 只写入实际新增/变更的文件（不会因无变化文件触碰磁盘）；目标文件数缩减超 50% 拒绝防误清空，须显式加 `--force-shrink`。源目录找不到 exit 2；返回 `rep.exitCode` |
+| 16 | `check-diff` | S5/S6 MR 合入与增量门禁 | **P0-MR 增量检查**：代码/文档 MR 对基线分支跑增量门禁 | CI Runner / Agent | `--base <基线分支/commit>`（不传由引擎默认）、`--files f1,f2`（显式变更文件）、`--mode check`（默认 check，也可 `lint`）、`--junit <XML>`、`--branch <分支>`、`--junit-out`/`--out` | Git diff（或 `--files`）涉及文档与代码、JUnit XML（若传） | 对变更范围执行 `check`（lint+trace，含 `TRACE-COVERAGE-JUNIT`/`TRACE-COVERAGE-ALL-ITEMS` 等按 `--mode` 裁剪）并支持 `--junit-out`/`--out` 输出报告；**纯代码/配置 MR 不涉及受治理 Markdown 时直接 exit 0，输出 `extra.skippedReason="no-governed-markdown-changes"`**；显式 `--files` 时 DB SQL 扫描仅限指定文件；只读，0/1/2 |
+| 17 | `metrics` | S7 复盘与阶段性质量度量 | **P2-按需（里程碑/试点后）**：衡量逃逸率与上下文压缩效果，遵守统计诚实边界 | R10 / 质量负责人 | `--input <metrics-input.json>`（指标数据 JSON）、`--freeze-baseline`（首次冻结基线）、`--write`（写 Markdown 报告）、`--out <输出md路径>` | 指标输入 JSON（结构见下方示例，含 `dataSource`/`baseline`/`escape` 等） | 计算 EDD/100FR 压降比与 Wilson 95% 置信上限、Golden 召回/误报、变异击杀率、上下文装配压降。**只读，不创建 `.sdlc` 目录**；默认只输出 Markdown 报告到 stdout；加 `--write` 才把报告写到 `--out` 指定路径（默认 `docs/00-governance/quality-metrics.md`）。基线首次 `--freeze-baseline` 写入 `.sdlc/metrics-baseline.json` 并记 `sha256`/`frozenAt`。退出码：`baselineUntouched=false`（基线被篡改）→ **3**；其余正常计算（即使统计样本不足未达宣称门槛）→ **0**（看报告中 `claimed100xSupported` 布尔值） |
 
 > **`trace` 族 5 条规则的源码级精确含义**（均取自 `tools/gate/src/rules/trace.ts`，避免与字面猜测混淆）：
 > 1. **`TRACE-GRAPH-FIELDS-ONLY`**：结构化表（如 FEAT 依赖关系表的对象）与**正文散文（非表格、非注释）中的编号字面量**（`PRD/MOD/FEAT/FR/AC/TD/ADR/API/DB/TASK/TP/TC/TR/BUG` 等前缀，`CR` 和 `EX` 除外）若指向库中不存在的编号：`status: effective` 文档报 **error**；`draft`/`in_review` 文档且格式合法时降为 **warning**（加 `--fail-on-warn` 同样阻断！）。
@@ -451,15 +453,15 @@ node $CJS exec branch --branch feat/auth/TASK-AUTH-02-01
 node $CJS exec scope --base origin/main --files src/main/java/com/riccon/auth/CardFreezeService.java
 node $CJS exec upstream --task TASK-AUTH-02-01
 
-# ── 7. docpack：build/refresh（同义）生成 §3 快照；verify（默认）写码前只读核验 ──
-node $CJS docpack build --path docs/tasks/auth-task-02-01-freeze.md
-node $CJS docpack refresh --task TASK-AUTH-02-01
+# ── 7. docpack：build/refresh（同义）生成 §3 快照并持久化 slice_filter；verify（默认）写码前只读核验且过滤参数须与已持久化一致；--clear-filter 清除过滤 ──
+node $CJS docpack build --path docs/tasks/auth-task-02-01-freeze.md --filter-module MOD-AUTH
+node $CJS docpack verify --path docs/tasks/auth-task-02-01-freeze.md --filter-module MOD-AUTH
+node $CJS docpack refresh --task TASK-AUTH-02-01 --clear-filter
 node $CJS docpack verify --path docs/tasks/auth-task-02-01-freeze.md
-node $CJS docpack verify --path docs/tasks/auth-task-02-01-freeze.md --filter-fr FR-AUTH-01-01
 
-# ── 8. review-pack：生成评审包（16 类可签发文档；不改写目标）──
-node $CJS review-pack --file docs/requirements/prd-100-auth.md --mode independent
-node $CJS review-pack --file docs/tasks/auth-task-02-01-freeze.md --bump patch --out-dir .sdlc/review-packs
+# ── 8. review-pack：生成评审包（16 类可签发文档；不改写目标；--reviewer 必填，缺失/占位 exit 2）──
+node $CJS review-pack --file docs/requirements/prd-100-auth.md --mode independent --reviewer critic-claude-4
+node $CJS review-pack --file docs/tasks/auth-task-02-01-freeze.md --mode independent --reviewer critic-claude-4 --bump patch --out-dir .sdlc/review-packs
 
 # ── 9. review-submit：提交独立 Critic 产出的 JSON（Critic 报告格式见 §8）──
 node $CJS review-submit --file docs/requirements/prd-100-auth.md --report .sdlc/review-packs/critic-prd-100-result.json --reviewer critic-claude-4
@@ -738,7 +740,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
    - 需求层零技术细节专检：`node docs/00-governance/scripts/sdlc-gate.cjs lint --rules REQ-LAYERING-AST --scan-explicit-any --path docs/requirements`
    - 矩阵同步与追溯检查：为防止新 FEAT 报「孤立特性」（TRACE-ORPHAN-MATRIX 要求每个非废弃 FEAT 都在矩阵主表「特性」列结构化登记），允许你在 docs/00-governance/traceability-matrix.md 主表为本批新 FEAT 补登对应行（状态列如实填「待评审」，尚未产出的下游列留 `—`，不要全行 `—`）。随后运行 `node docs/00-governance/scripts/sdlc-gate.cjs trace` 与 `node docs/00-governance/scripts/sdlc-gate.cjs inventory`。注意：S1 阶段尚无 TC 关联 AC 或矩阵 17 项结论仍为「待填」时，全仓 `trace` 会如实报 `TRACE-COVERAGE-JUNIT`（孤立 AC）或 `TRACE-COVERAGE-ALL-ITEMS` 等阶段未到项——**禁止**为了消这些 error 去编造 TC 行或把矩阵 17 项乱填「是」；S1 准出硬门禁是全部需求文档 `lint --fail-on-warn` exit 0、需求层零技术细节、`TRACE-ORPHAN-MATRIX`/`TRACE-GRAPH-FIELDS-ONLY` 无 error，其余阶段未到 `trace` 提示如实列出移交后续阶段。
 6. 开放问题处理：未拍板事项写进 <!-- table:open-questions --> 开放问题表（状态写 open 类契约允许值，参照模板初始格式），正文如实声明存在开放问题；**但注意**：若你要进入 approve 签发，引擎 step5 会检查开放问题闭环，因此正式签发前必须请我把 open 项拍板后改为已闭环状态（或按模板契约移出未决态），不要假装关闭未回答的问题。
-7. 按顺序为本次目标文档生成评审包（若我已确认先送审 FEAT 或全套送审，则对已具备条件的目标运行）：`node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档路径> --mode independent`，把生成的 .md Critic 阅读版路径和 target_content_sha256 交给我（或交给独立的 Critic 会话）。Critic 返回合规 JSON 后，可由我指令你机械执行 review-submit；最后**提醒我由王芳在终端亲自执行 approve --file <路径> --signer 王芳**，你绝不代跑 approve。
+7. 按顺序为本次目标文档生成评审包（若我已确认先送审 FEAT 或全套送审，则对已具备条件的目标运行）：`node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档路径> --mode independent --reviewer <独立评审模型标识>`（`--reviewer` 必填，缺失/占位 exit 2），把生成的 .md Critic 阅读版路径和 target_content_sha256 交给我（或交给独立的 Critic 会话）。Critic 返回合规 JSON 后，可由我指令你机械执行 review-submit；最后**提醒我由王芳在终端亲自执行 approve --file <路径> --signer 王芳**，你绝不代跑 approve。
 
 【禁止执行的操作】
 - 严禁在需求层出现任何技术实现细节（REQ-LAYERING-AST）：SQL 语句、表名/字段类型长度（如 VARCHAR(32)）、接口路径（如 /v1/login）、缓存 Key、Redis/Kafka 类名、超时毫秒数、Java/类名、具体技术框架选型（这些留给 TD/API/DB）。
@@ -803,7 +805,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
 5. 对 TD（和 ADR，若有）执行只读门禁直至 0 error：
    - `node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-td-001-design.md --fail-on-warn`
    - `node docs/00-governance/scripts/sdlc-gate.cjs trace`
-6. 门禁全过后执行 review-pack（--mode independent）生成评审包并交独立 Critic 评审；Critic JSON 合规返回后可由我指令你执行 review-submit。若结论为「通过」或「有条件通过」，**提醒非作者真人（王芳）执行 approve --file ... --signer 王芳**使其生效；你绝不代跑 approve。
+6. 门禁全过后执行 review-pack（`--mode independent --reviewer <独立评审模型标识>`）生成评审包并交独立 Critic 评审；Critic JSON 合规返回后可由我指令你执行 review-submit。若结论为「通过」或「有条件通过」，**提醒非作者真人（王芳）执行 approve --file ... --signer 王芳**使其生效；你绝不代跑 approve。
 
 【禁止执行的操作】
 - 严禁在 FEAT 上游未 effective 的情况下把 TD 送审签发为 effective（先核实前置，不伪造上游状态）。
@@ -867,7 +869,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
    - `node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-api-001-login.md --openapi docs/design/auth/auth-api-001-login.openapi.yaml --fail-on-warn`
    - `node docs/00-governance/scripts/sdlc-gate.cjs lint --openapi docs/design/auth/auth-api-001-login.openapi.yaml`
    - `node docs/00-governance/scripts/sdlc-gate.cjs trace --openapi docs/design/auth/auth-api-001-login.openapi.yaml`
-8. 0 error 后执行 review-pack --file docs/design/auth/auth-api-001-login.md --mode independent 交独立 Critic；合规结果经 review-submit 后，提醒王芳真人执行 approve（你只提供命令文本，不代执行）。
+8. 0 error 后执行 `review-pack --file docs/design/auth/auth-api-001-login.md --mode independent --reviewer <独立评审模型标识>` 交独立 Critic；合规结果经 review-submit 后，提醒王芳真人执行 approve（你只提供命令文本，不代执行）。
 
 【禁止执行的操作】
 - 严禁路径使用 /api/... 前缀、缺少 /v数字 版本段、包含下划线或驼峰路径段、或含未在 TD if-registry 登记的接口项编号（API-IF-IN-TD 拦截）。
@@ -923,7 +925,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
 5. 运行只读门禁直至 0 error：
    - `node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-db-001-card.md --fail-on-warn`（确保 DB-LOGIC-DELETE、LINT-* 全过）
    - `node docs/00-governance/scripts/sdlc-gate.cjs trace`
-6. 门禁全过后执行 review-pack --file docs/design/auth/auth-db-001-card.md --mode independent，交独立 Critic；合规结果经 review-submit 后提醒王芳真人 approve（你不代跑 approve）。
+6. 门禁全过后执行 `review-pack --file docs/design/auth/auth-db-001-card.md --mode independent --reviewer <独立评审模型标识>`，交独立 Critic；合规结果经 review-submit 后提醒王芳真人 approve（你不代跑 approve）。
 
 【禁止执行的操作】
 - 严禁使用 t_ / tb_ 前缀或含大写/短横线的表名；严禁使用 `is_deleted` 直接进 UNIQUE 索引而漏 `delete_token` 双字段方案（除非该表按规则明确声明不逻辑删除）。
@@ -978,7 +980,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
 8. 运行机器门禁直至 0 error：
    - `node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-uiux-001-login.md --fail-on-warn`
    - `node docs/00-governance/scripts/sdlc-gate.cjs trace`
-9. 0 error 后运行 review-pack --file docs/design/auth/auth-uiux-001-login.md --mode independent 交独立 Critic；合规结果经 review-submit 后提醒王芳真人 approve（你不代跑 approve）。
+9. 0 error 后运行 `review-pack --file docs/design/auth/auth-uiux-001-login.md --mode independent --reviewer <独立评审模型标识>` 交独立 Critic；合规结果经 review-submit 后提醒王芳真人 approve（你不代跑 approve）。
 
 【禁止执行的操作】
 - 严禁漏掉 10 个规定状态列中的任何一个，严禁自造列名，严禁用整行「—」或笼统的“同左/略”糊过状态矩阵。
@@ -1125,7 +1127,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
    - 只读一致性检查：`node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --path docs/tasks/auth-task-02-01-login.md`（验证 `TASK-SLICE-SET-MATCH` 三方一致：`ctx:` 行声明 == §2 `需读章节` 声明 == §3 快照块章节集合，且 slice_sha256 与上游当前切片一致、上游全部 effective）
    - 文档门禁：`node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/tasks/auth-task-02-01-login.md --fail-on-warn`
 8. 生成评审与生效准备（TASK 属于 16 类可签发类型）：
-   - `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/tasks/auth-task-02-01-login.md --mode independent`（注意：这一步会在内存预置 signingVersion 并计算哈希，不会改目标文件）
+   - `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/tasks/auth-task-02-01-login.md --mode independent --reviewer <独立评审模型标识>`（注意：这一步会在内存预置 signingVersion 并计算哈希，不会改目标文件）
    - 将生成的 Critic 阅读版 `.md` 交给**独立的 Critic 会话**评审；拿到合规 critic-result.json 后（若我明确授权你代为执行机械录入）运行 review-submit（会把 `version` 写入 frontmatter、生成 REVIEW 报告并回写 `review` 绑定）。
    - 提醒 R6 负责人确认 §2 引用区与 write_scope 无误后，由非作者真人（王芳）执行 `approve --file ... --signer 王芳` 使 TASK 变为 `effective`（你绝不代跑 approve）。
    - TASK 生效后建议再跑一次只读核验：`node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --path docs/tasks/auth-task-02-01-login.md`（确认 approve 没有改变内容哈希 H 导致 §3 或 review 绑定失效）。
@@ -1199,7 +1201,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
    - `node docs/00-governance/scripts/sdlc-gate.cjs trace`（检查 `TC` 表的用例编号与关联 AC 已进追溯图且无幽灵引用）
    - 阶段门禁边界（重要，先理解再汇报）：`lint --path` 不会跑 JUnit 比对，本阶段 TP/TC 的 `lint --path --fail-on-warn` 必须 **exit 0**；而全量 `trace` 还包含 `TRACE-COVERAGE-JUNIT`（检查 TC 关联 AC、`自动化测试标识` 非空、AC 覆盖，并在有 XML 时验证通过）以及矩阵 17 项检查表 `结论`（模板默认「待填」会报 `TRACE-COVERAGE-ALL-ITEMS`）。S4 设计阶段 TC `结果` 如实填「未执行」时，全量 `trace` 因未执行人工用例、部分 AC 未关联 TC 或矩阵 17 项未核对而报错属于**阶段未到的正常信号**——**严禁**为消这些 error 把 TC 结果谎填通过或伪造 XML。交付时如实区分「TP/TC 自身 lint 0 error、TC 引用的 AC 均真实存在」与「全链路 trace/JUnit/矩阵门禁待 S5/S6 执行后闭环」。
 6. 分流生效闭环（严格区分两类不同规则）：
-   - `TP`（`requiresApprovalSignature: true`）：运行 `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/testing/auth/auth-tp-001-plan.md --mode independent` → 交独立 Critic → 合规结果由我授权后执行 `review-submit` → 提醒王芳真人执行 `approve --file docs/testing/auth/auth-tp-001-plan.md --signer 王芳`。
+   - `TP`（`requiresApprovalSignature: true`）：运行 `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/testing/auth/auth-tp-001-plan.md --mode independent --reviewer <独立评审模型标识>` → 交独立 Critic → 合规结果由我授权后执行 `review-submit` → 提醒王芳真人执行 `approve --file docs/testing/auth/auth-tp-001-plan.md --signer 王芳`。
    - `TC`（`requiresApprovalSignature: false`）：**绝不调用 review-pack / review-submit / approve**（引擎会直接拒绝 exit 1）。保持 `status: draft`（不要改成 `effective`！），通过 Git 分支提交 MR、附上述 `lint --path` 与 `trace` 的 0 error 证据，请 R7 测试负责人评审合入。
 
 【禁止执行的操作】
@@ -1361,7 +1363,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
   # ...执行测试产出 JUnit XML，写 TR 与 BUG 后（TR 走完整评审链）：
   node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/testing/auth/ --fail-on-warn
   node docs/00-governance/scripts/sdlc-gate.cjs trace --rules TRACE-COVERAGE-JUNIT --path docs/testing/auth/auth-test-cases.md --junit <JUnit XML路径>
-  node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/testing/auth/auth-tr-v1.0.0.md
+  node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/testing/auth/auth-tr-v1.0.0.md --mode independent --reviewer <独立评审模型标识>
   node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file docs/testing/auth/auth-tr-v1.0.0.md --report <Critic JSON> --reviewer critic-model-id
   node docs/00-governance/scripts/sdlc-gate.cjs approve --file docs/testing/auth/auth-tr-v1.0.0.md --signer licong --date 2026-12-24
   ```
@@ -1427,7 +1429,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
    - `node docs/00-governance/scripts/sdlc-gate.cjs trace --rules TRACE-COVERAGE-JUNIT --junit <真实JUnit XML文件或目录>`
    - 若 TC 是跨特性的合集且你希望只核对本次 TR 覆盖的特性，也可先跑全量 trace 看具体报错条目，逐一修复真实的“未执行自动化测试标识不存在/未 passed/孤立 AC”问题。
 3. 评审与签发（TR 走 16 类签发链；TC 与 BUG **禁止**传给 `review-pack`/`review-submit`/`approve`，它们会 exit 1 拒绝）：
-   - `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/testing/auth/auth-tr-v1.0.0.md` （把生成的 .md 评审包交给与本会话隔离的 Critic 上下文评审）
+   - `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/testing/auth/auth-tr-v1.0.0.md --mode independent --reviewer <独立评审模型标识>` （把生成的 .md 评审包交给与本会话隔离的 Critic 上下文评审）
    - `node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file docs/testing/auth/auth-tr-v1.0.0.md --report <Critic JSON> --reviewer <合法评审模型标识>` （提交被受理返回 exit 0，请查看返回 JSON 中 `review.decision`：若 `不通过` 则目标保持 `in_review` 且不可 `approve`，须修复 Critic 指出的问题后重走评审，不要直接 `approve` 撞墙）
    - `node docs/00-governance/scripts/sdlc-gate.cjs approve --file docs/testing/auth/auth-tr-v1.0.0.md --signer <owners.yaml中登记的姓名或id> --date <YYYY-MM-DD>` （--signer 传 owners.yaml owners 列表里的 id 或 name；禁止 TO 及匹配 ^(TO|R\d{1,2}|[A-Z]{1,5})$ 的角色代号如 R1/R3/PM，也禁止等于文档 author 本人；执行前先只读 .sdlc/owners.yaml 取已登记值，若未配置由项目负责人手工添加，Agent 绝不代填 owners.yaml）
    - 签发后核验：`node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/testing/auth/auth-tr-v1.0.0.md --fail-on-warn` （TR 生效后确认 `准出结论` 字段未被意外改动、与 `review.decision` 不冲突）
@@ -1507,8 +1509,8 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
      - `8. 执行记录`、`9. 发布后观察`、`10. 复盘`：这些是**发布执行当时/之后**填写的记录区，计划评审阶段如实标注「待发布执行时填写」或保留模板空表骨架（**不要预填虚假的执行完成时间或已复盘结论！**注意 `LINT` 对 `RELEASE` 正文是否有“全表空占位”的特定要求——若 `lint --fail-on-warn` 报某节占位提示，按提示填“计划步骤与验收标准”或计划观察指标而非虚构实际结果，并在备注注明实际执行记录于上线时补录）。
 4. 自检、Critic 评审与签发（`ITER` 与 `RELEASE` 都支持且必须走 `approve`；`--signer` 从 `.sdlc/owners.yaml` 的 `owners` 白名单取真实值）：
    - `node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/project/ --fail-on-warn`
-   - `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/project/2026-iter-01-iteration-plan.md`
-   - `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/project/v1-0-0-release-plan.md`
+   - `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/project/2026-iter-01-iteration-plan.md --mode independent --reviewer <独立评审模型标识>`
+   - `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/project/v1-0-0-release-plan.md --mode independent --reviewer <独立评审模型标识>`
    - 将评审包交给隔离 Critic（评审 Rubric 提示：核对发布范围里的每个 FEAT 是否都有已生效且准出结论通过的 TR、DB 回滚是否与不可逆事实相符、回滚阈值是否可量化）；
    - `node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <ITER或RELEASE路径> --report <Critic JSON> --reviewer <合法Critic标识>` （确认返回 `review.decision` 为 `通过` 或 `有条件通过`）
    - `node docs/00-governance/scripts/sdlc-gate.cjs approve --file docs/project/2026-iter-01-iteration-plan.md --signer <owners.yaml白名单真实值> --date <YYYY-MM-DD>`
@@ -1542,7 +1544,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
   ```bash
   node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-operations
   # 三份模板分别对应 RUNBOOK（固定编码 RUNBOOK-OPS）/ INCIDENT（INC-YYYYMMDD-NN）/ SECURITY（SEC-YYYYMMDD-NN）
-  node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/operations/20261224-inc-01.md
+  node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file docs/operations/20261224-inc-01.md --mode independent --reviewer <独立评审模型标识>
   node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file docs/operations/20261224-inc-01.md --report <Critic JSON> --reviewer <合法标识>
   node docs/00-governance/scripts/sdlc-gate.cjs approve --file docs/operations/20261224-inc-01.md --signer <owners.yaml白名单真实姓名> --date 2026-12-24
   ```
@@ -1602,7 +1604,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
    - `变更记录` 表：保持与模板列数一致（通常 `版本 | 日期 | 修改人 | 变更说明 | 批准人`），末行版本号填当前文档 `version`（如 `v0.1`——`review-submit` 默认把签发版本冻结为 `v1.0` 时会自动更新 `version` 与变更记录末行，并追加一行新版本变更记录，所以起草时末行写 `v0.1` 即可，评审提交后不要再手改版本行）。
 3. 自检、Critic 评审与签发（三份各自独立跑）：
    - `node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/operations/ --fail-on-warn`
-   - `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <目标文档路径>`
+   - `node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <目标文档路径> --mode independent --reviewer <独立评审模型标识>`
      （把生成的 `.sdlc/review-packs/<safeCode>-...md` 交给独立 Critic 上下文评审；Critic 会按 6 个通用语义 Rubric 与领域约束检查：时间线自洽、根因有证据、改进项可验收非套话、合规记录诚实、无密钥泄露、与上游 `TD`/`RELEASE` 不矛盾）
    - `node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <目标文档路径> --report <Critic JSON> --reviewer <合法Critic模型标识>`
    - `node docs/00-governance/scripts/sdlc-gate.cjs approve --file <目标文档路径> --signer <owners.yaml owners 白名单真实姓名> --date <YYYY-MM-DD>`
@@ -1631,19 +1633,21 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
 
 1. **17 个子命令，没有 `gate` 子命令**：`sdlc-gate.cjs` 后直接跟 `lint`/`trace`/`review-submit` 等，写成 `node sdlc-gate.cjs gate check ...` 会报 `未知子命令` 并 exit 2。
 2. **参数白名单极严**：未在白名单内的参数（含拼错的 `--project`、`--outdir` 等）会触发 `GATE-ARGS-UNKNOWN` 并 **exit 2**（不执行任何操作）。布尔旗标直接写 `--json` / `--fail-on-warn`（源码 `cli.ts` 也兼容 `--json=true` / `--json=false` / `--json=0`；**不要写成空格分隔的 `--json false`**——布尔旗标不消费下一个 token，`false` 会被当成位置参数）。
-3. **`context build --skill` 一定要传 16 个正式技能全名**：CLI 代码默认兜底字符串是 `'sdlc-coding'`（它不在 16 个技能名单里），不传 `--skill` 会走通用回退卡片而拿不到该技能的规则基线 `sb`；旧名 `grilling`/`test-driven-development` 会被 `LEGACY_SKILL_ALIASES` 归一化兼容，但新文档与新脚本一律写 `sdlc-` 前缀名。
+3. **`context build --skill` 必须显式传 16 个正式技能全名之一**：缺 `--skill`、未知技能名、或显式传入不存在的 `--feature`/`--task` 一律 **fail-closed exit 2**（不再有默认 `sdlc-coding` 回退）；旧名 `grilling`/`test-driven-development` 仍由 `LEGACY_SKILL_ALIASES` 归一化兼容，但新脚本与文档统一写 `sdlc-` 前缀名。
 4. **`--feature` 传 FEAT 编号（如 `FEAT-AUTH-01`），不要传 FR 三段编号**：`--feature FEAT-AUTH-01-01` 匹配不到特性卡。
 5. **16 类走 `approve`，5 类硬拒绝**：`CR`、`DELIVERY`、`TC`、`BUG`、`REVIEW` 调 `review-pack`/`review-submit`/`approve` 会立即 exit 1 且零写盘。`TC`/`BUG` 保持 `status: draft`（它们 FM 里有 `version`），`DELIVERY`/`RUNBOOK` 没有 `code` FM 键（`RUNBOOK` 自动 `code=RUNBOOK-OPS`），`CR` 没有 `status`/`version`（状态在 `结论` 和 `提出方确认`）。
 6. **`TASK` 的 `version` 特殊**：模板 FM 没有 `version` 键（`versionLabel: null`），`approve` 内部已做 `target.version || target.frontmatter?.version` 回退，可直接对 `TASK` 跑 `approve`（冻结签发版本默认 `v1.0` 写入版本与变更记录）；不要因 TASK 缺 `version` 误判它不能签发。
 7. **评审返回码陷阱**：`review-submit` 只要“提交受理”成功就返回 **exit 0**——即使 Critic 裁决是 **`不通过`**（此时写 REVIEW 报告与目标 `review.decision: 不通过`，目标保持 `in_review`）。判断是否可 `approve` 要看返回 JSON 的 `review.decision`（或读目标 FM `review.decision`），不能只看 exit 0。
 8. **`approve` 前零修改原则**：`H` 对 `version`、`review.mode`、正文（除状态/评审粗体行）和大部分 FM 敏感（只排除 `status`、`approval`、`upstream` 和 `review.decision/report/report_sha256`）。`review-submit` 后改 `version`、改正文、改 `准出结论`、改 `review.mode` 都会使 `H` 与评审报告哈希不一致，`approve` 必拒。所以**最终业务结论（如 `准出结论`）要在送审前就填准**。
-9. **`--signer` 和 `--reviewer` 严禁代码式短标识**：`TO`（永远禁）以及匹配 `^(TO|R\d{1,2}|[A-Z]{1,5})$` 的字符串（如 `R3`、`PM`、`GPT`）都会被拒；`--reviewer` 为空或占位文本也会被拒，用 `critic-gpt-5.2` 这类描述性字符串；`--signer` 用 `.sdlc/owners.yaml` `owners` 白名单里配置的真实姓名。Critic 若是 `independent` 模式，`reviewer` 还不能与作者本人标识相同。
+9. **`--signer` 和 `--reviewer` 严禁代码式短标识或占位文本**：`TO`（永远禁）以及匹配 `^(TO|R\d{1,2}|[A-Z]{1,5})$` 的字符串（如 `R3`、`PM`、`GPT`）都会被拒；`review-pack` 的 `--reviewer` **必填**（缺失/空白/占位词如 `TBD`、`待定` 直接 exit 2），`--mode` 只接受 `independent|self-review`（其它值 exit 2）；`review-submit` 的 `--reviewer`（或 Critic JSON `reviewer_agent_model`）为空/占位词也会被拒。`review-pack`/`review-submit` 的目标文档与报告必须位于仓库内；`.md` 评审包默认保留“Agent 参与/逐章自检结果/自检结果/完成门禁核对/检查证据”等证据标题，不再把它们误当自辩内容剥离。`--signer` 用 `.sdlc/owners.yaml` 白名单里的真实姓名；`independent` 模式下 reviewer 还不能与作者本人标识相同。
 10. **P1 `fail` 豁免用 item 级 `exception_id`（单数），纯 P2 的“有条件通过”有签发边界**：Critic JSON 的 item 里写 `"exception_id": "EX-2026-001"`（Schema 强制匹配 `^EX-\d{4}-\d{3}$`，不是 `exception_ids`），且该 `EX-` 在 `docs/00-governance/exceptions.md` 有效（未失效/未过期/批准人合规）。`P0 fail` 或任何 `unknown` **绝不可豁免**，直接 `不通过`；未豁免的 `P1 fail` 也是 `不通过`。另注意下游边界：`computeVerdictFromItems` 会把仅含 P2 `fail` 的结果判为 `有条件通过`（P2 不收集 `exception_id`），`review-submit` 可受理（目标仍为 `in_review`），但随后 `approve` 在内存置 `status: effective` 并跑 step2 全仓 `lint` 预检时会触发 `LINT-APPROVAL-STATE`——“有条件通过”要求 FM `exception_ids` 非空且全部有效（由 `approve` 从 REVIEW 豁免项汇总，纯 P2 汇总为空数组）→ 拒绝签发。**因此正式送审前务必把 fail 项清零拿「通过」，或至少有真实有效的 P1 豁免项，不要押注纯 P2 有条件通过。**
 11. **改已生效上游的正路是退回 `in_review` 重签，不是直接改**：直接改 `status: effective` 的已生效文档正文/`version` 会触发 `GATE-EFFECTIVE-TAMPERED` / `GATE-INVALID-APPROVAL`（`lint` error）。正确路径：先把上游 `status` 改为 `in_review` → 修改正文/递增版本与变更记录 → 重新 `review-pack → review-submit → approve` 恢复 `effective`。期间它的 `effective` 下游会因上游哈希变化触发 `UPSTREAM-STALE`，需要用新上游内容重新走评审签发刷新下游（`approve` 前会全仓模拟 `lint` 预检，确保仓内无其它未修复 lint error）。
 12. **跨阶段 `trace` / 矩阵的三个高频卡点**：
     - 新加 FEAT 却没在矩阵主表「特性」列登记 → `TRACE-ORPHAN-MATRIX`“孤立特性”；
     - 矩阵 §2 的 17 项检查表 `结论` 还是模板默认「待填」或改了「检查项」原文 → `TRACE-COVERAGE-ALL-ITEMS`；
     - `TC` 表「自动化测试标识」空/`—`、人工用例填 `人工` 但结果不是 `通过`、或自动化标识与 JUnit `<testcase>` 名称（`classname#methodName` 等候选）对不上 → `TRACE-COVERAGE-JUNIT`。分阶段推进时用 `lint --path` 守本阶段质量底线，到 S6/S7 时用 `trace --junit` 做全链路闭环，不跨阶段造假消错。
+
+> **2.0 收口补充（易误判行为）**：`lint --rules/--exclude-rules` 过滤不掉强制规则（`GATE-ENV-NO-DOCS`/`GATE-ENV-UNRECOGNIZED`/`INSTALL-VERSION-LOCK`），未知 rule_id/exec 子动作 exit 2；`docpack` 过滤参数持久化到 TASK `slice_filter`，`verify` 必须与 CLI 一致，`--clear-filter` 清除；`sync-standards` 输出区分 `created/updated/unchanged/obsolete` 且只写变更文件；纯代码/配置 MR 的 `check-diff` 返回 exit 0 与 `skippedReason="no-governed-markdown-changes"`；`metrics` 只读不建 `.sdlc`。
 
 ---
 
@@ -1653,7 +1657,7 @@ pwsh -NoProfile -File $SCR/sync-standards.ps1 -Source "$HOME/.agents/skills/sdlc
 
 | 类别 | 范围 | 升级行为 |
 |---|---|---|
-| `replace`（受管替换） | `docs/00-governance/templates/`、`docs/00-governance/scripts/`、`docs/standards/` | 本地改过会被替换（覆盖前自动备份到 `<项目根>/.sdlc-backup/`）；官方废弃的旧 kit 文件未改动的移入备份 `obsolete/`，本地改过的保留并提示 |
+| `replace`（受管替换） | `docs/00-governance/templates/`、`docs/00-governance/scripts/`、`docs/standards/` | `upgrade` 时受管文件被替换（替换前自动备份到 `<项目根>/.sdlc-backup/`）；`init` 时同名不同内容须显式加 `-BackupConflicts` 才备份后替换；官方废弃的旧 kit 文件未改动的移入备份 `obsolete/`，本地改过的保留并提示 |
 | `managed`（托管块合并） | `AGENTS.md`（`managedBlockFiles`） | 只替换 `SDLC-KIT:MANAGED` 托管块，完整保留 `PROJECT:CUSTOM` 块及托管块之外的用户自定义内容 |
 | `living`（活文档） | `docs/00-governance/traceability-matrix.md`、`design-decisions.md`、`error-codes.yaml`（`livingFiles`） | **永不覆盖**，保留项目自己的追溯、决策与错误码数据；迁移器只做契约所需的确定性结构兼容处理 |
 | `seed`（种子文件） | 其余 kit 自带文件（如 kit `README.md`、`docs/README.md`、`ssot-rules.md`、`ownership-matrix.md` 等） | 本地未改动且官方有更新才更新；**本地改过的不覆盖**，保留并列冲突待人工处理 |
@@ -1761,7 +1765,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs migrate --repo-root . --write
 
   bundle 完全自包含（所有 npm 依赖已内联，**不要求项目安装 `node_modules`**）。
 
-- **上下文装配专用入口别名** `sdlc-context.cjs`：与 `sdlc-gate.cjs` 同一 bundle（按入口文件名识别），省略子命令时默认执行 `context build`：
+- **上下文装配专用入口别名** `sdlc-context.cjs`：现为 ~169 字节的薄包装（`require("./sdlc-gate.cjs")`），与 `sdlc-gate.cjs` 共用同一 bundle 实现，行为完全等价，省略子命令时默认执行 `context build`：
 
   ```bash
   node docs/00-governance/scripts/sdlc-context.cjs --skill sdlc-to-api --repo-root . --feature FEAT-AUTH-01
@@ -1810,19 +1814,19 @@ node docs/00-governance/scripts/sdlc-gate.cjs migrate --repo-root . --write
 只有这条链能把文档变成合法的 `status: effective`：
 
 ```bash
-# 1. 生成隔离评审包（剥离作者自辩/自评节与 critic-exclude 块，绑定模拟送审状态哈希）
+# 1. 生成隔离评审包（剥离自辩节与 critic-exclude 块、保留受保护自检证据标题，绑定模拟送审状态哈希；--reviewer 必填）
 node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档> --mode independent --reviewer <独立模型/会话标识>
 
 # 2. 独立 Critic（未参与本文档起草）只读 .sdlc/review-packs/ 下的评审包，独立判断后写 critic-result.json
 
 # 3. 提交评审结果（Schema 校验 + 独立性校验 + 哈希校验 + 脚本重算结论 + 写 REVIEW 报告 + 回写目标评审绑定）
-node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档> --report <critic-result.json>
+node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档> --report <critic-result.json> --reviewer <独立模型/会话标识>
 
 # 4. 真人签发（.sdlc/owners.yaml 登记的非起草人）
 node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档> --signer <姓名或id>
 ```
 
-- 评审包默认落在 `<项目根>/.sdlc/review-packs/`（可用 `--out-dir` 指定）。送审文档与上游切片中的 `<!-- critic-exclude:begin --> ... <!-- critic-exclude:end -->` 块、标题含“自检/自评/规范符合性”的整节与自辩引用块会被剥离（先剥自辩块再清 HTML 注释，防注释清理把剥离标记删掉造成泄露）。
+- 评审包默认落在 `<项目根>/.sdlc/review-packs/`（可用 `--out-dir` 指定）。送审文档与上游切片中的 `<!-- critic-exclude:begin --> ... <!-- critic-exclude:end -->` 块、标题含“自评/自辩/规范符合性”等非证据整节与自辩引用块会被剥离（先剥自辩块再清 HTML 注释）；**受保护证据标题（`Agent 参与`、`逐章自检结果`、`自检结果`、`完成门禁核对`、`检查证据`）默认保留，避免把作者自检证据误删**。`--reviewer` 为必填参数且不能是占位文本。
 - **Critic 输出 JSON（`critic-result.json`）必须严格符合 `REVIEW_RESULT_SCHEMA`（`additionalProperties: false`，多写顶层或 item 内额外字段也会拒绝）**：
 
   ```json
@@ -1866,9 +1870,9 @@ node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档> --signer <
   - 机器 lint 预检仍有 `error` 时，禁止提交 `通过` / `有条件通过` 结论。
 
 - **`review-pack` / `review-submit` / `approve` 的精确 CLI 参数与返回语义**（来自 `cli.ts` 与 `review.ts` 实测）：
-  - `review-pack` 定位目标支持 `--file <路径>`（兼容 `--target` / `--path` / 第一位置参数），可加 `--mode independent|self-review`（默认 `independent`）、`--reviewer <标识>`、`--bump <vX.Y>`（覆盖默认冻结送审版本 `v1.0`；自定义时 `review-submit` 须传同值）、`--out-dir <目录>`（默认 `.sdlc/review-packs/`）。**`review-pack` 只读不改目标文件**。返回 JSON 给出 `target_content_sha256` 与包路径（`.json` 与 `.md`）。
+  - `review-pack` 定位目标支持 `--file <路径>`（兼容 `--target` / `--path` / 第一位置参数），可加 `--mode independent|self-review`（默认 `independent`，其它取值 exit 2），**必须**传 `--reviewer <模型标识>`（缺失/空白/占位文本 exit 2；不能是作者本人），可加 `--bump <vX.Y>`（覆盖默认冻结送审版本 `v1.0`；自定义时 `review-submit` 须传同值）、`--out-dir <目录>`（默认 `.sdlc/review-packs/`；须在仓库内）。**`review-pack` 只读不改目标文件**。返回 JSON 给出 `target_content_sha256` 与包路径（`.json` 与 `.md`）。
   - `review-submit` 定位目标支持 `--file <路径>`（兼容 `--target` 或第一位置参数，**不要传 `--path`——`review-submit` 不读 `paths[0]`**），Critic JSON 路径用 **`--report <文件>`**（兼容 `--rubric-file` 或第二位置参数，**不读 `--input`**）；可加 `--reviewer <标识>`（优先级高于 JSON 的 `reviewer_agent_model`；不能为空/占位，且不能匹配 `^(TO|R\d{1,2}|[A-Z]{1,5})$`——`GPT`、`R3` 非法，`critic-claude-4` 合法；`independent` 模式下还不能是 `作者本人`/`本人`/`self`（忽略大小写）或去括号备注后等于文档 `author`）、`--bump <vX.Y>`（**若 `review-pack` 传了自定义 `--bump`，此处必须传完全相同的 `--bump`**，否则模拟冻结版本不同导致重算哈希与 `target_content_sha256` 不符而报 `UPSTREAM-STALE`）。**陷阱提醒：`review-submit` 只要“提交受理”校验通过就返回 `exitCode: 0`——即使 Critic 裁决是 `不通过`！** 返回 `0` 但 `reviewDecision: "不通过"` 时，目标 `status` 保持 `in_review`，不可直接 `approve`。只有 Schema/6 Rubric 覆盖/非法 rule_id/评审人/上游 `UPSTREAM-STALE`/非通过结论下模拟 lint 有 error 等提交校验失败才返回 `exitCode: 1` 且**零写盘**。受理成功时原子新建 `docs/00-governance/reviews/review-YYYYMMDD-NNN-<slug>.md` 并回写目标 `status`（`draft`→`in_review`）、`version` 与 `review:{mode,decision,report,report_sha256}`，且断言内容哈希 `H` 不变。
-  - **`approve` 内部实际执行顺序**（错误返回 `step` 字段供定位）：step0 定位与类型识别 + `kit-manifest.json` 版本锁（版本锁失败 exit 2）→ step1 签发人在 `.sdlc/owners.yaml` `owners` 列表（`--signer` 匹配 `id` 或 `name`）且 `id`/`name` 均不匹配 `^(TO|R\d{1,2}|[A-Z]{1,5})$`、不等于文档 `author` → 计算规范化内容哈希 `H`（`version` 和 `review.mode` 计入 `H`；`status`、`approval`、`upstream`、`review.decision/report/report_sha256` 不计入）→ step3 评审证据（`review.report` 是 `REVIEW` 类型；对 `requiresApprovalSignature: true` 的类型要求 `review.mode === "independent"`；结论 `通过`/`有条件通过`；哈希绑定一致；报告自身 `lint` 0 error）→ step4 上游新鲜度（`UPSTREAM-STALE`，`deprecated` 上游跳过）→ step5 开放问题闭环（未关闭开放问题要么填有效结论，要么在「例外编号」列绑定 `allow_effective=true` 的有效例外）→ step6 SemVer 与变更记录末行版本一致（`TASK` 等 `versionLabel: null` 类型回退读 `target.version || target.frontmatter?.version` 的冻结版本）→ 在内存构造 `approval` 与 `status: effective`（含同步粗体摘要行与变更记录）→ **step2 全仓 overlay 模拟 `lint` 预检（必须全仓 `exitCode === 0`）** → step7 原子写盘 + 自检回滚 + 追加 `.sdlc/approval-audit.jsonl`。
+  - **`approve` 内部实际执行顺序**（错误返回 `step` 字段供定位）：step0 定位与类型识别 + `kit-manifest.json` 版本锁（版本锁失败 exit 2）→ step1 签发人在 `.sdlc/owners.yaml` `owners` 列表（`--signer` 匹配 `id` 或 `name`）且 `id`/`name` 均不匹配 `^(TO|R\d{1,2}|[A-Z]{1,5})$`、不等于文档 `author` → 计算规范化内容哈希 `H`（`version` 和 `review.mode` 计入 `H`；`status`、`approval`、`upstream`、`review.decision/report/report_sha256` 不计入）→ step3 评审证据（`review.report` 位于仓库内且为 `REVIEW` 类型、报告目标编号与前置嵌入 JSON `target_code` 一致；对 `requiresApprovalSignature: true` 的类型要求 `review.mode === "independent"`；结论 `通过`/`有条件通过`；`target_content_sha256`/`report_sha256` 与嵌入 `target_code`/`review_mode`/`target_content_sha256` 双重绑定一致；报告自身 `lint` 0 error）→ step4 上游新鲜度（`UPSTREAM-STALE`，`deprecated` 上游跳过）→ step5 开放问题闭环（未关闭开放问题要么填有效结论，要么在「例外编号」列绑定 `allow_effective=true` 的有效例外）→ step6 SemVer 与变更记录末行版本一致（`TASK` 等 `versionLabel: null` 类型回退读 `target.version || target.frontmatter?.version` 的冻结版本）→ 在内存构造 `approval` 与 `status: effective`（含同步粗体摘要行与变更记录）→ **step2 全仓 overlay 模拟 `lint` 预检（必须全仓 `exitCode === 0`）** → step7 原子写盘 + 自检回滚 + 追加 `.sdlc/approval-audit.jsonl`。
   - **哪些类型能走这条链（`requiresApprovalSignature`）**：**16 类 `true`**（PRD、MOD、FEAT、TD、ADR、API、DB、UIUX、TASK、TP、TR、ITER、RELEASE、RUNBOOK、INCIDENT、SECURITY）支持 `review-pack`/`review-submit`/`approve`（含 `TASK` 任务包；`RUNBOOK` 编码自动为 `RUNBOOK-OPS`）。**5 类 `false`**（`CR`、`DELIVERY`、`TC`、`BUG`、`REVIEW`）在这三个命令的入口即被拒绝（exit 1 零写盘）：`CR` 走 `结论`+`提出方确认` 状态机与 `exec cr`/`lint`；`DELIVERY` 走 MR+CI 与 `lint`；`TC`/`BUG` 保持 `status: draft`（两者 FM 有 `version`，`CR`/`DELIVERY` 无 `status`/`version`）走 MR 与 `lint`/`trace`；`REVIEW` 只由 `review-submit` 生成。`deprecated` 废弃也不走 `approve`（直接将 `status` 改为 `deprecated` 并记录变更）。
 - **防篡改与防漂移**：`effective` 后改正文/受管元数据，`GATE-EFFECTIVE-TAMPERED` 报错；`self-review` 报告仅作诚实记录，不能作为 `approve` 生效依据。
 
@@ -1879,7 +1883,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档> --signer <
 - **P0 语义规则卡 100% 注入**：属于当前技能范围的 P0 语义规则卡不裁剪；机器 P0 规则给出 `rule_id` 索引与门禁命令（由确定性脚本执行拦截，不靠模型背规则）。
 - **非 P0 按相关性打分与 token 预算裁剪**：默认预算 `1200` token（`--max-tokens N` 调整）；被裁掉的非 P0 卡片 ID 显式列在输出的 `omittedNonP0Ids` 中，可审计、不暗丢。
 - **上游切片按需附带**：配合 `--feature FEAT-...`（传特性编号如 `FEAT-AUTH-01`，不要传 FR 三段编号）或 `--task TASK-...` 抽取上游已生效文档的相关章节切片（而不是全文无差别灌入）；`--tags a,b` 可按标签聚焦（如 `--tags security`）。
-- **务必显式传 `--skill`**：CLI 未传 `--skill` 时兜底默认值是字符串 `sdlc-coding`，而它不在 16 个正式技能名内，会回退到通用卡片而丢失当前技能的规则基线 `sb`。16 个技能的基线键 `skillBaselines` 已全部使用 `sdlc-` 新名（`contracts/context-baselines.json`）；`context.ts` 导出的 `LEGACY_SKILL_ALIASES` 会把旧名 `grilling`、`test-driven-development` 自动归一映射到 `sdlc-grilling`、`sdlc-test-driven-development`，输出与新名逐字一致（完整说明与示例见 **[§4.5](#45-脚本全景说明阶段执行者优先级输入输出与典型调用示例)** 与 **[§4.6](#46-16-个-skill-标准最佳实践-prompt六要素任务说明)**）。
+- **务必显式传 `--skill`**：缺 `--skill`、未知技能或显式传入不存在的 `--feature`/`--task` 现在一律 **fail-closed exit 2**（不再回退默认技能或空切片），CLI 退出码跟随结果；16 个技能的基线键 `skillBaselines` 已全部使用 `sdlc-` 新名（`contracts/context-baselines.json`）；`context.ts` 导出的 `LEGACY_SKILL_ALIASES` 会把旧名 `grilling`、`test-driven-development` 自动归一映射到 `sdlc-grilling`、`sdlc-test-driven-development`，输出与新名逐字一致；输出中的 `p0Coverage`/`p0Injected` 按真实注入的卡片计算（完整说明与示例见 **[§4.5](#45-脚本全景说明阶段执行者优先级输入输出与典型调用示例)** 与 **[§4.6](#46-16-个-skill-标准最佳实践-prompt六要素任务说明)**）。
 
 ## 10. 关键契约速记（避免踩 v1 旧习惯）
 
@@ -1953,7 +1957,7 @@ pwsh -NoProfile -File scripts/test-pack.ps1
 
 当前 v2.0.0 基线实测结果：
 - CodeGen：`--check` 59 个产物零漂移，`check-consistency.mjs` `violationCount = 0`。
-- L1+L2+L3：3 个测试文件共 **58 个测试**全绿（`unit.test.mjs` 含 `L2-META` + 38 条规则正反例电池 + 1 项 `LINT-AC-TESTABLE` 中文定语搭配消歧回归测试，共 40 项子测试）。
+- L1+L2+L3：3 个测试文件共 **63 个测试**全绿（`unit.test.mjs` 含 `L2-META` + 38 条规则正反例电池 + 1 项 `LINT-AC-TESTABLE` 中文定语搭配消歧回归测试，共 40 项子测试；L3 共 15 个子测试）。
 - L4 变异测试：有效变异 **149/149 击杀（100%）**，P0 **117/117（100%）**，38 条规则全部 100% KILL-ALL，`invalidCount = 0`。
 - Golden 离线自检：14/14 评审包构建成功、契约与上游切片完整、证据可观测率 30/30（100%）、金丝雀零泄露，`passed = true`。真实外部 LLM 召回率须使用 `--critic-command` 接入隔离模型实测（用法与边界见 `evals/README.md`）。
 - `test-pack.ps1`：18 组全部 PASS。

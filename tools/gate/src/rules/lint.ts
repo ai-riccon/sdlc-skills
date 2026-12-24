@@ -639,6 +639,11 @@ function checkEffectiveApprovalBinding(d: Doc, ctx: RepoContext, push: (ruleId: 
     push('GATE-INVALID-APPROVAL', d, 1, '缺少评审报告绑定（frontmatter review.report 为空）');
   } else {
     const abs = path.resolve(ctx.repoRoot, reviewRel);
+    const relToRoot = path.relative(path.resolve(ctx.repoRoot), abs).replace(/\\/g, '/');
+    if (!relToRoot || relToRoot.startsWith('..') || path.isAbsolute(relToRoot)) {
+      push('GATE-INVALID-APPROVAL', d, 1, `绑定的评审报告路径越出项目仓库：${reviewRel}`);
+      return;
+    }
     const raw = ctx.readFile(abs);
     if (raw == null) {
       push('GATE-INVALID-APPROVAL', d, 1, `绑定的评审报告文件不存在：${reviewRel}`);
@@ -652,6 +657,10 @@ function checkEffectiveApprovalBinding(d: Doc, ctx: RepoContext, push: (ruleId: 
       if (rDoc.type !== 'REVIEW') {
         push('GATE-INVALID-APPROVAL', d, 1, `绑定的报告不是 REVIEW 类型（路径=${reviewRel}，识别类型=${rDoc.type}）`);
       } else {
+        const reportTargetCode = String(rDoc.fields['目标文档编号'] || rDoc.frontmatter['目标文档编号'] || '').trim();
+        if (!reportTargetCode || reportTargetCode !== d.code) {
+          push('GATE-INVALID-APPROVAL', d, 1, `绑定评审报告的目标文档编号（${reportTargetCode || '(空)'}）与生效文档编号（${d.code || '(空)'}）不一致`);
+        }
         const targetSha = String(rDoc.frontmatter.reviewed_target_sha256 || '');
         if (!targetSha || !docHashEq(targetSha, String(ap.content_sha256 || ''))) {
           push('GATE-INVALID-APPROVAL', d, 1, `评审报告的 reviewed_target_sha256 与 approval.content_sha256 不匹配：报告=${targetSha}，签名=${ap.content_sha256}`);
@@ -661,6 +670,22 @@ function checkEffectiveApprovalBinding(d: Doc, ctx: RepoContext, push: (ruleId: 
         }
         if (rDoc.reviewDecision && !['通过', '有条件通过'].includes(rDoc.reviewDecision)) {
           push('GATE-INVALID-APPROVAL', d, 1, `绑定评审报告结论为 ${rDoc.reviewDecision}，非通过/有条件通过`);
+        }
+        const m = raw.match(/<!--\s*sdlc-review-result\s*\n([\s\S]*?)\n-->/);
+        let embedded: any = null;
+        if (m) { try { embedded = JSON.parse(m[1]); } catch { embedded = null; } }
+        if (!embedded) {
+          push('GATE-INVALID-APPROVAL', d, 1, `绑定评审报告缺少可解析的 sdlc-review-result 嵌入判定块：${reviewRel}`);
+        } else {
+          if (String(embedded.target_code || '') !== d.code) {
+            push('GATE-INVALID-APPROVAL', d, 1, `绑定评审报告嵌入结果 target_code（${embedded.target_code || '(空)'}）与生效文档编号（${d.code || '(空)'}）不一致`);
+          }
+          if (String(embedded.review_mode || '') !== String(rDoc.reviewMode || '')) {
+            push('GATE-INVALID-APPROVAL', d, 1, `绑定评审报告嵌入结果 review_mode（${embedded.review_mode || '(空)'}）与 frontmatter review_mode（${rDoc.reviewMode || '(空)'}）不一致`);
+          }
+          if (!docHashEq(String(embedded.target_content_sha256 || ''), targetSha)) {
+            push('GATE-INVALID-APPROVAL', d, 1, '绑定评审报告嵌入结果 target_content_sha256 与 reviewed_target_sha256 不一致');
+          }
         }
       }
     }

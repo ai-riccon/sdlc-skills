@@ -217,15 +217,26 @@ export function runDbRules(ctx: RepoContext, opts: { explicitPaths?: string[] } 
     }
 
     // §3 field tables & §4 index tables cross-check (logical delete 方案 A in MD tables too)
-    const fieldTables = d.tables.filter(t => colIndex(t.headers, '字段') >= 0 && colIndex(t.headers, '类型') >= 0);
+    // Group field declarations by table (explicit 表/表名 column when present, else one logical table per field table)
+    // instead of pooling all field names across tables (prevents cross-table false positives / false negatives).
+    const fieldTables = d.tables.filter(t => colIndex(t.headers, '字段') >= 0 && colIndex(t.headers, '类型') >= 0 && colIndex(t.headers, '索引名') < 0);
     const indexTables = d.tables.filter(t => colIndex(t.headers, '索引名') >= 0 || (colIndex(t.headers, '字段') >= 0 && colIndex(t.headers, '类型') >= 0 && colIndex(t.headers, '表') >= 0));
-    const tablesWithFlag = new Set<string>();
-    let anyTableNameForFlag = '';
+    interface FieldGroup { tableName: string; fields: Set<string>; line: number; }
+    const fieldGroups: FieldGroup[] = [];
     for (const t of fieldTables) {
       const fi = colIndex(t.headers, '字段');
       const ti = colAny(t.headers, ['类型']);
-      for (const r of nonAllDashRows(t)) {
+      const tbi = colAny(t.headers, ['表', '表名', '所属表']);
+      const rows = nonAllDashRows(t);
+      const groupMap = new Map<string, FieldGroup>();
+      for (const r of rows) {
         const fn = (r.cells[fi] || '').trim().replace(/`/g, '');
+        if (!fn) continue;
+        const tblName = tbi >= 0 ? (r.cells[tbi] || '').trim().replace(/`/g, '').split(/[（\s]/)[0] : '';
+        const key = tblName || '__single__';
+        if (!groupMap.has(key)) groupMap.set(key, { tableName: tblName || '', fields: new Set<string>(), line: r.line || t.startLine || 1 });
+        const g = groupMap.get(key)!;
+        g.fields.add(fn);
         if (fn === DB_CONTRACT.logicalDelete.flagField) {
           const tp = ti >= 0 ? (r.cells[ti] || '').trim().toLowerCase() : '';
           if (!new RegExp(DB_CONTRACT.logicalDelete.flagTypePattern).test(tp)) {
@@ -233,21 +244,49 @@ export function runDbRules(ctx: RepoContext, opts: { explicitPaths?: string[] } 
           }
         }
       }
+      if (groupMap.size === 0) continue;
+      // Tables without explicit 表 column: each field table is treated as one table; with explicit 表 column, merge rows by table across all field tables.
+      for (const [key, g] of groupMap) {
+        if (key === '__single__') {
+          fieldGroups.push(g);
+        } else {
+          const existing = fieldGroups.find(x => x.tableName && x.tableName.toLowerCase() === g.tableName.toLowerCase());
+          if (existing) { for (const f of g.fields) existing.fields.add(f); }
+          else fieldGroups.push(g);
+        }
+      }
     }
-    const allFieldNames = new Set<string>();
-    for (const t of fieldTables) {
-      const fi = colIndex(t.headers, '字段');
-      for (const r of nonAllDashRows(t)) allFieldNames.add((r.cells[fi] || '').trim().replace(/`/g, ''));
+    for (const g of fieldGroups) {
+      const hasFlag = g.fields.has(DB_CONTRACT.logicalDelete.flagField);
+      const hasToken = g.fields.has(DB_CONTRACT.logicalDelete.tokenField);
+      const label = g.tableName ? `表【${g.tableName}】字段表` : 'DB 字段表';
+      if (hasFlag && !hasToken) {
+        push(d, g.line, `${label}声明了 ${DB_CONTRACT.logicalDelete.flagField} 但未声明配套的 ${DB_CONTRACT.logicalDelete.tokenField}`);
+      } else if (hasToken && !hasFlag) {
+        push(d, g.line, `${label}声明了 ${DB_CONTRACT.logicalDelete.tokenField} 但未声明配套的 ${DB_CONTRACT.logicalDelete.flagField}`);
+      }
     }
-    if (allFieldNames.has(DB_CONTRACT.logicalDelete.flagField) && !allFieldNames.has(DB_CONTRACT.logicalDelete.tokenField)) {
-      push(d, 1, `DB 字段表声明了 ${DB_CONTRACT.logicalDelete.flagField} 但未声明配套的 ${DB_CONTRACT.logicalDelete.tokenField}`);
-    }
-    if (allFieldNames.has(DB_CONTRACT.logicalDelete.tokenField) && !allFieldNames.has(DB_CONTRACT.logicalDelete.flagField)) {
-      push(d, 1, `DB 字段表声明了 ${DB_CONTRACT.logicalDelete.tokenField} 但未声明配套的 ${DB_CONTRACT.logicalDelete.flagField}`);
-    }
+    const anyGroupHasFlag = fieldGroups.some(g => g.fields.has(DB_CONTRACT.logicalDelete.flagField));
+    const unboundGroups = fieldGroups.filter(g => !g.tableName);
+    const fieldsForIndexTable = (tblCell: string): Set<string> | null => {
+      const name = String(tblCell || '').trim().replace(/`/g, '').split(/[（\s]/)[0];
+      if (name) {
+        const named = fieldGroups.find(g => g.tableName && g.tableName.toLowerCase() === name.toLowerCase());
+        if (named) return named.fields;
+      }
+      if (fieldGroups.length === 1) return fieldGroups[0].fields;
+      if (unboundGroups.length === 1) return unboundGroups[0].fields;
+      if (!name && unboundGroups.length > 0) {
+        const merged = new Set<string>();
+        for (const g of unboundGroups) for (const f of g.fields) merged.add(f);
+        return merged;
+      }
+      return null;
+    };
     for (const t of indexTables) {
       const fi = colIndex(t.headers, '字段');
       const tyi = colIndex(t.headers, '类型');
+      const tbi = colAny(t.headers, ['表', '表名', '所属表']);
       if (fi < 0 || tyi < 0) continue;
       for (const r of nonAllDashRows(t)) {
         const fcell = (r.cells[fi] || '').trim().replace(/`/g, '');
@@ -256,21 +295,38 @@ export function runDbRules(ctx: RepoContext, opts: { explicitPaths?: string[] } 
         const cols = fcell.split(/[,，、+]/).map(s => s.trim()).filter(Boolean);
         if (cols.includes(DB_CONTRACT.logicalDelete.flagField)) {
           push(d, r.line, `索引表唯一索引字段包含 ${DB_CONTRACT.logicalDelete.flagField}（${fcell}）——必须改为使用 delete_token`);
-        } else if (allFieldNames.has(DB_CONTRACT.logicalDelete.flagField) && !cols.includes(DB_CONTRACT.logicalDelete.tokenField)) {
+          continue;
+        }
+        const tblCell = tbi >= 0 ? (r.cells[tbi] || '').trim() : '';
+        const groupFields = fieldsForIndexTable(tblCell);
+        const tableHasFlag = groupFields ? groupFields.has(DB_CONTRACT.logicalDelete.flagField) : anyGroupHasFlag;
+        if (tableHasFlag && !cols.includes(DB_CONTRACT.logicalDelete.tokenField)) {
           push(d, r.line, `逻辑删除表的唯一索引（${fcell}）未包含 delete_token，删除旧行后将阻塞同名新记录`);
         }
       }
     }
   }
 
-  // 2. Scan .sql migration files on disk (db/, sql/, migrations/ directories)
-  for (const dirRel of ['db', 'sql', 'migrations', 'src/main/resources/db']) {
-    scanSqlDir(path.join(ctx.repoRoot, dirRel), ctx, push);
-  }
+  // 2. Scan .sql migration files. With explicit --path, limit SQL scanning to explicitly provided .sql files/dirs;
+  // without --path, scan conventional migration directories.
+  let explicitSqlScanned = false;
   for (const p of opts.explicitPaths || []) {
     const abs = path.isAbsolute(p) ? p : path.resolve(ctx.repoRoot, p);
-    if (fs.existsSync(abs) && abs.toLowerCase().endsWith('.sql')) {
+    if (!fs.existsSync(abs)) continue;
+    const st = fs.statSync(abs);
+    if (st.isDirectory()) {
+      explicitSqlScanned = true;
+      scanSqlDir(abs, ctx, push);
+    } else if (abs.toLowerCase().endsWith('.sql')) {
+      explicitSqlScanned = true;
       scanSqlText(fs.readFileSync(abs, 'utf8'), path.relative(ctx.repoRoot, abs).replace(/\\/g, '/'), 1);
+    }
+  }
+  if (!explicitSqlScanned) {
+    if (!opts.explicitPaths || opts.explicitPaths.length === 0) {
+      for (const dirRel of ['db', 'sql', 'migrations', 'src/main/resources/db']) {
+        scanSqlDir(path.join(ctx.repoRoot, dirRel), ctx, push);
+      }
     }
   }
 

@@ -155,10 +155,13 @@ foreach ($s in $skills) {
     $skillTreeDigests[$s] = Get-TreeDigest $srcSkill
 
     if ($dstHashes.Count -eq 0) {
-        if (-not $Check) {
-            New-Item -ItemType Directory -Force -Path $dstSkill | Out-Null
-            Copy-Item -Path (Join-Path $srcSkill '*') -Destination $dstSkill -Recurse -Force
+        if ($Check) {
+            Write-Host ("  [DIFF] {0}: 目标技能目录缺失或为空（缺失 {1} 个源文件）" -f $s, $srcHashes.Count) -ForegroundColor Yellow
+            $skipped.Add($s)
+            continue
         }
+        New-Item -ItemType Directory -Force -Path $dstSkill | Out-Null
+        Copy-Item -Path (Join-Path $srcSkill '*') -Destination $dstSkill -Recurse -Force
         $installed.Add($s)
         Write-Host ("  [INSTALL] {0}" -f $s)
         continue

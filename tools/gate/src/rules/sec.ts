@@ -6,11 +6,17 @@ import { finding } from '../finding';
 import type { Finding } from '../types';
 
 function isAllowedPlaceholderSecret(val: string): boolean {
-  const lower = val.trim().toLowerCase();
-  if (SECRETS.allowPlaceholderValues.some((p: string) => lower === p || lower.includes(p))) return true;
-  if (lower.startsWith('your') || lower.startsWith('example') || lower.startsWith('<') || lower.startsWith('${')) return true;
-  if (lower.startsWith('process.env') || lower.startsWith('env.') || lower.startsWith('system.getenv')) return true;
-  if (/^(x+|\*+|\.+)$/i.test(val.trim())) return true;
+  const trimmed = val.trim();
+  const lower = trimmed.toLowerCase();
+  // 仅允许完整值命中白名单占位符或受限占位模式，禁止 substring/前缀放行（避免 exampleRealSecret123 这类真实密钥被误放行）
+  if (SECRETS.allowPlaceholderValues.some((p: string) => lower === String(p).trim().toLowerCase())) return true;
+  if (/^\$\{[A-Za-z_][A-Za-z0-9_.-]*\}$/.test(trimmed)) return true;
+  if (/^\{\{[^{}]+\}\}$/.test(trimmed)) return true;
+  if (/^<[^<>]{1,40}>$/.test(trimmed)) return true;
+  if (/^your[-_][a-z0-9_-]+$/i.test(trimmed)) return true;
+  if (/^example[-_][a-z0-9_-]+$/i.test(trimmed)) return true;
+  if (/^(process\.env\.|env\.|system\.getenv\()/i.test(trimmed)) return true;
+  if (/^(x+|\*+|\.+)$/i.test(trimmed)) return true;
   return false;
 }
 
@@ -18,7 +24,13 @@ export function runSecretScanRules(ctx: RepoContext, opts: { explicitPaths?: str
   const out: Finding[] = [];
   const seenFiles = new Map<string, string>(); // absPath -> displayRel
 
-  for (const d of ctx.docs) seenFiles.set(d.absPath, d.relPath);
+  const explicitGiven = Boolean(opts.explicitPaths && opts.explicitPaths.length > 0);
+  if (explicitGiven) {
+    // 显式路径检查只扫描目标文档 + 显式指定的额外文件，避免无关文档噪声；全仓检查（无 --path）仍扫描全部受治理文档
+    for (const d of ctx.targetDocs) seenFiles.set(d.absPath, d.relPath);
+  } else {
+    for (const d of ctx.docs) seenFiles.set(d.absPath, d.relPath);
+  }
   for (const p of opts.explicitPaths || []) {
     const abs = path.isAbsolute(p) ? p : path.resolve(ctx.repoRoot, p);
     if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {

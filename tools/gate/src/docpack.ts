@@ -102,32 +102,109 @@ function unescapeAttr(v: string): string {
   return v.replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 }
 
+/** Normalize slice_filter from CLI args or frontmatter (`module` may be comma/array; fr/ac may be comma string/array). */
+export function normalizeSliceFilter(raw: any): SliceFilter | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const toList = (v: any): string[] => {
+    const arr = Array.isArray(v) ? v : typeof v === 'string' ? [v] : [];
+    const out: string[] = [];
+    for (const item of arr) {
+      for (const part of String(item ?? '').split(/[,，\s]+/)) {
+        const s = part.trim();
+        if (s) out.push(s);
+      }
+    }
+    return Array.from(new Set(out));
+  };
+  const fr = toList(raw.fr);
+  const ac = toList(raw.ac);
+  const mods = toList(raw.module);
+  const out: any = {};
+  if (mods.length) out.module = mods.join(',');
+  if (fr.length) out.fr = fr;
+  if (ac.length) out.ac = ac;
+  return Object.keys(out).length ? (out as SliceFilter) : null;
+}
+
+function stripIdKindAndSuffix(idRaw: string): { kind: string; featureScope: string; domain: string } {
+  const id = String(idRaw || '').trim().toUpperCase();
+  const parts = id.split('-');
+  const kind = parts[0] || '';
+  let scopeParts: string[] = [];
+  if (kind === 'FR' || kind === 'AC') {
+    // FR-AUTH-01-01 / AC-AUTH-01-01 -> feature scope AUTH-01 (drop kind and last sequence segment)
+    scopeParts = parts.length >= 4 ? parts.slice(1, -1) : parts.slice(1);
+  } else if (kind === 'MOD') {
+    scopeParts = parts.slice(1);
+  } else {
+    scopeParts = parts.slice(1);
+  }
+  const featureScope = scopeParts.join('-');
+  const domain = scopeParts[0] || '';
+  return { kind, featureScope, domain };
+}
+
 /**
- * 应用 frontmatter slice_filter：对 FR/AC 编号列表类表格按行过滤（保留表头、BR 行与非表格正文），
+ * 应用 frontmatter/CLI slice_filter：对 FR/AC 编号列表类表格按行过滤（保留表头、BR 行与非表格正文），
  * 不改动正文叙述。保持 AST 解析跳过代码块伪标题的语义（标题定位来自 remark AST）。
+ * 语义：
+ * - module：匹配行内 MOD- 编号，或匹配 FR/AC 的域段（FR-AUTH-01-01 / AC-AUTH-01-01 的 AUTH；也接受 AUTH-01）；
+ * - fr：匹配显式 FR 编号，或匹配 AC 行的同特性段（AC-AUTH-01-01 与 FR-AUTH-01-01 同属 AUTH-01）；
+ * - ac：匹配显式 AC 编号，或匹配 FR 行的同特性段；
+ * - 多个维度同时提供时按 AND 匹配；未提供维度不约束。
  */
-export function applySliceFilter(sliceText: string, filter?: SliceFilter | null): string {
+export function applySliceFilter(sliceTextRaw: string, filterInput?: SliceFilter | null): string {
+  const sliceText = sliceTextRaw;
+  const filter = normalizeSliceFilter(filterInput);
   if (!filter) return sliceText;
-  const frSet = new Set((filter.fr || []).map((x) => x.trim()).filter(Boolean));
-  const acSet = new Set((filter.ac || []).map((x) => x.trim()).filter(Boolean));
-  const modSet = new Set((filter.module || '').split(/[,，\s]+/).map((x) => x.trim()).filter(Boolean));
-  if (frSet.size === 0 && acSet.size === 0 && modSet.size === 0) return sliceText;
+  const frSet = new Set((filter.fr || []).map((x) => String(x).trim().toUpperCase()).filter(Boolean));
+  const acSet = new Set((filter.ac || []).map((x) => String(x).trim().toUpperCase()).filter(Boolean));
+  const modTokens = new Set(String(filter.module || '')
+    .split(/[,，\s]+/)
+    .map((x) => x.trim().toUpperCase().replace(/^MOD-/, ''))
+    .filter(Boolean));
+  const frScopes = new Set(Array.from(frSet).map((id) => stripIdKindAndSuffix(id).featureScope).filter(Boolean));
+  const acScopes = new Set(Array.from(acSet).map((id) => stripIdKindAndSuffix(id).featureScope).filter(Boolean));
 
   const ast = parseAst(sliceText);
   const dropRanges: Array<{ start: number; end: number }> = [];
   const visit = (node: any) => {
     if (node.type === 'table') {
-      for (let i = 2; i < node.children.length; i++) {
+      // GFM mdast table children = [headerRow, bodyRow...]; delimiter row is not a node (starting at 2 skipped first data row).
+      for (let i = 1; i < node.children.length; i++) {
         const row = node.children[i];
         const rowText = sliceText.slice(row.position.start.offset, row.position.end.offset);
-        const ids = rowText.match(/\b(?:FR|AC|MOD)-[A-Z][A-Z0-9-]*(?:-\d+)*\b/g) || [];
-        const frIds = ids.filter((x) => x.startsWith('FR-'));
-        const acIds = ids.filter((x) => x.startsWith('AC-'));
+        const frIds = (rowText.match(/\bFR-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
+        const acIds = (rowText.match(/\bAC-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
+        const modIds = (rowText.match(/\bMOD-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
         // 仅对含 FR/AC 标识的需求/验收行做过滤；BR/MOD/纯文字行保留
         if (frIds.length === 0 && acIds.length === 0) continue;
-        const hitFr = frIds.some((id) => frSet.has(id));
-        const hitAc = acIds.some((id) => acSet.has(id));
-        const keepRow = hitFr || hitAc;
+        const rowModules = new Set<string>();
+        const rowScopes = new Set<string>();
+        for (const id of [...frIds, ...acIds]) {
+          const s = stripIdKindAndSuffix(id);
+          if (s.domain) rowModules.add(s.domain);
+          if (s.featureScope) { rowModules.add(s.featureScope); rowScopes.add(s.featureScope); }
+        }
+        for (const id of modIds) {
+          const s = stripIdKindAndSuffix(id);
+          if (s.domain) rowModules.add(s.domain);
+          if (s.featureScope) rowModules.add(s.featureScope);
+        }
+        const checks: boolean[] = [];
+        if (modTokens.size > 0) {
+          const modHit = Array.from(modTokens).some((m) => rowModules.has(m) || Array.from(rowScopes).some((sc) => sc === m || sc.startsWith(m + '-')));
+          checks.push(modHit);
+        }
+        if (frSet.size > 0) {
+          const frHit = frIds.some((id) => frSet.has(id)) || acIds.some((id) => frScopes.has(stripIdKindAndSuffix(id).featureScope));
+          checks.push(frHit);
+        }
+        if (acSet.size > 0) {
+          const acHit = acIds.some((id) => acSet.has(id)) || frIds.some((id) => acScopes.has(stripIdKindAndSuffix(id).featureScope));
+          checks.push(acHit);
+        }
+        const keepRow = checks.every(Boolean);
         if (!keepRow) dropRanges.push({ start: row.position.start.offset, end: row.position.end.offset });
       }
     }
@@ -180,7 +257,7 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
   const parseErrors: Array<{ message: string; line?: number }> = [];
   const declaredSelectorsRaw: string[] = [];
   const sliceGroupHashes = new Map<number, string>();
-  const filter = opts && 'filter' in opts ? opts.filter : (t.frontmatter?.slice_filter as SliceFilter | undefined);
+  const filter = normalizeSliceFilter(opts && 'filter' in opts ? opts.filter : (t.frontmatter?.slice_filter as SliceFilter | undefined));
 
   if (refTable) {
     const cRef = colIndex(refTable.headers, '引用的文档');
@@ -398,7 +475,7 @@ export function buildRefreshedTaskBody(t: Doc, ctx: RepoContext, opts?: { filter
   return { body, docpack: dp };
 }
 
-export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[]): Finding[] {
+export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { filterOverride?: SliceFilter | null } = {}): Finding[] {
   const out: Finding[] = [];
   for (const t of docsToCheck) {
     if (t.type !== 'TASK' || t.unrecognized) continue;
@@ -415,7 +492,7 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[]): Finding[
       }
       continue;
     }
-    const dp = computeTaskDocpack(t, ctx);
+    const dp = ('filterOverride' in opts) ? computeTaskDocpack(t, ctx, { filter: opts.filterOverride }) : computeTaskDocpack(t, ctx);
     for (const pe of dp.parseErrors) {
       out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, 1, `任务包上游引用/切片解析失败：${pe.message}`));
     }
@@ -526,16 +603,31 @@ export function runUpstreamEffectiveRule(ctx: RepoContext, docsToCheck: Doc[]): 
   return out;
 }
 
-export function refreshOrBuildTask(t: Doc, ctx: RepoContext, opts: { allowDraftUpstream?: boolean; filter?: SliceFilter | null } = {}): { raw: string; error?: string; docpack?: TaskDocpack } {
+export function refreshOrBuildTask(t: Doc, ctx: RepoContext, opts: { allowDraftUpstream?: boolean; filter?: SliceFilter | null; clearFilter?: boolean } = {}): { raw: string; error?: string; docpack?: TaskDocpack } {
   if (!opts.allowDraftUpstream) {
     const eff = runUpstreamEffectiveRule(ctx, [t]);
     if (eff.length > 0) {
       return { raw: t.raw, error: eff.map((e) => e.message).join('；') };
     }
   }
-  const built = buildRefreshedTaskBody(t, ctx, { filter: opts.filter ?? undefined });
+  let effectiveFilter: SliceFilter | null;
+  let persistFilter = false;
+  if (opts.clearFilter) {
+    effectiveFilter = null;
+    persistFilter = true;
+  } else if (opts.filter !== undefined) {
+    effectiveFilter = normalizeSliceFilter(opts.filter);
+    persistFilter = true;
+  } else {
+    effectiveFilter = normalizeSliceFilter(t.frontmatter?.slice_filter);
+  }
+  const built = buildRefreshedTaskBody(t, ctx, { filter: effectiveFilter });
   if (built.error) return { raw: t.raw, error: built.error };
   const fm = JSON.parse(JSON.stringify(t.frontmatter || {}));
+  if (persistFilter) {
+    if (effectiveFilter) fm.slice_filter = effectiveFilter;
+    else delete fm.slice_filter;
+  }
   const wsTable = t.tables.find((x) => x.anchor === 'write-scope');
   if (wsTable && fm) {
     const scopeRows = nonAllDashRows(wsTable).map((r) => (r.cells[0] || '').trim()).filter((v) => v && v !== '—');

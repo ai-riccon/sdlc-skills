@@ -134,6 +134,8 @@ export interface SyncStandardsResult {
   sourceCount: number;
   targetCountBefore: number;
   synced: string[];
+  created: string[];
+  updated: string[];
   unchanged: string[];
   obsolete: string[];
   backupDir: string | null;
@@ -164,6 +166,8 @@ export function syncStandards(opts: { repoRoot: string; sourceDir: string; targe
     sourceCount: srcFiles.length,
     targetCountBefore: tgtFilesBefore.length,
     synced: [],
+    created: [],
+    updated: [],
     unchanged: [],
     obsolete: [],
     backupDir: null,
@@ -184,6 +188,9 @@ export function syncStandards(opts: { repoRoot: string; sourceDir: string; targe
     if (!fs.existsSync(tp)) return true;
     return fs.readFileSync(sp, 'utf8').replace(/\r\n/g, '\n') !== fs.readFileSync(tp, 'utf8').replace(/\r\n/g, '\n');
   });
+  const pendingCreated = pendingChanged.filter((f) => !fs.existsSync(path.join(targetDir, f)));
+  const pendingUpdated = pendingChanged.filter((f) => fs.existsSync(path.join(targetDir, f)));
+  const pendingUnchanged = srcFiles.filter((f) => !pendingChanged.includes(f));
   if (!opts.write) {
     const hasDiff = pendingChanged.length > 0 || obsolete.length > 0;
     return {
@@ -191,7 +198,9 @@ export function syncStandards(opts: { repoRoot: string; sourceDir: string; targe
       ok: !hasDiff,
       exitCode: hasDiff ? 1 : 0,
       synced: pendingChanged,
-      unchanged: srcFiles.filter((f) => !pendingChanged.includes(f)),
+      created: pendingCreated,
+      updated: pendingUpdated,
+      unchanged: pendingUnchanged,
       obsolete,
       message: hasDiff
         ? `dry-run：检测到 ${pendingChanged.length} 个待更新/新增规范、${obsolete.length} 个冗余 .md（未写盘）。加 --write（或 -Apply）执行同步（将先自动备份到 .sdlc-backup/<时间戳>/）。`
@@ -204,12 +213,7 @@ export function syncStandards(opts: { repoRoot: string; sourceDir: string; targe
   let suffix = 1;
   while (fs.existsSync(backupDir)) backupDir = path.join(repoRoot, '.sdlc-backup', `${ts}-${suffix++}`);
 
-  const changedFiles = srcFiles.filter((f) => {
-    const sp = path.join(sourceDir, f);
-    const tp = path.join(targetDir, f);
-    if (!fs.existsSync(tp)) return true;
-    return fs.readFileSync(sp, 'utf8').replace(/\r\n/g, '\n') !== fs.readFileSync(tp, 'utf8').replace(/\r\n/g, '\n');
-  });
+  const changedFiles = pendingChanged;
 
   if (changedFiles.length) {
     const bTarget = path.join(backupDir, 'docs', 'standards');
@@ -223,15 +227,14 @@ export function syncStandards(opts: { repoRoot: string; sourceDir: string; targe
 
   fs.mkdirSync(targetDir, { recursive: true });
   const synced: string[] = [];
-  const unchanged: string[] = [];
-  for (const f of srcFiles) {
+  const unchanged: string[] = pendingUnchanged;
+  for (const f of changedFiles) {
     const sp = path.join(sourceDir, f);
     const tp = path.join(targetDir, f);
     const content = fs.readFileSync(sp, 'utf8');
     atomicWriteText(tp, content);
     synced.push(f);
   }
-  for (const f of tgtFilesBefore) if (!srcFiles.includes(f)) unchanged.push(f);
 
   // Post-sync verification
   const drifted: string[] = [];
@@ -241,7 +244,7 @@ export function syncStandards(opts: { repoRoot: string; sourceDir: string; targe
     if (a !== b) drifted.push(f);
   }
   if (drifted.length) {
-    return { ...baseRes, exitCode: 3, backupDir: changedFiles.length ? backupDir : null, synced, message: `同步后校验不一致：${drifted.join(', ')}` };
+    return { ...baseRes, exitCode: 3, backupDir: changedFiles.length ? backupDir : null, synced, created: pendingCreated, updated: pendingUpdated, unchanged, obsolete, message: `同步后校验不一致：${drifted.join(', ')}` };
   }
 
   return {
@@ -249,10 +252,12 @@ export function syncStandards(opts: { repoRoot: string; sourceDir: string; targe
     ok: true,
     exitCode: 0,
     synced,
-    unchanged: [],
+    created: pendingCreated,
+    updated: pendingUpdated,
+    unchanged,
     obsolete,
     backupDir: changedFiles.length ? backupDir : null,
-    message: `已同步 ${synced.length} 份规范文件${changedFiles.length ? `，原目标全部备份至 ${backupDir}` : '（内容无变化）'}。${obsolete.length ? `非 kit 来源的既有文件保留未删：${obsolete.join('、')}` : ''}`,
+    message: `已同步 ${synced.length} 份规范文件（新增 ${pendingCreated.length}、更新 ${pendingUpdated.length}、未变化 ${unchanged.length}）${changedFiles.length ? `，原目标全部备份至 ${backupDir}` : '（内容无变化）'}。${obsolete.length ? `非 kit 来源的既有文件保留未删：${obsolete.join('、')}` : ''}`,
   };
 }
 
@@ -285,17 +290,40 @@ export function runCheckDiff(opts: { repoRoot: string; base?: string; files?: st
   const repoRoot = path.resolve(opts.repoRoot);
   const changed = opts.files && opts.files.length ? opts.files.map((f) => path.resolve(repoRoot, f)) : getGitChangedFiles(repoRoot, opts.base).map((f) => path.resolve(repoRoot, f));
   const existing = changed.filter((f) => fs.existsSync(f));
-  const mdFiles = existing.filter((f) => /\.(md|yaml|yml|json)$/i.test(f) || path.basename(f) === 'AGENTS.md');
-  const scopePaths = opts.files ? existing : mdFiles.length ? mdFiles : existing;
+  // Incremental gate scope is governed Markdown documents under docs/. Code-only or config-only diffs have no doc gate target.
+  const mdFiles = existing.filter((f) => {
+    const rel = path.relative(repoRoot, f).replace(/\\/g, '/');
+    return /\.md$/i.test(f) && rel.startsWith('docs/');
+  });
+  const changedRel = changed.map((f) => path.relative(repoRoot, f).replace(/\\/g, '/'));
+  if (mdFiles.length === 0) {
+    return {
+      ok: true,
+      exitCode: 0,
+      command: 'check-diff',
+      checkedCount: 0,
+      files: [],
+      findings: [],
+      durationMs: 0,
+      extra: {
+        repoRoot,
+        changedFiles: changedRel,
+        incrementalScopeCount: 0,
+        skippedReason: 'no-governed-markdown-changes',
+        note: '变更文件不包含 docs/ 下的 Markdown 受治理文档：本次增量工作流门禁跳过（纯代码/配置 MR 仍须通过项目自身 CI 测试，不得据此声称文档门禁已全量验证）',
+      },
+    };
+  }
+  const scopePaths = mdFiles;
   const command = opts.command || 'check';
   const res = runGate({
     command,
     repoRoot,
-    paths: scopePaths.length ? scopePaths : undefined,
+    paths: scopePaths,
     branch: opts.branch,
     junit: opts.junit,
   });
-  const extra: Record<string, any> = { ...(res.extra || {}), changedFiles: changed.map((f) => path.relative(repoRoot, f).replace(/\\/g, '/')), incrementalScopeCount: scopePaths.length };
+  const extra: Record<string, any> = { ...(res.extra || {}), changedFiles: changedRel, incrementalScopeCount: scopePaths.length };
   return { ...res, command: 'check-diff', extra };
 }
 
@@ -336,7 +364,7 @@ export function computeBaselineSha(obj: Record<string, any>): string {
 export function computeMetrics(opts: { repoRoot: string; input?: any; inputPath?: string; outPath?: string; write?: boolean; freezeBaseline?: boolean }): MetricsComputeResult {
   const repoRoot = path.resolve(opts.repoRoot);
   const sdlcDir = path.join(repoRoot, '.sdlc');
-  fs.mkdirSync(sdlcDir, { recursive: true });
+  // Do not create .sdlc on read-only metrics computation; write paths use atomicWriteText which ensures the directory lazily.
 
   let input: any = opts.input || {};
   const inPath = opts.inputPath ? path.resolve(opts.inputPath) : path.join(sdlcDir, 'metrics-input.json');
