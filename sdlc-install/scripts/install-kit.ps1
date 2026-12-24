@@ -297,6 +297,7 @@ if ($Action -eq 'init') {
             '# 由 install-kit.ps1 init 生成：新项目默认严格研发模式（strict: true）。',
             '# legacy 逃生口：仅当 R10 书面确认并填写 strict_reason 时才可改为 strict: false（缺 reason 时仍按 strict 处理）。',
             'strict: true',
+            'audit_anchor: external',
             'review:',
             '  mode: auto_if_verified',
             '  max_rounds: 3',
@@ -505,6 +506,7 @@ if (-not (Test-Path -LiteralPath $projConfig -PathType Leaf)) {
     $cfgText = @(
         '# 由 install-kit.ps1 upgrade 生成：默认严格研发模式（strict: true）；如需 legacy 兼容请显式写 strict: false + strict_reason。',
         'strict: true',
+        'audit_anchor: external',
         'review:',
         '  mode: auto_if_verified',
         '  max_rounds: 3',

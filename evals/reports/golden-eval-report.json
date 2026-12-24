@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1.0",
   "reportKind": "sdlc-critic-golden-eval",
-  "generatedAt": "2026-12-24T16:33:29.428Z",
-  "packVersion": "2.1.3",
+  "generatedAt": "2026-12-24T17:17:19.270Z",
+  "packVersion": "2.1.4",
   "datasetId": "sdlc-critic-golden",
   "datasetVersion": "1.0.0",
   "datasetSeedSet": true,

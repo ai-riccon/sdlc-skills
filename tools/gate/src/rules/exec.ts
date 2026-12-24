@@ -115,6 +115,7 @@ const INIT_DEFAULT_CONFIG_TEXT = [
   '# 由 install-kit.ps1 init 生成：新项目默认严格研发模式（strict: true）。',
   '# legacy 逃生口：仅当 R10 书面确认并填写 strict_reason 时才可改为 strict: false（缺 reason 时仍按 strict 处理）。',
   'strict: true',
+  'audit_anchor: external',
   'review:',
   '  mode: auto_if_verified',
   '  max_rounds: 3',
@@ -235,9 +236,20 @@ function verifyToolArtifactChange(
     if (!leaseRes.ok) return { exempt: false, reason: leaseRes.reason };
     return { exempt: true };
   }
+  // 账本类 *.jsonl 产物（metrics/rework-events.jsonl 等）：统一采用 append-only 判定，避免 gate 正常追加误报
+  if (/\.jsonl$/i.test(f)) {
+    if (opts.newFile) return { exempt: true };
+    const abs = path.join(repoRoot, f);
+    if (!fs.existsSync(abs)) return { exempt: true };
+    const baseText = gitRefFileText(repoRoot, opts.ref || 'HEAD', f, opts.gitRefCache);
+    if (baseText !== null && !isAppendOnlyText(baseText, fs.readFileSync(abs, 'utf8'))) {
+      return { exempt: false, reason: '已跟踪工具产物 jsonl 账本相对基线非追加式修改（历史记录被重写/截断）' };
+    }
+    return { exempt: true };
+  }
   // 其余工具产物目录（reviews/handoffs/evidence/metrics/converge/exceptions/review-packs）
   if (opts.newFile) return { exempt: true };
-  return { exempt: false, reason: '已跟踪工具产物被修改（工作区与基线不一致）' };
+  return { exempt: false, reason: '已跟踪工具产物被修改（建议将 .sdlc/ 加入 .gitignore；若纳入版本控制，gate 合法写入后需先提交再跑 preflight，否则可能为篡改）' };
 }
 
 function protectedPathSamples(): string[] {

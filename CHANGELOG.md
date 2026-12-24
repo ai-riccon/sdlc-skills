@@ -3,6 +3,20 @@
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
 
+## v2.1.4（2026-12-25）
+
+第三轮复审报告（`re-review-3-report.md` / `re-review-3-findings.json`）R-09/R-10 整改补丁；不改变 38 条机器规则计数、6 个语义 Rubric 与模板契约 v2.1。
+
+### 整改项（R-09 ~ R-10）
+
+- **R-09 审计锚点强制与本地锚点降级**：
+  - 严格模式新增 `auditAnchorPolicy`：`G0`（`FLOW-PHASE-GATE`）与 `exec preflight` / `checkLeaseForExec`（`EXEC-LEASE-REQUIRED`，含 `AUDIT-ANCHOR-POLICY`）强制要求 `.sdlc/config.yaml` 显式声明 `audit_anchor`：`external`（要求 `SDLC_AUDIT_ANCHOR_FILE` 指向仓库外不可写锚点文件且存在）或 `not_configured` + 非空 `audit_anchor_reason`（可审计的书面豁免）；缺失/未带理由一律 fail-closed，不再允许「未锚定」成为静默默认态。
+  - `install-kit init` / `upgrade` 生成的新配置默认写入 `audit_anchor: external`；`config.yaml.template` 同步说明（external 与显式豁免写法）。
+  - 本地 `.sdlc/audit/anchor.json` 不再写入、也不再参与 `verifyAuditLog` / `audit verify` 的锚点一致判定（同仓写者可伪造，避免「锚点一致」正向误导）；仅外部 `SDLC_AUDIT_ANCHOR_FILE` 计入。`audit push` 仅在设置该环境变量时写外部锚点，未设置时明确提示未写入。
+  - 兼容性说明：既有严格项目升级到 2.1.4 后须在 `.sdlc/config.yaml` 显式选择 `audit_anchor: external`（配 `SDLC_AUDIT_ANCHOR_FILE`）或 `not_configured` + `audit_anchor_reason`（书面豁免），否则 G0/preflight 按 `AUDIT-ANCHOR-POLICY` 阻断；legacy（`strict: false` + `strict_reason`）不受影响。
+- **R-10 已跟踪工具产物误报收敛**：`exec.ts` 对 `.sdlc/**/*.jsonl` 账本类产物统一采用 append-only 判定（追加式更新放行、非追加重写仍报 `EXEC-SCOPE-GATE`）；已跟踪的非账本工具产物（如 `.sdlc/reviews/**/state.json`）被改仍拦截，并在提示中明确「建议 `.sdlc/` 加入 `.gitignore`；若纳入版本控制，gate 合法写入后需先提交基线」，`quickstart.md` / `cli-reference.md` 同步说明。
+- **测试**：新增 `V21-R09-ANCHOR-POLICY`（默认 external 拒绝、缺失/无理由豁免拒绝、带理由豁免通过、external+env 通过、external 无 env 拒绝、伪造本地锚点不产生「锚点一致」）、`V21-R10-TRACKED-ARTIFACTS`（跟踪 jsonl 追加放行/重写拦截、跟踪 reviews 改动拦截与提示）；更新测试夹具与全流程演练脚本为显式书面豁免配置。
+
 ## v2.1.3（2026-12-25）
 
 第二轮复审报告（`re-review-2-report.md` / `re-review-2-findings.json`）R-01 残留与新增 R-06/R-07/R-08 整改补丁；不改变 38 条机器规则计数、6 个语义 Rubric 与模板契约 v2.1。

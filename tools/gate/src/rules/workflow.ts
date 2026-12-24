@@ -6,7 +6,7 @@ import { buildRepoContext, computeContentHash, type RepoContext, type Doc } from
 import { computeFileBytesHash } from '../normalize';
 import { PHASES, PERMISSIONS } from '../contracts';
 import { finding } from '../finding';
-import { strictActorsEnabled, loadActors, readSimpleYaml, isPlaceholderActor, configOptOutReason, checkLeaseForExec, loadLease } from './role-access';
+import { strictActorsEnabled, loadActors, readSimpleYaml, isPlaceholderActor, configOptOutReason, checkLeaseForExec, loadLease, auditAnchorPolicy } from './role-access';
 import { appendReworkEvent } from '../metrics/rework';
 import { inspectJunitEvidence } from './evidence';
 import { isProtectedGovernancePath, isToolArtifactPath } from './exec';
@@ -352,6 +352,14 @@ export function stageCheck(opts: { repoRoot: string; phase: string; task?: strin
       }
       const cfg = fs.existsSync(path.join(repoRoot, '.sdlc/config.yaml')) ? readSimpleYaml(path.join(repoRoot, '.sdlc/config.yaml')) : null;
       if (!cfg || cfg.strict !== true) findings.push(finding('FLOW-PHASE-GATE', '.sdlc/config.yaml', 1, 'G0 要求 .sdlc/config.yaml 显式声明 strict: true（严格研发模式）'));
+      const anchorPolicy = auditAnchorPolicy(repoRoot);
+      if (!anchorPolicy.ok) {
+        findings.push(finding('FLOW-PHASE-GATE', '.sdlc/config.yaml', 1, `G0 审计锚点策略未满足：${anchorPolicy.message}`));
+      } else if (anchorPolicy.waived) {
+        evidence.push(`审计锚点显式豁免（not_configured）：${anchorPolicy.reason}`);
+      } else {
+        evidence.push(anchorPolicy.message);
+      }
       const constit = path.join(repoRoot, '.sdlc/constitution.yaml');
       if (fs.existsSync(constit) && fs.readFileSync(constit, 'utf8').replace(/^#.*$/gm, '').trim().length < 20) {
         findings.push(finding('FLOW-PHASE-GATE', '.sdlc/constitution.yaml', 1, 'G0 要求 constitution.yaml 含真实项目级原则（不能为空或仅注释）'));

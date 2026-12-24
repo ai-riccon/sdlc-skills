@@ -56,7 +56,7 @@ test('EXEC-CONSTRAINTS: 严格项目缺少非空 constitution.yaml 时 preflight
   const root = F.initKitSandbox({ prefix: 'sdlc-constitution-' });
   fs.mkdirSync(path.join(root, '.sdlc'), { recursive: true });
   fs.writeFileSync(path.join(root, '.sdlc/actors.yaml'), 'actors: []\n');
-  fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\n');
+  fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: not_configured\naudit_anchor_reason: "test fixture explicit anchor waiver"\n');
   fs.writeFileSync(path.join(root, '.sdlc/constitution.yaml'), '# only comment\n');
   const r = F.runCli(root, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--json']);
   assert.match(JSON.stringify(r.json), /EXEC-CONSTITUTION-CHECK/);

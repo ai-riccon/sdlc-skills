@@ -20,7 +20,7 @@ test('WORKFLOW: 阶段交接绑定治理文件哈希，治理变更后 FLOW-HAND
   const oldActors = hadActors ? fs.readFileSync(actorPath, 'utf8') : '';
   try {
     fs.writeFileSync(actorPath, ACTORS);
-    fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\n');
+    fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: not_configured\naudit_anchor_reason: "test fixture explicit anchor waiver"\n');
     fs.writeFileSync(path.join(root, '.sdlc/constitution.yaml'), 'constitution:\n  - 人类负责关键评审与签发，Agent 不得签发。\n');
     fs.writeFileSync(path.join(root, '.sdlc/runners.yaml'), 'active_adapter: ""\nrunners: []\n');
     const cr = LIB.createHandoff({ repoRoot: root, phase: 'G0', fromRole: 'R10', toRole: 'R1', toSkill: 'sdlc-to-requirements', actor: 'licon' });

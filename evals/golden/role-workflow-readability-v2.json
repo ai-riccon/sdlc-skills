@@ -1,6 +1,6 @@
 {
   "schemaVersion": "role-workflow-readability-v2/v1",
-  "packVersion": "2.1.3",
+  "packVersion": "2.1.4",
   "purpose": "v2.1 角色隔离、流程衔接、独立评审、可读性与返工门禁的正反例 Golden 数据集；与 critic-golden-v1.json（语义 Critic 种子，只读不改写）独立。",
   "provenance": {
     "source": "derived-from-v2.1-contracts-and-simulated-scenarios",

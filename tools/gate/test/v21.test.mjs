@@ -29,7 +29,7 @@ function strictRepo() {
   const root = F.initKitSandbox({ prefix: 'sdlc-v21-' });
   F.writeOwnersAndRoles(root);
   fs.writeFileSync(path.join(root, '.sdlc/actors.yaml'), ACTORS);
-  fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\n');
+  fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: not_configured\naudit_anchor_reason: "test fixture explicit anchor waiver"\n');
   return root;
 }
 
@@ -197,7 +197,7 @@ test('V21-WORKFLOW: 阶段交接绑定上游哈希，上游变化即 FLOW-HANDOF
   // 用 unitBase 的完整生效文档做阶段门测试
   const root = base.root;
   fs.writeFileSync(path.join(root, '.sdlc/actors.yaml'), ACTORS);
-  fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\n');
+  fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: not_configured\naudit_anchor_reason: "test fixture explicit anchor waiver"\n');
   fs.writeFileSync(path.join(root, '.sdlc/constitution.yaml'), 'constitution:\n  - 人类负责关键评审与签发，Agent 不得签发。\n');
   fs.writeFileSync(path.join(root, '.sdlc/runners.yaml'), 'active_adapter: ""\nrunners:\n  - id: auto-subagent\n    capabilities: { subagent_dispatch: true, fresh_context: true, read_only_sandbox: true, separate_workspace: true, verifiable_session_id: true, subagent_dispatch_verified: true }\n');
   const cr = LIB.createHandoff({ repoRoot: root, phase: 'G0', fromRole: 'R10', toRole: 'R1', toSkill: 'sdlc-to-requirements', actor: 'licon' });
@@ -251,7 +251,7 @@ test('V21-EXEC: 严格模式 exec preflight 强制有效 Run Lease，无租约�
   const base = F.getUnitBase();
   const root = base.root;
   fs.writeFileSync(path.join(root, '.sdlc/actors.yaml'), ACTORS);
-  fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\n');
+  fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: not_configured\naudit_anchor_reason: "test fixture explicit anchor waiver"\n');
   const hasRule = (r, id) => Array.isArray(r.json?.findings) && r.json.findings.some(f => f.rule_id === id);
 
   let r = F.runCli(root, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--json']);
@@ -1202,4 +1202,102 @@ test('V21-R08-COMPLETE-ROLLBACK: 审计追加失败时 context complete 回滚/�
   assert.equal(fs.readFileSync(leaseAbs, 'utf8'), beforeLease, '审计失败时租约文件必须保持原样（status=active）');
   assert.match(fs.readFileSync(leaseAbs, 'utf8'), /^status: active\s*$/m);
   assert.ok(fs.readFileSync(auditAbs, 'utf8').endsWith('{not-valid-json\n'), '审计日志保持原样（未追加新事件）');
+});
+
+
+test('V21-R09-ANCHOR-POLICY: 严格模式强制显式审计锚点策略；未配置/未豁免即拒；本地 anchor.json 不作锚点一致依据', () => {
+  // 1) 干净新项目默认 init 配置 audit_anchor: external 且未设置 SDLC_AUDIT_ANCHOR_FILE => G0/preflight fail-closed
+  const fresh = F.initCleanStrictSandbox({ prefix: 'sdlc-r09-fresh-' });
+  const cfgFresh = fs.readFileSync(path.join(fresh, '.sdlc/config.yaml'), 'utf8');
+  assert.match(cfgFresh, /audit_anchor:\s*external/);
+  let r = F.runCli(fresh, ['stage-check', '--phase', 'G0', '--json']);
+  assert.equal(r.code, 1);
+  assert.ok(r.json.findings.some(f => f.rule_id === 'FLOW-PHASE-GATE' && /审计锚点策略未满足|audit_anchor/.test(String(f.message))), JSON.stringify(r.json.findings).slice(0, 900));
+  r = F.runCli(fresh, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', 'run-any', '--json']);
+  assert.equal(r.code, 1);
+  assert.ok(r.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /AUDIT-ANCHOR-POLICY/.test(String(f.message)) && /SDLC_AUDIT_ANCHOR_FILE|audit_anchor/.test(String(f.message))), JSON.stringify(r.json.findings).slice(0, 900));
+
+  // 2) strict: true 但缺失 audit_anchor 声明 => 拒绝（不得以未锚定默认态运行）
+  const noAnchor = strictRepo();
+  fs.writeFileSync(path.join(noAnchor, '.sdlc/config.yaml'), 'strict: true\n');
+  let sc = LIB.stageCheck({ repoRoot: noAnchor, phase: 'G0' });
+  assert.equal(sc.ok, false);
+  assert.ok(sc.findings.some(f => f.rule_id === 'FLOW-PHASE-GATE' && /audit_anchor/.test(String(f.message)) && /external|not_configured/.test(String(f.message))), JSON.stringify(sc.findings).slice(0, 900));
+  let ex = F.runCli(noAnchor, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', 'run-any', '--json']);
+  assert.equal(ex.code, 1);
+  assert.ok(ex.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /AUDIT-ANCHOR-POLICY/.test(String(f.message)) && /audit_anchor/.test(String(f.message))), JSON.stringify(ex.json.findings).slice(0, 900));
+
+  // 3) audit_anchor: not_configured 但缺 audit_anchor_reason => 拒绝；带书面理由 => 显式豁免通过
+  fs.writeFileSync(path.join(noAnchor, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: not_configured\n');
+  sc = LIB.stageCheck({ repoRoot: noAnchor, phase: 'G0' });
+  assert.ok(sc.findings.some(f => f.rule_id === 'FLOW-PHASE-GATE' && /audit_anchor_reason/.test(String(f.message))), JSON.stringify(sc.findings).slice(0, 900));
+  ex = F.runCli(noAnchor, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', 'run-any', '--json']);
+  assert.ok(ex.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /AUDIT-ANCHOR-POLICY/.test(String(f.message)) && /audit_anchor_reason/.test(String(f.message))), JSON.stringify(ex.json.findings).slice(0, 900));
+  fs.writeFileSync(path.join(noAnchor, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: not_configured\naudit_anchor_reason: "R10 书面豁免：本阶段仅本地离线演练，接入 CI 后切换 external"\n');
+  fs.writeFileSync(path.join(noAnchor, '.sdlc/constitution.yaml'), 'constitution:\n  - 人类负责关键评审与签发，Agent 不得签发。\n');
+  fs.writeFileSync(path.join(noAnchor, '.sdlc/runners.yaml'), 'active_adapter: ""\nrunners: []\n');
+  sc = LIB.stageCheck({ repoRoot: noAnchor, phase: 'G0' });
+  assert.equal(sc.ok, true, JSON.stringify(sc.findings));
+  assert.ok((sc.evidence || []).some(e => /审计锚点显式豁免|not_configured/.test(String(e))), JSON.stringify(sc.evidence));
+  let ctxB = F.runCli(noAnchor, ['context', 'build', '--skill', 'sdlc-implement', '--role', 'R6', '--actor', 'zhaomin', '--json']);
+  assert.equal(ctxB.code, 0, ctxB.json?.message);
+  ex = F.runCli(noAnchor, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', ctxB.json.lease.run_id, '--role', 'R6', '--actor', 'zhaomin', '--json']);
+  assert.equal(ex.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /AUDIT-ANCHOR-POLICY/.test(String(f.message))), false, JSON.stringify(ex.json.findings).slice(0, 900));
+
+  // 4) audit_anchor: external + SDLC_AUDIT_ANCHOR_FILE 匹配链头 => 租约校验通过（无 AUDIT-ANCHOR 错误）
+  const extRoot = strictRepo();
+  fs.writeFileSync(path.join(extRoot, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: external\n');
+  let cb = F.runCli(extRoot, ['context', 'build', '--skill', 'sdlc-implement', '--role', 'R6', '--actor', 'zhaomin', '--json']);
+  assert.equal(cb.code, 0, cb.json?.message);
+  const evLines = fs.readFileSync(path.join(extRoot, '.sdlc/audit/events.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).map(JSON.parse);
+  const anchorDir = F.trackDir(fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-anchor-r09-')));
+  const okAnchor = path.join(anchorDir, 'anchor-ok.json');
+  fs.writeFileSync(okAnchor, JSON.stringify({ schema_version: 'audit-anchor/v2.1', count: evLines.length, root_hash: evLines[evLines.length - 1].event_hash }));
+  ex = F.runCli(extRoot, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', cb.json.lease.run_id, '--role', 'R6', '--actor', 'zhaomin', '--json'], { env: { ...process.env, SDLC_AUDIT_ANCHOR_FILE: okAnchor } });
+  assert.equal(ex.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /AUDIT-ANCHOR/.test(String(f.message))), false, JSON.stringify(ex.json.findings).slice(0, 900));
+  // external 但无 env => 拒绝
+  ex = F.runCli(extRoot, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', cb.json.lease.run_id, '--role', 'R6', '--actor', 'zhaomin', '--json']);
+  assert.ok(ex.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /AUDIT-ANCHOR-POLICY/.test(String(f.message)) && /SDLC_AUDIT_ANCHOR_FILE/.test(String(f.message))), JSON.stringify(ex.json.findings).slice(0, 900));
+
+  // 5) 本地 anchor.json 可伪造：不得再被当作「锚点一致」通过信息；且 external 模式下伪造本地锚点仍被策略拒绝
+  const localRoot = strictRepo();
+  fs.writeFileSync(path.join(localRoot, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: external\n');
+  let lb = F.runCli(localRoot, ['context', 'build', '--skill', 'sdlc-implement', '--role', 'R6', '--actor', 'zhaomin', '--json']);
+  assert.equal(lb.code, 0, lb.json?.message);
+  const ev2 = fs.readFileSync(path.join(localRoot, '.sdlc/audit/events.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).map(JSON.parse);
+  fs.writeFileSync(path.join(localRoot, '.sdlc/audit/anchor.json'), JSON.stringify({ schema_version: 'audit-anchor/v2.1', count: ev2.length, root_hash: ev2[ev2.length - 1].event_hash }));
+  const av = F.runCli(localRoot, ['audit', 'verify', '--json']);
+  assert.equal(av.code, 0, JSON.stringify(av.json));
+  assert.equal(av.json.anchored, false);
+  assert.equal(av.json.anchors_ok, null);
+  assert.ok(!/锚点一致/.test(String(av.json.message)), `本地 anchor.json 不得产生“锚点一致”正向信息：${av.json.message}`);
+  assert.match(String(av.json.message), /未配置外部审计锚点/);
+  ex = F.runCli(localRoot, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', lb.json.lease.run_id, '--role', 'R6', '--actor', 'zhaomin', '--json']);
+  assert.ok(ex.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /AUDIT-ANCHOR-POLICY/.test(String(f.message))), '伪造本地锚点不能替代 external 外部锚点策略');
+});
+
+test('V21-R10-TRACKED-ARTIFACTS: 已跟踪 jsonl 账本追加放行/重写拦截；已跟踪 reviews 状态改动被拦并提示 .gitignore', () => {
+  const root = strictRepo();
+  const taskRel = 'docs/tasks/TASK-AUTH-10-01-demo.md';
+  const taskRaw = ['---', 'code: TASK-AUTH-10-01', 'status: effective', 'template_version: v2.1', 'title: 跟踪工具产物', 'write_scope:', '  - "src/**"', '---', '', '# 跟踪工具产物', '', '## 完成判据', '', '- [ ] x', ''].join('\n');
+  F.writeFileEnsured(path.join(root, taskRel), taskRaw);
+  const reworkRel = '.sdlc/metrics/rework-events.jsonl';
+  const stateRel = '.sdlc/reviews/k/state.json';
+  F.writeFileEnsured(path.join(root, reworkRel), '{"kind":"accepted","id":"1"}\n');
+  F.writeFileEnsured(path.join(root, stateRel), '{"status":"draft"}\n');
+  const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  git(['init', '-q']); git(['config', 'user.email', 't@local']); git(['config', 'user.name', 't']);
+  git(['add', '-A']); git(['commit', '-q', '-m', 'base']);
+  // gate 正常追加账本 + 更新评审状态
+  fs.appendFileSync(path.join(root, reworkRel), '{"kind":"reworked","id":"2"}\n');
+  fs.writeFileSync(path.join(root, stateRel), '{"status":"awaiting_independent_review"}\n');
+  const ctx = LIB.buildRepoContext({ repoRoot: root });
+  let findings = LIB.runScopeGateRules(ctx, { taskCode: 'TASK-AUTH-10-01' });
+  let msgs = findings.map(f => f.message).join('\n');
+  assert.ok(!msgs.includes('rework-events.jsonl'), `jsonl 账本追加式更新不应判越界：\n${msgs}`);
+  assert.ok(findings.some(f => f.rule_id === 'EXEC-SCOPE-GATE' && f.message.includes('.sdlc/reviews/k/state.json') && /已跟踪工具产物|\.gitignore/.test(f.message)), JSON.stringify(findings).slice(0, 900));
+  // 已跟踪 jsonl 账本被重写（非追加）必须拦截
+  fs.writeFileSync(path.join(root, reworkRel), '{"kind":"tampered","id":"1"}\n');
+  findings = LIB.runScopeGateRules(ctx, { taskCode: 'TASK-AUTH-10-01' });
+  assert.ok(findings.some(f => f.rule_id === 'EXEC-SCOPE-GATE' && f.message.includes('rework-events.jsonl') && /一致性校验|非追加/.test(f.message)), JSON.stringify(findings).slice(0, 900));
 });

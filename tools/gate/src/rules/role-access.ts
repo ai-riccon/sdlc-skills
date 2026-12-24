@@ -85,6 +85,62 @@ export function configOptOutReason(repoRoot: string): string | null {
   return reason || null;
 }
 
+export interface AuditAnchorPolicy {
+  ok: boolean;
+  mode: 'legacy' | 'unset' | 'external' | 'not_configured' | 'invalid';
+  configured: boolean;
+  waived?: boolean;
+  reason?: string;
+  message: string;
+}
+
+/**
+ * 严格模式审计锚点强制策略（R-09）：
+ * 必须在 .sdlc/config.yaml 显式二选一，禁止以「未锚定」作为静默默认态：
+ *  - audit_anchor: external        + 环境变量 SDLC_AUDIT_ANCHOR_FILE 指向仓库外不可写锚点文件；
+ *  - audit_anchor: not_configured  + 非空 audit_anchor_reason 书面豁免（可审计）。
+ * 非严格 legacy 模式不强制（项目已通过 strict:false + strict_reason 显式退出严格模式）。
+ */
+export function auditAnchorPolicy(repoRoot: string): AuditAnchorPolicy {
+  if (!strictActorsEnabled(repoRoot)) {
+    return { ok: true, mode: 'legacy', configured: false, message: '非严格 legacy 模式不强制外部审计锚点' };
+  }
+  const cfgPath = path.join(repoRoot, '.sdlc', 'config.yaml');
+  const cfg = fs.existsSync(cfgPath) ? readSimpleYaml(cfgPath) : null;
+  const rawMode = String(cfg?.audit_anchor ?? cfg?.auditAnchor ?? '').trim().toLowerCase();
+  if (!rawMode) {
+    return {
+      ok: false, mode: 'unset', configured: false,
+      message: '严格模式要求 .sdlc/config.yaml 显式声明 audit_anchor：external（配合 SDLC_AUDIT_ANCHOR_FILE 外部锚点）或 not_configured + audit_anchor_reason（书面豁免）；缺失不允许以未锚定默认态运行',
+    };
+  }
+  if (rawMode === 'not_configured') {
+    const reason = String(cfg?.audit_anchor_reason ?? cfg?.auditAnchorReason ?? '').trim();
+    if (!reason) {
+      return {
+        ok: false, mode: 'not_configured', configured: false,
+        message: 'audit_anchor: not_configured 必须提供非空 audit_anchor_reason 书面理由（未锚定不得静默默认）',
+      };
+    }
+    return { ok: true, mode: 'not_configured', configured: false, waived: true, reason, message: `audit_anchor 显式豁免（not_configured）：${reason}` };
+  }
+  if (rawMode === 'external') {
+    const ext = String(process.env.SDLC_AUDIT_ANCHOR_FILE || '').trim();
+    if (!ext) {
+      return {
+        ok: false, mode: 'external', configured: false,
+        message: 'audit_anchor: external 要求设置环境变量 SDLC_AUDIT_ANCHOR_FILE 指向仓库外不可写锚点文件（CI 产物/远端）；未设置按 fail-closed 拒绝',
+      };
+    }
+    const extAbs = path.resolve(repoRoot, ext);
+    if (!fs.existsSync(extAbs) || !fs.statSync(extAbs).isFile()) {
+      return { ok: false, mode: 'external', configured: false, message: `外部审计锚点文件不存在：${extAbs}（audit_anchor: external，fail-closed）` };
+    }
+    return { ok: true, mode: 'external', configured: true, message: `外部审计锚点已配置：${extAbs}` };
+  }
+  return { ok: false, mode: 'invalid', configured: false, message: `未知 audit_anchor 值【${rawMode}】：仅允许 external 或 not_configured` };
+}
+
 /**
  * 严格研发模式默认启用（契约 permissions.signature.strictDefaultForNewProjects=true）。
  * 新项目/未配置项目一律按 strict 处理（fail-closed）；只有显式 config.yaml:
@@ -384,6 +440,8 @@ export function completeRunLease(opts: { repoRoot: string; run: string; status?:
 export function checkLeaseForExec(repoRoot: string, opts: { run?: string; role?: string; actor?: string; task?: string; outputType?: string; allowCompleted?: boolean }): { ok: boolean; message?: string; lease?: any } {
   if (!strictActorsEnabled(repoRoot)) return { ok: true };
   if (!opts.run) return { ok: false, message: '严格模式要求 --run <Run Lease ID>（由 context build --role ... --actor ... 生成），无租约不得执行' };
+  const anchorPolicy = auditAnchorPolicy(repoRoot);
+  if (!anchorPolicy.ok) return { ok: false, message: `AUDIT-ANCHOR-POLICY：${anchorPolicy.message}` };
   const lease = loadLease(repoRoot, opts.run);
   if (!lease) return { ok: false, message: `Run Lease 不存在：${opts.run}` };
   // 防篡改：先校验审计日志 hash-chain 连续且自洽（拒绝伪造/截断/重排审计事件），再比对租约指纹。

@@ -52,6 +52,12 @@ for (const [srcName, dstName] of [['config.yaml.template', 'config.yaml'], ['con
   fs.mkdirSync(path.join(root, '.sdlc'), { recursive: true });
   fs.copyFileSync(path.join(seedsDir, srcName), path.join(root, '.sdlc', dstName));
 }
+// 本地全流程演练不接外部 CI 锚点存储：按契约显式书面豁免（非静默默认；生产严格项目应配置 external + SDLC_AUDIT_ANCHOR_FILE）。
+{
+  const cfgPath = path.join(root, '.sdlc/config.yaml');
+  const cfgRaw = fs.readFileSync(cfgPath, 'utf8').replace(/^audit_anchor:.*$/m, 'audit_anchor: not_configured\naudit_anchor_reason: "local full-flow simulation without external anchor store"');
+  fs.writeFileSync(cfgPath, cfgRaw, 'utf8');
+}
 fs.writeFileSync(path.join(root, '.gitignore'), '.sdlc/\nnode_modules/\n', 'utf8');
 const liconRoles = ['R1', 'R2', 'R6', 'R7', 'R8', 'R9', 'R10'];
 function writeActors() {
