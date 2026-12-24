@@ -359,12 +359,24 @@ export function completeRunLease(opts: { repoRoot: string; run: string; status?:
     const sig = signLeaseIfConfigured(unsigned);
     if (sig) data.lease_signature = sig;
   }
-  fs.writeFileSync(abs, YAML.stringify(data, { lineWidth: 0 }), 'utf8');
+  // 先追加审计事件再写租约文件：审计失败时不产生已变更但无审计记录的租约；
+  // 若租约文件写入失败，则回滚追加的审计事件（保留原日志内容），避免留下不一致状态。
+  const auditAbs = path.join(repoRoot, '.sdlc', 'audit', 'events.jsonl');
+  const prevAuditText = fs.existsSync(auditAbs) ? fs.readFileSync(auditAbs, 'utf8') : null;
   const audit = appendAuditEvent(repoRoot, 'run_lease_updated', {
     run_id: data.run_id, status: data.status, completed_at: data.completed_at,
     completion_artifact: data.completion_artifact || null, lease_fingerprint: leaseFingerprint(data),
   });
-  if (!audit.ok) return { ok: false, exitCode: 1, message: `Run Lease ${run} 状态=${status} 已写入但审计事件追加失败（fail-closed）：${audit.message}` };
+  if (!audit.ok) return { ok: false, exitCode: 1, message: `Run Lease ${run} 状态=${status} 未写入：审计事件追加失败（fail-closed）：${audit.message}` };
+  try {
+    fs.writeFileSync(abs, YAML.stringify(data, { lineWidth: 0 }), 'utf8');
+  } catch (e: any) {
+    try {
+      if (prevAuditText === null) fs.rmSync(auditAbs, { force: true });
+      else fs.writeFileSync(auditAbs, prevAuditText, 'utf8');
+    } catch { /* best-effort rollback; 审计与租约不一致时后续 checkLeaseForExec 会 fail-closed */ }
+    return { ok: false, exitCode: 1, message: `Run Lease ${run} 写入失败，已回滚审计事件（fail-closed）：${e.message}` };
+  }
   lease.lease_path = path.relative(repoRoot, abs).replace(/\\/g, '/');
   return { ok: true, exitCode: 0, message: `Run Lease ${run} 已标记 ${status}`, lease };
 }

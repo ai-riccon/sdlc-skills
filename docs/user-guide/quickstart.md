@@ -22,6 +22,8 @@ pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action upgrade -Proj
 1. 参考 `docs/00-governance/governance-seeds/actors.yaml.template` 创建 `.sdlc/actors.yaml`：每人 `id/name/roles/public_key`（SSH/GPG 公钥）。
 2. `.sdlc/config.yaml`：`install-kit init` 已默认生成 `strict: true`（fail-closed 角色/签批）；如需 legacy 兼容必须由 R10 显式写 `strict: false` + 非空 `strict_reason`。
 3. 参考 `runners.yaml.template` 写 `.sdlc/runners.yaml`：默认 `prompt_only`；只有已验证可创建独立只读会话的 runner 才声明 `subagent_dispatch`。
+4. 治理种子基线：`.sdlc/config.yaml` 初始默认值及与模板完全一致的治理种子可由门禁识别豁免；一旦填写真实身份/公钥或修改 `strict`/评审策略，必须由人类提交进版本库，否则 `exec preflight` 会将未提交的治理文件判为受保护越界。
+5. 审计锚点：将 `audit push` 的锚点目录配置为仓库外不可写路径并设置 `SDLC_AUDIT_ANCHOR_FILE`（CI 产物/远端），使整链自洽重写可被发现（`AUDIT-ANCHOR-MISMATCH`）。
 
 ## 4. 按角色启动任务
 

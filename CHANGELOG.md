@@ -3,6 +3,20 @@
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
 
+## v2.1.3（2026-12-25）
+
+第二轮复审报告（`re-review-2-report.md` / `re-review-2-findings.json`）R-01 残留与新增 R-06/R-07/R-08 整改补丁；不改变 38 条机器规则计数、6 个语义 Rubric 与模板契约 v2.1。
+
+### 整改项（R-06 ~ R-08）
+
+- **R-06 默认 scope 条件豁免 + 外部审计锚点**：
+  - `runScopeGateRules` 默认变更集（`git status` / `--base`）不再按路径无条件跳过工具产物：`.sdlc/audit/events.jsonl` 仅当 hash-chain 校验通过且相对基线（`HEAD`/`--base`）为追加式修改时豁免；`.sdlc/runs/*.yaml` 仅当 `run_id` 与文件名一致且 `leaseFingerprint` 等于最新 `run_lease_issued/updated` 审计事件时豁免；其他已跟踪工具产物被修改一律报 `EXEC-SCOPE-GATE`（受保护工具产物未通过一致性校验）；未跟踪的新工具产物（reviews/handoffs/evidence/metrics/converge 等）正常豁免；`.sdlc/metrics/gate-failures.jsonl` 仍为内部账本豁免。
+  - TASK 的 `write_scope` / `doc_scope` 若覆盖受保护治理/工具产物路径（按 `contracts/roles/permissions.json#protectedPaths` 推导样例匹配），即使默认变更集为空也直接报 `EXEC-SCOPE-GATE`。
+  - `audit push` 成功写入 `.sdlc/audit/anchor.json`（`count` + `root_hash`），并在配置 `SDLC_AUDIT_ANCHOR_FILE`（仓库外不可写路径，如 CI 产物/远端）时同时写外部锚点；`verifyAuditLog`（被 `audit verify` / `exec preflight` / `stage-check G4/G5` 共用）强制校验链前缀与锚点一致，缺失或重写报 `AUDIT-ANCHOR-MISMATCH`（fail-closed）。本地无外部锚点时仍只能发现局部篡改/断链，整链自洽重写依赖外部锚点或 v3 非对称签名（文档已如实声明）。
+- **R-07 治理种子噪声**：未跟踪且内容等于 `governance-seeds/*.yaml.template` 或 `install-kit init` 默认配置的 `.sdlc/{actors,config,constitution,runners}.yaml` 不再触发受保护越界；被人工填写/修改后必须先提交基线，否则仍报受保护越界（`quickstart.md` / `cli-reference.md` 已说明）。
+- **R-08 租约完结事务性**：`completeRunLease` 改为先追加 `run_lease_updated` 审计事件（失败则不写租约文件），租约文件写入失败时回滚审计日志，避免审计失败后留下状态已改但无审计记录的租约文件。
+- **测试**：新增 `V21-R06-ANCHOR-TAMPER`（外部锚点拒绝自洽重写链+伪造租约、跟踪审计日志篡改默认 scope 告警、受保护 write_scope 声明被拒）、`V21-R07-GOVERNANCE-SEEDS`、`V21-R08-COMPLETE-ROLLBACK`；更新 `V21-R03-SCOPE-ARTIFACTS` 断言条件豁免与伪造租约可见性。
+
 ## v2.1.2（2026-12-24）
 
 第二轮复审（针对 v2.1.1 的 F-02/F-07 残留与回归）整改补丁；不改变 38 条机器规则计数、6 个语义 Rubric 或模板契约 v2.1。

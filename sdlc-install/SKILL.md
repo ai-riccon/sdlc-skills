@@ -1,12 +1,12 @@
 ---
 name: sdlc-install
 description: 负责 sdlc-skills 安装/升级检查与项目 kit 初始化、受控升级、备份和 v2.0 迁移。当用户要求安装/升级技能包、初始化项目模板门禁或迁移旧文档时触发；不写业务文档。
-version: "2.1.2"
+version: "2.1.3"
 ---
 
 # SDLC 套件安装与迁移（sdlc-install）
 
-> 契约生成 pack 2.1.2/kit 2.1.2/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.3/kit 2.1.3/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 

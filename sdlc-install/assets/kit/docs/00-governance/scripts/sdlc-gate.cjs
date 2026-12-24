@@ -14539,8 +14539,8 @@ var import_node_path24 = __toESM(require("node:path"));
 var meta_default = {
   schemaVersion: 1,
   packName: "sdlc-skills",
-  packVersion: "2.1.2",
-  kitVersion: "2.1.2",
+  packVersion: "2.1.3",
+  kitVersion: "2.1.3",
   templateVersion: "v2.1",
   minNodeMajor: 20,
   bundlePath: "docs/00-governance/scripts/sdlc-gate.cjs"
@@ -14658,7 +14658,7 @@ var status_machines_default = {
   branchPattern: "^(feat|fix)\\/[a-z][a-z0-9-]*\\/(TASK-[A-Z][A-Z0-9]{1,15}-\\d{2}-\\d{2})(?:-[a-z0-9-]+)?$",
   branchExample: "feat/auth/TASK-AUTH-02-01",
   schemaVersion: "2.1",
-  version: "2.1.2",
+  version: "2.1.3",
   tc: {
     status: "reviewed",
     note: "TC 的 reviewed 表示评审锁定，不等同 effective；仅 TP/TR 需 effective 准入，TC 不再被要求 effective。"
@@ -14993,7 +14993,7 @@ var secrets_default = {
 
 // contracts/roles/business-roles.json
 var business_roles_default = {
-  version: "2.1.2",
+  version: "2.1.3",
   kind: "business-role-dictionary",
   note: "这里只承载需求文档里的用户/岗位业务角色（如超级管理员、安全管理员），仅用于语义与权限矩阵校验，绝不用于研发执行授权。研发执行角色 R1-R10 的授权唯一事实源是 contracts/roles/permissions.json。",
   projectOwnersFile: ".sdlc/owners.yaml",
@@ -15010,7 +15010,7 @@ var business_roles_default = {
 var permissions_default = {
   schemaVersion: 1,
   kind: "execution-role-permissions",
-  packVersion: "2.1.2",
+  packVersion: "2.1.3",
   note: "R1-R10 是研发执行角色；业务角色词典见 contracts/roles/business-roles.json。本文件是角色启动/起草/评审/签发边界的唯一事实源，任何角色不得使用通配符授权。",
   roles: {
     R1: {
@@ -16068,7 +16068,7 @@ var permissions_default = {
 var phases_default = {
   schemaVersion: 1,
   kind: "workflow-phases",
-  version: "2.1.2",
+  version: "2.1.3",
   phases: [
     {
       id: "G0",
@@ -16370,7 +16370,7 @@ var phases_default = {
 var standard_default = {
   schemaVersion: 1,
   kind: "readability-standard",
-  version: "2.1.2",
+  version: "2.1.3",
   structuralChecks: [
     "RD-02",
     "RD-03",
@@ -33006,6 +33006,50 @@ function canonical(v) {
 function logPath(repoRoot) {
   return import_node_path4.default.join(repoRoot, ".sdlc", "audit", "events.jsonl");
 }
+function anchorPath(repoRoot) {
+  return import_node_path4.default.join(repoRoot, ".sdlc", "audit", "anchor.json");
+}
+function verifyAnchorObject(sourceLabel, anchor, events) {
+  const count = Number(anchor?.count);
+  const rootHash = String(anchor?.root_hash || "");
+  if (!Number.isInteger(count) || count < 0 || !/^[0-9a-f]{64}$/.test(rootHash)) {
+    return `${sourceLabel} 锚点格式非法（需要非负整数 count 与 64 位十六进制 root_hash）`;
+  }
+  if (count === 0) return events.length === 0 ? null : `${sourceLabel} 锚点声明 0 条审计事件，但本地存在 ${events.length} 条（审计链被整体重写）`;
+  if (events.length < count) return `${sourceLabel} 锚点声明 ${count} 条事件，本地仅 ${events.length} 条（审计链被截断）`;
+  const at = String(events[count - 1]?.event_hash || "");
+  if (at !== rootHash) return `${sourceLabel} 锚点 root_hash=${rootHash.slice(0, 16)}… 与本地第 ${count} 条 event_hash=${at.slice(0, 16)}… 不一致（审计链被整体重写/替换）`;
+  return null;
+}
+function anchorErrorsFor(repoRoot, events) {
+  const out = [];
+  const localAnchor = anchorPath(repoRoot);
+  if (import_node_fs3.default.existsSync(localAnchor)) {
+    try {
+      const parsed = JSON.parse(import_node_fs3.default.readFileSync(localAnchor, "utf8"));
+      const err = verifyAnchorObject("本地审计锚点", parsed, events);
+      if (err) out.push(err);
+    } catch (e) {
+      out.push(`本地审计锚点无法解析：${e.message}`);
+    }
+  }
+  const extRel = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
+  if (extRel) {
+    const extAbs = import_node_path4.default.resolve(repoRoot, extRel);
+    if (!import_node_fs3.default.existsSync(extAbs)) {
+      out.push(`外部审计锚点文件不存在：${extAbs}（SDLC_AUDIT_ANCHOR_FILE 已配置，fail-closed）`);
+    } else {
+      try {
+        const parsed = JSON.parse(import_node_fs3.default.readFileSync(extAbs, "utf8"));
+        const err = verifyAnchorObject("外部审计锚点", parsed, events);
+        if (err) out.push(err);
+      } catch (e) {
+        out.push(`外部审计锚点无法解析：${e.message}`);
+      }
+    }
+  }
+  return out;
+}
 function appendAuditEvent(repoRoot, type, payload) {
   const abs = logPath(repoRoot);
   import_node_fs3.default.mkdirSync(import_node_path4.default.dirname(abs), { recursive: true });
@@ -33025,7 +33069,11 @@ function appendAuditEvent(repoRoot, type, payload) {
   }
   const core = { schema_version: "audit-event/v2.1", seq, ts: (/* @__PURE__ */ new Date()).toISOString(), type, ...payload, prev_hash: prevHash };
   const event = { ...core, event_hash: sha256(prevHash + "\n" + canonical(core)) };
-  import_node_fs3.default.appendFileSync(abs, JSON.stringify(event) + "\n", "utf8");
+  try {
+    import_node_fs3.default.appendFileSync(abs, JSON.stringify(event) + "\n", "utf8");
+  } catch (e) {
+    return { ok: false, path: abs, message: `审计事件写入失败：${e.message}` };
+  }
   return { ok: true, event, path: import_node_path4.default.relative(repoRoot, abs).replace(/\\/g, "/"), message: `审计事件已追加：seq=${seq} type=${type}` };
 }
 function verifyAuditLog(repoRoot, inputPath) {
@@ -33033,6 +33081,7 @@ function verifyAuditLog(repoRoot, inputPath) {
   if (!import_node_fs3.default.existsSync(abs)) return { ok: true, exitCode: 0, total: 0, events: 0, message: "审计日志不存在（尚未有签发/例外事件）" };
   const lines = import_node_fs3.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim());
   const errors = [];
+  const parsedEvents = [];
   let prev = "0".repeat(64);
   let expectedSeq = 1;
   lines.forEach((line, idx) => {
@@ -33043,6 +33092,7 @@ function verifyAuditLog(repoRoot, inputPath) {
       errors.push(`第 ${idx + 1} 行 JSON 解析失败：${err.message}`);
       return;
     }
+    parsedEvents.push(e);
     if (Number(e.seq) !== expectedSeq) errors.push(`第 ${idx + 1} 行 seq=${e.seq} 期望 ${expectedSeq}`);
     if (String(e.prev_hash || "") !== prev) errors.push(`第 ${idx + 1} 行 prev_hash 与上一条 event_hash 不连续（链被截断/重排）`);
     const { event_hash, ...core } = e;
@@ -33051,16 +33101,20 @@ function verifyAuditLog(repoRoot, inputPath) {
     prev = String(event_hash || "");
     expectedSeq++;
   });
-  const ok3 = errors.length === 0;
+  const chainOk = errors.length === 0;
+  const anchorErrors = !inputPath && chainOk ? anchorErrorsFor(repoRoot, parsedEvents) : [];
+  const ok3 = chainOk && anchorErrors.length === 0;
+  const ruleId = ok3 ? void 0 : chainOk ? "AUDIT-ANCHOR-MISMATCH" : "AUDIT-CHAIN-BROKEN";
   return {
     ok: ok3,
     exitCode: ok3 ? 0 : 1,
     total: lines.length,
     events: lines.length,
-    integrity: ok3,
-    rule_id: ok3 ? void 0 : "AUDIT-CHAIN-BROKEN",
-    errors,
-    message: ok3 ? `审计日志完整性通过（${lines.length} 条，hash chain 连续）` : `审计日志完整性失败：${errors[0]}`
+    integrity: chainOk,
+    anchors_ok: anchorErrors.length === 0,
+    rule_id: ruleId,
+    errors: chainOk ? anchorErrors : errors,
+    message: ok3 ? `审计日志完整性通过（${lines.length} 条，hash chain 连续${anchorErrors.length === 0 && (import_node_fs3.default.existsSync(anchorPath(repoRoot)) || String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim()) ? "，锚点一致" : ""}）` : chainOk ? `审计链锚点校验失败：${anchorErrors[0]}` : `审计日志完整性失败：${errors[0]}`
   };
 }
 function exportAuditLog(repoRoot, outPath) {
@@ -33096,7 +33150,34 @@ function pushAuditLog(opts) {
     const httpCode = String(r.stdout || "").trim();
     if (r.status !== 0) return { ok: false, exitCode: 2, message: `远端审计推送失败：curl exit=${r.status} ${(r.stderr || "").slice(0, 300)}` };
     if (!/^2\d\d$/.test(httpCode)) return { ok: false, exitCode: 1, message: `远端审计接收失败：HTTP ${httpCode}` };
-    return { ok: true, exitCode: 0, pushed: events.length, url: opts.url, http_status: Number(httpCode), message: `已推送 ${events.length} 条审计事件到远端（HTTP ${httpCode}）` };
+    const pushedAt = (/* @__PURE__ */ new Date()).toISOString();
+    const rootHash = events.length ? String(events[events.length - 1].event_hash) : "0".repeat(64);
+    const anchor = {
+      schema_version: "audit-anchor/v2.1",
+      url: opts.url,
+      pushed_at: pushedAt,
+      count: events.length,
+      root_hash: rootHash,
+      http_status: Number(httpCode)
+    };
+    let anchorFile = anchorPath(opts.repoRoot);
+    try {
+      import_node_fs3.default.mkdirSync(import_node_path4.default.dirname(anchorFile), { recursive: true });
+      import_node_fs3.default.writeFileSync(anchorFile, JSON.stringify(anchor, null, 2) + "\n", "utf8");
+    } catch (e) {
+      return { ok: false, exitCode: 1, message: `远端已接收审计事件（HTTP ${httpCode}）但本地锚点写入失败：${e.message}` };
+    }
+    const extRel = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
+    if (extRel) {
+      const extAbs = import_node_path4.default.resolve(opts.repoRoot, extRel);
+      try {
+        import_node_fs3.default.mkdirSync(import_node_path4.default.dirname(extAbs), { recursive: true });
+        import_node_fs3.default.writeFileSync(extAbs, JSON.stringify(anchor, null, 2) + "\n", "utf8");
+      } catch (e) {
+        return { ok: false, exitCode: 1, message: `远端已接收审计事件（HTTP ${httpCode}）但外部锚点写入失败（${extAbs}）：${e.message}` };
+      }
+    }
+    return { ok: true, exitCode: 0, pushed: events.length, url: opts.url, http_status: Number(httpCode), anchor_path: import_node_path4.default.relative(opts.repoRoot, anchorFile).replace(/\\/g, "/"), anchor_count: events.length, anchor_root_hash: rootHash, message: `已推送 ${events.length} 条审计事件到远端（HTTP ${httpCode}）并写入审计锚点` };
   } finally {
     try {
       import_node_fs3.default.rmSync(tmpDir, { recursive: true, force: true });
@@ -33426,7 +33507,8 @@ function completeRunLease(opts) {
     const sig = signLeaseIfConfigured(unsigned);
     if (sig) data.lease_signature = sig;
   }
-  import_node_fs4.default.writeFileSync(abs, import_yaml3.default.stringify(data, { lineWidth: 0 }), "utf8");
+  const auditAbs = import_node_path5.default.join(repoRoot, ".sdlc", "audit", "events.jsonl");
+  const prevAuditText = import_node_fs4.default.existsSync(auditAbs) ? import_node_fs4.default.readFileSync(auditAbs, "utf8") : null;
   const audit = appendAuditEvent(repoRoot, "run_lease_updated", {
     run_id: data.run_id,
     status: data.status,
@@ -33434,7 +33516,17 @@ function completeRunLease(opts) {
     completion_artifact: data.completion_artifact || null,
     lease_fingerprint: leaseFingerprint(data)
   });
-  if (!audit.ok) return { ok: false, exitCode: 1, message: `Run Lease ${run} 状态=${status} 已写入但审计事件追加失败（fail-closed）：${audit.message}` };
+  if (!audit.ok) return { ok: false, exitCode: 1, message: `Run Lease ${run} 状态=${status} 未写入：审计事件追加失败（fail-closed）：${audit.message}` };
+  try {
+    import_node_fs4.default.writeFileSync(abs, import_yaml3.default.stringify(data, { lineWidth: 0 }), "utf8");
+  } catch (e) {
+    try {
+      if (prevAuditText === null) import_node_fs4.default.rmSync(auditAbs, { force: true });
+      else import_node_fs4.default.writeFileSync(auditAbs, prevAuditText, "utf8");
+    } catch {
+    }
+    return { ok: false, exitCode: 1, message: `Run Lease ${run} 写入失败，已回滚审计事件（fail-closed）：${e.message}` };
+  }
   lease.lease_path = import_node_path5.default.relative(repoRoot, abs).replace(/\\/g, "/");
   return { ok: true, exitCode: 0, message: `Run Lease ${run} 已标记 ${status}`, lease };
 }
@@ -33948,6 +34040,149 @@ function isUnchangedKitBaselineFile(repoRoot, relPath, cache) {
   }
 }
 var KIT_BASELINE_CACHE = /* @__PURE__ */ new Map();
+var GOVERNANCE_SEED_TEMPLATES = {
+  ".sdlc/actors.yaml": "actors.yaml.template",
+  ".sdlc/constitution.yaml": "constitution.yaml.template",
+  ".sdlc/runners.yaml": "runners.yaml.template",
+  ".sdlc/config.yaml": "config.yaml.template"
+};
+var INIT_DEFAULT_CONFIG_TEXT = [
+  "# 由 install-kit.ps1 init 生成：新项目默认严格研发模式（strict: true）。",
+  "# legacy 逃生口：仅当 R10 书面确认并填写 strict_reason 时才可改为 strict: false（缺 reason 时仍按 strict 处理）。",
+  "strict: true",
+  "review:",
+  "  mode: auto_if_verified",
+  "  max_rounds: 3",
+  "  human_final_approval: required",
+  "high_risk:",
+  "  human_independent_verification: true",
+  "  second_review_or_dual_sign: false"
+].join("\n");
+function normalizeSeedText(text5) {
+  return String(text5 || "").replace(/\r\n/g, "\n").trim();
+}
+function isUnchangedGovernanceSeed(repoRoot, relPath) {
+  const f = String(relPath || "").replace(/\\/g, "/");
+  const tplName = GOVERNANCE_SEED_TEMPLATES[f];
+  if (!tplName) return false;
+  const abs = import_node_path7.default.join(repoRoot, f);
+  if (!import_node_fs6.default.existsSync(abs) || !import_node_fs6.default.statSync(abs).isFile()) return false;
+  let actual;
+  try {
+    actual = normalizeSeedText(import_node_fs6.default.readFileSync(abs, "utf8"));
+  } catch {
+    return false;
+  }
+  const candidates2 = [normalizeSeedText(INIT_DEFAULT_CONFIG_TEXT)];
+  const tplCandidates = [
+    import_node_path7.default.join(repoRoot, "docs", "00-governance", "governance-seeds", tplName),
+    import_node_path7.default.join(repoRoot, "docs", "00-governance", "governance-seeds", tplName.replace(/\.template$/, ""))
+  ];
+  for (const p of tplCandidates) {
+    try {
+      if (import_node_fs6.default.existsSync(p) && import_node_fs6.default.statSync(p).isFile()) candidates2.push(normalizeSeedText(import_node_fs6.default.readFileSync(p, "utf8")));
+    } catch {
+    }
+  }
+  return candidates2.some((c) => c.length > 0 && c === actual);
+}
+function gitRefFileText(repoRoot, ref, rel2, cache) {
+  const key = `${ref}\0${rel2}`;
+  if (cache.has(key)) return cache.get(key) ?? null;
+  let text5 = null;
+  try {
+    const out = (0, import_node_child_process4.execFileSync)("git", ["show", `${ref}:${rel2}`], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 16 * 1024 * 1024 });
+    text5 = out;
+  } catch {
+    text5 = null;
+  }
+  cache.set(key, text5);
+  return text5;
+}
+function isAppendOnlyText(first, second) {
+  const a = first.replace(/\r\n/g, "\n").split("\n").filter((l) => l.trim());
+  const b = second.replace(/\r\n/g, "\n").split("\n").filter((l) => l.trim());
+  if (a.length === 0) return true;
+  if (b.length < a.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+function isLeaseFileConsistentWithAudit(repoRoot, rel2) {
+  const m = /^\.sdlc\/runs\/([^/]+)\.yaml$/.exec(rel2);
+  if (!m) return { ok: false, reason: "非租约文件写入 .sdlc/runs（受保护工具产物目录）" };
+  const runId = m[1];
+  const lease = readSimpleYaml(import_node_path7.default.join(repoRoot, rel2));
+  if (!lease) return { ok: false, reason: `租约文件 ${rel2} 无法解析` };
+  if (String(lease.run_id || "") !== runId) return { ok: false, reason: `租约 run_id=${lease.run_id || "(空)"} 与文件名不一致` };
+  const ev = findLeaseIssuanceAudit(repoRoot, runId);
+  if (!ev) return { ok: false, reason: `租约 ${runId} 缺少对应的审计签发/状态迁移事件（来源不明或审计被删改）` };
+  if (String(ev.lease_fingerprint || "") !== leaseFingerprint(lease)) {
+    return { ok: false, reason: `租约 ${runId} 指纹与最新审计事件不一致（租约被篡改/状态被回改）` };
+  }
+  return { ok: true };
+}
+function verifyToolArtifactChange(repoRoot, rel2, opts) {
+  const f = rel2.replace(/\\/g, "/");
+  if (isGateInternalLedgerPath(f)) return { exempt: true };
+  const getAudit = () => {
+    if (!opts.auditCache.value) opts.auditCache.value = verifyAuditLog(repoRoot);
+    return opts.auditCache.value;
+  };
+  if (f === ".sdlc/approval-audit.jsonl") {
+    if (opts.newFile) return { exempt: true };
+    const abs = import_node_path7.default.join(repoRoot, f);
+    if (!import_node_fs6.default.existsSync(abs)) return { exempt: true };
+    const baseText = gitRefFileText(repoRoot, opts.ref || "HEAD", f, opts.gitRefCache);
+    if (baseText !== null && !isAppendOnlyText(baseText, import_node_fs6.default.readFileSync(abs, "utf8"))) {
+      return { exempt: false, reason: "批准审计日志相对基线非追加式修改（被重写/截断）" };
+    }
+    return { exempt: true };
+  }
+  if (f === ".sdlc/audit/events.jsonl") {
+    const audit = getAudit();
+    if (!audit.ok) return { exempt: false, reason: `审计链/锚点校验失败：${audit.message}` };
+    if (!opts.newFile) {
+      const abs = import_node_path7.default.join(repoRoot, f);
+      const baseText = gitRefFileText(repoRoot, opts.ref || "HEAD", f, opts.gitRefCache);
+      if (baseText !== null && import_node_fs6.default.existsSync(abs) && !isAppendOnlyText(baseText, import_node_fs6.default.readFileSync(abs, "utf8"))) {
+        return { exempt: false, reason: "审计日志相对基线非追加式修改（历史事件被重写/截断）" };
+      }
+    }
+    return { exempt: true };
+  }
+  if (f.startsWith(".sdlc/audit/")) {
+    const audit = getAudit();
+    if (!audit.ok) return { exempt: false, reason: `审计链/锚点校验失败：${audit.message}` };
+    if (!opts.newFile) return { exempt: false, reason: "已跟踪审计产物被修改（工作区与基线不一致）" };
+    return { exempt: true };
+  }
+  if (f.startsWith(".sdlc/runs/")) {
+    const audit = getAudit();
+    if (!audit.ok) return { exempt: false, reason: `审计链/锚点校验失败：${audit.message}` };
+    const leaseRes = isLeaseFileConsistentWithAudit(repoRoot, f);
+    if (!leaseRes.ok) return { exempt: false, reason: leaseRes.reason };
+    return { exempt: true };
+  }
+  if (opts.newFile) return { exempt: true };
+  return { exempt: false, reason: "已跟踪工具产物被修改（工作区与基线不一致）" };
+}
+function protectedPathSamples() {
+  const samples = ["AGENTS.md", ".git/config", ".sdlc/owners.yaml"];
+  for (const g of protectedPathGlobs()) {
+    samples.push(String(g).replace(/\*\*/g, "probe").replace(/\*/g, "probe").replace(/\?/g, "x"));
+  }
+  return Array.from(new Set(samples));
+}
+function scopeGlobOverlapsProtected(declaredGlob) {
+  let re;
+  try {
+    re = globToRegex(declaredGlob);
+  } catch {
+    return null;
+  }
+  for (const s of protectedPathSamples()) if (re.test(s)) return s;
+  return null;
+}
 function escapeAttributionIssues(d, kind) {
   const msgs = [];
   const fm = d.frontmatter || {};
@@ -34232,6 +34467,12 @@ function runScopeGateRules(ctx, opts = {}) {
   const allowedGlobs = fmN.length > 0 ? fmN : tbN;
   const docScopesRaw = taskDoc.frontmatter.doc_scope;
   const docScopes = Array.isArray(docScopesRaw) ? docScopesRaw.map((x) => String(x).trim().replace(/^\.\//, "")).filter(Boolean) : [];
+  for (const g of [...allowedGlobs, ...docScopes]) {
+    const overlap = scopeGlobOverlapsProtected(g);
+    if (overlap) {
+      push2(taskDoc, 1, `TASK 声明的写入范围【${g}】覆盖受保护治理/工具产物路径（示例 ${overlap}），禁止将 .sdlc/**、contracts/**、治理脚本/模板/规范纳入 write_scope 或 doc_scope`);
+    }
+  }
   const allowedCommandsRaw = taskDoc.frontmatter.allowed_commands;
   const deniedActionsRaw = taskDoc.frontmatter.denied_actions;
   const envRaw = taskDoc.frontmatter.environment;
@@ -34249,6 +34490,9 @@ function runScopeGateRules(ctx, opts = {}) {
     }
   }
   const changedSet = /* @__PURE__ */ new Set();
+  const tamperReasons = /* @__PURE__ */ new Map();
+  const auditCache = {};
+  const gitRefCache = /* @__PURE__ */ new Map();
   const addChanged = (raw) => {
     const rawStr = String(raw || "").trim();
     if (!rawStr) return;
@@ -34267,7 +34511,14 @@ function runScopeGateRules(ctx, opts = {}) {
       for (const l of outTxt.split(/\r?\n/)) {
         if (!l.trim()) continue;
         const f = l.trim().replace(/\\/g, "/");
-        if (isToolArtifactPath(f) || isGateInternalLedgerPath(f)) continue;
+        if (isToolArtifactPath(f)) {
+          const verdict = verifyToolArtifactChange(ctx.repoRoot, f, { newFile: false, ref: opts.base, auditCache, gitRefCache });
+          if (verdict.exempt) continue;
+          tamperReasons.set(f, verdict.reason || "与审计/签发记录或基线不一致");
+          changedSet.add(f);
+          continue;
+        }
+        if (isGateInternalLedgerPath(f)) continue;
         changedSet.add(f);
       }
     } catch (e) {
@@ -34290,7 +34541,16 @@ function runScopeGateRules(ctx, opts = {}) {
         }
         if (!f) continue;
         const rel2 = f.replace(/\\/g, "/");
-        if (isToolArtifactPath(rel2) || isGateInternalLedgerPath(rel2)) continue;
+        const isNewFile = statusCode === "??" || statusCode.startsWith("A");
+        if (statusCode === "??" && isUnchangedGovernanceSeed(ctx.repoRoot, rel2)) continue;
+        if (isToolArtifactPath(rel2)) {
+          const verdict = verifyToolArtifactChange(ctx.repoRoot, rel2, { newFile: isNewFile, auditCache, gitRefCache });
+          if (verdict.exempt) continue;
+          tamperReasons.set(rel2, verdict.reason || "与审计/签发记录或基线不一致");
+          changedSet.add(rel2);
+          continue;
+        }
+        if (isGateInternalLedgerPath(rel2)) continue;
         if (statusCode === "??" && isUnchangedKitBaselineFile(ctx.repoRoot, rel2, KIT_BASELINE_CACHE)) continue;
         changedSet.add(rel2);
       }
@@ -34311,8 +34571,16 @@ function runScopeGateRules(ctx, opts = {}) {
   }
   for (const f of Array.from(changedSet).sort()) {
     if (isGateInternalLedgerPath(f)) continue;
+    if (tamperReasons.has(f)) {
+      push2(taskDoc, 1, `改动文件【${f}】属于受保护工具产物/审计目录且未通过一致性校验（${tamperReasons.get(f)}），禁止任务写入或篡改`);
+      continue;
+    }
     if (isProtectedGovernancePath(f)) {
       push2(taskDoc, 1, `改动文件【${f}】属于门禁/身份/治理契约托管禁改区（AGENTS.md、contracts/**、.sdlc 治理与工具产物目录、脚本、模板、规范、kit-manifest 等），任何任务包均不得写入`);
+      continue;
+    }
+    if (isToolArtifactPath(f)) {
+      push2(taskDoc, 1, `改动文件【${f}】属于受保护工具产物/审计目录（默认变更集仅豁免与审计/签发记录一致的产物），任务包不得写入或篡改`);
       continue;
     }
     if (upstreamPaths.has(import_node_path7.default.normalize(f).replace(/\\/g, "/"))) {
@@ -41164,7 +41432,7 @@ var import_node_path19 = __toESM(require("node:path"));
 
 // contracts/cards.generated.json
 var cards_generated_default = {
-  version: "2.1.2",
+  version: "2.1.3",
   templateVersion: "v2.1",
   generatedBy: "tools/codegen/generate.mjs",
   counts: {

@@ -1,12 +1,12 @@
 ---
 name: sdlc-implement
 description: 按已就绪 TASK 执行代码实现、分支规范、write_scope 守卫与 JUnit 证据绑定，并编写交付说明（DELIVERY）。当用户要求按任务开发、实现功能、提交变更或写交付说明时触发。
-version: "2.1.2"
+version: "2.1.3"
 ---
 
 # 按任务包编码实现（sdlc-implement）
 
-> 契约生成 pack 2.1.2/kit 2.1.2/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.3/kit 2.1.3/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 

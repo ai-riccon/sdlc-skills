@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-requirements
 description: 按契约编写/修订 PRD、MOD、FEAT，保证不越技术层、角色已登记、FR/AC 可测可追溯。写需求/拆模块/写 AC 时触发；不写接口/表。
-version: "2.1.2"
+version: "2.1.3"
 ---
 
 # 需求三件套编写（PRD / MOD / FEAT）
 
-> 契约生成 pack 2.1.2/kit 2.1.2/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.3/kit 2.1.3/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 

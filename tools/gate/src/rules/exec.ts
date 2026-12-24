@@ -3,7 +3,8 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { colIndex, ID_PATTERNS, matchesIdKind, STATUS, asStringList, PERMISSIONS } from '../contracts';
-import { readSimpleYaml } from './role-access';
+import { readSimpleYaml, leaseFingerprint, findLeaseIssuanceAudit } from './role-access';
+import { verifyAuditLog } from '../audit';
 import { Doc, RepoContext, isExceptionValid } from '../doc-model';
 import { finding } from '../finding';
 import type { Finding } from '../types';
@@ -100,6 +101,159 @@ function isUnchangedKitBaselineFile(repoRoot: string, relPath: string, cache: Ma
 }
 
 const KIT_BASELINE_CACHE = new Map<string, Record<string, any> | null>();
+
+// 治理种子（install-kit init / governance-seeds 模板）未改动时可豁免默认 scope 噪声；
+// 一旦填写/修改（如补真实公钥、改 strict）即不再豁免，必须先由人类提交基线。
+const GOVERNANCE_SEED_TEMPLATES: Record<string, string> = {
+  '.sdlc/actors.yaml': 'actors.yaml.template',
+  '.sdlc/constitution.yaml': 'constitution.yaml.template',
+  '.sdlc/runners.yaml': 'runners.yaml.template',
+  '.sdlc/config.yaml': 'config.yaml.template',
+};
+
+const INIT_DEFAULT_CONFIG_TEXT = [
+  '# 由 install-kit.ps1 init 生成：新项目默认严格研发模式（strict: true）。',
+  '# legacy 逃生口：仅当 R10 书面确认并填写 strict_reason 时才可改为 strict: false（缺 reason 时仍按 strict 处理）。',
+  'strict: true',
+  'review:',
+  '  mode: auto_if_verified',
+  '  max_rounds: 3',
+  '  human_final_approval: required',
+  'high_risk:',
+  '  human_independent_verification: true',
+  '  second_review_or_dual_sign: false',
+].join('\n');
+
+function normalizeSeedText(text: string): string {
+  return String(text || '').replace(/\r\n/g, '\n').trim();
+}
+
+export function isUnchangedGovernanceSeed(repoRoot: string, relPath: string): boolean {
+  const f = String(relPath || '').replace(/\\/g, '/');
+  const tplName = GOVERNANCE_SEED_TEMPLATES[f];
+  if (!tplName) return false;
+  const abs = path.join(repoRoot, f);
+  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) return false;
+  let actual: string;
+  try { actual = normalizeSeedText(fs.readFileSync(abs, 'utf8')); } catch { return false; }
+  const candidates: string[] = [normalizeSeedText(INIT_DEFAULT_CONFIG_TEXT)];
+  const tplCandidates = [
+    path.join(repoRoot, 'docs', '00-governance', 'governance-seeds', tplName),
+    path.join(repoRoot, 'docs', '00-governance', 'governance-seeds', tplName.replace(/\.template$/, '')),
+  ];
+  for (const p of tplCandidates) {
+    try {
+      if (fs.existsSync(p) && fs.statSync(p).isFile()) candidates.push(normalizeSeedText(fs.readFileSync(p, 'utf8')));
+    } catch { /* ignore unreadable template */ }
+  }
+  return candidates.some(c => c.length > 0 && c === actual);
+}
+
+type GitRefCache = Map<string, string | null>;
+
+function gitRefFileText(repoRoot: string, ref: string, rel: string, cache: GitRefCache): string | null {
+  const key = `${ref}\u0000${rel}`;
+  if (cache.has(key)) return cache.get(key) ?? null;
+  let text: string | null = null;
+  try {
+    const out = execFileSync('git', ['show', `${ref}:${rel}`], { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 16 * 1024 * 1024 });
+    text = out;
+  } catch { text = null; }
+  cache.set(key, text);
+  return text;
+}
+
+function isAppendOnlyText(first: string, second: string): boolean {
+  const a = first.replace(/\r\n/g, '\n').split('\n').filter(l => l.trim());
+  const b = second.replace(/\r\n/g, '\n').split('\n').filter(l => l.trim());
+  if (a.length === 0) return true;
+  if (b.length < a.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function isLeaseFileConsistentWithAudit(repoRoot: string, rel: string): { ok: boolean; reason?: string } {
+  const m = /^\.sdlc\/runs\/([^/]+)\.yaml$/.exec(rel);
+  if (!m) return { ok: false, reason: '非租约文件写入 .sdlc/runs（受保护工具产物目录）' };
+  const runId = m[1];
+  const lease = readSimpleYaml(path.join(repoRoot, rel));
+  if (!lease) return { ok: false, reason: `租约文件 ${rel} 无法解析` };
+  if (String(lease.run_id || '') !== runId) return { ok: false, reason: `租约 run_id=${lease.run_id || '(空)'} 与文件名不一致` };
+  const ev = findLeaseIssuanceAudit(repoRoot, runId);
+  if (!ev) return { ok: false, reason: `租约 ${runId} 缺少对应的审计签发/状态迁移事件（来源不明或审计被删改）` };
+  if (String(ev.lease_fingerprint || '') !== leaseFingerprint(lease)) {
+    return { ok: false, reason: `租约 ${runId} 指纹与最新审计事件不一致（租约被篡改/状态被回改）` };
+  }
+  return { ok: true };
+}
+
+interface ToolArtifactVerdict { exempt: boolean; reason?: string }
+
+function verifyToolArtifactChange(
+  repoRoot: string,
+  rel: string,
+  opts: { newFile: boolean; ref?: string; auditCache: { value?: any }; gitRefCache: GitRefCache },
+): ToolArtifactVerdict {
+  const f = rel.replace(/\\/g, '/');
+  if (isGateInternalLedgerPath(f)) return { exempt: true };
+  const getAudit = () => {
+    if (!opts.auditCache.value) opts.auditCache.value = verifyAuditLog(repoRoot);
+    return opts.auditCache.value;
+  };
+  if (f === '.sdlc/approval-audit.jsonl') {
+    if (opts.newFile) return { exempt: true };
+    const abs = path.join(repoRoot, f);
+    if (!fs.existsSync(abs)) return { exempt: true };
+    const baseText = gitRefFileText(repoRoot, opts.ref || 'HEAD', f, opts.gitRefCache);
+    if (baseText !== null && !isAppendOnlyText(baseText, fs.readFileSync(abs, 'utf8'))) {
+      return { exempt: false, reason: '批准审计日志相对基线非追加式修改（被重写/截断）' };
+    }
+    return { exempt: true };
+  }
+  if (f === '.sdlc/audit/events.jsonl') {
+    const audit = getAudit();
+    if (!audit.ok) return { exempt: false, reason: `审计链/锚点校验失败：${audit.message}` };
+    if (!opts.newFile) {
+      const abs = path.join(repoRoot, f);
+      const baseText = gitRefFileText(repoRoot, opts.ref || 'HEAD', f, opts.gitRefCache);
+      if (baseText !== null && fs.existsSync(abs) && !isAppendOnlyText(baseText, fs.readFileSync(abs, 'utf8'))) {
+        return { exempt: false, reason: '审计日志相对基线非追加式修改（历史事件被重写/截断）' };
+      }
+    }
+    return { exempt: true };
+  }
+  if (f.startsWith('.sdlc/audit/')) {
+    const audit = getAudit();
+    if (!audit.ok) return { exempt: false, reason: `审计链/锚点校验失败：${audit.message}` };
+    if (!opts.newFile) return { exempt: false, reason: '已跟踪审计产物被修改（工作区与基线不一致）' };
+    return { exempt: true };
+  }
+  if (f.startsWith('.sdlc/runs/')) {
+    const audit = getAudit();
+    if (!audit.ok) return { exempt: false, reason: `审计链/锚点校验失败：${audit.message}` };
+    const leaseRes = isLeaseFileConsistentWithAudit(repoRoot, f);
+    if (!leaseRes.ok) return { exempt: false, reason: leaseRes.reason };
+    return { exempt: true };
+  }
+  // 其余工具产物目录（reviews/handoffs/evidence/metrics/converge/exceptions/review-packs）
+  if (opts.newFile) return { exempt: true };
+  return { exempt: false, reason: '已跟踪工具产物被修改（工作区与基线不一致）' };
+}
+
+function protectedPathSamples(): string[] {
+  const samples = ['AGENTS.md', '.git/config', '.sdlc/owners.yaml'];
+  for (const g of protectedPathGlobs()) {
+    samples.push(String(g).replace(/\*\*/g, 'probe').replace(/\*/g, 'probe').replace(/\?/g, 'x'));
+  }
+  return Array.from(new Set(samples));
+}
+
+function scopeGlobOverlapsProtected(declaredGlob: string): string | null {
+  let re: RegExp;
+  try { re = globToRegex(declaredGlob); } catch { return null; }
+  for (const s of protectedPathSamples()) if (re.test(s)) return s;
+  return null;
+}
 
 export function escapeAttributionIssues(d: Doc, kind: 'cr' | 'bug'): string[] {
   const msgs: string[] = [];
@@ -407,6 +561,13 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
   const allowedGlobs = fmN.length > 0 ? fmN : tbN;
   const docScopesRaw = taskDoc.frontmatter.doc_scope;
   const docScopes: string[] = Array.isArray(docScopesRaw) ? docScopesRaw.map((x: any) => String(x).trim().replace(/^\.\//, '')).filter(Boolean) : [];
+  // 声明层面即拒绝把受保护治理/审计/工具产物路径纳入 TASK 写域（默认变更集为空时也生效）。
+  for (const g of [...allowedGlobs, ...docScopes]) {
+    const overlap = scopeGlobOverlapsProtected(g);
+    if (overlap) {
+      push(taskDoc, 1, `TASK 声明的写入范围【${g}】覆盖受保护治理/工具产物路径（示例 ${overlap}），禁止将 .sdlc/**、contracts/**、治理脚本/模板/规范纳入 write_scope 或 doc_scope`);
+    }
+  }
   const allowedCommandsRaw = taskDoc.frontmatter.allowed_commands;
   const deniedActionsRaw = taskDoc.frontmatter.denied_actions;
   const envRaw = taskDoc.frontmatter.environment;
@@ -426,6 +587,9 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
 
   // Gather changed files. CLI passes absolute paths; normalize every path relative to repoRoot before glob matching.
   const changedSet = new Set<string>();
+  const tamperReasons = new Map<string, string>();
+  const auditCache: { value?: any } = {};
+  const gitRefCache: GitRefCache = new Map();
   const addChanged = (raw: string) => {
     const rawStr = String(raw || '').trim();
     if (!rawStr) return;
@@ -444,7 +608,15 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
       for (const l of outTxt.split(/\r?\n/)) {
         if (!l.trim()) continue;
         const f = l.trim().replace(/\\/g, '/');
-        if (isToolArtifactPath(f) || isGateInternalLedgerPath(f)) continue;
+        if (isToolArtifactPath(f)) {
+          // 工具产物不再按路径无条件豁免：仅「与审计签发记录/基线一致」的产物豁免，篡改/伪造仍进入受保护校验。
+          const verdict = verifyToolArtifactChange(ctx.repoRoot, f, { newFile: false, ref: opts.base, auditCache, gitRefCache });
+          if (verdict.exempt) continue;
+          tamperReasons.set(f, verdict.reason || '与审计/签发记录或基线不一致');
+          changedSet.add(f);
+          continue;
+        }
+        if (isGateInternalLedgerPath(f)) continue;
         changedSet.add(f);
       }
     } catch (e: any) {
@@ -464,9 +636,18 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
         if ((f.startsWith('"') && f.endsWith('"')) || f.includes('\\')) { try { f = JSON.parse('"' + f.replace(/^"|"$/g, '').replace(/\\/g, '\\\\') + '"'); } catch { /* keep raw */ } }
         if (!f) continue;
         const rel = f.replace(/\\/g, '/');
-        // 默认变更集忽略 gate 自身工具产物与未改动的 kit 基线安装文件（避免默认 preflight 被治理/工具产物噪声淹没）；
-        // 显式 --files 或已跟踪文件改动仍按受保护路径严格校验。
-        if (isToolArtifactPath(rel) || isGateInternalLedgerPath(rel)) continue;
+        const isNewFile = statusCode === '??' || statusCode.startsWith('A');
+        // 未跟踪的治理种子仅在内容仍等于安装模板/init 默认值（即未被任务改写）时豁免；
+        // 已填写真实身份/公钥或修改 strict 的治理配置必须由人类提交基线。
+        if (statusCode === '??' && isUnchangedGovernanceSeed(ctx.repoRoot, rel)) continue;
+        if (isToolArtifactPath(rel)) {
+          const verdict = verifyToolArtifactChange(ctx.repoRoot, rel, { newFile: isNewFile, auditCache, gitRefCache });
+          if (verdict.exempt) continue;
+          tamperReasons.set(rel, verdict.reason || '与审计/签发记录或基线不一致');
+          changedSet.add(rel);
+          continue;
+        }
+        if (isGateInternalLedgerPath(rel)) continue;
         if (statusCode === '??' && isUnchangedKitBaselineFile(ctx.repoRoot, rel, KIT_BASELINE_CACHE)) continue;
         changedSet.add(rel);
       }
@@ -492,8 +673,16 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
 
   for (const f of Array.from(changedSet).sort()) {
     if (isGateInternalLedgerPath(f)) continue;
+    if (tamperReasons.has(f)) {
+      push(taskDoc, 1, `改动文件【${f}】属于受保护工具产物/审计目录且未通过一致性校验（${tamperReasons.get(f)}），禁止任务写入或篡改`);
+      continue;
+    }
     if (isProtectedGovernancePath(f)) {
       push(taskDoc, 1, `改动文件【${f}】属于门禁/身份/治理契约托管禁改区（AGENTS.md、contracts/**、.sdlc 治理与工具产物目录、脚本、模板、规范、kit-manifest 等），任何任务包均不得写入`);
+      continue;
+    }
+    if (isToolArtifactPath(f)) {
+      push(taskDoc, 1, `改动文件【${f}】属于受保护工具产物/审计目录（默认变更集仅豁免与审计/签发记录一致的产物），任务包不得写入或篡改`);
       continue;
     }
     if (upstreamPaths.has(path.normalize(f).replace(/\\/g, '/'))) {

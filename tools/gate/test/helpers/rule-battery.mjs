@@ -1052,6 +1052,7 @@ export function buildCaseDefs(lib) {
       { name: 'frontmatter write_scope 为空数组', messageIncludes: '必须同时提供非空 frontmatter write_scope', run: (c) => c.run({ families: ['exec'], task: 'TASK-AUTH-02-01', changedFiles: ['src/main/java/auth/CardService.java'], overlay: { [B.TASK]: setWriteScopeYaml(task(), []) } }) },
       { name: 'write_scope 与写权限表不一致文案锁定', messageIncludes: '与 §5 写权限表', run: (c) => c.run({ command: 'exec', families: ['exec'], task: 'TASK-AUTH-02-01', changedFiles: ['src/main/java/auth/CardService.java'], overlay: { [B.TASK]: setWriteScopeYaml(task(), ['src/main/java/auth/**', 'src/other-only/**']) } }) },
       { name: '改动 AGENTS.md 命中禁改区文案锁定', messageIncludes: '禁改区', run: (c) => c.run({ families: ['exec'], task: 'TASK-AUTH-02-01', changedFiles: ['AGENTS.md'] }) },
+      { name: 'TASK 在 write_scope 声明受保护治理路径被拦截', messageIncludes: '覆盖受保护治理/工具产物路径', run: (c) => c.run({ families: ['exec'], task: 'TASK-AUTH-02-01', changedFiles: ['src/main/java/auth/CardService.java'], overlay: { [B.TASK]: setWriteScopeYaml(task(), ['.sdlc/runs/**', 'src/main/java/auth/**']) } }) },
     ],
     'SEC-CRED-SCAN': [
       { name: '明文密码赋值分支类型锁定', messageIncludes: '明文密码/密钥赋值（类型=password-assignment', run: (c) => c.run({ paths: [B.FEAT], overlay: { [B.FEAT]: appendToSectionBody(feat(), '1. 业务概述', 'password = "' + 'Q9w8E7r6T5y4' + '"') } }) },
