@@ -30,7 +30,6 @@ version: "2.1.0"
 node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-implement --role R6 --task <TASK编号>
 ```
 
-- 编码前运行 `context build --task <TASK编号>` 装配执行红线与任务切片。
 - 离线层：生成区已内嵌所需切片；受控追读层仅在允许且确需核对时读 §2 白名单文件，上游变动须停手刷新。
 - **必读 references**：`references/implementation-guide.md`（先读相关章节）。
 - P0 全注入；非 P0 按相关性在 1200 token 内裁剪（`--max-tokens` 调，省略见 `omittedNonP0Ids`）。
@@ -51,7 +50,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-impleme
 - 分支匹配 `^(feat|fix)\/[a-z][a-z0-9-]*\/(TASK-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{2})(?:-[a-z0-9-]+)?$`（示例 `feat/auth/TASK-AUTH-02-01`）且与 `--task` 一致（`EXEC-BRANCH-GATE`）。
 - 改动须在 `write_scope` 内，托管禁改区（门禁/模板/规范/脚本/owners.yaml/AGENTS.md 等）一律拦截（`EXEC-SCOPE-GATE`）；存在未结清 CR 时报 `EXEC-CR-GATE` 阻断编码。
 - DELIVERY 固定 H2 含「2. 逐章自检结果」（只填真实门禁退出码、测试报告证据，禁空话）与「6. Agent 参与情况」（如实披露 AI 生成范围）。
-- TDD：遵循 `sdlc-test-driven-development` 红-绿-重构。
+- TDD（内联）：本会话按 `sdlc-test-driven-development` 红-绿-重构，无需先单独启动。
 
 ## 5. 门禁、隔离评审与真人签发
 

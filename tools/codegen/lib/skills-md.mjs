@@ -243,7 +243,7 @@ const M = {
     ctxMode: 'task',
     refs: ['implementation-guide.md'],
     clarify: false,
-    ctxNotes: ['编码前运行 `context build --task <TASK编号>` 装配执行红线与任务切片。', '离线层：生成区已内嵌所需切片；受控追读层仅在允许且确需核对时读 §2 白名单文件，上游变动须停手刷新。'],
+    ctxNotes: ['离线层：生成区已内嵌所需切片；受控追读层仅在允许且确需核对时读 §2 白名单文件，上游变动须停手刷新。'],
     owned: ['DELIVERY'],
     rules: [
       '**必须由 prompt 明确指定 TASK 编号或路径**；未指定时仅只读列出候选并立即停止请用户指定，严禁自动选择或“仅一个任务包默认开工”；仅补交付说明不改代码，须核对任务包/代码/提交/验证事实。',
@@ -464,7 +464,7 @@ export function renderSkillMarkdown(skillName, contracts) {
   L.push('- **意图范围**：操作/目标/范围不明先只读排查，唯一可推断时列依据并**请用户确认后才写**；多候选或无法推断即停；**不明确不写文件**。');
   L.push('- **冲突阶段**：核对编号/路径/状态/归属与上游生效；已生效目标先判阶段（开发前/开发中/验收后），矛盾即停，不默认开发前；下游不改上游，变更走 CR。');
   L.push('- **规范上下文**：先读 `docs/standards/AGENTS.md` 与必读 `references/`，确认初始化并核对上游；不足或上游未生效即停列缺口，**禁编造/推测**。');
-  if (m.clarify) L.push('- **澄清前置**：新建/实质修订前按 `sdlc-grilling` 与 `references/grilling-questions.md` 分轮澄清并给推荐结论，确认后才写；未决项记开放问题。');
+  if (m.clarify) L.push('- **澄清前置（内联）**：按 sdlc-grilling 与 `references/grilling-questions.md` 分轮澄清给推荐结论，确认后写；无需先启动 sdlc-grilling，未决项记开放问题。');
   L.push('');
 
   // 4
@@ -489,10 +489,10 @@ export function renderSkillMarkdown(skillName, contracts) {
     L.push('- 设计基线输入：内置 `references/design-guidance.md`（必须参考）与可选 `ui-ux-pro-max` 设计基线库；提问与字段参考 `references/grilling-questions.md` 和 `references/domain-guide.md`。');
   }
   if (skillName === 'sdlc-implement') {
-    L.push('- TDD：遵循 `sdlc-test-driven-development` 红-绿-重构。');
+    L.push('- TDD（内联）：本会话按 `sdlc-test-driven-development` 红-绿-重构，无需先单独启动。');
   }
   if (skillName === 'sdlc-to-database') {
-    L.push('- 上游业务约束歧义时不自行拍板：转交 `sdlc-grilling` 澄清并回流需求层后再定表结构与字段约束。');
+    L.push('- 上游业务约束歧义时不自行拍板：先内联澄清（sdlc-grilling 方法）；仍无法确认再回流需求层/CR，不得自行定表结构约束。');
   }
   L.push('');
 

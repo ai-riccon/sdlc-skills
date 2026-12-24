@@ -10,7 +10,7 @@
 | 查全部命令/参数/退出码 | [cli-reference.md](user-guide/cli-reference.md) | `sdlc-gate` v2.1.0 命令、选项、规则与退出码 |
 | 按角色照着手册执行 | [role-playbooks/](user-guide/role-playbooks/) | R1 需求、R6 实现、R7 测试、R10 治理手册 |
 | 从 v2.0 升级 / 了解 v3.0 | [v2-to-v2.1.md](migration/v2-to-v2.1.md) · [v2.1-to-v3.0.md](migration/v2.1-to-v3.0.md) | 备份、升级、新增失败处理、回滚与 v3 就绪预演 |
-| 技术部门负责人 / 流程设计者 | [v2.1 角色与评审指南](user-guide/roles-and-review-v2.1.md) | R1–R10、`sdlc-gate` 权限边界、独立评审闭环、人工终审 |
+| 技术部门负责人 / 流程设计者 | [详细设计与全流程使用说明](design/sdlc-skills-detailed-design-and-usage-guide.md) · [v2.1 角色与评审指南](user-guide/roles-and-review-v2.1.md) | 完整设计、16 技能逐项规格、脚本、G0–G8 操作、权限边界、示例 prompt 与假设清单 |
 | 查 §9.2 七项组织拍板结论 | [v2.1 组织拍板记录](governance/org-decisions-v2.1.md) | 角色/签批/strict/基线/工具绑定/例外审批/评审阈值与 adapter 白名单的已生效默认 |
 | 按角色最小权限安装技能 | [角色技能包指南](user-guide/role-bundles-and-demo.md) | `scripts/install-role-bundle.ps1` 读取 `permissions.json`，只复制该角色可启动的 skill |
 | 想先跑一遍 0→1 流程 | [0→1 离线演示](../examples/0to1-demo/README.md) | 不绑定任何 Agent 工具；演示角色越权拒绝、评审包、收敛缺口与人工终审卡 |
@@ -24,6 +24,7 @@
 README.md / CHANGELOG.md              面向使用者的安装、升级与版本说明
 docs/README.md                        本索引
 docs/user-guide/                      操作指南（角色、评审、技能包）
+docs/design/                          详细设计与全流程使用说明（含 16 技能规格与示例 prompt）
 docs/reports/                         实施与评测证据（含诚实性边界）
 contracts/                            单一事实源（角色权限、规则、评审、可读性、阶段）
 tools/gate/src/                       确定性门禁实现

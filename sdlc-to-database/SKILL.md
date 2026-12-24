@@ -38,7 +38,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-data
 - **意图范围**：操作/目标/范围不明先只读排查，唯一可推断时列依据并**请用户确认后才写**；多候选或无法推断即停；**不明确不写文件**。
 - **冲突阶段**：核对编号/路径/状态/归属与上游生效；已生效目标先判阶段（开发前/开发中/验收后），矛盾即停，不默认开发前；下游不改上游，变更走 CR。
 - **规范上下文**：先读 `docs/standards/AGENTS.md` 与必读 `references/`，确认初始化并核对上游；不足或上游未生效即停列缺口，**禁编造/推测**。
-- **澄清前置**：新建/实质修订前按 `sdlc-grilling` 与 `references/grilling-questions.md` 分轮澄清并给推荐结论，确认后才写；未决项记开放问题。
+- **澄清前置（内联）**：按 sdlc-grilling 与 `references/grilling-questions.md` 分轮澄清给推荐结论，确认后写；无需先启动 sdlc-grilling，未决项记开放问题。
 
 ## 4. 产出契约与模板入口
 
@@ -50,7 +50,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-data
 - 表名正则 `^[a-z][a-z0-9_]{1,62}$`，禁止 `t_`、`tb_` 前缀。
 - 逻辑删除方案 A：`is_deleted TINYINT UNSIGNED NOT NULL DEFAULT 0` + `delete_token BIGINT UNSIGNED NOT NULL DEFAULT 0`（未删恒 0，删除写主键 id）；唯一索引建 `UNIQUE(biz_key..., delete_token)`，保证多次删建同名业务键不冲突（`DB-LOGIC-DELETE`）。
 - 金额以 `BIGINT` 存最小货币单位整数（如分）并配三位币种字段（如 `CNY`），与 API/前端整数口径一致，禁用浮点；时间字段注明时区。
-- 上游业务约束歧义时不自行拍板：转交 `sdlc-grilling` 澄清并回流需求层后再定表结构与字段约束。
+- 上游业务约束歧义时不自行拍板：先内联澄清（sdlc-grilling 方法）；仍无法确认再回流需求层/CR，不得自行定表结构约束。
 
 ## 5. 门禁、隔离评审与真人签发
 
