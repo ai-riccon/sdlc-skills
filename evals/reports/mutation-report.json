@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T17:28:57.238Z",
+  "generatedAt": "2026-12-24T18:24:36.556Z",
   "mode": "esbuild-onload-ast-condition-mutation + real L2 rule battery",
   "honestyNote": "击杀判定仅来自测试套件行为断言（runRuleBattery 失败或抛错）；编译/语法失败变异体从分母剔除（invalidMutants）；任何幸存变异体只能以补强测试消除，不因评分而删除。",
   "scope": {
@@ -28,7 +28,7 @@
     "minValidRule": "LINT-TEMPLATE-VERSION",
     "p0RulesBelow100": []
   },
-  "durationMs": 292560,
+  "durationMs": 237354,
   "passed": true,
   "perRule": [
     {
@@ -39,7 +39,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 2662
+      "durationMs": 2021
     },
     {
       "ruleId": "GATE-ENV-UNRECOGNIZED",
@@ -49,7 +49,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 3285
+      "durationMs": 2476
     },
     {
       "ruleId": "LINT-FRONTMATTER-SCHEMA",
@@ -59,7 +59,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 11269
+      "durationMs": 8064
     },
     {
       "ruleId": "LINT-ID-CONSISTENCY",
@@ -69,7 +69,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 7062
+      "durationMs": 5264
     },
     {
       "ruleId": "LINT-ID-REPO-UNIQUE",
@@ -79,7 +79,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 6210
+      "durationMs": 4284
     },
     {
       "ruleId": "LINT-ID-FORMAT-NO-SKIP",
@@ -89,7 +89,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 6768
+      "durationMs": 4934
     },
     {
       "ruleId": "LINT-TEMPLATE-VERSION",
@@ -99,7 +99,7 @@
       "killed": 3,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 3799
+      "durationMs": 2854
     },
     {
       "ruleId": "LINT-SECTIONS-EXACT",
@@ -109,7 +109,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 4624
+      "durationMs": 3591
     },
     {
       "ruleId": "LINT-TABLE-ALL-NOT-FIRST",
@@ -119,7 +119,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 8522
+      "durationMs": 6154
     },
     {
       "ruleId": "LINT-PLACEHOLDER-ZERO",
@@ -129,7 +129,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 5372
+      "durationMs": 4261
     },
     {
       "ruleId": "LINT-AC-TESTABLE",
@@ -139,7 +139,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 9652
+      "durationMs": 7546
     },
     {
       "ruleId": "LINT-REVIEW-INDEPENDENCE",
@@ -149,7 +149,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 5077
+      "durationMs": 4137
     },
     {
       "ruleId": "LINT-APPROVAL-STATE",
@@ -159,7 +159,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 6099
+      "durationMs": 5436
     },
     {
       "ruleId": "LINT-SIGNER-HUMAN",
@@ -169,7 +169,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 6224
+      "durationMs": 5617
     },
     {
       "ruleId": "API-OPENAPI-PARSE",
@@ -179,7 +179,7 @@
       "killed": 3,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 4362
+      "durationMs": 3406
     },
     {
       "ruleId": "API-CONTRACT-MATCH",
@@ -189,7 +189,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 8100
+      "durationMs": 6429
     },
     {
       "ruleId": "API-IF-IN-TD",
@@ -199,7 +199,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 8347
+      "durationMs": 7209
     },
     {
       "ruleId": "DB-LOGIC-DELETE",
@@ -209,7 +209,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 11400
+      "durationMs": 9628
     },
     {
       "ruleId": "TRACE-GRAPH-FIELDS-ONLY",
@@ -219,7 +219,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 6793
+      "durationMs": 5615
     },
     {
       "ruleId": "TRACE-ORPHAN-MATRIX",
@@ -229,7 +229,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 5230
+      "durationMs": 4507
     },
     {
       "ruleId": "TRACE-COVERAGE-JUNIT",
@@ -239,7 +239,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 6943
+      "durationMs": 5900
     },
     {
       "ruleId": "TRACE-TR-RELEASE-STATE",
@@ -249,7 +249,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 3533
+      "durationMs": 2969
     },
     {
       "ruleId": "TRACE-COVERAGE-ALL-ITEMS",
@@ -259,7 +259,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 3954
+      "durationMs": 3419
     },
     {
       "ruleId": "REQ-LAYERING-AST",
@@ -269,7 +269,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 5100
+      "durationMs": 4391
     },
     {
       "ruleId": "EXEC-CR-GATE",
@@ -279,7 +279,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 2634
+      "durationMs": 2347
     },
     {
       "ruleId": "EXEC-BRANCH-GATE",
@@ -289,7 +289,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 4775
+      "durationMs": 4022
     },
     {
       "ruleId": "EXEC-SCOPE-GATE",
@@ -299,7 +299,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 5934
+      "durationMs": 4883
     },
     {
       "ruleId": "SEC-CRED-SCAN",
@@ -309,7 +309,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 9840
+      "durationMs": 8280
     },
     {
       "ruleId": "SEC-MCP-ISOLATION",
@@ -319,7 +319,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 6160
+      "durationMs": 5239
     },
     {
       "ruleId": "GATE-EFFECTIVE-TAMPERED",
@@ -329,7 +329,7 @@
       "killed": 3,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 4110
+      "durationMs": 3358
     },
     {
       "ruleId": "GATE-INVALID-APPROVAL",
@@ -339,7 +339,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 8471
+      "durationMs": 7599
     },
     {
       "ruleId": "UPSTREAM-STALE",
@@ -349,7 +349,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 2973
+      "durationMs": 2733
     },
     {
       "ruleId": "TASK-SLICE-SET-MATCH",
@@ -359,7 +359,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 7167
+      "durationMs": 6364
     },
     {
       "ruleId": "TASK-UPSTREAM-NOT-EFFECTIVE",
@@ -369,7 +369,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 5600
+      "durationMs": 5096
     },
     {
       "ruleId": "SEM-ROLE-REGISTRY",
@@ -379,7 +379,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 6225
+      "durationMs": 5920
     },
     {
       "ruleId": "LINT-GOV-LIVING",
@@ -389,7 +389,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 4442
+      "durationMs": 3908
     },
     {
       "ruleId": "INSTALL-VERSION-LOCK",
@@ -399,7 +399,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 5714
+      "durationMs": 4942
     },
     {
       "ruleId": "LINT-REVIEW-REPORT",
@@ -409,7 +409,7 @@
       "killed": 4,
       "survived": 0,
       "killRate": 100,
-      "durationMs": 10269
+      "durationMs": 8082
     }
   ],
   "survivors": [],

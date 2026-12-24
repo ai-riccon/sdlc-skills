@@ -441,6 +441,69 @@
     "simulated": true
   },
   {
+    "doc_id": "docs/user-guide/adoption-boundaries.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/adoption-boundaries.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/adoption-boundaries.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
     "doc_id": "docs/user-guide/cli-reference.md",
     "reader_id": "sim-reader-1",
     "reading_seconds": 45,
@@ -756,6 +819,258 @@
     "simulated": true
   },
   {
+    "doc_id": "docs/user-guide/role-playbooks/R2-tech-design.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R2-tech-design.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R2-tech-design.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R3-api.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R3-api.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R3-api.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R4-database.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R4-database.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R4-database.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R5-uiux.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R5-uiux.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R5-uiux.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
     "doc_id": "docs/user-guide/role-playbooks/R6-implementation.md",
     "reader_id": "sim-reader-1",
     "reading_seconds": 45,
@@ -862,6 +1177,132 @@
   },
   {
     "doc_id": "docs/user-guide/role-playbooks/R7-testing.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R8-release.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R8-release.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R8-release.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R9-operations.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R9-operations.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/role-playbooks/R9-operations.md",
     "reader_id": "sim-reader-3",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,
@@ -1429,447 +1870,6 @@
   },
   {
     "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/incident-review-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/iteration-plan-template.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/iteration-plan-template.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/iteration-plan-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/module-requirement-template.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/module-requirement-template.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/module-requirement-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/ops-runbook-template.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/ops-runbook-template.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/ops-runbook-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/README.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/README.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/README.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/release-plan-template.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/release-plan-template.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/release-plan-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/requirement-outline-template.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/requirement-outline-template.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/requirement-outline-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/review-prompt.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/review-prompt.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/review-prompt.md",
     "reader_id": "sim-reader-3",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,

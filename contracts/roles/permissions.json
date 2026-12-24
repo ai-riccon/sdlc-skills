@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "execution-role-permissions",
-  "packVersion": "2.1.4",
+  "packVersion": "2.1.5",
   "note": "R1-R10 是研发执行角色；业务角色词典见 contracts/roles/business-roles.json。本文件是角色启动/起草/评审/签发边界的唯一事实源，任何角色不得使用通配符授权。",
   "roles": {
     "R1": {

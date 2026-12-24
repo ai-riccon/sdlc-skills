@@ -33,6 +33,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
+# D-12：zh-CN/GBK 控制台下 node/pwsh 子进程输出 UTF-8 中文时，强制按 UTF-8 解码，避免 mojibake 导致 JSON 解析失败
+try {
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    $OutputEncoding = [System.Text.Encoding]::UTF8
+} catch { }
+
 $PackRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $KitAssets = Join-Path $PackRoot 'sdlc-install\assets\kit'
 $PolicyPath = Join-Path $PackRoot 'sdlc-install\assets\kit-policy.json'

@@ -1,8 +1,8 @@
 openapi: "3.1.0"
 info:
   title: SDLC 统一接口契约骨架
-  version: "2.1.4"
-  description: "由 contracts/api/contract.json 自动生成（契约版本 2.1.4）。命名规范 camelCase，业务错误码规范：六位正整数 MMNNNN：MM 为两位模块号（10–99，10 为通用平台模块），NNNN 为四位序号（0001–9999）。禁止前导零字符串，因为 JSON 值类型为 integer。"
+  version: "2.1.5"
+  description: "由 contracts/api/contract.json 自动生成（契约版本 2.1.5）。命名规范 camelCase，业务错误码规范：六位正整数 MMNNNN：MM 为两位模块号（10–99，10 为通用平台模块），NNNN 为四位序号（0001–9999）。禁止前导零字符串，因为 JSON 值类型为 integer。"
   x-envelope-fields:
     - code
     - message

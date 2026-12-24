@@ -78,7 +78,9 @@ node scripts/verify-supply-chain.mjs
 
 ```powershell
 Push-Location tools/gate
-node --test --test-concurrency=1 test/contract.test.mjs test/unit.test.mjs test/e2e.test.mjs
+node --test --test-concurrency=1 test/contract.test.mjs test/unit.test.mjs test/e2e.test.mjs test/v21.test.mjs
+# 全量测试（覆盖 test/*.test.mjs 全部 9 个文件，CI 与本地一致）：
+node --test --test-concurrency=1 test/*.test.mjs
 Pop-Location
 ```
 
@@ -99,7 +101,7 @@ Pop-Location
 - 数据集 `evals/golden/critic-golden-v1.json` 自包含 14 例精标种子样本（含 5 条 `reviewerNote` 更正与边界说明，**修改标签前必读**——其中正式撤销了早期评审方案对“超级管理员”的错误 SEM-3 指控）。
 - **离线默认模式**（`node evals/run-golden-eval.mjs`）：验证评审包隔离（金丝雀零泄露）、哈希绑定、Rubric 覆盖、上游切片与证据可观测性。**它不是 LLM 召回率评测，绝不输出也不解读为模型 TP/FP/FN/TN。**
 - **真实 LLM 模式**：通过 `node evals/run-golden-eval.mjs --critic-command "<外部桥接命令>" --out <独立报告路径> [--min-recall 0..1]` 调用隔离的独立 Critic。评测产生的 JSON 报告须如实写明 `evalMode`、`criticCommand` 与 `isRealLlmRecall`；**严禁伪造模型名、用全 pass 脚本冒充真实 Critic 跑分入库，或用硬编码关键词脚本冒充独立 LLM 宣称“准确率达标”**。
-- 不得用 14 例小样本 Golden 或 149/149 变异击杀率宣称“线上质量/准确率已提升 100 倍”；100 倍 EDD 压降须由 `sdlc-gate metrics` 按冻结基线 + `measured`/`pilot` 数据 + `frTotal >= 200` + Wilson 95% 上限统计规则判定（见 README §11）。
+- 不得用 14 例小样本 Golden 或 149/149 变异击杀率宣称“线上质量/准确率已提升 100 倍”；100 倍 EDD 压降须由 `sdlc-gate metrics` 按冻结基线 + `measured`/`pilot` 数据 + `frTotal >= 200` + Wilson 95% 上限统计规则判定（见 `docs/design/sdlc-skills-detailed-design-and-usage-guide.md` §9.4）。
 
 ## 6. 版本、评审与签发纪律（对开发者同样生效）
 
@@ -122,11 +124,12 @@ node tools/codegen/check-consistency.mjs
 node scripts/verify-supply-chain.mjs
 
 Push-Location tools/gate
-node --test --test-concurrency=1 test/contract.test.mjs test/unit.test.mjs test/e2e.test.mjs
+node --test --test-concurrency=1 test/*.test.mjs
 node test/mutation.mjs --out ../../evals/reports/mutation-report.json
 Pop-Location
 
 node evals/run-golden-eval.mjs
+node evals/run-v21-eval.mjs --out "$env:TEMP/v21-eval-check.json"   # 临时校验不覆盖入库报告；提交时再按需刷新入库报告
 pwsh -NoProfile -File scripts/test-pack.ps1
 
 # Git 卫生检查
@@ -143,5 +146,6 @@ git status --porcelain
 
 1. 开发分支（如 `release/<版本>` 或 `feat/<主题>`）上提交，不直接在 `main` 上提交或强推；`main` 配置分支保护，要求 CI 全绿评审后合入。
 2. 贡献者本地验证通过后正常 `git commit`。**是否 `git push`、是否创建/推送 tag 由有权限的维护者决定**，Agent 未经明确授权不得擅自 push、打 tag 或改动 `main`。
-3. 发布 tag 命名约定：`pack-v<packVersion>`（例如 `pack-v2.0.0`），打 tag 前确认 `main` 上的代码与 tag 提交通过完整 CI 与 `test-pack.ps1`。
-4. 用户在 GitHub/GitLab 下载源码 zip 解压后，即按 `README.md` §2 运行 `pwsh install.ps1 -Target ...` 与 `install-kit.ps1`（用户无需构建 `tools/gate`，因为 kit 内已含构建好的自包含 `sdlc-gate.cjs` / `sdlc-context.cjs`）。
+3. 发布 tag 命名约定：`pack-v<packVersion>`（例如 `pack-v2.1.5`），打 tag 前确认 `main` 上的代码与 tag 提交通过完整 CI 与 `test-pack.ps1`。**评审/试点基线一律使用发布 tag（可 `git worktree add ../sdlc-pack pack-vX`），不使用会移动的工作区**。
+4. 多会话/多任务并行开发必须各自使用独立 `git worktree`（如 `git worktree add ../sdlc-feat-xxx feat/...`），禁止多个会话共享同一工作区并发写源文件与生成物，避免安装/测试竞态与半成品漂移。
+5. 用户在 GitHub/GitLab 下载源码 zip 解压后，即按 `README.md` §2 运行 `pwsh install.ps1 -Target ...` 与 `install-kit.ps1`（用户无需构建 `tools/gate`，因为 kit 内已含构建好的自包含 `sdlc-gate.cjs` / `sdlc-context.cjs`）。

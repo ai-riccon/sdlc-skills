@@ -128,3 +128,9 @@ node evals/golden/build-golden-dataset.mjs --source <源项目路径>
 
 - 所有 Golden 运行与变异测试都在 `%TEMP%` 下的临时沙箱中进行并自动清理（`-KeepTemp` / 调试参数除外）；变异测试绝不会把变异写回真实 `tools/gate/src/`。
 - 仓库 `.gitattributes` 统一 `eol=lf`，评测脚本跨平台（Windows / Linux / macOS，Node >= 20）运行。
+
+## 6. 报告时效性与快照口径
+
+- `evals/reports/*.json` 是**提交时快照**：其中 `generated_at`/`generatedAt` 为 UTC ISO 时间（在北京时间 = 次日凌晨）；任何对 `tools/gate/src/**`、`contracts/**` 或计算口径的改动都必须重跑对应评测/变异脚本并刷新报告后再提交。
+- `node tools/codegen/check-consistency.mjs` 会校验含 `pack_version`/`packVersion` 字段的已提交报告与 `contracts/meta.json` 当前版本一致（不一致报 `REPORT-VERSION-STALE`）；报告不是实时结果，排障前请以当前 HEAD 重跑为准。
+- `node evals/run-v21-eval.mjs --out <临时路径>` 可写出独立报告而不覆盖入库基线；不传 `--out` 才写默认 `evals/reports/v21-eval-report.json`。`run-golden-eval.mjs` 同样支持 `--out`，live 模式必须显式指定独立路径。

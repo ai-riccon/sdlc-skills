@@ -1,6 +1,6 @@
 # SDLC 2.0 模板目录说明
 
-> 本目录 21 份 Markdown 模板与 openapi-skeleton.yaml 全部由 tools/codegen/generate.mjs 依据 contracts/ 自动生成，模板版本 v2.1，包版本 2.1.4。禁止手工修改生成片段；调整契约请改 contracts/ 后重新运行 Codegen。
+> 本目录 21 份 Markdown 模板与 openapi-skeleton.yaml 全部由 tools/codegen/generate.mjs 依据 contracts/ 自动生成，模板版本 v2.1，包版本 2.1.5。禁止手工修改生成片段；调整契约请改 contracts/ 后重新运行 Codegen。
 
 ## 使用规则
 

@@ -1,12 +1,12 @@
 ---
 name: sdlc-implement
 description: 按已就绪 TASK 执行代码实现、分支规范、write_scope 守卫与 JUnit 证据绑定，并编写交付说明（DELIVERY）。当用户要求按任务开发、实现功能、提交变更或写交付说明时触发。
-version: "2.1.4"
+version: "2.1.5"
 ---
 
 # 按任务包编码实现（sdlc-implement）
 
-> 契约生成 pack 2.1.4/kit 2.1.4/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.5/kit 2.1.5/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
@@ -74,7 +74,5 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path <DELIVERY 路径> --ju
 
 ## 6. 独立评审
 
-1. `review-self --file <路径> --role <角色>`：自检（不替代独立评审）。
-2. `review-prepare --file <路径> --skill <技能> --role <角色>`：runner 可验证才自动派发子 Agent，否则停下交人类派发。
-3. `review-submit --file <路径> --report <结果> --role <角色>`：不通过按 findings 整改；3 轮升级 R2/R10；目标变更 `REVIEW-RESULT-STALE`。
-4. accept 后走 MR 评审合入，不执行 `review-card`/`approve`。
+- 产出 DELIVERY（requiresApprovalSignature=false）不走 review-pack/review-submit/review-card/approve（工具拒绝）；按 §5 走 MR + CI（`lint`/`trace --junit`/`exec preflight`）。
+- TASK 等受管文档评审须用对应起草技能（如 `sdlc-to-tasks`）租约，不得以本技能或 DELIVERY 租约代评（`EXEC-LEASE-REQUIRED`）。

@@ -14539,8 +14539,8 @@ var import_node_path24 = __toESM(require("node:path"));
 var meta_default = {
   schemaVersion: 1,
   packName: "sdlc-skills",
-  packVersion: "2.1.4",
-  kitVersion: "2.1.4",
+  packVersion: "2.1.5",
+  kitVersion: "2.1.5",
   templateVersion: "v2.1",
   minNodeMajor: 20,
   bundlePath: "docs/00-governance/scripts/sdlc-gate.cjs"
@@ -14658,7 +14658,7 @@ var status_machines_default = {
   branchPattern: "^(feat|fix)\\/[a-z][a-z0-9-]*\\/(TASK-[A-Z][A-Z0-9]{1,15}-\\d{2}-\\d{2})(?:-[a-z0-9-]+)?$",
   branchExample: "feat/auth/TASK-AUTH-02-01",
   schemaVersion: "2.1",
-  version: "2.1.4",
+  version: "2.1.5",
   tc: {
     status: "reviewed",
     note: "TC 的 reviewed 表示评审锁定，不等同 effective；仅 TP/TR 需 effective 准入，TC 不再被要求 effective。"
@@ -14993,7 +14993,7 @@ var secrets_default = {
 
 // ../../contracts/roles/business-roles.json
 var business_roles_default = {
-  version: "2.1.4",
+  version: "2.1.5",
   kind: "business-role-dictionary",
   note: "这里只承载需求文档里的用户/岗位业务角色（如超级管理员、安全管理员），仅用于语义与权限矩阵校验，绝不用于研发执行授权。研发执行角色 R1-R10 的授权唯一事实源是 contracts/roles/permissions.json。",
   projectOwnersFile: ".sdlc/owners.yaml",
@@ -15010,7 +15010,7 @@ var business_roles_default = {
 var permissions_default = {
   schemaVersion: 1,
   kind: "execution-role-permissions",
-  packVersion: "2.1.4",
+  packVersion: "2.1.5",
   note: "R1-R10 是研发执行角色；业务角色词典见 contracts/roles/business-roles.json。本文件是角色启动/起草/评审/签发边界的唯一事实源，任何角色不得使用通配符授权。",
   roles: {
     R1: {
@@ -16068,7 +16068,7 @@ var permissions_default = {
 var phases_default = {
   schemaVersion: 1,
   kind: "workflow-phases",
-  version: "2.1.4",
+  version: "2.1.5",
   phases: [
     {
       id: "G0",
@@ -16088,7 +16088,7 @@ var phases_default = {
         ".sdlc/runners.yaml"
       ],
       optionalOutputs: [],
-      reviewNode: "R0 治理基座确认",
+      reviewNode: "G0-Review 治理基座确认",
       humanDecision: "R10 确认角色注册、签发人公钥、项目宪法、是否启用严格模式/双签",
       nextPhases: [
         "G1"
@@ -16116,7 +16116,7 @@ var phases_default = {
         "FEAT"
       ],
       optionalOutputs: [],
-      reviewNode: "R1 需求门",
+      reviewNode: "G1-Review 需求门",
       humanDecision: "业务负责人/独立 Critic 审范围与可测 AC；非作者 R1 或 R10 人类签发",
       nextPhases: [
         "G2"
@@ -16165,7 +16165,7 @@ var phases_default = {
           "日期"
         ]
       },
-      reviewNode: "R2 架构与契约门",
+      reviewNode: "G2-Review 架构与契约门",
       humanDecision: "R2 主持跨域联合评审；TD/ADR 与分域文档由矩阵指定角色非作者签发",
       nextPhases: [
         "G3"
@@ -16193,7 +16193,7 @@ var phases_default = {
         "TASK"
       ],
       optionalOutputs: [],
-      reviewNode: "R3 任务就绪与测试设计门",
+      reviewNode: "G3-Review 任务就绪与测试设计门",
       humanDecision: "R7 主持测试设计评审；R2/R6/R7 任务就绪评审；TP/TASK 非作者签发，TC reviewed 锁定",
       nextPhases: [
         "G4"
@@ -16221,7 +16221,7 @@ var phases_default = {
         "run lease"
       ],
       optionalOutputs: [],
-      reviewNode: "自动门禁（无需人工逐步批）",
+      reviewNode: "G4-Review 自动门禁（无需人工逐步批）",
       humanDecision: "失败由 R2/R6 处理；任何越权/越界停止",
       nextPhases: [
         "G5"
@@ -16253,7 +16253,7 @@ var phases_default = {
       optionalOutputs: [
         "迁移脚本"
       ],
-      reviewNode: "R4 单任务代码评审",
+      reviewNode: "G5-Review 单任务代码评审",
       humanDecision: "非作者 R6/R2 双轴评审；MR 由非作者批准",
       nextPhases: [
         "G6"
@@ -16281,7 +16281,7 @@ var phases_default = {
         "归因闭环"
       ],
       optionalOutputs: [],
-      reviewNode: "R5 测试准出门",
+      reviewNode: "G6-Review 测试准出门",
       humanDecision: "R7 主持测试准出评审；TR 非作者 R7/R10 签发",
       nextPhases: [
         "G7"
@@ -16313,7 +16313,7 @@ var phases_default = {
       optionalOutputs: [
         "SECURITY"
       ],
-      reviewNode: "R6 发布 Go/No-Go",
+      reviewNode: "G7-Review 发布 Go/No-Go",
       humanDecision: "R8 主持，R10 决策，R9 确认生产变更/安全",
       nextPhases: [
         "G8"
@@ -16344,7 +16344,7 @@ var phases_default = {
         "INCIDENT",
         "CR"
       ],
-      reviewNode: "R7 上线复盘门",
+      reviewNode: "G8-Review 上线复盘门",
       humanDecision: "R8/R9/R10 与受影响角色复盘；改进项有 owner 与期限",
       nextPhases: [],
       handoffTo: []
@@ -16370,7 +16370,7 @@ var phases_default = {
 var standard_default = {
   schemaVersion: 1,
   kind: "readability-standard",
-  version: "2.1.4",
+  version: "2.1.5",
   structuralChecks: [
     "RD-02",
     "RD-03",
@@ -41484,7 +41484,7 @@ var import_node_path19 = __toESM(require("node:path"));
 
 // ../../contracts/cards.generated.json
 var cards_generated_default = {
-  version: "2.1.4",
+  version: "2.1.5",
   templateVersion: "v2.1",
   generatedBy: "tools/codegen/generate.mjs",
   counts: {

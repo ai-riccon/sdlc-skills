@@ -1,12 +1,12 @@
 ---
 name: sdlc-test-execution
 description: 按 TC 执行测试并产出 TR 与 BUG，用真实 JUnit XML 绑定 AC，落实归因与 48h 回流。执行测试/出测试报告/登记缺陷时触发。
-version: "2.1.4"
+version: "2.1.5"
 ---
 
 # 测试执行与缺陷归因（TR / BUG）
 
-> 契约生成 pack 2.1.4/kit 2.1.4/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.5/kit 2.1.5/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
@@ -71,7 +71,8 @@ node docs/00-governance/scripts/sdlc-gate.cjs trace --junit <JUnit XML路径>
 
 ## 6. 独立评审
 
-1. `review-self --file <路径> --role <角色>`：自检（不替代独立评审）。
-2. `review-prepare --file <路径> --skill <技能> --role <角色>`：runner 可验证才自动派发子 Agent，否则停下交人类派发。
-3. `review-submit --file <路径> --report <结果> --role <角色>`：不通过按 findings 整改；3 轮升级 R2/R10；目标变更 `REVIEW-RESULT-STALE`。
-4. accept 后走 MR 评审合入，不执行 `review-card`/`approve`。
+1. `review-self --file <路径> --role <角色>`（仅 TR）：自检，不替代独立评审。
+2. `review-prepare --file <路径> --skill sdlc-test-execution --role <角色> --run <本技能租约>`：runner 可验证才自动派发，否则停下交人类按 `review-prompt.md` 派发。
+3. `review-submit --file <路径> --report <结果> --role <评审角色>`：不通过按 findings 整改；3 轮 `REVIEW-ROUND-LIMIT` 升级 R2/R10；目标变更 `REVIEW-RESULT-STALE`。
+4. accept 后 `review-card` 生成终审卡，非作者授权人类 `approve`（高风险双签）。
+- BUG（requiresApprovalSignature=false）不走 review/submit/approve，按 §5 MR/lint 门禁闭环。

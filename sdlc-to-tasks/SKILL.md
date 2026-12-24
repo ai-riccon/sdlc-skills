@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-tasks
 description: 把已生效需求/设计拆成原子 TASK：定义 write_scope、§2 需读章节并用 docpack 生成上游切片生成区。拆任务/构建或刷新任务包时触发；不编码。
-version: "2.1.4"
+version: "2.1.5"
 ---
 
 # 任务包拆解与生成区构建（TASK）
 
-> 契约生成 pack 2.1.4/kit 2.1.4/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.5/kit 2.1.5/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
@@ -72,7 +72,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path <TASK 路径>
 
 ## 6. 独立评审
 
-1. `review-self --file <路径> --role <角色>`：自检（不替代独立评审）。
-2. `review-prepare --file <路径> --skill <技能> --role <角色>`：runner 隔离可验证才自动派发新会话子 Agent，否则停下交人类按 `review-prompt.md` 派发。
-3. `review-submit --file <路径> --report <结果> --role <角色>`：不通过按 findings 整改重评，3 轮 `REVIEW-ROUND-LIMIT` 升级 R2/R10；目标变更 `REVIEW-RESULT-STALE`。
-4. accept 后 `review-card` 生成终审卡，非作者且具签发角色的人类 `approve`（高风险加核验/双签）。
+1. `review-self --file <路径> --role <角色>`：自检，不替代独立评审。
+2. `review-prepare --file <路径> --skill sdlc-to-tasks --role <角色> --run <本技能租约>`：runner 可验证才自动派发，否则停下交人类按 `review-prompt.md` 派发。
+3. `review-submit --file <路径> --report <结果> --role <评审角色>`：不通过按 findings 整改；3 轮 `REVIEW-ROUND-LIMIT` 升级 R2/R10；目标变更 `REVIEW-RESULT-STALE`。
+4. accept 后 `review-card` 生成终审卡，非作者授权人类 `approve`（高风险双签）。

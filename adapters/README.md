@@ -62,3 +62,23 @@ adapters:
 - 声明了已验证 adapter 但自动派发失败/输出不可解析时，`review-prepare` 将请求降级为 `prompt_only` 并落盘（保留 `dispatch_fallback_from`/`dispatch_error`），此后禁止以 `reviewer_kind=subagent` 自证回传，须由人类新会话评审并以 `--role` 提交。
 - 严格模式（默认）下 `approve` 仅接受 `.sdlc/actors.yaml` 中 `kind: human`、带真实 `public_key`、非占位且非作者的签发人；`.sdlc/owners.yaml` 仅作显式 legacy 逃生口的兼容读取。
 - `review-card` 绑定当前目标哈希；通过后任何内容变化使旧评审失效（`REVIEW-RESULT-STALE`），必须重新评审。
+
+## 5. 技能安装面接入（Claude Code / Codex / Cursor / OpenCode / 其他 Agent）
+
+仓库只通过“技能目录 + 文件 + CLI”与 Agent 工具耦合，不要求任何特定宿主 hook。接入分两步：
+
+1. **安装技能到工具可发现的目录**：`install.ps1 -Target <该工具的 skills 目录>`（默认 `~/.agents/skills`）。若工具按角色隔离使用，用 `scripts/install-role-bundle.ps1 -Role R6 -TargetDir <独立目录>`，不同角色不共享可写目录。
+2. **把项目治理边界暴露给 Agent**：`install-kit.ps1` 会在项目根安装 `AGENTS.md`（受管块）与 `docs/00-governance/`；工具若读取项目级指令文件（如 `AGENTS.md`/`CLAUDE.md` 等），让 Agent 在会话开始时先读 `AGENTS.md` 与对应 `SKILL.md`，并始终通过 `node docs/00-governance/scripts/sdlc-gate.cjs` 执行门禁。
+
+常见工具的接入提示（具体路径/发现机制以团队当前工具版本文档为准，可先用 `-Check` 校验只读比对）：
+
+| 工具 | 技能/指令放置位置（常见约定） | 说明 |
+|---|---|---|
+| Claude Code | 个人技能 `~/.claude/skills` 或项目内 `.claude/skills`；项目指令 `CLAUDE.md`/`AGENTS.md` | `pwsh -File install.ps1 -Target <对应 skills 目录> -Force`；让会话先读 `AGENTS.md` 与角色 `SKILL.md` |
+| Codex | 通过项目 `AGENTS.md` 约束执行；技能目录按团队/宿主配置指定 | 使用 `-Target <按工具配置的技能目录>`；评审默认走 `prompt_only` 人工派发 |
+| Cursor | 项目规则目录（如 `.cursor/rules`）承载流程约束，技能内容由 `install.ps1 -Target` 放到可读目录 | 以 `AGENTS.md` + `SKILL.md` 为行为边界；门禁仍由本地 `sdlc-gate.cjs` 执行 |
+| OpenCode / 豆包工作台等 | 按各自技能/指令目录用 `-Target` 安装或符号链接 | 只要工具能读写工作区并执行 node/pwsh，即可复用同一协议 |
+| 任意其他 Agent | 任何可发现 `SKILL.md` 并执行命令行的宿主 | 失败关闭边界在 `sdlc-gate`，不在宿主 UI |
+
+- **安装面不是安全边界**：即使工具绕过了技能目录，`context build` 仍按 `contracts/roles/permissions.json` 校验角色/技能/输出类型并零写盘拒绝；`AGENTS.md` 托管块也不替代门禁。
+- **自动派发 `verified: true` 的前置**：需要在目标工具上实际验证五项隔离能力（新会话、只读沙箱、独立工作区、可核验会话 ID、子 Agent 派发）并由人类登记；未验证前一律 `prompt_only`。当前仓库未声称任何第三方工具已完成实机验收，试点期须补充验收记录。

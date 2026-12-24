@@ -42,7 +42,7 @@ sdlc-gate-windows:
     - node scripts/verify-supply-chain.mjs
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - Set-Location tools/gate
-    - node --test --test-concurrency=1 test/contract.test.mjs test/unit.test.mjs test/e2e.test.mjs test/v21.test.mjs
+    - node --test --test-concurrency=1 test/*.test.mjs
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - Set-Location ../..
     - $mutOut = Join-Path (Get-Location).Path 'evals/reports/mutation-report.json'
@@ -64,6 +64,7 @@ sdlc-gate-windows:
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - node -e "const p=require('./evals/reports/wp14-v3-rehearsal-report.json'); const v=require('./evals/reports/v21-eval-report.json'); const m=require('./evals/reports/mutation-report.json'); if(!p.ok || !v.summary?.ok || !m.passed){console.error('report gate failed'); process.exit(1)} console.log('CI report gate:', v.summary.passed+'/'+v.summary.total, 'mutation', m.summary.overallKillRatePct+'%');"
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - chcp.com 936 | Out-Null
     - pwsh -NoProfile -File scripts/test-pack.ps1
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
   artifacts:

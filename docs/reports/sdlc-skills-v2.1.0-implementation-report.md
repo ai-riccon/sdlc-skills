@@ -1,5 +1,7 @@
 # sdlc-skills v2.1.0 实施与验证报告
 
+> 历史快照说明：本报告记录 v2.1.0 阶段的落实/审计结果（其中测试数字为当时口径）；当前版本、测试与评测数字以 `CHANGELOG.md` 与 `evals/reports/` 为准。
+
 > 依据：《sdlc-skills-只读审查与优化方案-v2.1.md》（下称"方案"）  
 > 目标：围绕"技术部门通过 sdlc-skills 驱动任意 Agent 完成软件 0→1 开发"，把方案要求落实到契约、门禁源码、技能/模板生成链、安装器、评测与测试证据中。  
 > 基线：`287e04377d5812db06d198fdd9ba76b07850a69e`（v2.0.0）→ 当前工作区版本 `2.1.0`（templateVersion `v2.1`）。  
@@ -90,7 +92,7 @@
 
 | 类别 | 检查点 | 结果 / 证据 |
 |---|---|---|
-| 角色隔离 | R1–R10 × skill 160 组合仅允许项放行；越权启动/签发拒绝；受保护路径拒绝 | v21-eval ROLE-ISOLATION 160/160；unit/v21 测试 `ROLE-UNAUTHORIZED-SKILL`/`ROLE-SIGNER-DENIED`/`APPROVAL-AGENT-FORBIDDEN` |
+| 角色隔离 | R1–R10 × skill 160 组合仅允许项放行；越权启动/签发拒绝；受保护路径拒绝 | v21-eval ROLE-ISOLATION 160/160；unit/v21 测试 `ROLE-UNAUTHORIZED-SKILL`/`ROLE-SIGNER-NOT-ALLOWED`/`APPROVAL-AGENT-FORBIDDEN` |
 | 流程衔接 | G0–G8 契约、handoff、stage-check、决策摘要 | v21-eval FLOW-GATES；v21 阶段门测试 |
 | 评审门禁 | 自检不可替代独立评审、隔离校验、轮次上限、旧 accept 失效、人类终审 | contract + v21 `V21-REVIEW`（subprocess 自动派发、共享 session/可写仓库拒绝、round limit） |
 | 证据与 CR | CR 传播 direct/indirect、关闭证据、JUnit provenance | v21 `V21-CR-PROPAGATION`、`V21-JUNIT-PROVENANCE` |

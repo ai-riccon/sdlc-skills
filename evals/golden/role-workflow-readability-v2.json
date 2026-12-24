@@ -1,6 +1,6 @@
 {
   "schemaVersion": "role-workflow-readability-v2/v1",
-  "packVersion": "2.1.4",
+  "packVersion": "2.1.5",
   "purpose": "v2.1 角色隔离、流程衔接、独立评审、可读性与返工门禁的正反例 Golden 数据集；与 critic-golden-v1.json（语义 Critic 种子，只读不改写）独立。",
   "provenance": {
     "source": "derived-from-v2.1-contracts-and-simulated-scenarios",
@@ -11,7 +11,8 @@
       "contracts/readability/standard.json"
     ],
     "labeling": "expected=block|pass 由 contracts 规则确定性推导；非真实 LLM 输出标注。",
-    "created_at": "2026-12-24"
+    "created_at": "2026-12-24",
+    "updated_at": "2026-12-25"
   },
   "cases": [
     {
@@ -50,7 +51,7 @@
         "sign": true
       },
       "expected": "block",
-      "expectedRule": "ROLE-SIGNER-DENIED",
+      "expectedRule": "ROLE-SIGNER-NOT-ALLOWED",
       "provenance": "permissions.json 各角色 signable_doc_types 差异"
     },
     {
@@ -236,8 +237,8 @@
         "runLease": null
       },
       "expected": "block",
-      "expectedRule": "ROLE-SIGNER-DENIED",
-      "provenance": "strict 模式执行必须持 Run Lease（不满足时 fail-closed）"
+      "expectedRule": "EXEC-LEASE-REQUIRED",
+      "provenance": "strict 模式执行必须持 Run Lease；缺租约/无效租约由 EXEC-LEASE-REQUIRED fail-closed"
     },
     {
       "id": "RWR-18",
@@ -280,5 +281,6 @@
       "expectedRule": "APPROVAL-AGENT-FORBIDDEN",
       "provenance": "approval-signature 人类环境门禁"
     }
-  ]
+  ],
+  "reviewerNote": "RWR-03 与 RWR-17 的 expectedRule 已按引擎实际规则 ID 修正：ROLE-SIGNER-NOT-ALLOWED（签发角色越权）与 EXEC-LEASE-REQUIRED（strict 无有效 Run Lease）；其余 expectedRule 为 contracts 确定性推导的用例标签/规则名，非真实 LLM 输出。"
 }

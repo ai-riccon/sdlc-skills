@@ -1,4 +1,4 @@
-# CLI 参考（sdlc-gate v2.1.4）
+# CLI 参考（sdlc-gate v2.1.5）
 
 入口：`node docs/00-governance/scripts/sdlc-gate.cjs <命令> [子动作] [选项]`（项目内），或仓库内 `node tools/gate/dist/sdlc-gate.cjs`（开发态）。通用选项：`--repo-root`、`--path`、`--json`、`--junit`、`--commit`、`--require-provenance`、`--require-ci`、`--junit-out`、`--out`、`--fail-on-warn`、`--skip-kit-lock`。
 
@@ -30,13 +30,13 @@
 
 角色与签发权限详见 [roles-and-review-v2.1.md](roles-and-review-v2.1.md)；技能包安装见 [role-bundles-and-demo.md](role-bundles-and-demo.md)。
 
-## 执行期 scope 与审计锚点（v2.1.4）
+## 执行期 scope 与审计锚点（v2.1.x 现行）
 
 - `exec preflight/scope` 默认变更集不再按路径无条件豁免 `.sdlc` 工具产物：`.sdlc/audit/events.jsonl` 须链校验通过且相对基线为追加式修改、`.sdlc/runs/*.yaml` 须指纹与最新审计事件一致、`.sdlc/**/*.jsonl` 账本类产物统一按 append-only 判定；伪造租约、自洽重写/截断审计日志、已跟踪的非账本工具产物被改均报 `EXEC-SCOPE-GATE`。`.sdlc/metrics/gate-failures.jsonl` 为门禁内部失败账本，永不计入 scope 与重试计数。
 - 工具产物落盘约定：`.sdlc/` 为 gate 运行时状态目录，建议加入项目 `.gitignore`；若将 `.sdlc/reviews/**` 等非账本工具产物纳入版本控制，gate 合法写入也会被要求先提交基线（`EXEC-SCOPE-GATE` 文案提示），以便与篡改区分。
 - TASK 的 `write_scope` / `doc_scope` 若覆盖受保护治理路径（`.sdlc/**`、`contracts/**`、治理脚本/模板/规范等），即使默认变更集为空也会报 `EXEC-SCOPE-GATE`。
 - 未跟踪且内容等于模板/`init` 默认值的治理种子（`.sdlc/{actors,config,constitution,runners}.yaml`）不告警；一旦填写真实身份/公钥或修改 `strict`/审计锚点策略，必须先由人类提交基线，否则报受保护越界。
-- **严格模式审计锚点强制（v2.1.4）**：`.sdlc/config.yaml` 必须显式声明二选一，缺失即 `G0` 报 `FLOW-PHASE-GATE`、`exec preflight`/租约校验报 `EXEC-LEASE-REQUIRED`（含 `AUDIT-ANCHOR-POLICY`）：
+- **严格模式审计锚点强制（v2.1.5）**：`.sdlc/config.yaml` 必须显式声明二选一，缺失即 `G0` 报 `FLOW-PHASE-GATE`、`exec preflight`/租约校验报 `EXEC-LEASE-REQUIRED`（含 `AUDIT-ANCHOR-POLICY`）：
   - `audit_anchor: external`（`install-kit init` 默认值）：要求环境变量 `SDLC_AUDIT_ANCHOR_FILE` 指向仓库外不可写锚点文件（CI 产物/远端）且文件存在；`audit push` 成功时若设置了该环境变量会更新锚点。
   - `audit_anchor: not_configured` + 非空 `audit_anchor_reason`：显式书面豁免（可审计，G0 记录豁免理由）；缺失理由仍 fail-closed。
 - 本地 `.sdlc/audit/anchor.json` 不再写入也不再作为「锚点一致」的信任依据（同仓写者可伪造）；`audit verify` 在无外部锚点时明确提示「未配置外部审计锚点（仅能发现局部篡改，无法发现整链自洽重写）」。整链自洽重写依赖外部锚点（CI 产物/远端）或 v3 非对称签名。

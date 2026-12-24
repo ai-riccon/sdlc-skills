@@ -9,7 +9,28 @@ import { fileURLToPath } from 'node:url';
 import { initKitSandbox, writeFileEnsured, runCli, getUnitBase, LIB, REPO_ROOT } from '../tools/gate/test/helpers/fixtures.mjs';
 
 const EVALS_DIR = path.dirname(fileURLToPath(import.meta.url));
-const outPath = path.join(EVALS_DIR, 'reports', 'v21-eval-report.json');
+const meta = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'contracts', 'meta.json'), 'utf8'));
+let outPath = path.join(EVALS_DIR, 'reports', 'v21-eval-report.json');
+{
+  const argv = process.argv.slice(2);
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--out') {
+      const v = argv[++i];
+      if (!v || v.startsWith('--')) {
+        console.error('[v21-eval] --out 需要输出文件路径');
+        process.exit(2);
+      }
+      outPath = path.resolve(process.cwd(), v);
+    } else if (a === '--help' || a === '-h') {
+      console.log('用法: node evals/run-v21-eval.mjs [--out <报告 JSON 路径>]');
+      process.exit(0);
+    } else {
+      console.error(`[v21-eval] 未知参数：${a}（支持 --out <路径>）`);
+      process.exit(2);
+    }
+  }
+}
 const checks = [];
 const check = (id, name, pass, detail, evidence = {}) => checks.push({ id, name, pass: Boolean(pass), detail, evidence });
 
@@ -157,7 +178,7 @@ check('MUTATION-REPORT', '变异测试报告满足总变异率≥98%、P0=100%',
 const passed = checks.filter((c) => c.pass).length;
 const report = {
   schema_version: 'v21-eval/v1',
-  pack_version: '2.1.4',
+  pack_version: meta.packVersion,
   generated_at: new Date().toISOString(),
   evalMode: 'deterministic-offline',
   toolBinding: 'none',

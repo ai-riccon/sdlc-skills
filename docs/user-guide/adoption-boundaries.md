@@ -1,0 +1,71 @@
+# 落地边界：最小团队、声明性字段、异栈适配与真实证据
+
+本页把 v2.1.x 的**机器强制边界**与**组织流程约束**分开说明，并给出小团队落地、技术栈适配与推广试点前必须补齐的证据。契约唯一事实源仍是 `contracts/roles/permissions.json`（含 `enforcement.declarativeOnly` 登记）与 `contracts/` 其余文件；本页不新增或放宽任何门禁。
+
+## 1. 最小团队与角色冗余（含 ITER 签发约束）
+
+- **ITER 结构性要求**：`contracts/roles/permissions.json` 中 `docTypes.ITER` 的 `authorRoles=["R10"]`、`signerRoles=["R10"]` 且 `signerMustBeNonAuthor=true`。因此**仅 1 名活跃 R10 的团队无法完成 ITER 签发**；推广前必须配置 **至少 2 名可用 R10 真人**（或由组织正式修改契约并走 codegen/测试/评审）。
+- **保守最小配置（能覆盖 G0–G8 全部受管交付物）**：R1、R2、R3、R4、R5、R6、R7、R8、R9 各至少 1 名真人（允许兼岗时在该 actor `roles` 显式列出）；R10 **≥2 名**独立真人用于 ITER 非作者签发与 R10 兜底签发。若业务不产出 API/DB/UIUX 文档，仍需按模板/阶段门的“不适用”规则显式记录，不能由其他角色代写受管文档绕过 `authorRoles`。
+- **兼岗禁止绕过作者/签者分离**：同一真人不能同时作为某文档作者与签发人（`signerMustBeNonAuthor` / 审批链校验）；所谓“最小团队”指角色合并到少数真人，但每份文档仍须有另一名满足 `signerRoles`/`signer_for` 的真人签批。
+- **评审人力成本**：默认 `.sdlc/runners.yaml` 为 `prompt_only`，每份需签发文档的独立评审都要求人类在新会话派发 Critic 并以 `review-submit --role <评审角色>` 回传；试点期成本可按“文档数 × 1 次新会话评审 + 整改轮次”估算。只有完成真实隔离能力验证的 runner 才声明 `subagent_dispatch`（`verified: true`）以降低人工派发成本；验证前不得以 `subagent` 自证。
+- 角色手册见 `docs/user-guide/role-playbooks/R1..R10-*.md`；新成员按对应手册启动与签批。
+
+## 2. 声明性字段 vs 机器强制（避免误读为已强制执行）
+
+`scripts/check-contract-enforcement.mjs` 当前口径（v2.1.x）：`contracts/roles/permissions.json` 共 34 个治理字段，其中 **19 个有运行时读取点**、**15 个显式登记为 `enforced: false`（仅声明/组织流程约束）**、未交代 0。登记原文见 `contracts/roles/permissions.json#enforcement.declarativeOnly`。
+
+**以下 15 项当前不构成机器兜底，必须靠组织流程、评审卡与人工核对落实：**
+
+| 字段 | 当前含义与边界 |
+|---|---|
+| `signature.detachedPayloadFields` | 审批载荷使用固定的 `SDLC-APPROVAL-v1` 规范载荷；该字段是声明性字段映射说明，非逐字段运行时校验 |
+| `roles.allowed_skills` | 角色可启动技能矩阵（与 `skills.*.allowed_start_roles` 由 codegen/一致性脚本交叉校验；运行时授权以后者为准） |
+| `roles.allowed_doc_types` | 角色可起草类型声明（与 `docTypes.*.authorRoles` 交叉校验；运行时以 `authorRoles` 为准） |
+| `roles.allowed_actions` | 角色动作枚举声明，v2.1.x 未逐动作运行时鉴权 |
+| `roles.review_scope` | 角色评审范围声明；运行时以 `skills.*.review_roles` + 派发人 actor 角色为准 |
+| `skills.managed_output` | 技能是否产出受管文档的元数据；运行时以 `output_types` 为准 |
+| `docTypes.requiredUpstream` | 必需上游声明；上游一致性由 doc-model 依赖推导与 `UPSTREAM-STALE` 另行覆盖，字段本体未被运行时读取 |
+| `docTypes.requiredWhen` | 条件必填说明，v2.1.x 未按该字段做条件触发校验 |
+| `docTypes.allowNotApplicable` | 不适用登记声明；阶段门以文档正文/不适用记录做语义检查 |
+| `docTypes.requiresMrReview` | MR 评审要求声明；**不是机器强制**，由外部 MR 流程与人类终审卡人工核对 |
+| `docTypes.reviewedLock` | 评审锁说明；TC/BUG 等锁定由 `review-orchestrator` 的类型分支实现 |
+| `docTypes.neverEffective` | “永不生效”说明；由文档类型分支/状态机 lint 实现，未读取该字段 |
+| `docTypes.rowCloseGate` | 行关闭门声明；v2.1.x 未按该字段强制（BUG 关闭等由专门规则检查） |
+| `docTypes.dualSignRecommended` | 双签建议；**不是机器强制**，v2.1.x 不强制双签，需组织自行决定是否采用 |
+| `docTypes.toolGenerated` | 工具生成标记；由代码生成/路径约定识别 |
+
+> 结论：README/指南中涉及“MR 评审、双签、行关闭门”等表述时应理解为**组织流程/人工终审要求**，除非对应规则在 `contracts/rules.json` 或引擎实际发射并被测试覆盖。v3.0 前评估将 `requiredUpstream` 等转强制的可行性。
+
+## 3. 技术栈偏向与异构栈适配清单
+
+当前规范库（`sdlc-install/assets/kit/docs/standards/` 18 份）与契约模板默认围绕 **Java 后端 + MySQL + 前端 + OpenAPI REST**，例如：
+
+- **强技术栈相关（换栈需同步改契约/模板/测试，不能只删规范）**：
+  - `java-backend-coding-standard.md`（分层/事务/异常/并发/§11 单元测试）
+  - `mysql-database-design-standard.md`（表命名、索引、逻辑删除、金额 `BIGINT` 口径、`contracts/db/`）
+  - `frontend-coding-standard.md` 与 `ui-ux-design-standard.md`（10 状态、组件与可访问性口径）
+  - `api-design-standard.md` + `contracts/api/` + `contracts/openapi-baseline.yaml`（REST 信封、幂等、OpenAPI 3.1）
+  - `testing-standard.md`、`code-review-standard.md`、`release-management-standard.md`、`operations-observability-standard.md`、`secure-development-standard.md`（流程/证据字段若含栈假设需核对）
+- **栈无关（可直接复用）**：角色权限与 Run Lease、审计链/锚点、Handoff/哈希绑定、独立评审与签批、文档可读性标准、CR/逃逸归因 48h 回流、阶段门 G0–G8 骨架、受保护路径与 scope gate。
+- **适配步骤**：① 替换/扩展 `contracts/` 中与技术栈绑定的字段与规则（同步 `contracts/rules.json`、模板、电池与 Golden）；② 更新 `docs/standards/` 对应规范并在 `contracts/docs/types.json`/`section-specs.json` 中保持引用一致；③ 跑 `node tools/codegen/generate.mjs --check`、`check-consistency.mjs`、全量测试与变异测试；④ 在试点项目中实测门禁 0 error 后再推广。仅替换文档而不改契约会导致“文档说一套、门禁查另一套”。
+
+**复杂度评估（v2.1.x 现状）**：38 条机器规则 + 6 个语义 Rubric + 12 维可读性 + 21 类文档模板 + 193 个 H2 逐节规格 + G0–G8 阶段门 + 租约/交接/审计锚点/例外/重试/回流；单文件门禁 bundle 约 1.77MB，27 份契约同时镜像进 kit（SHA256 强校验）。维护成本主要在规则/模板/契约联动与变异测试（全量约 4–6 分钟）、完整测试约 7 分钟。**v2.1.x 不提供“轻量 profile”**（避免第二套契约漂移）；小团队优先用 `prompt_only` 人工派发 + 角色兼岗 + 显式书面豁免控制成本，是否做轻量 profile 留待 v3.0 评估并记录理由。
+
+## 4. 真实效果证据与推广前置（不伪造结论）
+
+截至本版本，以下**真实世界证据仍未采集**，仓库仅提供采集工具/模拟链路与门禁，模拟报告均显式标注 `synthetic`/`is_real_human_pilot=false`，不得当作实测结论：
+
+1. **真实 0→1 试点项目**：至少 1 个真实项目按 G0–G8 跑通并留存 JUnit/评审/交付证据；
+2. **measured 返工基线**：`rework-baseline --freeze`（`source=measured`）并在 ≥2 次发布/4 周窗口内复核；
+3. **真人可读性试点**：≥30 份文档 × 每份 ≥3 名真实读者，正确率/阅读耗时达到门槛；
+4. **目标 Agent 工具 adapter 实机验收**：至少 1 个第三方工具完成五项隔离能力验证并登记 `verified: true`；
+5. **CI 外部审计锚点**：流水线配置 `SDLC_AUDIT_ANCHOR_FILE` 到仓库外不可写路径并执行 `audit push`；
+6. **组织前置**：2 名以上 R10、actors 公钥登记流程、`prompt_only` 人工派发责任人、最小团队兼岗矩阵确认。
+
+## 5. 推广前置检查清单
+
+- [ ] `node tools/codegen/generate.mjs --check`、`node tools/codegen/check-consistency.mjs`、`node scripts/verify-supply-chain.mjs`、`pwsh -File scripts/verify-kit.ps1` 全绿；
+- [ ] `cd tools/gate; npm test` 与 `npm run test:mutation` 全绿（变异 ≥98%、P0=100%）；
+- [ ] `pwsh -File scripts/test-pack.ps1` 22/22（含中文 Windows/GBK 控制台）；
+- [ ] 真实试点项目报告与 measured 基线、真人可读性试点、adapter 实机验收记录入库或归档；
+- [ ] 发布 tag 固定评审/试点基线，并用 `git worktree` 隔离并行会话。

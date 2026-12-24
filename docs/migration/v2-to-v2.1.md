@@ -31,7 +31,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs check --all
 | 失败 | 原因 | 处理 |
 |---|---|---|
 | `INSTALL-VERSION-LOCK` | 项目 kit 仍为 2.0.0 | 先 `install-kit -Action upgrade` |
-| `ROLE-UNAUTHORIZED-SKILL` / `ROLE-SIGNER-DENIED` | 角色不在允许列表或签错文档类型 | 由 R10 调整 actor 角色或改用正确角色 |
+| `ROLE-UNAUTHORIZED-SKILL` / `ROLE-SIGNER-NOT-ALLOWED` | 角色不在允许列表或签错文档类型 | 由 R10 调整 actor 角色或改用正确角色 |
 | `EXEC-LEASE-REQUIRED` | strict 下实现 preflight 缺 R6 Run Lease | 用 `context build --skill sdlc-implement --role R6 --actor ...` 生成租约 |
 | `TASK-SLICE-SET-MATCH` | 旧 TASK 切片与上游不一致 | `docpack refresh --task <TASK>` 并复核 |
 | 可读性/模板/证据新 finding | 新增强制字段与 RD 规则 | 重跑 `review-pack → 独立评审 → approve`；禁止绕过 |

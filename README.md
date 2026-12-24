@@ -1,4 +1,4 @@
-# sdlc-skills v2.1.4
+# sdlc-skills v2.1.5
 
 技术部门用一套 **Agent 工具无关** 的契约与确定性门禁，驱动任意 Agent 完成软件从 0 到 1 交付：角色可验证、任务启动可拒绝、阶段可交接、关键节点可独立评审、交付物可读可追溯、返工可度量。
 
@@ -10,10 +10,11 @@
 | 查全部 CLI 命令与退出码 | [docs/user-guide/cli-reference.md](docs/user-guide/cli-reference.md) |
 | 按角色只安装允许的 skill | [docs/user-guide/role-bundles-and-demo.md](docs/user-guide/role-bundles-and-demo.md) |
 | 理解 R1–R10、评审与签批 | [docs/user-guide/roles-and-review-v2.1.md](docs/user-guide/roles-and-review-v2.1.md) |
+| 评估推广边界/最小团队/声明性字段/异栈适配 | [docs/user-guide/adoption-boundaries.md](docs/user-guide/adoption-boundaries.md) |
 | 从 v2.0 升级到 v2.1 | [docs/migration/v2-to-v2.1.md](docs/migration/v2-to-v2.1.md) |
 | 了解 v2.1 → v3.0 迁移 | [docs/migration/v2.1-to-v3.0.md](docs/migration/v2.1-to-v3.0.md) |
 | 接 Claude Code/Codex/Cursor/OpenCode 等 | [adapters/README.md](adapters/README.md) |
-| 运行工具无关 0→1 演示 | [examples/0to1-demo/README.md](examples/0to1-demo/README.md) |
+| 运行工具无关 0→1 演示 | [examples/0to1-demo/README.md](examples/0to1-demo/README.md) | `run-demo.mjs` 5 项能力演示；`run-full-flow.mjs` 完整 G0–G8 全链沙箱演练 |
 | 参与维护/改契约/跑评测 | [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/README.md](docs/README.md) |
 | 看 2.1.0 落实与验证证据 | [docs/reports/sdlc-skills-v2.1.0-implementation-report.md](docs/reports/sdlc-skills-v2.1.0-implementation-report.md) |
 
@@ -32,12 +33,12 @@ pwsh -NoProfile -File scripts/install-role-bundle.ps1 -Role R6 -TargetDir D:\tmp
 
 ## 核心边界
 
-- **角色**：`contracts/roles/permissions.json` 是唯一事实源；R1–R10 只能启动自己 `allowed_start_skills` 范围内的 skill，越权 fail-closed（`ROLE-UNAUTHORIZED-SKILL` / `ROLE-SIGNER-DENIED`）。
+- **角色**：`contracts/roles/permissions.json` 是唯一事实源；R1–R10 只能启动自己 `allowed_start_skills` 范围内的 skill，越权 fail-closed（`ROLE-UNAUTHORIZED-SKILL` / `ROLE-SIGNER-NOT-ALLOWED`）。
 - **评审**：作者 `review-self` 仅自检；随后由已验证 runner 自动派发独立会话子 Agent，或输出 `review-prompt.md` 停下交人类派发；主 Agent 按 findings 整改（≤3 轮）；最终 `approve` 必须由非作者人类签名（严格模式拒绝 Agent 环境签批）。
 - **阶段与证据**：G0–G8 阶段门 + handoff 哈希交接；JUnit 必须绑定 commit/CI；CR 关闭必须有落地与传播证据；`converge` 不得以 checkbox 当完成证据。
 - **可读性**：12 维 `contracts/readability/standard.json` + 逐章节 `contracts/docs/section-specs.json` + 一页 `review-card`。
 - **返工度量**：`R=W/H`、`FPY`、`LPH`、Wilson 95% 上限与冻结基线；无 measured 基线时 `claimedRework100xSupported=false`，不虚报 1/100。
-- **版本**：当前 `2.1.4`，`templateVersion=v2.1`。v3.0 破坏性清理只提供 `migrate --to v3 --dry-run` 就绪预演，2.1.x 拒绝写盘。
+- **版本**：当前 `2.1.5`，`templateVersion=v2.1`。v3.0 破坏性清理只提供 `migrate --to v3 --dry-run` 就绪预演，2.1.x 拒绝写盘。
 
 ## 文档索引与目录
 

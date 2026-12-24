@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.1.4",
+  "schemaVersion": "2.1.5",
   "purpose": "统一 grilling 问题库：按业务角色与阶段复用，禁止各 skill 手写分叉问题。技能通过 schema 引用并按阶段筛选 5–9 个高价值问题，产出 references/grilling-questions.generated.md。",
   "decisionRecordSchema": {
     "type": "object",

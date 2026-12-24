@@ -15,7 +15,8 @@
 | R9 运维负责人 | `sdlc-to-operations` | RUNBOOK、INCIDENT、SECURITY | 生产变更需 R9 确认 |
 | R10 治理/迭代兜底 | `sdlc-install`、`sdlc-governance`、`sdlc-grilling`、`sdlc-change-request`、`sdlc-to-release --output iter` | ITER、RELEASE、治理兜底 | 不允许启动 `sdlc-to-requirements` |
 
-规则：每个 Agent run 只能一个角色；换角色必须重新 `context build` 获取新 Run Lease；越权在参数校验后、任何写盘前拒绝并返回规则号。严格模式为新项目默认值（`install-kit init` 生成 `.sdlc/config.yaml` `strict: true`）；legacy 逃生口必须显式 `strict: false` + 非空 `strict_reason`。`review-submit --role` 是评审角色，必须命中该技能 `review_roles`，且评审/派发自然人已在 `actors.yaml` 登记；`auto_if_verified` 提交必须有匹配的 gate 侧 dispatch receipt（否则 `REVIEWER-ISOLATION-UNVERIFIED`）。`review-prepare` 在 `prompt_only` 或自动派发失败停下时返回 exit 3（需人工派发动作），自动派发失败会把请求降级为 `prompt_only` 落盘，不得当作成功继续自审。
+规则：每个 Agent run 只能一个角色；换角色必须重新 `context build` 获取新 Run Lease；越权在参数校验后、任何写盘前拒绝并返回规则号。严格模式为新项目默认值（`install-kit init` 生成 `.sdlc/config.yaml` `strict: true`）；legacy 逃生口必须显式 `strict: false` + 非空 `strict_reason`。`review-submit --role` 是评审角色，必须命中该技能 `review_roles`，且评审/派发自然人已在 `actors.yaml` 登记；`auto_if_verified` 提交必须有匹配的 gate 侧 dispatch receipt（否则 `REVIEWER-ISOLATION-UNVERIFIED`）。`review-prepare` 在 `prompt_only` 或自动派发失败停下时返回 exit 3（需人工派发动作），自动派发失败会把请求降级为 `prompt_only` 落盘，不得当作成功继续自审。`approve` 在严格模式还要求 `.sdlc/config.yaml` 显式声明 `audit_anchor`（`external` + `SDLC_AUDIT_ANCHOR_FILE`，或 `not_configured` + `audit_anchor_reason`），否则 G0/preflight 按 `AUDIT-ANCHOR-POLICY` 拒绝。
+> 最小团队（尤其 ITER 需 ≥2 名 R10 才能满足非作者签发）、15 个声明性字段与推广前置条件见 [adoption-boundaries.md](adoption-boundaries.md)。
 
 ## 2. 标准命令序列
 
@@ -49,15 +50,17 @@ node docs/00-governance/scripts/sdlc-gate.cjs runners capability --skill sdlc-to
 
 | 阶段 | 退出技能 | 评审节点 | 人类决策 |
 | --- | --- | --- | --- |
-| G0 | `sdlc-install` | R0 治理基座确认 | 角色注册、公钥、宪法、strict/双签 |
-| G1 | `sdlc-to-requirements` | R1 需求门 | 范围与可测 AC；非作者 R1/R10 签发 |
-| G2 | `sdlc-to-tech-design` | R2 架构与契约门 | 跨域联合评审；矩阵角色签发 |
-| G3 | `sdlc-to-tasks` | R3 任务就绪与测试设计门 | 测试设计与任务就绪；TP/TASK 签发，TC 锁定 |
-| G4 | `sdlc-implement` | 自动门禁 | 开工授权；失败由 R2/R6 处理 |
-| G5 | `sdlc-implement` | R4 单任务代码评审 | 非作者双轴（Spec+Quality）评审与 MR 合入 |
-| G6 | `sdlc-test-execution` | R5 测试准出门 | TR 非作者签发 |
-| G7 | `sdlc-to-release` | R6 发布 Go/No-Go | R8 主持、R10 决策、R9 确认 |
-| G8 | `sdlc-governance` | R7 上线复盘门 | 改进项 owner 与期限 |
+| G0 | `sdlc-install` | G0-Review 治理基座确认 | 角色注册、公钥、宪法、strict/双签 |
+| G1 | `sdlc-to-requirements` | G1-Review 需求门 | 范围与可测 AC；非作者 R1/R10 签发 |
+| G2 | `sdlc-to-tech-design` | G2-Review 架构与契约门 | 跨域联合评审；矩阵角色签发 |
+| G3 | `sdlc-to-tasks` | G3-Review 任务就绪与测试设计门 | 测试设计与任务就绪；TP/TASK 签发，TC 锁定 |
+| G4 | `sdlc-implement` | G4-Review 自动门禁 | 开工授权；失败由 R2/R6 处理 |
+| G5 | `sdlc-implement` | G5-Review 单任务代码评审 | 非作者双轴（Spec+Quality）评审与 MR 合入 |
+| G6 | `sdlc-test-execution` | G6-Review 测试准出门 | TR 非作者签发 |
+| G7 | `sdlc-to-release` | G7-Review 发布 Go/No-Go | R8 主持、R10 决策、R9 确认 |
+| G8 | `sdlc-governance` | G8-Review 上线复盘门 | 改进项 owner 与期限 |
+
+> 评审节点命名统一为 `Gx-Review`（与角色编号 R1–R10 区分，避免歧义）；机器定义见 `contracts/workflow/phases.json` 的 `reviewNode`。
 
 ## 4. 可读性与返工口径
 

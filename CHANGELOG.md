@@ -3,9 +3,39 @@
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
 
+## v2.1.5（2026-12-25）
+
+第三方质量评审与整改交接报告（两份独立评审清单）交叉核对后的整改补丁；不改变 38 条机器规则计数、6 个语义 Rubric 与模板契约 v2.1。已确认问题均按“不得弱化门禁、以文档/生成器/检查脚本修复为主”整改；无法由仓库自证的组织证据项已列为推广前置而非伪造。
+
+### 可执行性与文档一致性（D-01/D-02/D-03/D-04/D-05/D-06/D-07/D-08/D-09）
+
+- **D-01/D-02/D-04 quickstart 与角色手册**：`--output` 改为受管类型（`prd`/`feat` 等）而非文件路径；移除不存在 FEAT 时才传的 `--feature`；§5 命令链按 G3（`sdlc-to-tasks` 租约评审 TASK，`prompt_only` exit 3 停下）→ G4（切分支 + `sdlc-implement` DELIVERY 租约 preflight）→ G5（DELIVERY 只走 MR+CI）重写；§3 补齐 `constitution.yaml` 创建、治理种子提交与 `.sdlc/` gitignore、审计锚点策略；R1/R6/R10 手册同步修正（去除已移除的 `--result`）。
+- **D-03/D-05/D-06**：修正 `run-demo.ps1` 悬空引用为 `node examples/0to1-demo/run-demo.mjs`，文档描述严格对齐脚本实际 5 项演示；新增 `examples/0to1-demo/run-full-flow.mjs` 包装 `scripts/run-full-flow-sim.mjs` 提供单命令完整 G0–G8 沙箱全链样例（夹具签批仅演示，生产必须真人）；`adapters/README.md` 增加 Claude Code/Codex/Cursor/OpenCode/通用 Agent 的技能安装面接入指引与 `verified: true` 前置边界。
+- **D-07 规则 ID**：活文档与 Golden 中 `ROLE-SKILL-DENIED`→`ROLE-UNAUTHORIZED-SKILL`、`ROLE-SIGNER-DENIED`→`ROLE-SIGNER-NOT-ALLOWED`；Golden RWR-17 改为语义正确的 `EXEC-LEASE-REQUIRED` 并新增 `reviewerNote`。
+- **D-08 断链**：`docs/README.md` 的评测报告链接改为 `../evals/reports/...`；CHANGELOG 外部评审清单不再使用未入库文件名；`CONTRIBUTING` 的 `README §11` 指向设计指南 §9.4；历史报告加“历史快照说明”。
+- **D-09 命名与评审边界**：`contracts/workflow/phases.json` 的评审节点统一改为 `G0-Review..G8-Review`（避免与角色 R1–R10 冲突），文档同步；`tools/codegen/lib/skills-md.mjs` 的 §6 按 `requiresApprovalSignature`/输出类型条件生成：可签发类型走独立评审→终审卡→非作者人类 approve；DELIVERY/TDD/CR/TC/BUG 等非签发类型走 MR/行状态与 lint/trace 闭环；`sdlc-implement` 明确评审 TASK 必须用 `sdlc-to-tasks` 租约，不得以 implement/DELIVERY 租约代评；`sdlc-test-execution` TR 恢复正确签发闭环、BUG 单独说明。
+
+### 生成器与机器防线（P0-1/P0-2/P1-1/P1-2/P2-1/P2-2）
+
+- **P0-1/P0-2**：`skills-md.mjs` 规范上下文/自检文案对 `references/` 的提及改为仅在技能确实声明 `refs` 时输出；无 references 的 6 个技能不再要求读取不存在的目录（SKILL.md 全部经 codegen 重新生成）。`tools/codegen/check-consistency.mjs` 新增仓库完整性校验：SKILL.md 引用的 `references/<file>` 必须存在、无 references 目录不得出现 `` `references/` `` 文案、角色手册与 `permissions.json` 的 `allowed_skills` 一致、活文档/Golden 不得出现失效规则 ID、Markdown 相对链接可解析、文档引用的 `examples/`/`scripts/` 文件存在、已提交评测报告 `pack_version`/`packVersion` 与 `contracts/meta.json` 一致（`REPORT-VERSION-STALE`）。
+- **P1-1**：补齐 R2/R3/R4/R5/R8/R9 六份角色手册（现 R1–R10 共 10 份，含可启动 skill/签发/门禁命令/边界），由一致性脚本强制校验与权限契约一致。
+- **P1-2/D-16**：新增 `docs/user-guide/adoption-boundaries.md` 并链接到 README/docs 索引/角色指南/设计指南 §13，显式列出 15 个 `enforced:false` 声明性字段（含 MR 评审/双签/行关闭门等非机器强制）与机器强制口径（`check-contract-enforcement`）。
+- **P2-1/P2-2**：`evals/README.md` 增加“报告时效性与快照口径”（UTC 时间、变更后必须重跑、`--out` 用法）；报告版本一致性纳入 `check-consistency`；两份 2.1.0 历史报告加历史快照说明。
+
+### 脚本、CI 与协作（D-10/D-11/D-12/P1-1）
+
+- **D-10**：CI（GitHub Actions 与 GitLab CI）测试步改为 `test/*.test.mjs` 全量（与 `npm test`/CONTRIBUTING 对齐）；`evals/run-v21-eval.mjs` 支持 `--out <路径>`（未知参数 exit 2），不再静默覆盖入库基线，`pack_version` 动态读取 `contracts/meta.json`。
+- **D-12**：`scripts/test-pack.ps1` 启动即强制 `[Console]::OutputEncoding`/`$OutputEncoding` 为 UTF-8，修复 zh-CN（GBK 控制台）下 Node UTF-8 中文输出被误解码导致 `MET-01` JSON 解析失败。
+- **D-11**：`CONTRIBUTING.md` 增补 `git worktree` 并行开发纪律与“评审/试点基线使用发布 tag”要求；全量测试/提交前命令同步为 `test/*.test.mjs`。
+
+### 组织与推广前置（D-13/D-14/D-15）
+
+- **D-14**：明确 ITER 仅 R10 可签发且需非作者（`signerMustBeNonAuthor=true`），最小可行团队须 **≥2 名可用 R10 真人**；文档提供保守最小团队配置、兼岗不绕过作者/签者分离与 `prompt_only` 人工派发成本说明（未擅自放宽 ITER 契约，若组织调整须走契约变更）。
+- **D-13/D-15**：`adoption-boundaries.md` 与设计指南 §13 如实列出真实试点、measured 基线、真人可读性试点、第三方 adapter 实机验收、CI 外部锚点等待完成证据（不伪造）；列出 Java/MySQL/前端/OpenAPI 强相关规范与栈无关能力清单、换栈需同步契约/模板/测试的步骤，并记录 v2.1.x 不提供轻量 profile 的决策（留待 v3.0 评估）。
+
 ## v2.1.4（2026-12-25）
 
-第三轮复审报告（`re-review-3-report.md` / `re-review-3-findings.json`）R-09/R-10 整改补丁；不改变 38 条机器规则计数、6 个语义 Rubric 与模板契约 v2.1。
+第三轮独立复审结论（外部评审清单，未随仓库分发）R-09/R-10 整改补丁；不改变 38 条机器规则计数、6 个语义 Rubric 与模板契约 v2.1。
 
 ### 整改项（R-09 ~ R-10）
 
@@ -19,7 +49,7 @@
 
 ## v2.1.3（2026-12-25）
 
-第二轮复审报告（`re-review-2-report.md` / `re-review-2-findings.json`）R-01 残留与新增 R-06/R-07/R-08 整改补丁；不改变 38 条机器规则计数、6 个语义 Rubric 与模板契约 v2.1。
+第二轮独立复审结论（外部评审清单，未随仓库分发）R-01 残留与新增 R-06/R-07/R-08 整改补丁；不改变 38 条机器规则计数、6 个语义 Rubric 与模板契约 v2.1。
 
 ### 整改项（R-06 ~ R-08）
 
@@ -198,7 +228,7 @@
    - `replace` 模板/脚本/规范自动更新；`AGENTS.md` 只合并托管块；`living`（追溯矩阵、设计决策、`error-codes.yaml`）不覆盖；本地改过的 `seed` 保留并列冲突需人工合并（生成合并稿后由真人确认）。
    - 如需单独重跑或检查迁移：`node docs/00-governance/scripts/sdlc-gate.cjs migrate --repo-root . [--write]`。
 4. **人工修复迁移后剩余 lint/trace findings** 并确认 `.sdlc/owners.yaml`（真人签发白名单）、`.sdlc/roles.yaml`（补充项目角色）配置正确。
-5. **重新评审签发退回文档**：所有从 `effective` 退回 `in_review`（`legacy_review.legacy_unverified: true`）的文档，由真人审阅确认后逐份执行 `review-pack --mode independent --reviewer <独立评审模型标识>` → 独立 Critic 评审 → `review-submit` → 真人 `approve`。Agent 不得代跑签字人或直接改回 `effective`。
+5. **重新评审签发退回文档**：所有从 `effective` 退回 `in_review`（外部评审清单未随仓库分发）的文档，由真人审阅确认后逐份执行 `review-pack --mode independent --reviewer <独立评审模型标识>` → 独立 Critic 评审 → `review-submit` → 真人 `approve`。Agent 不得代跑签字人或直接改回 `effective`。
 6. **刷新任务包切片**：上游重新 `effective` 后，对相关 TASK 执行 `docpack refresh --path <TASK>` 与 `docpack verify --path <TASK>`，再进入编码。
 
 ### 影响范围
