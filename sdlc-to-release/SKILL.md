@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-release
 description: 编写发布计划/发布单（RELEASE），核对上游 TR 准出结论、CR 结清、回滚预案与上线检查。当用户要求制定发布计划、上线准出说明时触发。
-version: "2.1.0"
+version: "2.1.1"
 ---
 
 # 发布计划与上线准出（RELEASE）
 
-> 契约生成 pack 2.1.0/kit 2.1.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.1/kit 2.1.1/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 

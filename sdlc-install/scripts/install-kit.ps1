@@ -288,7 +288,27 @@ if ($Action -eq 'init') {
         $overwritten++
     }
     Write-Manifest (New-Manifest -Old $null)
-    $summary = [ordered]@{ action = 'init'; ok = $true; exitCode = 0; kitVersion = $policy['kitVersion']; created = $created; overwritten = $overwritten; merged = $mergedCount; keptSame = $keptSame; keptLocal = $keptLocal; seedLocal = $seedLocal }
+    # D-1 默认 strict：新项目 init 即落地 .sdlc/config.yaml（strict: true）；已有配置不覆盖。
+    # 需要 legacy 兼容的老项目必须显式写 strict: false + 非空 strict_reason（显式逃生口）。
+    $cfgPath = Join-Path $ProjectRoot ('.sdlc' -replace '/', [System.IO.Path]::DirectorySeparatorChar) | Join-Path -ChildPath 'config.yaml'
+    $configInitialized = $false
+    if (-not (Test-Path -LiteralPath $cfgPath -PathType Leaf)) {
+        $cfgText = @(
+            '# 由 install-kit.ps1 init 生成：新项目默认严格研发模式（strict: true）。',
+            '# legacy 逃生口：仅当 R10 书面确认并填写 strict_reason 时才可改为 strict: false（缺 reason 时仍按 strict 处理）。',
+            'strict: true',
+            'review:',
+            '  mode: auto_if_verified',
+            '  max_rounds: 3',
+            '  human_final_approval: required',
+            'high_risk:',
+            '  human_independent_verification: true',
+            '  second_review_or_dual_sign: false'
+        ) -join [char]10
+        Write-Utf8Lf -Path $cfgPath -Text $cfgText
+        $configInitialized = $true
+    }
+    $summary = [ordered]@{ action = 'init'; ok = $true; exitCode = 0; kitVersion = $policy['kitVersion']; created = $created; overwritten = $overwritten; merged = $mergedCount; keptSame = $keptSame; keptLocal = $keptLocal; seedLocal = $seedLocal; configInitialized = $configInitialized }
     Write-Output "[OK] 项目 kit 初始化完成（kit $($policy['kitVersion'])）：新建 $created，覆盖 replace $overwritten，托管块合并 $mergedCount，一致保留 $keptSame，保留本地 living/seed $keptLocal（其中 seed 本地差异 $seedLocal）"
     Show-BackupNote
     if ($Json) { $summary | ConvertTo-Json -Depth 6 }
@@ -362,7 +382,24 @@ $oldTplVersion = if ($manifest.ContainsKey('templateVersion') -and $manifest['te
 $newTplVersion = [string]$policy['templateVersion']
 $oldMajor = ($oldKitVersion -split '\.')[0]
 $newMajor = ($newKitVersion -split '\.')[0]
-$isBreaking = ($oldMajor -ne $newMajor) -or ($oldTplVersion -ne '' -and $oldTplVersion -ne $newTplVersion)
+# strict 默认值变化（默认策略由 legacy 非严格改为 strict）也属于破坏性升级：
+# 若老项目既无 .sdlc/actors.yaml，也没有显式有效 strict 配置（strict:true 或 strict:false+strict_reason），
+# 升级会静默改变其授权行为，必须先走 exit 3 预检并显式 -ApplyMigration。
+$strictDefaultChange = $false
+$projActors = Join-Path $ProjectRoot ('.sdlc' -replace '/', [System.IO.Path]::DirectorySeparatorChar) | Join-Path -ChildPath 'actors.yaml'
+$projConfig = Join-Path $ProjectRoot ('.sdlc' -replace '/', [System.IO.Path]::DirectorySeparatorChar) | Join-Path -ChildPath 'config.yaml'
+if (-not (Test-Path -LiteralPath $projActors -PathType Leaf)) {
+    $hasExplicitStrict = $false
+    if (Test-Path -LiteralPath $projConfig -PathType Leaf) {
+        $cfgText = [System.IO.File]::ReadAllText($projConfig)
+        $hasExplicitStrict = $cfgText -match '(?m)^\s*strict\s*:\s*true\s*$'
+        if (-not $hasExplicitStrict -and ($cfgText -match '(?m)^\s*strict\s*:\s*false\s*$') -and ($cfgText -match '(?m)^\s*strict_reason\s*:\s*\S')) {
+            $hasExplicitStrict = $true
+        }
+    }
+    if (-not $hasExplicitStrict) { $strictDefaultChange = $true }
+}
+$isBreaking = ($oldMajor -ne $newMajor) -or ($oldTplVersion -ne '' -and $oldTplVersion -ne $newTplVersion) -or $strictDefaultChange
 
 # Pre-upgrade lint snapshot (using current project docs) with NEW kit bundle from assets (read-only execution against kit assets)
 $kitAssetBundle = Join-Path $KitRoot ($BundleRel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
@@ -383,8 +420,9 @@ if ($isBreaking -and -not $ApplyMigration) {
         reason = 'BREAKING_UPGRADE_REQUIRES_MIGRATION'
         fromKitVersion = $oldKitVersion; toKitVersion = $newKitVersion
         fromTemplateVersion = $oldTplVersion; toTemplateVersion = $newTplVersion
+        strictDefaultChange = $strictDefaultChange
         currentLintErrorsUnderV2Rules = $preErrors.Count
-        message = '检测到破坏性契约升级（kit 主版本或模板契约版本变化）。本次未修改任何项目文件。确认备份后执行：install-kit.ps1 -Action upgrade -ProjectRoot <项目根> -ApplyMigration'
+        message = '检测到破坏性契约升级（kit 主版本、模板契约版本变化或默认 strict 授权策略变化）。本次未修改任何项目文件。确认备份后执行：install-kit.ps1 -Action upgrade -ProjectRoot <项目根> -ApplyMigration'
         sampleErrors = @($preErrors | Select-Object -First 20)
     }
     if ($Json) { Write-Output ($plan | ConvertTo-Json -Depth 8) }
@@ -460,6 +498,28 @@ foreach ($rel in $oldFiles.Keys) {
     }
 }
 
+# 升级落盘后确保 strict 默认策略显式化：缺失 config.yaml 则生成 strict:true；已有 strict:false 缺 reason 则补写 legacy_reason 保留原语义。
+$configInitialized = $false
+$configReasonAdded = $false
+if (-not (Test-Path -LiteralPath $projConfig -PathType Leaf)) {
+    $cfgText = @(
+        '# 由 install-kit.ps1 upgrade 生成：默认严格研发模式（strict: true）；如需 legacy 兼容请显式写 strict: false + strict_reason。',
+        'strict: true',
+        'review:',
+        '  mode: auto_if_verified',
+        '  max_rounds: 3',
+        '  human_final_approval: required'
+    ) -join [char]10
+    Write-Utf8Lf -Path $projConfig -Text $cfgText
+    $configInitialized = $true
+} else {
+    $cfgRaw = [System.IO.File]::ReadAllText($projConfig)
+    if (($cfgRaw -match '(?m)^\s*strict\s*:\s*false\s*$') -and -not ($cfgRaw -match '(?m)^\s*strict_reason\s*:\s*\S')) {
+        Write-Utf8Lf -Path $projConfig -Text (($cfgRaw.TrimEnd() + [char]10 + 'strict_reason: "legacy opt-out preserved on upgrade; R10 复核后迁移到 strict: true"'))
+        $configReasonAdded = $true
+    }
+}
+
 Write-Manifest (New-Manifest -Old $manifest)
 
 # Run migrate if -ApplyMigration (bundle is now installed in project scripts/)
@@ -494,7 +554,8 @@ $exitCode = if ($needAction) { 3 } else { 0 }
 $summary = [ordered]@{
     action = 'upgrade'; ok = ($exitCode -eq 0); exitCode = $exitCode
     fromKitVersion = $oldKitVersion; toKitVersion = $newKitVersion
-    isBreaking = $isBreaking; applyMigration = [bool]$ApplyMigration
+    isBreaking = $isBreaking; strictDefaultChange = $strictDefaultChange; applyMigration = [bool]$ApplyMigration
+    configInitialized = $configInitialized; configReasonAdded = $configReasonAdded
     updatedCount = $updated.Count; addedCount = $added.Count; mergedCount = $mergedList.Count
     unchangedCount = $unchanged; seedConflicts = $conflicts; livingKept = $livingKept
     obsoleteRemovedToBackup = $obsoleteRemoved; obsoleteKeptLocalModified = $obsoleteKeptModified

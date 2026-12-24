@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { PERMISSIONS } from './contracts';
 
 export interface SignatureCheck { ok: boolean; message: string; algorithm?: string; key_id?: string; }
 
@@ -20,11 +21,18 @@ export function buildApprovalPayload(opts: { file: string; contentSha256: string
 }
 
 /** Detect automation/agent runtime. Deliberately does not treat generic CI=true as an agent: CI can still be a human-triggered signing ceremony with hardware key. */
-export function detectAgentSigningEnvironment(env: NodeJS.ProcessEnv = process.env): string | null {
+export function detectAgentSigningEnvironment(env: NodeJS.ProcessEnv = process.env, extraVars: string[] = []): string | null {
+  const truthy = (v: string | undefined): boolean => typeof v === 'string' && v.trim() !== '' && v.trim() !== '0' && v.trim().toLowerCase() !== 'false';
+  // 契约 permissions.signature.agentEnvVar 声明的哨兵变量（以及项目 config.yaml 追加的变量列表）
+  const contractEnvVar = String((PERMISSIONS as any).signature?.agentEnvVar || 'SDLC_AGENT_RUN');
+  const contractVars = [contractEnvVar, ...extraVars.map(x => String(x || '').trim()).filter(Boolean)];
+  for (const k of contractVars) {
+    if (truthy(env[k])) return `${k}=${String(env[k]).slice(0, 8)} 环境变量表明当前为 Agent 自动化会话`;
+  }
   const direct = String(env.SDLC_INVOKER_KIND || env.SDLC_AGENT_ENV || env.SDLC_ACTOR_KIND || '').toLowerCase().trim();
   if (['agent', 'llm', 'bot', 'subagent', 'assistant'].includes(direct)) return `SDLC_INVOKER_KIND/SDLC_AGENT_ENV=${direct}`;
   for (const k of ['CLAUDECODE', 'CODEX_AGENT', 'CURSOR_AGENT', 'DOUBAO_AGENT', 'OPENCODE_AGENT', 'AGENT_RUNTIME', 'AIDER_AGENT']) {
-    if (env[k] === '1' || env[k] === 'true' || (typeof env[k] === 'string' && env[k]!.trim() !== '' && env[k] !== '0' && env[k] !== 'false')) return `${k} 环境变量表明当前为 Agent 自动化会话`;
+    if (truthy(env[k])) return `${k} 环境变量表明当前为 Agent 自动化会话`;
   }
   return null;
 }
@@ -93,7 +101,10 @@ export function verifyApprovalSignature(opts: { actorId: string; publicKey: stri
     return { ok: false, message: '签名 JSON 内 payload 与当前文档/签字人/日期规范化载荷不一致（签名对象已被替换或日期/角色不符）' };
   }
   const sigRaw = parsed.raw;
-  const alg = String(parsed.algorithm || opts.algorithmHint || '').toLowerCase();
+  const sigPolicy = (PERMISSIONS as any).signature || {};
+  const defaultAlgorithm = String(sigPolicy.defaultAlgorithm || '').trim();
+  const supportedAlgorithms = Array.isArray(sigPolicy.supportedAlgorithms) ? sigPolicy.supportedAlgorithms.map(String) : [];
+  const alg = String(parsed.algorithm || opts.algorithmHint || defaultAlgorithm || '').toLowerCase();
   const pub = String(opts.publicKey || '').trim();
   if (!pub) return { ok: false, message: '签字 actor 未登记 public_key，无法验签' };
 
@@ -104,7 +115,7 @@ export function verifyApprovalSignature(opts: { actorId: string; publicKey: stri
     return verifyWithSshKeygen({ publicKey: pub, actorId: opts.actorId, payload: opts.payload, signatureRaw: sigRaw });
   }
   if (!pub.includes('BEGIN') && !alg) {
-    return { ok: false, message: 'public_key 既非 SSH 公钥也非 PEM/GPG 公钥（或签名文件缺少 algorithm），拒绝验签' };
+    return { ok: false, message: `public_key 既非 SSH 公钥也非 PEM/GPG 公钥（或签名文件缺少 algorithm；契约默认 ${defaultAlgorithm || 'ssh-ed25519'}，支持 ${supportedAlgorithms.join(' / ') || 'ssh-ed25519 / openpgp'}），拒绝验签` };
   }
   try {
     const key = crypto.createPublicKey(pub);

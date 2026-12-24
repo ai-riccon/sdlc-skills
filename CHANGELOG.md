@@ -3,6 +3,40 @@
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
 
+## v2.1.1（2026-12-24）
+
+治理基线补丁：逐项整改独立评审报告（F-01～F-19）确认属实的问题，保持 v2.1 文档/契约兼容，不改变 38 条机器规则计数与模板契约 v2.1。
+
+### 安全与门禁修复（BLOCKER / MAJOR）
+
+- **F-01 默认严格模式**：`install-kit init` 默认生成 `.sdlc/config.yaml`（`strict: true`）；`strictActorsEnabled()` 默认按 strict fail-closed，仅接受显式 `strict: false` + 非空 `strict_reason`（且无 `.sdlc/actors.yaml`）作为 legacy 逃生口；G0 记录逃生口理由；`install-kit upgrade` 将「默认 strict 策略变化」纳入 `isBreaking`（未加 `-ApplyMigration` 时 exit 3 零写盘）。
+- **F-02 Run Lease 防伪**：`issueRunLease` 写入 `run_lease_issued` 审计 hash-chain 事件并绑定授权字段指纹；`exec preflight` 校验租约与签发审计记录一致，篡改 role/skill/actor/policy/expires 或伪造无签发记录的租约均报 `EXEC-LEASE-REQUIRED`。`.sdlc/runs|reviews|handoffs|evidence/**` 纳入 `protectedPaths` 与 `ALWAYS_FORBIDDEN`。
+- **F-03 签发人注册表统一**：`approve` 在严格模式仅使用 `.sdlc/actors.yaml` 中 active、kind: human、带真实 public_key、非占位的非作者 actor；`owners.yaml` 降级为非严格 legacy 兼容；`migrate --write` 仅在非严格模式种子空 `owners.yaml`；lint `LINT-SIGNER-HUMAN` 同步按 strict 切换注册表。
+- **F-04 Agent 环境哨兵**：`detectAgentSigningEnvironment` 实现契约 `agentEnvVar=SDLC_AGENT_RUN` 及 `config.yaml` 的 `agent_env_vars` 列表，并与 strict 解耦（任何模式下 Agent 环境均拒绝 `approve`）。
+- **F-05 评审轮次防绕过**：`review-prepare --round` 仅允许下一轮或重放当前轮，跳轮/倒退报 `REVIEW-ROUND-LIMIT`；`review-submit` 维护 append-only `submissions` 历史，重复签名计数不再因同轮覆盖而清零；`.sdlc/reviews/**` 受保护。
+- **F-06 可读性与 Schema**：严格模式评审结果跑 Ajv `criticResultSchema`（`rubric_scores` minItems=12 等，失败报 `REVIEW-SCHEMA-INVALID`）；可读性通过判定改为 `score>=3 && passed===true` 同时成立。
+- **F-07 独立评审隔离与 review_roles**：严格模式 `review-submit --role` 必须命中该技能 `review_roles` 且评审派发人（`human_attestation.attested_by`/`--actor`）为 `actors.yaml` 登记的 human actor（`ROLE-UNAUTHORIZED-REVIEW`/`ROLE-ACTOR-NOT-REGISTERED`）；自动派发落盘 `dispatch-receipt-rN.json` 并写 `review_dispatched` 审计事件，存在 receipt 时强校验 reviewer/session/request/prompt 绑定；`review.json` 与 `adapters/README.md` 明确 `prompt_only` 不构成机器隔离证明。
+- **F-08 交接策略哈希与出口准则**：`contracts/**` 只读副本随 kit 分发（`kit-policy.json` replace 前缀 `contracts/`），安装项目 `policy_sha256` 生效；`criteria_results` 逐项映射 `stage-check` 机器证据（含 `evidence_source`），自定义出口准则缺机器证据时 fail-closed 拒绝且绝不固定 `passed:true`。
+- **F-09 JUnit 溯源门禁**：`stage-check G5/G6` 强制 `evaluateJunitProvenance(requireCi=true, expectedCommit=HEAD)`；`inspectJunitEvidence` 同步把 `<skipped>` 排除出有效证据。
+- **F-10 converge 与受保护路径口径统一**：converge 与 `EXEC-SCOPE-GATE` 统一以 `permissions.protectedPaths` 为事实源（`contracts/**` 纳入 EXEC 禁改）；converge 默认 git 变更集忽略 `.sdlc/{runs,reviews,handoffs,evidence,metrics,audit,converge,exceptions,review-packs}` 工具产物与目标 TASK 自身，避免自循环。
+- **F-11 migrate 版本归一化**：`--to v3|v3.0|3|3.0|V3` 统一归一化为 v3 并在 `--write` 时拒绝写盘（exit 1 / writtenCount 0）；未知 `--to` 一律 fail-closed。
+- **F-12 CLI 参数白名单与文档一致**：补齐 `--doc/--unresolved/--exit/--note/--limit/--now/--hours/--retry-limit`（以及 `--rule` 规范键）；`review-self --result` 已从 help/docs 移除并对 legacy 调用 fail-closed（exit 2）；新增文档参数表 ↔ `CANON_*_KEYS` 一致性测试。
+
+### 契约、文档与构建一致性（MINOR / NIT / UNVERIFIED）
+
+- **F-13 契约字段消费登记**：`permissions.json` 新增 `enforcement.declarativeOnly`（显式 `enforced:false`），新增 `scripts/check-contract-enforcement.mjs` 校验每个契约字段要么有 `tools/gate/src` 实现读取点、要么显式声明性；当前 34 字段：运行时强制 19 / 声明性 15 / 未交代 0。
+- **F-14 模板版本死字段**：移除 `contracts/docs/types.json` 中 21 处过期的 `templateVersion: "v2.0"`，模板版本以 `meta.json` 单一来源。
+- **F-15 RD-10 判定对象明确**：`contracts/readability/standard.json` RD-10 明确文档级机器项校验决策摘要、`review-card.md` 由 `review-card` 生成时强制不超过 `review.json.reviewCardMaxLines=120`（超限报 `REVIEW-CARD-TOO-LONG`）。
+- **F-16 review-prepare 退出码**：`prompt_only`（及自动派发失败停下）返回 exit 3（ACTION_REQUIRED），不再以 exit 0 伪装成功。
+- **F-17 rework 一致性**：`computeReworkMetrics` 保证 `ok === (exitCode===0)`。
+- **F-18 死分支清理**：移除 `authorizeSkillStart` 恒假分支。
+- **F-19 离线构建证据**：`build.mjs` 同步写入受版本控制的 `tools/gate/src.sha256`；`scripts/verify-dist-src.mjs` 支持离线校验 src 戳与 dist↔kit bundle sha256 一致。
+
+### 版本与测试
+
+- pack/kit `2.1.1`（templateVersion 仍为 `v2.1`）；`tools/gate/package-lock.json` 版本戳同步修正。
+- 新增 `tools/gate/test/v21.test.mjs` 回归测试 F-01～F-19（含新增负例）；同步更新既有测试对 exit 3、评审角色与默认 strict 的期望；测试夹具保留显式 `strict:false + strict_reason` legacy 逃生口以覆盖兼容路径。
+
 ## v2.1.0（2026-12-24）
 
 本次为功能升级（pack `2.1.0` / kit `2.1.0` / 模板契约 `v2.1`），围绕“技术部门通过 sdlc-skills 驱动任意 Agent 完成软件 0→1 开发”补齐角色隔离、独立评审闭环、阶段门、可读性与返工度量。旧项目在没有 `.sdlc/actors.yaml` 且未设 `strict: true` 时保持 legacy 读取兼容，但新项目默认严格模式。

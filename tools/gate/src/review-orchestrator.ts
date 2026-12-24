@@ -1,12 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import Ajv from 'ajv';
 import { buildRepoContext, computeContentHash, renderDocWithFrontmatter, type Doc, type RepoContext } from './doc-model';
 import { sha256Hex } from './normalize';
 import { RUBRICS, REVIEW_CONTRACT, READABILITY, PERMISSIONS, STATUS } from './contracts';
 import { runGate } from './engine';
 import { applyPreReviewState, buildReviewPack, submitReview } from './review';
-import { authorizeSkillStart, canSignDocType, checkLeaseForExec, strictActorsEnabled, loadLease } from './rules/role-access';
+import { authorizeSkillStart, canSignDocType, checkLeaseForExec, strictActorsEnabled, loadLease, isPlaceholderActor, loadActors } from './rules/role-access';
+import { appendAuditEvent } from './audit';
 import { getRunnerCapability, dispatchViaAdapter } from './runners';
 import { finding } from './finding';
 
@@ -133,17 +135,47 @@ function normalizeReadability(report: any): { ok: boolean; passed: number; error
   const arr = Array.isArray(report.rubric_scores) ? report.rubric_scores : [];
   const errors: string[] = [];
   const clauses = READABILITY.clauses || [];
+  const minScore = Number(READABILITY.minimumSemanticScore || 11);
   let passed = 0;
   for (const c of clauses) {
     const hit = arr.find((x: any) => String(x.id || x.dimension_id || x.dimension) === c.id);
     if (!hit) { errors.push(`缺少可读性维度 ${c.id}`); continue; }
     const num = Number(hit.score);
-    const pass = hit.passed === true || (Number.isFinite(num) && num >= 3);
+    // 判定必须同时满足 score>=3 且 Critic 显式 passed=true；自报 passed:true 不能覆盖低分。
+    const pass = hit.passed === true && Number.isFinite(num) && num >= 3;
+    if (!Number.isFinite(num) || num < 0 || num > 4) errors.push(`${c.id} 得分非法：${hit.score}（应为 0–4）`);
     if (Number.isFinite(num) && num === 0) errors.push(`${c.id} 得 0 分（禁止 0 分）`);
+    if (Number.isFinite(num) && num >= 3 && hit.passed !== true) errors.push(`${c.id} score=${num} 但 passed!=true（不得自相矛盾）`);
     if (pass) passed++;
   }
-  if (passed < 11) errors.push(`可读性通过维度 ${passed}/12，低于 >=11/12 阈值`);
+  if (passed < minScore) errors.push(`可读性通过维度 ${passed}/${clauses.length}，低于 >=${minScore}/${clauses.length} 阈值`);
   return { ok: errors.length === 0, passed, errors };
+}
+
+function reviewerPolicyCheck(repoRoot: string, report: any, req: any, opts: { role?: string; actor?: string }): { ok: boolean; rule_id?: string; message?: string } {
+  if (!strictActorsEnabled(repoRoot)) return { ok: true };
+  // 自动派发路径由 adapter 回传并经 dispatch receipt 强绑定（见 submitInternal），无需人工 --role。
+  if (String(req.dispatch_mode || '') === 'auto_if_verified' && String(report.reviewer_kind || '') === 'subagent') return { ok: true };
+  const skill = String(req.skill || '').trim();
+  const skillPerm = (PERMISSIONS as any).skills?.[skill];
+  const reviewRoles: string[] = Array.isArray(skillPerm?.review_roles) ? skillPerm.review_roles.map((r: any) => String(r).toUpperCase()) : [];
+  const role = String(opts.role || '').trim().toUpperCase();
+  if (!role) return { ok: false, rule_id: 'ROLE-UNAUTHORIZED-REVIEW', message: `严格模式 review-submit 必须提供 --role <评审角色>（技能 ${skill} 允许 review_roles: ${reviewRoles.join(' / ') || '无'}）` };
+  if (!reviewRoles.length || !reviewRoles.includes(role)) {
+    return { ok: false, rule_id: 'ROLE-UNAUTHORIZED-REVIEW', message: `评审角色 ${role} 不在技能 ${skill} 的 review_roles 白名单 [${reviewRoles.join(', ')}] 内，禁止提交评审结论` };
+  }
+  const humanName = String(opts.actor || report.human_attestation?.attested_by || '').trim();
+  if (!humanName) return { ok: false, rule_id: 'ROLE-ACTOR-NOT-REGISTERED', message: '严格模式外部评审必须提供 human_attestation.attested_by（或 --actor）声明派发/承担评审的自然人' };
+  const actor = loadActors(repoRoot).find(a => a.id === humanName || a.name === humanName);
+  if (!actor) return { ok: false, rule_id: 'ROLE-ACTOR-NOT-REGISTERED', message: `评审人/派发人【${humanName}】未在 .sdlc/actors.yaml 注册` };
+  if (!actor.active) return { ok: false, rule_id: 'ROLE-ACTOR-NOT-REGISTERED', message: `评审人【${actor.name}】已停用（active=false）` };
+  if (actor.kind !== 'human' || !actor.public_key || isPlaceholderActor(actor)) {
+    return { ok: false, rule_id: 'ROLE-ACTOR-NOT-REGISTERED', message: `评审人【${actor.name}】必须是已登记 public_key 的非占位 kind: human actor` };
+  }
+  if (!actor.roles.includes(role)) {
+    return { ok: false, rule_id: 'ROLE-ACTOR-NOT-REGISTERED', message: `评审人【${actor.name}】未登记角色 ${role}（已登记：${actor.roles.join(', ') || '无'}）` };
+  }
+  return { ok: true };
 }
 
 function validateIsolation(report: any, req: any): string | null {
@@ -182,7 +214,7 @@ function findingSignature(report: any, readabilityErrors: string[], axesFail: st
   return sha256Hex(parts.sort().join('\n')).slice(0, 32);
 }
 
-function submitInternal(opts: { repoRoot: string; target: string; reportPath: string; requestPath?: string; reviewer?: string; allowMachineLintWarnings?: boolean; skipKitLock?: boolean; resultOverride?: any }): any {
+function submitInternal(opts: { repoRoot: string; target: string; reportPath: string; requestPath?: string; reviewer?: string; role?: string; actor?: string; allowMachineLintWarnings?: boolean; skipKitLock?: boolean; resultOverride?: any }): any {
   const repoRoot = path.resolve(opts.repoRoot);
   const t = resolveTarget(repoRoot, opts.target);
   if ('error' in t) return { ok: false, exitCode: 1, message: t.error };
@@ -207,11 +239,38 @@ function submitInternal(opts: { repoRoot: string; target: string; reportPath: st
   const required = ['verdict', 'reviewer_kind', 'reviewer_run_id', 'session_id', 'prompt_sha256', 'target_hash', 'rubric_scores', 'axes', 'findings', 'evidence', 'items'];
   for (const k of required) if (report[k] === undefined || report[k] === null) return { ok: false, exitCode: 1, message: `独立评审结果缺少必填字段 ${k}（schema ${SCHEMA_VERSION}）` };
   if (report.schema_version !== SCHEMA_VERSION) return { ok: false, exitCode: 1, message: `独立评审 schema_version 必须为 ${SCHEMA_VERSION}，实际=${report.schema_version || '(空)'}` };
+  // 契约 Schema 校验（review.json criticResultSchema）：rubric_scores minItems=12 等硬约束不由手写字段存在性检查替代。
+  try {
+    const schema: any = { ...(REVIEW_CONTRACT as any).criticResultSchema };
+    delete schema.$schema;
+    const ajv = new Ajv({ allErrors: true, strict: false });
+    const validateCritic: any = ajv.compile(schema);
+    const schemaPass: boolean = Boolean(validateCritic(report));
+    if (!schemaPass) {
+      const detail = (validateCritic.errors || []).slice(0, 6).map((e: any) => `${e.instancePath || '/'} ${e.message || ''}`.trim()).join('；');
+      return { ok: false, exitCode: 1, rule_id: 'REVIEW-SCHEMA-INVALID', message: `独立评审结果不符合 criticResultSchema（${SCHEMA_VERSION}）：${detail}` };
+    }
+  } catch (e: any) {
+    return { ok: false, exitCode: 1, rule_id: 'REVIEW-SCHEMA-INVALID', message: `criticResultSchema 编译失败（fail-closed）：${e.message}` };
+  }
   if (String(report.request_id) !== String(req.request_id)) return { ok: false, exitCode: 1, message: `评审结果 request_id=${report.request_id} 与请求 ${req.request_id} 不一致` };
   if (String(report.prompt_sha256) !== String(req.prompt_sha256)) return { ok: false, exitCode: 1, message: 'prompt_sha256 与 review-prepare 生成值不一致：评审对象/指令被篡改' };
   if (!['accept', 'needs_revision', 'reject'].includes(String(report.verdict))) return { ok: false, exitCode: 1, message: `verdict 非法：${report.verdict}` };
   const isoErr = validateIsolation(report, req);
   if (isoErr) return { ok: false, exitCode: 1, rule_id: 'REVIEWER-ISOLATION-UNVERIFIED', message: `REVIEWER-ISOLATION-UNVERIFIED：${isoErr}` };
+  // 自动派发 receipt（若存在则强绑定 reviewer_run_id/session_id/prompt_sha256；2.1.x receipt 可选，prompt_only 无 receipt）
+  const receiptPath = path.join(stateDir(repoRoot, t.key), `dispatch-receipt-r${req.round}.json`);
+  if (fs.existsSync(receiptPath)) {
+    let receipt: any = null;
+    try { receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8')); } catch { receipt = null; }
+    if (!receipt) return { ok: false, exitCode: 1, rule_id: 'REVIEWER-ISOLATION-UNVERIFIED', message: 'REVIEWER-ISOLATION-UNVERIFIED：dispatch receipt 无法解析，拒绝采信自动派发结果' };
+    if (String(receipt.request_id) !== String(req.request_id) || String(receipt.prompt_sha256) !== String(req.prompt_sha256) ||
+        String(receipt.reviewer_run_id) !== String(report.reviewer_run_id) || String(receipt.session_id) !== String(report.session_id)) {
+      return { ok: false, exitCode: 1, rule_id: 'REVIEWER-ISOLATION-UNVERIFIED', message: 'REVIEWER-ISOLATION-UNVERIFIED：评审结果与 gate 侧 dispatch receipt（request_id/prompt_sha256/reviewer_run_id/session_id）不一致' };
+    }
+  }
+  const reviewerAuth = reviewerPolicyCheck(repoRoot, report, req, { role: opts.role, actor: opts.actor });
+  if (!reviewerAuth.ok) return { ok: false, exitCode: 1, rule_id: reviewerAuth.rule_id, message: reviewerAuth.message };
 
   const readScore = normalizeReadability(report);
   const axes = report.axes || {};
@@ -258,7 +317,8 @@ function submitInternal(opts: { repoRoot: string; target: string; reportPath: st
   else outcome = 'needs_revision';
 
   const sig = findingSignature(report, readScore.errors, axesFail, legacyDecision);
-  const maxRounds = Number(REVIEW_CONTRACT.maxRoundsByRiskTier?.[String((PERMISSIONS as any).docTypes?.[String(t.doc.type || '')]?.riskTier || 'medium')] || REVIEW_CONTRACT.defaultMaxRounds || 3);
+  const docTypeSpec = (PERMISSIONS as any).docTypes?.[String(t.doc.type || '')] || {};
+  const maxRounds = Number(docTypeSpec.maxReviewRounds || REVIEW_CONTRACT.maxRoundsByRiskTier?.[String(docTypeSpec.riskTier || 'medium')] || REVIEW_CONTRACT.defaultMaxRounds || 3);
   const resultPath = path.join(stateDir(repoRoot, t.key), `result-r${req.round}.json`);
   atomicWrite(resultPath, JSON.stringify({
     ...report,
@@ -274,7 +334,9 @@ function submitInternal(opts: { repoRoot: string; target: string; reportPath: st
   }, null, 2) + '\n');
 
   const rounds: any[] = Array.isArray(state.rounds) ? state.rounds : [];
-  const priorSame = rounds.filter((r: any) => r.findings_signature === sig && r.outcome !== 'accept').length;
+  // 提交历史 append-only：同一 round 号重复提交不得覆盖历史，防止通过 --round 重放绕过轮次/重复签名上限。
+  const submissions: any[] = Array.isArray(state.submissions) ? state.submissions : rounds.map((r: any) => ({ ...r }));
+  const priorSame = submissions.filter((r: any) => r.findings_signature === sig && r.outcome !== 'accept').length;
   const roundRec = {
     round: Number(req.round), request_id: req.request_id, target_hash: req.target_hash, prompt_sha256: req.prompt_sha256,
     outcome, verdict: report.verdict, reviewer_kind: report.reviewer_kind, reviewer_run_id: report.reviewer_run_id,
@@ -282,6 +344,7 @@ function submitInternal(opts: { repoRoot: string; target: string; reportPath: st
     review_report_path: reviewReportPath || null, readability_passed: readScore.passed, axes_fail: axesFail,
     created_at: nowIso(),
   };
+  state.submissions = [...submissions, roundRec];
   state.rounds = [...rounds.filter((r: any) => Number(r.round) !== Number(req.round)), roundRec].sort((a: any, b: any) => a.round - b.round);
   state.last_result = roundRec;
   state.max_rounds = maxRounds;
@@ -358,8 +421,19 @@ export function prepareReview(opts: { repoRoot: string; target: string; skill?: 
   if (state.accepted && state.accepted.target_hash === t.hash) {
     return { ok: true, exitCode: 0, status: 'independent_review_passed', message: '当前目标哈希已有有效独立评审通过结果；可直接 review-card → human approve', already_passed: true, state };
   }
-  const maxRounds = Number(REVIEW_CONTRACT.maxRoundsByRiskTier?.[String((PERMISSIONS as any).docTypes?.[String(t.doc.type || '')]?.riskTier || 'medium')] || REVIEW_CONTRACT.defaultMaxRounds || 3);
-  const round = Number(opts.round || (Number(state.current_round || 0) + 1));
+  const prepDocTypeSpec = (PERMISSIONS as any).docTypes?.[String(t.doc.type || '')] || {};
+  const maxRounds = Number(prepDocTypeSpec.maxReviewRounds || REVIEW_CONTRACT.maxRoundsByRiskTier?.[String(prepDocTypeSpec.riskTier || 'medium')] || REVIEW_CONTRACT.defaultMaxRounds || 3);
+  const currentRound = Number(state.current_round || 0);
+  const nextRound = currentRound + 1;
+  let round = nextRound;
+  if (opts.round !== undefined && opts.round !== null) {
+    const asked = Number(opts.round);
+    // --round 仅允许进入下一轮或重放当前轮；禁止跳轮、倒退或篡改轮次号。
+    if (!Number.isInteger(asked) || asked < 1 || (asked !== nextRound && asked !== currentRound)) {
+      return { ok: false, exitCode: 1, rule_id: 'REVIEW-ROUND-LIMIT', message: `REVIEW-ROUND-LIMIT：非法 --round ${opts.round}（当前轮=${currentRound}，下一轮=${nextRound}；只允许下一轮或重放当前轮）` };
+    }
+    round = asked;
+  }
   if (round > maxRounds) return { ok: false, exitCode: 1, rule_id: 'REVIEW-ROUND-LIMIT', message: `REVIEW-ROUND-LIMIT：本轮=${round} 超过最大 ${maxRounds} 轮，升级 R2/R10 人工裁定` };
 
   let packPath: string | null = null;
@@ -416,18 +490,24 @@ export function prepareReview(opts: { repoRoot: string; target: string; skill?: 
     const dispatch = dispatchViaAdapter({ repoRoot, adapterId: caps.adapter_id, payload: { ...req, prompt_text: promptText, schema: REVIEW_CONTRACT.criticResultSchema } });
     if (dispatch.ok && dispatch.result) {
       const merged = { ...dispatch.result, reviewer_kind: dispatch.result.reviewer_kind || 'subagent', reviewer_run_id: dispatch.result.reviewer_run_id || dispatch.reviewer_run_id, session_id: dispatch.result.session_id || dispatch.session_id, isolation_attestation: dispatch.result.isolation_attestation || dispatch.isolation_attestation };
+      const receipt = { schema_version: 'review-dispatch-receipt/v2.1', request_id: req.request_id, round, target: t.relPath, target_hash: req.target_hash, prompt_sha256: req.prompt_sha256, adapter_id: caps.adapter_id, reviewer_run_id: merged.reviewer_run_id, session_id: merged.session_id, created_at: nowIso() };
+      const receiptPath = path.join(dir, `dispatch-receipt-r${round}.json`);
+      atomicWrite(receiptPath, JSON.stringify(receipt, null, 2) + '\n');
+      try {
+        appendAuditEvent(repoRoot, 'review_dispatched', { ...receipt, receipt_sha256: sha256Hex(JSON.stringify(receipt)) });
+      } catch { /* audit append best effort; receipt still bound by SHA fields in submitInternal */ }
       atomicWrite(resultPath, JSON.stringify(merged, null, 2) + '\n');
       const sub = submitInternal({ repoRoot, target: t.relPath, reportPath: resultPath });
-      return { ...sub, dispatch: { attempted: true, mode: 'auto_if_verified', adapter: caps.adapter_id, ok: true } };
+      return { ...sub, receipt_path: path.relative(repoRoot, receiptPath).replace(/\\/g, '/'), dispatch: { attempted: true, mode: 'auto_if_verified', adapter: caps.adapter_id, ok: true } };
     }
     req.dispatch_error = dispatch.message;
     state.status = 'awaiting_independent_review';
     state.dispatch_error = dispatch.message;
     saveState(repoRoot, t.key, state);
     atomicWrite(path.join(dir, `request-r${round}.json`), JSON.stringify(req, null, 2) + '\n');
-    return { ok: true, exitCode: 0, status: 'awaiting_independent_review', rule_id: 'REVIEW-DISPATCH-REQUIRED', message: `自动派发失败或验证未通过（${dispatch.message}）：已停下，请人类在新会话按 ${req.prompt_path} 派发独立 Critic`, request: req, state };
+    return { ok: true, exitCode: 3, status: 'awaiting_independent_review', rule_id: 'REVIEW-DISPATCH-REQUIRED', message: `自动派发失败或验证未通过（${dispatch.message}）：已停下，请人类在新会话按 ${req.prompt_path} 派发独立 Critic`, request: req, state };
   }
-  return { ok: true, exitCode: 0, status: 'awaiting_independent_review', rule_id: 'REVIEW-DISPATCH-REQUIRED', message: `当前 Runner 能力为 prompt_only（${caps.reason}）：请停下并由人类在新会话中把 ${req.prompt_path} 交给独立 Critic；回传结果后用 review-submit 提交`, request: req, state };
+  return { ok: true, exitCode: 3, status: 'awaiting_independent_review', rule_id: 'REVIEW-DISPATCH-REQUIRED', message: `当前 Runner 能力为 prompt_only（${caps.reason}）：请停下并由人类在新会话中把 ${req.prompt_path} 交给独立 Critic；回传结果后用 review-submit 提交`, request: req, state };
 }
 
 export function getReviewStatus(opts: { repoRoot: string; target: string }): any {
@@ -451,7 +531,7 @@ export function getReviewStatus(opts: { repoRoot: string; target: string }): any
   };
 }
 
-export function submitOrchestratedReview(opts: { repoRoot: string; target: string; reportPath: string; requestPath?: string; reviewer?: string; allowMachineLintWarnings?: boolean; skipKitLock?: boolean }): any {
+export function submitOrchestratedReview(opts: { repoRoot: string; target: string; reportPath: string; requestPath?: string; reviewer?: string; role?: string; actor?: string; allowMachineLintWarnings?: boolean; skipKitLock?: boolean }): any {
   return submitInternal(opts);
 }
 
@@ -514,6 +594,11 @@ export function generateReviewCard(opts: { repoRoot: string; target: string }): 
     '- 建议：**同意签发**（仅当上述检查全部勾选且身份/角色矩阵允许）。',
     '- 如发现证据不足或范围变化：拒绝签发，退回作者整改并重新走独立评审。',
   ].join('\n') + '\n';
+  const maxCardLines = Number((REVIEW_CONTRACT as any).reviewCardMaxLines || 120);
+  const cardLineCount = card.split(/\r?\n/).length;
+  if (cardLineCount > maxCardLines) {
+    return { ok: false, exitCode: 1, rule_id: 'REVIEW-CARD-TOO-LONG', message: `REVIEW-CARD-TOO-LONG：人类终审卡 ${cardLineCount} 行，超过一页上限 ${maxCardLines} 行；请精简证据表/摘要后重新生成` };
+  }
   const cardPath = path.join(stateDir(repoRoot, t.key), 'review-card.md');
   atomicWrite(cardPath, card);
   state.card_path = path.relative(repoRoot, cardPath).replace(/\\/g, '/');

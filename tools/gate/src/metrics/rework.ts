@@ -178,9 +178,11 @@ export function computeReworkMetrics(opts: { repoRoot: string; baselinePath?: st
   const claimed = Boolean(baselineFrozenOk && eRes.ok && errors.length === 0 && H > 0 && R_post === 0 && sampleOk && target != null && upper != null && upper < target && blindOk && String(baseline.source) === 'measured');
   const supported = claimed ? 'supported' : 'not_supported';
 
+  const exitCode = supported === 'supported' ? 0 : (errors.length ? 1 : 0);
   return {
-    ok: errors.length === 0 || (errors.length > 0 && errors.every(e => /不存在/.test(e)) && !opts.baselinePath),
-    exitCode: supported === 'supported' ? 0 : (errors.length ? 1 : 0),
+    // ok 与 exitCode 严格一致（ok === (exitCode === 0)），避免 CI 按 ok / 按退出码得到相反结论。
+    ok: exitCode === 0,
+    exitCode,
     formula: REWORK_FORMULA,
     window_days: windowDays, window_start: eRes.windowStart,
     baseline: rBaseline !== null ? { id: baseline.baseline_id, r_baseline: rBaseline, h_baseline: baseline.h_baseline, w_baseline: baseline.w_baseline, frozen_at: baseline.frozen_at, frozen_commit: baseline.frozen_commit, integrity_verified: Boolean(bRes.ok && baseline.integrity_sha256), source: baseline.source } : null,

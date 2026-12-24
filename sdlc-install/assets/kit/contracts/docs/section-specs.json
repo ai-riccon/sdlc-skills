@@ -1,0 +1,4096 @@
+{
+  "schemaVersion": 1,
+  "kind": "document-section-specs",
+  "version": "2.1.1",
+  "types": {
+    "PRD": {
+      "purpose": "定义产品级业务目标、范围、角色、全局规则与模块边界，作为需求总纲唯一事实源。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 项目背景与目标": {
+          "purpose": "本节用于记录 PRD 中「项目背景与目标」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明",
+            "可度量项目目标（指标=阈值）"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 范围": {
+          "purpose": "本节用于记录 PRD 中「范围」的事实与结论。",
+          "required_fields": [
+            "本期包含",
+            "本期不包含",
+            "边界理由"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 用户角色与业务场景": {
+          "purpose": "本节用于记录 PRD 中「用户角色与业务场景」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明",
+            "用户故事（角色-目标-价值）与独立验收场景"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 业务术语表": {
+          "purpose": "本节用于记录 PRD 中「业务术语表」的事实与结论。",
+          "required_fields": [
+            "表名",
+            "用途",
+            "主键/唯一键",
+            "金额/时间/删除字段"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 全局业务规则": {
+          "purpose": "本节用于记录 PRD 中「全局业务规则」的事实与结论。",
+          "required_fields": [
+            "编号",
+            "条件",
+            "结果",
+            "适用模块",
+            "正例",
+            "反例"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 模块清单": {
+          "purpose": "本节用于记录 PRD 中「模块清单」的事实与结论。",
+          "required_fields": [
+            "模块编号",
+            "模块名称",
+            "一句话职责",
+            "优先级"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 端到端主干流程": {
+          "purpose": "本节用于记录 PRD 中「端到端主干流程」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "8. 业务侧的总体要求": {
+          "purpose": "本节用于记录 PRD 中「业务侧的总体要求」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "9. 验收与发布总体要求": {
+          "purpose": "本节用于记录 PRD 中「验收与发布总体要求」的事实与结论。",
+          "required_fields": [
+            "AC 编号",
+            "前置条件",
+            "操作",
+            "可观察结果",
+            "对应 FR"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "10. 依赖与假设": {
+          "purpose": "本节用于记录 PRD 中「依赖与假设」的事实与结论。",
+          "required_fields": [
+            "依赖对象",
+            "类型",
+            "方向",
+            "失败影响"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "11. 开放问题": {
+          "purpose": "本节用于记录 PRD 中「开放问题」的事实与结论。",
+          "required_fields": [
+            "序号",
+            "问题",
+            "需谁决策",
+            "期限",
+            "结论",
+            "状态",
+            "例外编号"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 PRD 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "例外登记": {
+          "purpose": "本节用于记录 PRD 中「例外登记」的事实与结论。",
+          "required_fields": [
+            "例外编号",
+            "条款",
+            "理由",
+            "批准人",
+            "到期日"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "MOD": {
+      "purpose": "定义单个业务模块的端到端需求、规则、权限矩阵、验收索引与非功能业务口径。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 需求编号与名称": {
+          "purpose": "本节用于记录 MOD 中「需求编号与名称」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 需求负责人": {
+          "purpose": "本节用于记录 MOD 中「需求负责人」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 背景与目标": {
+          "purpose": "本节用于记录 MOD 中「背景与目标」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 范围": {
+          "purpose": "本节用于记录 MOD 中「范围」的事实与结论。",
+          "required_fields": [
+            "本期包含",
+            "本期不包含",
+            "边界理由"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 用户角色与场景": {
+          "purpose": "本节用于记录 MOD 中「用户角色与场景」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 业务流程": {
+          "purpose": "本节用于记录 MOD 中「业务流程」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 业务规则清单": {
+          "purpose": "本节用于记录 MOD 中「业务规则清单」的事实与结论。",
+          "required_fields": [
+            "编号",
+            "条件",
+            "结果",
+            "公式/精度/时区",
+            "正例",
+            "反例"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "8. 功能需求清单": {
+          "purpose": "本节用于记录 MOD 中「功能需求清单」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "9. 非功能需求（业务口径）": {
+          "purpose": "本节用于记录 MOD 中「非功能需求（业务口径）」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "10. 数据需求（业务信息与留痕）": {
+          "purpose": "本节用于记录 MOD 中「数据需求（业务信息与留痕）」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "11. 权限矩阵": {
+          "purpose": "本节用于记录 MOD 中「权限矩阵」的事实与结论。",
+          "required_fields": [
+            "角色",
+            "权限项",
+            "数据范围",
+            "说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "12. 外部交互需求": {
+          "purpose": "本节用于记录 MOD 中「外部交互需求」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "13. 验收标准（索引）": {
+          "purpose": "本节用于记录 MOD 中「验收标准（索引）」的事实与结论。",
+          "required_fields": [
+            "AC 编号",
+            "前置条件",
+            "操作",
+            "可观察结果",
+            "对应 FR"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "14. 依赖与假设": {
+          "purpose": "本节用于记录 MOD 中「依赖与假设」的事实与结论。",
+          "required_fields": [
+            "依赖对象",
+            "类型",
+            "方向",
+            "失败影响"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "15. 统计与埋点需求": {
+          "purpose": "本节用于记录 MOD 中「统计与埋点需求」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "16. 发布要求": {
+          "purpose": "本节用于记录 MOD 中「发布要求」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "17. 开放问题清单": {
+          "purpose": "本节用于记录 MOD 中「开放问题清单」的事实与结论。",
+          "required_fields": [
+            "序号",
+            "问题",
+            "需谁决策",
+            "期限",
+            "结论",
+            "状态",
+            "例外编号"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "18. 变更记录": {
+          "purpose": "本节用于记录 MOD 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "19. 例外登记": {
+          "purpose": "本节用于记录 MOD 中「例外登记」的事实与结论。",
+          "required_fields": [
+            "例外编号",
+            "条款",
+            "理由",
+            "批准人",
+            "到期日"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "附录：业务侧评审检查要点": {
+          "purpose": "本节用于记录 MOD 中「附录：业务侧评审检查要点」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "FEAT": {
+      "purpose": "把模块需求拆成可独立验收的特性，完整给出 FR、BR、AC 与依赖边界。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 业务概述": {
+          "purpose": "本节用于记录 FEAT 中「业务概述」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明",
+            "用户故事（作为某角色，我希望完成某能力，以便获得某价值）",
+            "可度量成功标准（指标=阈值/观察方式）"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "FEAT 的该节写明用户故事、可度量成功标准、条件、可观察结果/约束与证据位置（如 FEAT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 前置条件": {
+          "purpose": "本节用于记录 FEAT 中「前置条件」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "FEAT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 FEAT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 范围": {
+          "purpose": "本节用于记录 FEAT 中「范围」的事实与结论。",
+          "required_fields": [
+            "本期包含",
+            "本期不包含",
+            "边界理由"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "FEAT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 FEAT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 功能需求": {
+          "purpose": "本节用于记录 FEAT 中「功能需求」的事实与结论。",
+          "required_fields": [
+            "编号",
+            "功能需求",
+            "优先级"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "FEAT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 FEAT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 业务规则": {
+          "purpose": "本节用于记录 FEAT 中「业务规则」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "FEAT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 FEAT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 验收标准": {
+          "purpose": "本节用于记录 FEAT 中「验收标准」的事实与结论。",
+          "required_fields": [
+            "编号",
+            "对应 FR",
+            "前提",
+            "操作",
+            "预期结果",
+            "类型"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "FEAT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 FEAT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 依赖关系": {
+          "purpose": "本节用于记录 FEAT 中「依赖关系」的事实与结论。",
+          "required_fields": [
+            "类型",
+            "对象",
+            "说明",
+            "若变更的影响"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "FEAT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 FEAT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "8. 开放问题": {
+          "purpose": "本节用于记录 FEAT 中「开放问题」的事实与结论。",
+          "required_fields": [
+            "序号",
+            "问题",
+            "需谁决策",
+            "期限",
+            "结论",
+            "状态",
+            "例外编号"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "FEAT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 FEAT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 FEAT 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "FEAT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 FEAT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "TD": {
+      "purpose": "给出实现 FEAT 的技术方案、架构边界、数据/接口/安全/测试策略与 Constitution Check。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 背景与目标": {
+          "purpose": "本节用于记录 TD 中「背景与目标」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 范围": {
+          "purpose": "本节用于记录 TD 中「范围」的事实与结论。",
+          "required_fields": [
+            "本期包含",
+            "本期不包含",
+            "边界理由"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 需求追溯": {
+          "purpose": "本节用于记录 TD 中「需求追溯」的事实与结论。",
+          "required_fields": [
+            "需求编号",
+            "业务规则",
+            "实现归属",
+            "关键验收标准"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 模块划分与限界上下文": {
+          "purpose": "本节用于记录 TD 中「模块划分与限界上下文」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 领域模型": {
+          "purpose": "本节用于记录 TD 中「领域模型」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 数据模型": {
+          "purpose": "本节用于记录 TD 中「数据模型」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 接口清单": {
+          "purpose": "本节用于记录 TD 中「接口清单」的事实与结论。",
+          "required_fields": [
+            "接口项编号",
+            "用途",
+            "提供方",
+            "调用方"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "8. 非功能方案": {
+          "purpose": "本节用于记录 TD 中「非功能方案」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "9. 对既有功能的影响": {
+          "purpose": "本节用于记录 TD 中「对既有功能的影响」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "10. 风险与依赖": {
+          "purpose": "本节用于记录 TD 中「风险与依赖」的事实与结论。",
+          "required_fields": [
+            "风险描述",
+            "概率/影响",
+            "缓解措施",
+            "责任人"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "11. 架构决策记录": {
+          "purpose": "本节用于记录 TD 中「架构决策记录」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "12. 发布方案": {
+          "purpose": "本节用于记录 TD 中「发布方案」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "13. 工作量估算": {
+          "purpose": "本节用于记录 TD 中「工作量估算」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "14. 开放问题": {
+          "purpose": "本节用于记录 TD 中「开放问题」的事实与结论。",
+          "required_fields": [
+            "序号",
+            "问题",
+            "需谁决策",
+            "期限",
+            "结论",
+            "状态",
+            "例外编号"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "15. 变更记录": {
+          "purpose": "本节用于记录 TD 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "16. 例外登记": {
+          "purpose": "本节用于记录 TD 中「例外登记」的事实与结论。",
+          "required_fields": [
+            "例外编号",
+            "条款",
+            "理由",
+            "批准人",
+            "到期日"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "附录：评审检查清单": {
+          "purpose": "本节用于记录 TD 中「附录：评审检查清单」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "ADR": {
+      "purpose": "记录一项影响架构或跨模块约束的关键决策、备选方案、取舍与后果。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 背景": {
+          "purpose": "本节用于记录 ADR 中「背景」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ADR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ADR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 可选方案": {
+          "purpose": "本节用于记录 ADR 中「可选方案」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ADR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ADR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 选定方案": {
+          "purpose": "本节用于记录 ADR 中「选定方案」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ADR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ADR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 被否决方案的原因": {
+          "purpose": "本节用于记录 ADR 中「被否决方案的原因」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ADR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ADR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 影响与约束": {
+          "purpose": "本节用于记录 ADR 中「影响与约束」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ADR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ADR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 后续动作": {
+          "purpose": "本节用于记录 ADR 中「后续动作」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ADR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ADR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 ADR 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ADR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ADR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "API": {
+      "purpose": "定义接口清单、请求响应、错误码、幂等/分页/并发语义，并绑定 OpenAPI 契约。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 接口总览": {
+          "purpose": "本节用于记录 API 中「接口总览」的事实与结论。",
+          "required_fields": [
+            "接口编号",
+            "接口项编号",
+            "方法",
+            "路径",
+            "operationId",
+            "用途",
+            "状态"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "API 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 API-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 接口详情": {
+          "purpose": "本节用于记录 API 中「接口详情」的事实与结论。",
+          "required_fields": [
+            "字段",
+            "类型",
+            "可空",
+            "说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "API 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 API-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 消息契约": {
+          "purpose": "本节用于记录 API 中「消息契约」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "API 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 API-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 契约文件": {
+          "purpose": "本节用于记录 API 中「契约文件」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "API 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 API-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "例外登记": {
+          "purpose": "本节用于记录 API 中「例外登记」的事实与结论。",
+          "required_fields": [
+            "例外编号",
+            "条款",
+            "理由",
+            "批准人",
+            "到期日"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "API 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 API-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 API 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "API 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 API-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "DB": {
+      "purpose": "定义表、字段、索引、约束、迁移、留痕与逻辑删除方案，保持与 TD/API 一致。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 设计前评估（基线引用与差异）": {
+          "purpose": "本节用于记录 DB 中「设计前评估（基线引用与差异）」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 表清单": {
+          "purpose": "本节用于记录 DB 中「表清单」的事实与结论。",
+          "required_fields": [
+            "表名",
+            "用途"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 字段定义": {
+          "purpose": "本节用于记录 DB 中「字段定义」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 索引设计": {
+          "purpose": "本节用于记录 DB 中「索引设计」的事实与结论。",
+          "required_fields": [
+            "索引名",
+            "表",
+            "字段",
+            "类型"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 参照关系": {
+          "purpose": "本节用于记录 DB 中「参照关系」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 容量与性能": {
+          "purpose": "本节用于记录 DB 中「容量与性能」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 保留期限与归档": {
+          "purpose": "本节用于记录 DB 中「保留期限与归档」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "8. 变更与回滚": {
+          "purpose": "本节用于记录 DB 中「变更与回滚」的事实与结论。",
+          "required_fields": [
+            "触发条件",
+            "回滚步骤",
+            "数据恢复",
+            "验证点"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "9. 权限": {
+          "purpose": "本节用于记录 DB 中「权限」的事实与结论。",
+          "required_fields": [
+            "角色",
+            "权限项",
+            "数据范围",
+            "拒绝场景"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "10. 废弃标记": {
+          "purpose": "本节用于记录 DB 中「废弃标记」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "例外登记": {
+          "purpose": "本节用于记录 DB 中「例外登记」的事实与结论。",
+          "required_fields": [
+            "例外编号",
+            "条款",
+            "理由",
+            "批准人",
+            "到期日"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 DB 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "UIUX": {
+      "purpose": "定义页面结构、交互流程、文案、权限与 10 种强制界面状态。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 信息架构": {
+          "purpose": "本节用于记录 UIUX 中「信息架构」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "UIUX 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 UIUX-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 交互稿": {
+          "purpose": "本节用于记录 UIUX 中「交互稿」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "UIUX 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 UIUX-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 视觉稿": {
+          "purpose": "本节用于记录 UIUX 中「视觉稿」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "UIUX 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 UIUX-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 标注稿": {
+          "purpose": "本节用于记录 UIUX 中「标注稿」的事实与结论。",
+          "required_fields": [
+            "页面"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "UIUX 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 UIUX-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 界面文案清单": {
+          "purpose": "本节用于记录 UIUX 中「界面文案清单」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "UIUX 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 UIUX-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 设计令牌变更清单": {
+          "purpose": "本节用于记录 UIUX 中「设计令牌变更清单」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "UIUX 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 UIUX-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 可访问性标注": {
+          "purpose": "本节用于记录 UIUX 中「可访问性标注」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "UIUX 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 UIUX-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "8. 切图与资源": {
+          "purpose": "本节用于记录 UIUX 中「切图与资源」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "UIUX 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 UIUX-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "9. 走查记录": {
+          "purpose": "本节用于记录 UIUX 中「走查记录」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "UIUX 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 UIUX-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 UIUX 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "UIUX 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 UIUX-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "TASK": {
+      "purpose": "把已生效上游拆成可安全执行的垂直切片，声明 write_scope、依赖、证据与完成判据。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 任务说明（A 编写）": {
+          "purpose": "本节用于记录 TASK 中「任务说明（A 编写）」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 引用区（B，Agent 起草、机器校验，R6 确认）": {
+          "purpose": "本节用于声明任务引用范围（只写引用元数据，不复制上游正文）。",
+          "required_fields": [
+            "引用的文档",
+            "来源",
+            "定位",
+            "版本",
+            "状态",
+            "需读章节",
+            "校验值"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 生成区（C，工具写入，禁止手改）": {
+          "purpose": "本节用于记录 TASK 中「生成区（C，工具写入，禁止手改）」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 开发任务清单（A 编写）": {
+          "purpose": "本节用于记录 TASK 中「开发任务清单（A 编写）」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 实现约束（A 编写）": {
+          "purpose": "本节用于记录 TASK 中「实现约束（A 编写）」的事实与结论。",
+          "required_fields": [
+            "允许写入路径（glob）",
+            "说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 自测要求（A 编写）": {
+          "purpose": "本节用于记录 TASK 中「自测要求（A 编写）」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 依赖与风险（A 编写）": {
+          "purpose": "本节用于记录 TASK 中「依赖与风险（A 编写）」的事实与结论。",
+          "required_fields": [
+            "风险描述",
+            "概率/影响",
+            "缓解措施",
+            "责任人"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "8. 完成判据（只读，不写结论）": {
+          "purpose": "本节用于记录 TASK 中「完成判据（只读，不写结论）」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "9. 开放问题（A 编写）": {
+          "purpose": "本节用于记录 TASK 中「开放问题（A 编写）」的事实与结论。",
+          "required_fields": [
+            "序号",
+            "问题",
+            "需谁决策",
+            "期限",
+            "结论",
+            "状态",
+            "例外编号"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 TASK 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "DELIVERY": {
+      "purpose": "记录一次任务交付的改动清单、范围/漂移检查、测试证据、未决项与评审结论。",
+      "decisionSummaryRequired": false,
+      "sections": {
+        "1. 改动摘要": {
+          "purpose": "本节用于记录 DELIVERY 中「改动摘要」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DELIVERY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DELIVERY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 逐章自检结果": {
+          "purpose": "本节用于记录 DELIVERY 中「逐章自检结果」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DELIVERY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DELIVERY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 例外清单": {
+          "purpose": "本节用于记录 DELIVERY 中「例外清单」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DELIVERY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DELIVERY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 遗留清单": {
+          "purpose": "本节用于记录 DELIVERY 中「遗留清单」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DELIVERY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DELIVERY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 验证记录": {
+          "purpose": "本节用于记录 DELIVERY 中「验证记录」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DELIVERY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DELIVERY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. Agent 参与情况": {
+          "purpose": "本节用于记录 DELIVERY 中「Agent 参与情况」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DELIVERY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DELIVERY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 DELIVERY 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "DELIVERY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DELIVERY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "TP": {
+      "purpose": "定义测试范围、环境、数据、策略、覆盖映射与退出标准。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 测试范围": {
+          "purpose": "本节用于记录 TP 中「测试范围」的事实与结论。",
+          "required_fields": [
+            "本期包含",
+            "本期不包含",
+            "边界理由"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TP 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TP-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 测试类型与覆盖对象": {
+          "purpose": "本节用于记录 TP 中「测试类型与覆盖对象」的事实与结论。",
+          "required_fields": [
+            "覆盖 AC",
+            "测试层级",
+            "通过阈值",
+            "证据路径"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TP 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TP-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 需求覆盖映射": {
+          "purpose": "本节用于记录 TP 中「需求覆盖映射」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TP 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TP-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 测试环境与数据": {
+          "purpose": "本节用于记录 TP 中「测试环境与数据」的事实与结论。",
+          "required_fields": [
+            "覆盖 AC",
+            "测试层级",
+            "通过阈值",
+            "证据路径"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TP 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TP-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 进度安排": {
+          "purpose": "本节用于记录 TP 中「进度安排」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TP 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TP-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 准入条件": {
+          "purpose": "本节用于记录 TP 中「准入条件」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TP 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TP-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 准出条件": {
+          "purpose": "本节用于记录 TP 中「准出条件」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TP 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TP-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "8. 风险与应对": {
+          "purpose": "本节用于记录 TP 中「风险与应对」的事实与结论。",
+          "required_fields": [
+            "风险描述",
+            "概率/影响",
+            "缓解措施",
+            "责任人"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TP 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TP-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "9. 人员与分工": {
+          "purpose": "本节用于记录 TP 中「人员与分工」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TP 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TP-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 TP 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TP 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TP-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "TC": {
+      "purpose": "给出可执行、可追溯、绑定 AC 的测试用例集合（reviewed 锁定，不生效）。",
+      "decisionSummaryRequired": false,
+      "sections": {
+        "1. 用例索引": {
+          "purpose": "本节用于记录 TC 中「用例索引」的事实与结论。",
+          "required_fields": [
+            "用例编号",
+            "名称",
+            "类型",
+            "优先级",
+            "关联验收标准",
+            "结果",
+            "自动化测试标识",
+            "证据"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TC 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TC-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 用例详情": {
+          "purpose": "本节用于记录 TC 中「用例详情」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TC 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TC-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 设计方法记录": {
+          "purpose": "本节用于记录 TC 中「设计方法记录」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TC 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TC-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 覆盖统计": {
+          "purpose": "本节用于记录 TC 中「覆盖统计」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TC 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TC-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 未覆盖项": {
+          "purpose": "本节用于记录 TC 中「未覆盖项」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TC 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TC-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 TC 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TC 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TC-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "TR": {
+      "purpose": "记录本轮测试执行范围、被测 commit、JUnit 证据、缺陷与准出结论。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 测试范围与被测版本": {
+          "purpose": "本节用于记录 TR 中「测试范围与被测版本」的事实与结论。",
+          "required_fields": [
+            "本期包含",
+            "本期不包含",
+            "边界理由"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 执行环境": {
+          "purpose": "本节用于记录 TR 中「执行环境」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 执行统计": {
+          "purpose": "本节用于记录 TR 中「执行统计」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 缺陷统计": {
+          "purpose": "本节用于记录 TR 中「缺陷统计」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 需求覆盖情况": {
+          "purpose": "本节用于记录 TR 中「需求覆盖情况」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 未覆盖项与风险": {
+          "purpose": "本节用于记录 TR 中「未覆盖项与风险」的事实与结论。",
+          "required_fields": [
+            "风险描述",
+            "概率/影响",
+            "缓解措施",
+            "责任人"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 准出建议": {
+          "purpose": "本节用于记录 TR 中「准出建议」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "8. Agent 参与情况": {
+          "purpose": "本节用于记录 TR 中「Agent 参与情况」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 TR 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "TR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "BUG": {
+      "purpose": "登记缺陷、复现证据、根因阶段、修复/回归验证与逃逸归因。",
+      "decisionSummaryRequired": false,
+      "sections": {
+        "1. 缺陷索引": {
+          "purpose": "本节用于记录 BUG 中「缺陷索引」的事实与结论。",
+          "required_fields": [
+            "缺陷编号",
+            "标题",
+            "严重级别",
+            "优先级",
+            "关联需求或用例",
+            "当前状态"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "BUG 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 BUG-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 缺陷详情": {
+          "purpose": "本节用于记录 BUG 中「缺陷详情」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "BUG 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 BUG-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 缺陷分析": {
+          "purpose": "本节用于记录 BUG 中「缺陷分析」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "BUG 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 BUG-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 BUG 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "BUG 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 BUG-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "ITER": {
+      "purpose": "定义迭代目标、范围、依赖、容量与验收目标。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 迭代目标": {
+          "purpose": "本节用于记录 ITER 中「迭代目标」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ITER 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 范围与优先级": {
+          "purpose": "本节用于记录 ITER 中「范围与优先级」的事实与结论。",
+          "required_fields": [
+            "本期包含",
+            "本期不包含",
+            "边界理由"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ITER 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 工作量估算": {
+          "purpose": "本节用于记录 ITER 中「工作量估算」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ITER 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 排期": {
+          "purpose": "本节用于记录 ITER 中「排期」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ITER 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 风险": {
+          "purpose": "本节用于记录 ITER 中「风险」的事实与结论。",
+          "required_fields": [
+            "风险描述",
+            "概率/影响",
+            "缓解措施",
+            "责任人"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ITER 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 完成标准": {
+          "purpose": "本节用于记录 ITER 中「完成标准」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ITER 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 迭代收尾": {
+          "purpose": "本节用于记录 ITER 中「迭代收尾」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ITER 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 ITER 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "ITER 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "RELEASE": {
+      "purpose": "定义发布范围、版本、灰度、回滚、验证点与 Go/No-Go 证据。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 发布范围": {
+          "purpose": "本节用于记录 RELEASE 中「发布范围」的事实与结论。",
+          "required_fields": [
+            "特性",
+            "模块",
+            "测试报告",
+            "任务包"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RELEASE 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 发布顺序": {
+          "purpose": "本节用于记录 RELEASE 中「发布顺序」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RELEASE 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 灰度与特性开关": {
+          "purpose": "本节用于记录 RELEASE 中「灰度与特性开关」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RELEASE 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 配置变更": {
+          "purpose": "本节用于记录 RELEASE 中「配置变更」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RELEASE 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 数据库变更执行": {
+          "purpose": "本节用于记录 RELEASE 中「数据库变更执行」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RELEASE 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 回滚方案": {
+          "purpose": "本节用于记录 RELEASE 中「回滚方案」的事实与结论。",
+          "required_fields": [
+            "触发条件",
+            "回滚步骤",
+            "数据恢复",
+            "验证点"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RELEASE 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 发布前检查": {
+          "purpose": "本节用于记录 RELEASE 中「发布前检查」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RELEASE 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "8. 执行记录": {
+          "purpose": "本节用于记录 RELEASE 中「执行记录」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RELEASE 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "9. 发布后观察": {
+          "purpose": "本节用于记录 RELEASE 中「发布后观察」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RELEASE 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "10. 复盘": {
+          "purpose": "本节用于记录 RELEASE 中「复盘」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RELEASE 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 RELEASE 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RELEASE 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 ITER-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "RUNBOOK": {
+      "purpose": "给出可执行的生产部署、回滚、监控、告警与应急操作手册。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 系统概览": {
+          "purpose": "本节用于记录 RUNBOOK 中「系统概览」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RUNBOOK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 RUNBOOK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 环境": {
+          "purpose": "本节用于记录 RUNBOOK 中「环境」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RUNBOOK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 RUNBOOK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 值班安排": {
+          "purpose": "本节用于记录 RUNBOOK 中「值班安排」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RUNBOOK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 RUNBOOK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 常用操作": {
+          "purpose": "本节用于记录 RUNBOOK 中「常用操作」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RUNBOOK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 RUNBOOK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 告警处置": {
+          "purpose": "本节用于记录 RUNBOOK 中「告警处置」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RUNBOOK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 RUNBOOK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 故障处理流程": {
+          "purpose": "本节用于记录 RUNBOOK 中「故障处理流程」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RUNBOOK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 RUNBOOK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "7. 外部依赖与联系人": {
+          "purpose": "本节用于记录 RUNBOOK 中「外部依赖与联系人」的事实与结论。",
+          "required_fields": [
+            "依赖对象",
+            "类型",
+            "方向",
+            "失败影响"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RUNBOOK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 RUNBOOK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 RUNBOOK 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "RUNBOOK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 RUNBOOK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "INCIDENT": {
+      "purpose": "记录故障时间线、影响、根因、处置、复盘与改进项。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 影响": {
+          "purpose": "本节用于记录 INCIDENT 中「影响」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "INCIDENT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 INCIDENT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 时间线": {
+          "purpose": "本节用于记录 INCIDENT 中「时间线」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "INCIDENT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 INCIDENT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 根因": {
+          "purpose": "本节用于记录 INCIDENT 中「根因」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "INCIDENT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 INCIDENT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 处置过程": {
+          "purpose": "本节用于记录 INCIDENT 中「处置过程」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "INCIDENT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 INCIDENT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 改进项": {
+          "purpose": "本节用于记录 INCIDENT 中「改进项」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "INCIDENT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 INCIDENT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 需沉淀的知识": {
+          "purpose": "本节用于记录 INCIDENT 中「需沉淀的知识」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "INCIDENT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 INCIDENT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 INCIDENT 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "INCIDENT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 INCIDENT-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "SECURITY": {
+      "purpose": "记录安全事件、影响面、遏制、取证、整改与合规结论。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 事件概述": {
+          "purpose": "本节用于记录 SECURITY 中「事件概述」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "SECURITY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 SECURITY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 时间线": {
+          "purpose": "本节用于记录 SECURITY 中「时间线」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "SECURITY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 SECURITY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 根因与影响范围": {
+          "purpose": "本节用于记录 SECURITY 中「根因与影响范围」的事实与结论。",
+          "required_fields": [
+            "本期包含",
+            "本期不包含",
+            "边界理由"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "SECURITY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 SECURITY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 处置": {
+          "purpose": "本节用于记录 SECURITY 中「处置」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "SECURITY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 SECURITY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 改进项": {
+          "purpose": "本节用于记录 SECURITY 中「改进项」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "SECURITY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 SECURITY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 合规记录": {
+          "purpose": "本节用于记录 SECURITY 中「合规记录」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "SECURITY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 SECURITY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 SECURITY 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "SECURITY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 SECURITY-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "CR": {
+      "purpose": "登记变更原因、影响图、迁移方案、验收证据与结清状态。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 问题": {
+          "purpose": "本节用于记录 CR 中「问题」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "CR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 CR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 影响": {
+          "purpose": "本节用于记录 CR 中「影响」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "CR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 CR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 建议": {
+          "purpose": "本节用于记录 CR 中「建议」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "CR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 CR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 处置": {
+          "purpose": "本节用于记录 CR 中「处置」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "CR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 CR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 CR 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "CR 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 CR-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    },
+    "REVIEW": {
+      "purpose": "记录独立评审范围、Rubric 全项、findings、证据与结论。",
+      "decisionSummaryRequired": true,
+      "sections": {
+        "1. 评审结论": {
+          "purpose": "本节用于记录 REVIEW 中「评审结论」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "REVIEW 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 REVIEW-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "2. 检查证据": {
+          "purpose": "本节用于记录 REVIEW 中「检查证据」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "REVIEW 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 REVIEW-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "3. 发现与处置": {
+          "purpose": "本节用于记录 REVIEW 中「发现与处置」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "REVIEW 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 REVIEW-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "4. 未覆盖项与残余风险": {
+          "purpose": "本节用于记录 REVIEW 中「未覆盖项与残余风险」的事实与结论。",
+          "required_fields": [
+            "风险描述",
+            "概率/影响",
+            "缓解措施",
+            "责任人"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "REVIEW 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 REVIEW-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "5. 完成门禁核对": {
+          "purpose": "本节用于记录 REVIEW 中「完成门禁核对」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "REVIEW 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 REVIEW-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "6. 待确认项": {
+          "purpose": "本节用于记录 REVIEW 中「待确认项」的事实与结论。",
+          "required_fields": [
+            "本节事实/结论",
+            "依据与引用（文档编号+章节）",
+            "可核对证据或未验证说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "REVIEW 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 REVIEW-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        },
+        "变更记录": {
+          "purpose": "本节用于记录 REVIEW 中「变更记录」的事实与结论。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对的具体事实或明确的不涉及理由",
+            "引用上游时给出文档编号与章节"
+          ],
+          "good_example": "REVIEW 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 REVIEW-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "DOC-READABILITY"
+          ]
+        }
+      }
+    }
+  }
+}

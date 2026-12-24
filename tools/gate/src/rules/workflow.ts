@@ -6,9 +6,10 @@ import { buildRepoContext, computeContentHash, type RepoContext, type Doc } from
 import { computeFileBytesHash } from '../normalize';
 import { PHASES, PERMISSIONS } from '../contracts';
 import { finding } from '../finding';
-import { strictActorsEnabled, loadActors, readSimpleYaml, isPlaceholderActor } from './role-access';
+import { strictActorsEnabled, loadActors, readSimpleYaml, isPlaceholderActor, configOptOutReason } from './role-access';
 import { appendReworkEvent } from '../metrics/rework';
 import { inspectJunitEvidence } from './evidence';
+import { isProtectedGovernancePath } from './exec';
 
 export const PHASE_IDS = (PHASES.phases || []).map((p: any) => p.id);
 const DOC_TYPES = new Set(['PRD', 'MOD', 'FEAT', 'TD', 'ADR', 'API', 'DB', 'UIUX', 'TP', 'TC', 'TASK', 'TR', 'RELEASE', 'ITER', 'RUNBOOK', 'DELIVERY', 'SECURITY', 'INCIDENT', 'CR', 'BUG']);
@@ -31,6 +32,47 @@ function fileBindingHash(abs: string): string {
 function activeDocs(ctx: RepoContext, type: string): Doc[] { return ctx.docs.filter(d => d.type === type); }
 function effectiveDocs(ctx: RepoContext, type: string): Doc[] {
   return activeDocs(ctx, type).filter(d => ['effective', 'approved'].includes(String(d.status || '').toLowerCase()) || (type === 'TC' && ['in_review', 'reviewed', 'locked'].includes(String(d.status || '').toLowerCase())));
+}
+
+function resolveHeadCommit(repoRoot: string): string | null {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null;
+  } catch { return null; }
+}
+
+const TOOL_ARTIFACT_RE = /^\.sdlc\/(?:runs|reviews|handoffs|evidence|metrics|audit|converge|exceptions|review-packs)\//;
+
+/** 工具产物目录（gate 自身写入的租约/评审/交接/证据/指标/审计/收敛产物）不计入业务变更范围。 */
+export function isToolArtifactPath(relPath: string): boolean {
+  const f = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  return TOOL_ARTIFACT_RE.test(f) || f === '.sdlc/approval-audit.jsonl';
+}
+
+/**
+ * 出口准则逐项机器证据映射：passed 不再固定 true。
+ * - 优先匹配 stage-check 实际 evidence 条目；
+ * - 阶段契约 requiredOutputs 中的默认准则在阶段门整体通过时可引用阶段门证据；
+ * - 自定义出口准则必须匹配到具体机器证据，否则 passed=false（createHandoff 会拒绝生成交接单）。
+ */
+export function evaluateExitCriteria(phaseId: string, phaseKey: string, criteria: string[], phaseGate: any): Array<{ criterion: string; passed: boolean; evidence: string; evidence_source: string }> {
+  const ev: string[] = Array.isArray(phaseGate?.evidence) ? phaseGate.evidence.map(String) : [];
+  const phaseOk = Boolean(phaseGate?.ok);
+  const defaultSet = new Set(((PHASES.phases || []).find((p: any) => p.id === phaseKey)?.requiredOutputs || []).map((x: any) => String(x)));
+  return criteria.map((rawCriterion) => {
+    const criterion = String(rawCriterion || '').trim();
+    if (!criterion) return { criterion, passed: false, evidence: '出口准则为空：禁止空准则自动通过', evidence_source: 'none' };
+    if (!phaseOk) return { criterion, passed: false, evidence: `stage-check ${phaseId} 未通过，出口准则不可判定为通过`, evidence_source: `stage-check ${phaseId}` };
+    let hit = ev.find(e => e === criterion || e.startsWith(`${criterion}:`) || e.includes(criterion));
+    if (!hit) {
+      const type = criterion.split(/[:\s（(]/)[0].toUpperCase();
+      hit = ev.find(e => e.startsWith(`${type}:`));
+    }
+    if (hit) return { criterion, passed: true, evidence: hit, evidence_source: `stage-check ${phaseId}.evidence` };
+    if (defaultSet.has(criterion)) {
+      return { criterion, passed: true, evidence: `stage-check ${phaseId} 阶段门通过（${phaseGate.message || 'ok'}）；已核对证据：${ev.slice(0, 6).join('；') || 'ok'}`, evidence_source: `stage-check ${phaseId}.gate` };
+    }
+    return { criterion, passed: false, evidence: `stage-check ${phaseId} 未产生与自定义出口准则「${criterion}」对应的机器证据（禁止自动盖章 passed=true）`, evidence_source: 'none' };
+  });
 }
 
 export function verifyHandoffs(repoRoot: string, ctx?: RepoContext): { findings: any[]; total: number; stale: number; latestByPhase: Record<string, any> } {
@@ -164,13 +206,23 @@ export function createHandoff(opts: { repoRoot: string; phase: string; fromRole:
     ...docs.map(d => ({ code: d.code || null, type: d.type, path: d.relPath, content_sha256: computeContentHash(d.raw) })),
     ...inputsExtra,
   ];
+  const exitCriteria = Array.isArray(opts.exitCriteria) && opts.exitCriteria.length ? opts.exitCriteria.map(String) : (phase.requiredOutputs || []).map(String);
+  const criteriaResults = evaluateExitCriteria(phaseId, phaseId, exitCriteria, phaseGate);
+  const unverified = criteriaResults.filter((c: any) => c.passed !== true);
+  if (unverified.length) {
+    return {
+      ok: false, exitCode: 1, rule_id: 'FLOW-PHASE-GATE',
+      message: `出口准则缺少可核对机器证据，禁止创建交接单：${unverified.map((c: any) => `${c.criterion}（${c.evidence}）`).join('；')}`,
+      criteria_results: criteriaResults,
+    };
+  }
   const record: any = {
     schema_version: 'handoff/v2.1', handoff_id: handoffId, phase: phaseId,
     from: { role: fromRole, actor: opts.actor || null }, to: { role: toRole, skill: opts.toSkill || null },
     inputs,
-    exit_criteria: Array.isArray(opts.exitCriteria) && opts.exitCriteria.length ? opts.exitCriteria : phase.requiredOutputs || [],
-    criteria_results: (Array.isArray(opts.exitCriteria) && opts.exitCriteria.length ? opts.exitCriteria : phase.requiredOutputs || []).map((criterion: string) => ({ criterion, passed: true, evidence: `stage-check ${phaseId} 通过；${(phaseGate.evidence || []).slice(0, 4).join('；')}` })),
-    criteria_verified: true,
+    exit_criteria: exitCriteria,
+    criteria_results: criteriaResults,
+    criteria_verified: criteriaResults.every((c: any) => c.passed === true),
     unresolved: Array.isArray(opts.unresolved) ? opts.unresolved : [],
     policy_sha256: policySha(repoRoot), created_at: nowIso(),
   };
@@ -318,11 +370,13 @@ export function stageCheck(opts: { repoRoot: string; phase: string; task?: strin
       if (!humans.length) findings.push(finding('FLOW-PHASE-GATE', '.sdlc/actors.yaml', 1, 'G0 要求至少 1 名 active、非模板占位、带真实 public_key 的 kind: human actor 作为人工签发人；Agent 不可签发'));
       evidence.push(`G0 严格治理基座：${requiredFiles.join(', ')}；human actors=${humans.length}`);
     } else {
+      const legacyReason = configOptOutReason(repoRoot);
+      if (!legacyReason) findings.push(finding('FLOW-PHASE-GATE', '.sdlc/config.yaml', 1, 'G0 仅允许显式 strict:false 且带非空 strict_reason 的 legacy 逃生口；缺少书面理由必须启用 strict: true'));
       const requiredFiles = ['.sdlc/owners.yaml', '.sdlc/roles.yaml'];
       for (const rf of requiredFiles) {
         if (!fs.existsSync(path.join(repoRoot, rf))) findings.push(finding('FLOW-PHASE-GATE', rf, 1, `G0 要求治理基座文件存在：${rf}`));
       }
-      evidence.push(`G0 基座文件检查：${requiredFiles.join(', ')}`);
+      evidence.push(`G0 legacy opt-out（strict:false, strict_reason=${legacyReason || '缺失'}）基座文件检查：${requiredFiles.join(', ')}`);
     }
     if (!fs.existsSync(path.join(repoRoot, 'docs/00-governance/templates'))) findings.push(finding('FLOW-PHASE-GATE', 'docs/00-governance/templates', 1, 'G0 缺少 kit 模板基座（先执行 sdlc-install 安装 kit）'));
   }
@@ -399,15 +453,21 @@ export function stageCheck(opts: { repoRoot: string; phase: string; task?: strin
     const completedLeases = leases.map(f => readSimpleYaml(path.join(runsDir, f))).filter(x => x && x.status === 'completed' && String(x.role || '').toUpperCase() === 'R6' && ['sdlc-implement', 'sdlc-test-driven-development'].includes(String(x.skill)) && (!opts.task || String(x.task || '') === opts.task));
     if (!completedLeases.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G5', 1, 'G5 要求至少一个已完成的 R6 实现 Run Lease（context complete --run ... 成功）'));
     else evidence.push(`已完成 R6 Run Lease: ${completedLeases.map(x => x.run_id).join(', ')}`);
-    // CI/JUnit 证据：必须是包含 testsuite/testcase、无 failure/error、绑定 commit 的有效 XML。
-    const junit = inspectJunitEvidence(repoRoot);
-    if (!junit.valid.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G5', 1, 'G5 要求至少一份有效 CI/JUnit 证据：.sdlc/evidence/*.xml 含 testsuite/testcase 且无 failure/error'));
-    else evidence.push(`有效 JUnit 证据 ${junit.valid.length} 份`);
+    // CI/JUnit 证据：必须包含 testsuite/testcase、无 failure/error/skipped，且带 commit + ci=true provenance 并匹配当前 HEAD。
+    const headCommit = resolveHeadCommit(repoRoot);
+    const junit = inspectJunitEvidence(repoRoot, '.sdlc/evidence', { requireProvenance: true, expectedCommit: headCommit, requireCi: true });
+    if (!junit.valid.length) {
+      const provDetail = junit.invalid_provenance.map(p => `${p.file}:${p.rule_id}:${p.message}`).slice(0, 4).join('；');
+      findings.push(finding('FLOW-PHASE-GATE', 'stage:G5', 1, `G5 要求至少一份通过 provenance 校验的 CI/JUnit 证据（commit=${headCommit || '无法解析'} + ci=true，testsuite/testcase 且无 failure/error/skipped）${provDetail ? `：${provDetail}` : ''}`));
+    } else evidence.push(`有效 JUnit 证据 ${junit.valid.length} 份（commit/ci provenance 已校验）`);
   }
   if (phaseId === 'G6') {
-    const junit = inspectJunitEvidence(repoRoot);
-    if (!junit.files.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G6', 1, 'G6 归因要求保留可追溯的 JUnit/CI 证据文件（.sdlc/evidence/*.xml）'));
-    else evidence.push(`G6 测试证据文件 ${junit.files.length} 份`);
+    const headCommit = resolveHeadCommit(repoRoot);
+    const junit = inspectJunitEvidence(repoRoot, '.sdlc/evidence', { requireProvenance: true, expectedCommit: headCommit, requireCi: true });
+    if (!junit.valid.length) {
+      const provDetail = junit.invalid_provenance.map(p => `${p.file}:${p.rule_id}:${p.message}`).slice(0, 4).join('；');
+      findings.push(finding('FLOW-PHASE-GATE', 'stage:G6', 1, `G6 归因要求保留可追溯且通过 provenance 校验的 JUnit/CI 证据文件（.sdlc/evidence/*.xml，commit + ci=true）${provDetail ? `：${provDetail}` : ''}`));
+    } else evidence.push(`G6 有效 JUnit 证据文件 ${junit.valid.length} 份（provenance 已校验）`);
   }
   if (phaseId === 'G8') {
     const hasMetrics = fs.existsSync(path.join(repoRoot, '.sdlc', 'metrics')) && fs.readdirSync(path.join(repoRoot, '.sdlc', 'metrics')).length > 0;
@@ -471,6 +531,12 @@ export function convergeCheck(opts: { repoRoot: string; target: string; files?: 
         changeSource = 'git status --porcelain --untracked-files=all';
       } catch { changeSource = 'git 不可用且未提供 --files'; }
     }
+    // 工具产物与目标 TASK 自身（docpack refresh 等合法写入）不计入业务实现变更范围，避免 converge 自循环。
+    changed = changed.filter((f) => {
+      const nf = f.replace(/\\/g, '/');
+      if (nf === relPath) return false;
+      return !isToolArtifactPath(nf);
+    });
     const scopeRaw = (targetDoc.frontmatter?.write_scope ?? targetDoc.fields?.write_scope ?? targetDoc.frontmatter?.writeScope ?? []);
     const scope: string[] = (Array.isArray(scopeRaw) ? scopeRaw : String(scopeRaw || '').split(/[,\s]+/)).map((x: any) => String(x).trim()).filter(Boolean).filter(x => x !== '—' && x !== '[]');
     const matchGlob = (file: string, glob: string): boolean => {
@@ -492,7 +558,7 @@ export function convergeCheck(opts: { repoRoot: string; target: string; files?: 
     };
     const allowed = scope;
     if (!allowed.length) gaps.push({ class: 'missing', item: 'TASK 缺少 write_scope', evidence: relPath, required_fix: '先在 TASK 中声明 write_scope（允许写入 glob）并重新签发，再执行实现' });
-    const protectedPath = (f: string) => /^\.sdlc\//.test(f) || /^contracts\//.test(f) || /^docs\/00-governance\//.test(f);
+    const protectedPath = (f: string) => isProtectedGovernancePath(f);
     let hasTestChange = false;
     const textCache = new Map<string, string>();
     for (const f of changed) {

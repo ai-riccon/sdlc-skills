@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-tasks
 description: 把已生效需求/设计拆成原子 TASK：定义 write_scope、§2 需读章节并用 docpack 生成上游切片生成区。拆任务/构建或刷新任务包时触发；不编码。
-version: "2.1.0"
+version: "2.1.1"
 ---
 
 # 任务包拆解与生成区构建（TASK）
 
-> 契约生成 pack 2.1.0/kit 2.1.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.1/kit 2.1.1/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 

@@ -36,7 +36,7 @@ interface ParsedArgs {
 }
 
 const CANON_VALUE_KEYS = [
-  'repo-root', 'project-root', 'path', 'paths', 'rules', 'exclude-rules', 'junit', 'junit-out', 'openapi', 'branch', 'task', 'base', 'files', 'bump', 'mode', 'signer', 'date', 'reviewer', 'out', 'out-dir', 'caller-pack-version', 'skill', 'feature', 'max-tokens', 'tags', 'source-dir', 'target-dir', 'input', 'report', 'filter-fr', 'filter-ac', 'filter-module', 'target', 'file', 'rubric-file', 'role', 'actor', 'output', 'session', 'run', 'request', 'runner', 'round', 'adapter', 'decision', 'phase', 'from', 'to', 'signature', 'expires', 'compensating-review', 'task-code', 'type', 'url', 'token', 'reason', 'commit', 'id', 'to-skill', 'r-baseline', 'h', 'w', 'source', 'window-days', 'baseline', 'events', 'command', 'status', 'artifact',
+  'repo-root', 'project-root', 'path', 'paths', 'rules', 'rule', 'exclude-rules', 'junit', 'junit-out', 'openapi', 'branch', 'task', 'base', 'files', 'bump', 'mode', 'signer', 'date', 'reviewer', 'out', 'out-dir', 'caller-pack-version', 'skill', 'feature', 'max-tokens', 'tags', 'source-dir', 'target-dir', 'input', 'report', 'filter-fr', 'filter-ac', 'filter-module', 'target', 'file', 'rubric-file', 'role', 'actor', 'output', 'session', 'run', 'request', 'runner', 'round', 'adapter', 'decision', 'phase', 'from', 'to', 'signature', 'expires', 'compensating-review', 'task-code', 'type', 'url', 'token', 'reason', 'commit', 'id', 'to-skill', 'r-baseline', 'h', 'w', 'source', 'window-days', 'baseline', 'events', 'command', 'status', 'artifact', 'doc', 'unresolved', 'exit', 'note', 'limit', 'now', 'hours', 'retry-limit',
 ];
 
 const CANON_BOOL_KEYS = [
@@ -239,7 +239,7 @@ function helpText(): string {
     '  rework [--input ...] [--baseline ...]     返工率 R=W/H、Wilson 95% 上限与 100× 宣称门（默认不宣称）',
     '  rework-baseline --freeze ...              冻结返工基线（防篡改 sha256）',
     '  runners capability                        读取 .sdlc/runners.yaml 并判定独立评审自动派发能力（默认 prompt_only）',
-    '  review-self --file <doc> --result <json>  作者自检（只能 pass_for_independent_review / needs_fix，不能替代独立评审）',
+    '  review-self --file <doc> [--role R# --actor id]  作者自检（只能 pass_for_independent_review / needs_fix，不能替代独立评审）',
     '  review-prepare --file <doc>               生成哈希绑定的独立评审请求/提示词/只读快照；无已验证 runner 时停下等待人类派发',
     '  review-submit --file <doc> --report <critic-result.json> --request <review-request.json>',
     '                                           严格模式独立评审提交：校验隔离/哈希/轮次，接受后停在 await_human_review',
@@ -254,7 +254,7 @@ function helpText(): string {
     '  review-status --file <doc>                查询当前评审状态与下一步动作（自检/派发独立评审/整改/人类终审）',
     '  review-submit --file <doc> --report <critic-result.json> [--request <review-request.json>]',
     '                                           严格模式校验隔离/哈希/轮次并停在 await_human_review；兼容旧版直接评审报告',
-    '  approve --file <doc> --signer <owners.yaml中的姓名或id> [--date YYYY-MM-DD]',
+    '  approve --file <doc> --signer <actors.yaml 登记的非作者人类姓名或id> [--role R#] [--date YYYY-MM-DD] [--signature <文件|base64>]',
     '                                           七步真人签发：版本锁→签字人→评审绑定→上游哈希→开放问题→SemVer→全仓预检+原子写盘',
     '  migrate [--path ...] [--write]           确定性迁移（默认 dry-run 打印计划；--write 落盘）',
     '  context [build] --skill <名> [--feature FEAT-...] [--tags a,b] [--max-tokens N]',
@@ -666,6 +666,8 @@ export function main(rawArgv?: string[]): number {
               repoRoot, target, reportPath: rubricFile,
               requestPath: h.firstVal(['request']) ? resolveInputPath(h.firstVal(['request'])!, repoRoot, cwd) : undefined,
               reviewer: h.firstVal(['reviewer']) || undefined,
+              role: h.firstVal(['role']) || undefined,
+              actor: h.firstVal(['actor']) || undefined,
               allowMachineLintWarnings: h.has('allow-machine-lint-warnings'),
               skipKitLock,
             })
@@ -727,7 +729,7 @@ export function main(rawArgv?: string[]): number {
         const file = h.firstVal(['file', 'target']) || paths[0] || p.positionals[0];
         const signer = h.firstVal(['signer']) || '';
         if (!file || !signer) {
-          return emitResult({ ok: false, exitCode: 2, step: 'args', message: 'approve 必须同时提供 --file <文档> 与 --signer <owners.yaml 登记的姓名或 id>' }, 2, '[sdlc-gate] approve 必须提供 --file 与 --signer');
+          return emitResult({ ok: false, exitCode: 2, step: 'args', message: 'approve 必须同时提供 --file <文档> 与 --signer <actors.yaml 登记的非作者人类姓名或 id>' }, 2, '[sdlc-gate] approve 必须提供 --file 与 --signer');
         }
         const res = approveDocument({
           repoRoot,

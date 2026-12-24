@@ -85,15 +85,29 @@ export function runCli(repoRoot, args, { bundle = path.join(path.resolve(repoRoo
   return { code: r.status ?? -1, json: parsed, stdout: r.stdout || '', stderr: r.stderr || '' };
 }
 
-export function initKitSandbox({ prefix = 'sdlc-fix-' } = {}) {
+export function initKitSandbox({ prefix = 'sdlc-fix-', legacy = true } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   trackDir(root);
   const init = runPwshFile(INSTALL_KIT_PS1, ['-Action', 'init', '-ProjectRoot', root]);
   if (init.code !== 0) {
     throw new Error(`install-kit init 失败（exit=${init.code}）:\n${init.out.slice(-3000)}`);
   }
-  writeOwnersAndRoles(root);
+  if (legacy) {
+    // 兼容旧规则测试：显式 legacy opt-out（strict:false + 非空 strict_reason）——新项目默认 strict:true。
+    writeFileEnsured(path.join(root, '.sdlc/config.yaml'), [
+      '# 测试夹具：显式 legacy 逃生口（用于保留非严格历史文档兼容行为测试）',
+      'strict: false',
+      'strict_reason: "legacy test fixture explicit opt-out"',
+      '',
+    ].join('\n'));
+    writeOwnersAndRoles(root);
+  }
   return root;
+}
+
+/** 干净默认安装沙箱：保留 install-kit init 生成的 strict:true 配置，不写 owners.yaml / actors.yaml。 */
+export function initCleanStrictSandbox({ prefix = 'sdlc-strict-default-' } = {}) {
+  return initKitSandbox({ prefix, legacy: false });
 }
 
 export function writeOwnersAndRoles(root) {

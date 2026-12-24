@@ -1,0 +1,164 @@
+{
+  "docStatusEnum": [
+    "draft",
+    "in_review",
+    "reviewed",
+    "effective",
+    "deprecated"
+  ],
+  "zhToStatus": {
+    "草稿": "draft",
+    "评审中": "in_review",
+    "已评审锁定": "reviewed",
+    "提议": "in_review",
+    "已生效": "effective",
+    "已采纳": "effective",
+    "已废弃": "deprecated"
+  },
+  "statusToZh": {
+    "draft": "草稿",
+    "in_review": "评审中",
+    "reviewed": "已评审锁定",
+    "effective": "已生效",
+    "deprecated": "已废弃"
+  },
+  "reviewModeEnum": [
+    "unreviewed",
+    "independent",
+    "self-review"
+  ],
+  "reviewDecisionEnum": [
+    "待评审",
+    "通过",
+    "有条件通过",
+    "不通过"
+  ],
+  "forbiddenSignerCodePattern": "^(TO|R\\d{1,2}|[A-Z]{1,5})$",
+  "cr": {
+    "conclusionEnum": [
+      "待评审",
+      "处理中",
+      "已接受待迁移",
+      "已完成",
+      "已拒绝"
+    ],
+    "confirmEnum": [
+      "待确认",
+      "已确认"
+    ],
+    "initialConclusion": "待评审",
+    "initialConfirm": "待确认",
+    "undisposedConclusions": [
+      "待评审",
+      "处理中"
+    ],
+    "unsettledConclusions": [
+      "待评审",
+      "处理中",
+      "已接受待迁移"
+    ],
+    "unsettledExtraWhenConfirmPending": [
+      "已完成"
+    ]
+  },
+  "matrixStatusEnum": [
+    "待评审",
+    "待开发",
+    "开发中",
+    "待测试",
+    "已验收",
+    "已上线",
+    "已废弃"
+  ],
+  "trReleaseConclusionEnum": [
+    "待评审",
+    "通过",
+    "有条件通过",
+    "不通过"
+  ],
+  "branchPattern": "^(feat|fix)\\/[a-z][a-z0-9-]*\\/(TASK-[A-Z][A-Z0-9]{1,15}-\\d{2}-\\d{2})(?:-[a-z0-9-]+)?$",
+  "branchExample": "feat/auth/TASK-AUTH-02-01",
+  "schemaVersion": "2.1",
+  "version": "2.1.1",
+  "tc": {
+    "status": "reviewed",
+    "note": "TC 的 reviewed 表示评审锁定，不等同 effective；仅 TP/TR 需 effective 准入，TC 不再被要求 effective。"
+  },
+  "actor": {
+    "fields": [
+      "id",
+      "name",
+      "roles",
+      "public_key",
+      "active"
+    ],
+    "strictActivation": ".sdlc/actors.yaml 存在或 .sdlc/config.yaml strict:true；owner 不得以角色代码代替真人。"
+  },
+  "runLease": {
+    "states": [
+      "issued",
+      "active",
+      "expired",
+      "revoked"
+    ],
+    "requiredInStrict": true,
+    "fields": [
+      "run_id",
+      "actor",
+      "role",
+      "skill",
+      "task",
+      "output_doc",
+      "issued_at",
+      "expires_at",
+      "policy_sha256"
+    ],
+    "rule": "strict 下 exec implement 必须持有效 lease，否则 fail-closed。"
+  },
+  "handoff": {
+    "states": [
+      "created",
+      "verified",
+      "stale"
+    ],
+    "binding": [
+      "from",
+      "to",
+      "task",
+      "inputs_sha256",
+      "policy_sha256"
+    ],
+    "staleWhen": "快照/输入哈希变化即失效，须重跑 stage-check 与新 handoff。"
+  },
+  "exception": {
+    "states": [
+      "active",
+      "expired",
+      "revoked",
+      "closed"
+    ],
+    "maxDays": 7,
+    "requiresHumanSignature": true,
+    "requiredFields": [
+      "id",
+      "file",
+      "reason",
+      "expires_at",
+      "compensating_review_task",
+      "signer",
+      "signature"
+    ],
+    "rule": "R10 人类签发 ≤7 天，自动生成补偿评审 TASK；Agent 环境拒签。"
+  },
+  "bugClosure": {
+    "requiredFields": [
+      "root_cause_stage",
+      "escaped_upstream_doc",
+      "should_gate_have_caught",
+      "gate_improvement_ref",
+      "closed_at"
+    ],
+    "slaHours": 48,
+    "rule": "逃逸缺陷关闭必须有归因、规则回流引用与 48h 内改进动作；reflow 检出逾期。"
+  }
+}

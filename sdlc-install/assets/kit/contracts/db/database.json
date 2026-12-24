@@ -1,0 +1,23 @@
+{
+  "forbiddenTablePrefixes": ["t_", "tb_"],
+  "tableNamePattern": "^[a-z][a-z0-9_]{1,62}$",
+  "money": {
+    "defaultType": "BIGINT",
+    "defaultUnit": "minor_currency_unit",
+    "currencyCodeColumn": "currency",
+    "currencyCodePattern": "^[A-Z]{3}$",
+    "forbidFloatTypes": ["FLOAT", "DOUBLE"],
+    "allowDecimalOnlyWithAdr": true,
+    "rule": "金额/货币默认使用 BIGINT 存最小货币单位整数（如分）并配三位大写币种字段；禁止 FLOAT/DOUBLE。确需 DECIMAL 时必须在 ADR 记录精度/舍入理由并获 R2/R4 批准，且与 API/前端口径一致。"
+  },
+  "logicalDelete": {
+    "flagField": "is_deleted",
+    "flagTypePattern": "^tinyint( unsigned)?$",
+    "flagDefault": "0",
+    "tokenField": "delete_token",
+    "tokenTypePattern": "^bigint( unsigned)?$",
+    "tokenDefault": "0",
+    "rule": "逻辑删除表保留 is_deleted TINYINT UNSIGNED NOT NULL DEFAULT 0 仅作布尔标志，唯一索引不得直接使用 is_deleted；引入 delete_token BIGINT UNSIGNED NOT NULL DEFAULT 0（未删除恒为 0，删除时写入该行主键 id 或全局唯一删除令牌），业务唯一键索引建为 UNIQUE(biz_key..., delete_token)，从而在数据库层同时保证未删除记录唯一与删除后可重建同名业务键。",
+    "solution": "A-delete-token"
+  }
+}

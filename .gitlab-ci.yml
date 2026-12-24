@@ -37,6 +37,8 @@ sdlc-gate-windows:
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - node tools/codegen/check-consistency.mjs
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - node scripts/check-contract-enforcement.mjs
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - node scripts/verify-supply-chain.mjs
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - Set-Location tools/gate

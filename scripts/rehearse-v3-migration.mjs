@@ -51,7 +51,7 @@ try {
   fs.writeFileSync(path.join(sandbox, '.sdlc', 'metrics', 'rework-events.jsonl'), events.map((e) => JSON.stringify(e)).join('\n') + '\n');
   fs.writeFileSync(path.join(sandbox, '.sdlc', 'audit', 'events.jsonl'), '{"seq":1,"type":"seed"}\n');
   fs.writeFileSync(path.join(seed, 'PRD-demo.md'), '# PRD\n\n## 结论\n保留。\n');
-  fs.writeFileSync(path.join(sandbox, 'sdlc-kit.lock.json'), JSON.stringify({ kitVersion: '2.1.0', templateVersion: 'v2.1' }) + '\n');
+  fs.writeFileSync(path.join(sandbox, 'sdlc-kit.lock.json'), JSON.stringify({ kitVersion: '2.1.1', templateVersion: 'v2.1' }) + '\n');
   const before = manifest(sandbox);
   report.steps.push({ step: '1-seed-v21-sandbox', ok: true, files: Object.keys(before).length });
 

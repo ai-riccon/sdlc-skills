@@ -51,10 +51,13 @@ adapters:
 1. Agent 完成交付物后执行 `review-self`。
 2. `review-prepare` 返回 `awaiting_independent_review` 与 `prompt-rN.md`，Agent 必须停止，不得自审通过。
 3. 人类新建独立会话/工具，把 prompt 交给 Critic，保存结果为 JSON。
-4. 人类执行 `review-submit --file <目标> --report <结果> --role <角色>`；`accept` 后执行 `review-card`，由非作者且具签发角色的人类 `approve`。
+4. 人类执行 `review-submit --file <目标> --report <结果> --role <评审角色>`（严格模式下 `--role` 必须在技能 `review_roles` 白名单内，且 `human_attestation.attested_by` / `--actor` 须为 `actors.yaml` 登记的非占位 human actor；`--role` 不再被静默忽略）；`accept` 后执行 `review-card`，由非作者且具签发角色的人类 `approve`。
+5. `prompt_only` 路径的隔离依赖人类在新会话派发，gate 只校验字段自相矛盾、哈希、角色与派发人注册，**不构成机器隔离证明**；机器凭证仅由自动派发路径写入 `.sdlc/reviews/<key>/dispatch-receipt-rN.json`（并进入审计链）提供。
 
 ## 4. 安全边界说明
 
 - 本地 CLI 不是密码学沙箱；隔离依赖 Runner 能力验证与人类在远端/本地独立会话执行。
 - 作者会话与 Critic 会话的 `reviewer_run_id`/`session_id` 相同、标记为 `self`、或声明不完整，都会被 `REVIEWER-ISOLATION-UNVERIFIED` 拒绝。
+- 自动派发成功时 gate 落盘 dispatch receipt 并写 `review_dispatched` 审计事件；`review-submit` 若发现 receipt 则强制比对 `request_id/prompt_sha256/reviewer_run_id/session_id`，不一致拒绝采信。
+- 严格模式（默认）下 `approve` 仅接受 `.sdlc/actors.yaml` 中 `kind: human`、带真实 `public_key`、非占位且非作者的签发人；`.sdlc/owners.yaml` 仅作显式 legacy 逃生口的兼容读取。
 - `review-card` 绑定当前目标哈希；通过后任何内容变化使旧评审失效（`REVIEW-RESULT-STALE`），必须重新评审。

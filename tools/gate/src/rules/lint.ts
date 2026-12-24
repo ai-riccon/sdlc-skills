@@ -15,6 +15,7 @@ import {
 } from '../rule-utils';
 import { validateReviewResultShape, computeVerdictFromItems } from '../verdict';
 import { escapeAttributionIssues } from './exec';
+import { strictActorsEnabled, loadActors, isPlaceholderActor } from './role-access';
 
 const TYPE_KEYS = Object.keys(DOC_TYPES);
 const COLUMN_KIND_MAP: Record<string, string[]> = {
@@ -442,12 +443,21 @@ export function runLintRules(ctx: RepoContext, docsToCheck: Doc[], opts: RuleRun
             const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
             if (s.date > today) push('LINT-SIGNER-HUMAN', d, d.lineOfKey('评审/确认'), `评审确认日期晚于当前日期：${s.date} > ${today}`);
           }
-          if (ctx.ownersFileExists) {
+          if (strictActorsEnabled(ctx.repoRoot)) {
+            // 严格模式：签发/确认人唯一事实源为 .sdlc/actors.yaml 中 active + kind:human + 真实 public_key 的非占位 actor。
+            const actors = loadActors(ctx.repoRoot);
+            const humans = actors.filter(a => a.active && a.kind === 'human' && Boolean(a.public_key) && !isPlaceholderActor(a));
+            if (!humans.length) {
+              push('LINT-SIGNER-HUMAN', d, d.lineOfKey('评审/确认'), `严格模式需要 .sdlc/actors.yaml 中已登记 public_key 的 kind: human actor 核验签字人【${s.name}】，当前无合格人类 actor（owners.yaml 不再作为严格模式签发依据）`, { expected: '.sdlc/actors.yaml human actor', actual: s.name });
+            } else if (!humans.some(a => a.name === s.name || a.id === s.name)) {
+              push('LINT-SIGNER-HUMAN', d, d.lineOfKey('评审/确认'), `签字人【${s.name}】未在 .sdlc/actors.yaml 注册为带公钥的 kind: human 自然人`, { expected: '.sdlc/actors.yaml human actor name/id', actual: s.name });
+            }
+          } else if (ctx.ownersFileExists) {
             if (!ctx.owners.some(o => o.name === s.name)) {
               push('LINT-SIGNER-HUMAN', d, d.lineOfKey('评审/确认'), `签字人【${s.name}】未在 .sdlc/owners.yaml 注册为自然人`, { expected: '.sdlc/owners.yaml owners[].name', actual: s.name });
             }
           } else if (d.status === 'effective') {
-            push('LINT-SIGNER-HUMAN', d, 1, `已生效文档需要 .sdlc/owners.yaml 人员注册表核验签字人身份，但文件不存在`);
+            push('LINT-SIGNER-HUMAN', d, 1, `已生效文档需要 .sdlc/owners.yaml 人员注册表核验签字人身份，但文件不存在（legacy 非严格模式）`);
           }
           const authorBase = d.author.replace(/\s*\(.*\)\s*/g, '').trim();
           if (d.author && (d.author === s.name || authorBase === s.name || d.author.endsWith(`(${s.name})`))) {

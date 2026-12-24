@@ -2,6 +2,8 @@
   "schemaVersion": 1,
   "kind": "review-orchestration",
   "defaultMaxRounds": 3,
+  "reviewCardMaxLines": 120,
+  "promptOnlyIsolationNote": "prompt_only 路径依赖人类在全新独立会话派发 Critic；gate 仅校验 review 结果字段自相矛盾/哈希/角色与派发人注册，不构成机器隔离证明。机器凭证仅由 auto_if_verified 自动派发路径的 dispatch-receipt（写入 .sdlc/reviews/<key>/dispatch-receipt-rN.json 并进入审计链）提供。",
   "roundTimeoutSeconds": 900,
   "roundTokenBudget": 120000,
   "maxRoundsByRiskTier": {

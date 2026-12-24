@@ -157,7 +157,7 @@ check('MUTATION-REPORT', '变异测试报告满足总变异率≥98%、P0=100%',
 const passed = checks.filter((c) => c.pass).length;
 const report = {
   schema_version: 'v21-eval/v1',
-  pack_version: '2.1.0',
+  pack_version: '2.1.1',
   generated_at: new Date().toISOString(),
   evalMode: 'deterministic-offline',
   toolBinding: 'none',

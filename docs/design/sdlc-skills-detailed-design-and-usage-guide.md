@@ -1,6 +1,6 @@
 # sdlc-skills 详细设计及软件研发全流程使用说明
 
-> 文档版本：1.0（基于 sdlc-skills pack `2.1.0` / templateVersion `v2.1`）
+> 文档版本：1.0（基于 sdlc-skills pack `2.1.1` / templateVersion `v2.1`）
 > 适用对象：技术部负责人、项目管理、需求/架构/API/数据库/UIUX/开发/测试/发布/运维安全与治理角色，以及接入任何 Agent 工具的研发人员
 > 事实基线：`contracts/`（单一事实源）、16 个 `sdlc-*` 技能的 `SKILL.md`、kit 模板与脚本、`tools/gate` 与 `tools/codegen` 源码、现有用户指南与报告。本文所有“必须/禁止”均以仓库契约为准；契约未规定的组织落地细节以 `[假设]`、`[待确认]` 显式标注。
 
@@ -276,7 +276,7 @@ flowchart TB
 | 优先级 | P0 |
 | 输入 | 项目根目录、技能安装目标（默认 `~/.agents/skills`）、kit 源、现有安装清单/哈希、项目冲突文件 |
 | 输出 | `docs/00-governance/` 基座与模板/标准/脚本、`.sdlc/actors.yaml`/`config.yaml`/`constitution.yaml`/`runners.yaml` 种子、安装记录；冲突文件备份到 `.sdlc-backup/<时间戳>/` |
-| 验收标准 | `install.ps1 -Check` 退出码 0；`install-kit.ps1 -Action check` 通过；`sdlc-gate stage-check --phase G0` 通过；`managed` 块仅更新标记区、`living` 文件不覆盖、本地修改过的 `seed` 保留；版本/manifest 与 pack 2.1.0 一致；退出码 3（待确认）必须由人类处理后再继续 |
+| 验收标准 | `install.ps1 -Check` 退出码 0；`install-kit.ps1 -Action check` 通过；`sdlc-gate stage-check --phase G0` 通过；`managed` 块仅更新标记区、`living` 文件不覆盖、本地修改过的 `seed` 保留；版本/manifest 与 pack 2.1.1 一致；退出码 3（待确认）必须由人类处理后再继续 |
 
 #### 5.2.4 `sdlc-governance`
 
@@ -770,7 +770,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-test-dr
 【技能】sdlc-install
 【启动】先执行：
 node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-install --role R10 --actor <ACTOR-ID>
-【任务】在项目 <项目根路径> 执行 sdlc-skills 初始化/检查：<init 或 check 或 upgrade>，当前套件版本目标为 2.1.0
+【任务】在项目 <项目根路径> 执行 sdlc-skills 初始化/检查：<init 或 check 或 upgrade>，当前套件版本目标为 2.1.1
 【必要上下文】
 - 套件源/安装源：<仓库或已安装路径>
 - 项目现状：<新项目/已有 docs/00-governance 状态>

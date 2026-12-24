@@ -34,7 +34,6 @@
   "types": {
     "PRD": {
       "template": "requirement-outline-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "PRD",
       "codeLabel": "编号",
       "statusLabel": "状态",
@@ -173,7 +172,6 @@
     },
     "MOD": {
       "template": "module-requirement-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "MOD",
       "codeLabel": "编号",
       "statusLabel": "状态",
@@ -329,7 +327,6 @@
     },
     "FEAT": {
       "template": "feature-card-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "FEAT",
       "codeLabel": "特性编号",
       "statusLabel": "状态",
@@ -475,7 +472,6 @@
     },
     "TD": {
       "template": "technical-design-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "TD",
       "codeLabel": "编号",
       "statusLabel": "状态",
@@ -623,7 +619,6 @@
     },
     "ADR": {
       "template": "adr-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "ADR",
       "codeLabel": "编号",
       "statusLabel": "状态",
@@ -709,7 +704,6 @@
     },
     "API": {
       "template": "api-doc-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "API",
       "codeLabel": "编号",
       "statusLabel": "状态",
@@ -822,7 +816,6 @@
     },
     "DB": {
       "template": "db-design-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "DB",
       "codeLabel": "编号",
       "statusLabel": "状态",
@@ -941,7 +934,6 @@
     },
     "UIUX": {
       "template": "uiux-spec-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "UIUX",
       "codeLabel": "编号",
       "statusLabel": "状态",
@@ -1044,7 +1036,6 @@
     },
     "TASK": {
       "template": "task-pack-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "TASK",
       "codeLabel": "任务包编号",
       "statusLabel": "文档状态",
@@ -1175,7 +1166,6 @@
     },
     "DELIVERY": {
       "template": "delivery-note-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": null,
       "codeLabel": null,
       "statusLabel": null,
@@ -1255,7 +1245,6 @@
     },
     "TP": {
       "template": "test-plan-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "TP",
       "codeLabel": "编号",
       "statusLabel": "状态",
@@ -1346,7 +1335,6 @@
     },
     "TC": {
       "template": "test-case-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": null,
       "codeLabel": null,
       "statusLabel": "状态",
@@ -1441,7 +1429,6 @@
     },
     "TR": {
       "template": "test-report-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "TR",
       "codeLabel": "报告编号",
       "statusLabel": "状态",
@@ -1526,7 +1513,6 @@
     },
     "BUG": {
       "template": "bug-registry-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": null,
       "codeLabel": null,
       "statusLabel": "文档状态",
@@ -1614,7 +1600,6 @@
     },
     "ITER": {
       "template": "iteration-plan-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "ITER",
       "codeLabel": "编号",
       "statusLabel": "状态",
@@ -1695,7 +1680,6 @@
     },
     "RELEASE": {
       "template": "release-plan-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "ITER",
       "codeLabel": "版本号",
       "statusLabel": "状态",
@@ -1798,7 +1782,6 @@
     },
     "RUNBOOK": {
       "template": "ops-runbook-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": null,
       "codeLabel": null,
       "statusLabel": "状态",
@@ -1881,7 +1864,6 @@
     },
     "INCIDENT": {
       "template": "incident-review-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "INCIDENT",
       "codeLabel": "故障编号",
       "statusLabel": "状态",
@@ -1963,7 +1945,6 @@
     },
     "SECURITY": {
       "template": "security-incident-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "SECURITY",
       "codeLabel": "事件编号",
       "statusLabel": "状态",
@@ -2044,7 +2025,6 @@
     },
     "CR": {
       "template": "change-request-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "CR",
       "codeLabel": "请求编号",
       "statusLabel": null,
@@ -2133,7 +2113,6 @@
     },
     "REVIEW": {
       "template": "review-report-template.md",
-      "templateVersion": "v2.0",
       "codePatternKey": "REVIEW",
       "codeLabel": "评审编号",
       "statusLabel": "状态",

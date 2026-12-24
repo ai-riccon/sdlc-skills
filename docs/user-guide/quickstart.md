@@ -20,7 +20,7 @@ pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action upgrade -Proj
 ## 3. 团队首次配置（建议在项目根）
 
 1. 参考 `docs/00-governance/governance-seeds/actors.yaml.template` 创建 `.sdlc/actors.yaml`：每人 `id/name/roles/public_key`（SSH/GPG 公钥）。
-2. 参考 `config.yaml.template` 写 `.sdlc/config.yaml`：`strict: true` 开启 fail-closed 角色/签批。
+2. `.sdlc/config.yaml`：`install-kit init` 已默认生成 `strict: true`（fail-closed 角色/签批）；如需 legacy 兼容必须由 R10 显式写 `strict: false` + 非空 `strict_reason`。
 3. 参考 `runners.yaml.template` 写 `.sdlc/runners.yaml`：默认 `prompt_only`；只有已验证可创建独立只读会话的 runner 才声明 `subagent_dispatch`。
 
 ## 4. 按角色启动任务
@@ -46,10 +46,10 @@ node docs/00-governance/scripts/sdlc-gate.cjs check --all
 node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G3 --task TASK-AUTH-02-01
 node docs/00-governance/scripts/sdlc-gate.cjs docpack build --task TASK-AUTH-02-01
 node docs/00-governance/scripts/sdlc-gate.cjs exec preflight --task TASK-AUTH-02-01 --role R6 --actor zhaomin --run <RUN-ID>
-node docs/00-governance/scripts/sdlc-gate.cjs review-self --file docs/tasks/TASK-AUTH-02-01.md --result self-review.json
-node docs/00-governance/scripts/sdlc-gate.cjs review-prepare --file docs/tasks/TASK-AUTH-02-01.md
-# 自动派发或按生成的 review-prompt.md 交人类创建独立会话评审；回传 critic-result.json：
-node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file docs/tasks/TASK-AUTH-02-01.md --report critic-result.json --request review-request.json
+node docs/00-governance/scripts/sdlc-gate.cjs review-self --file docs/tasks/TASK-AUTH-02-01.md --role R6 --actor zhaomin
+node docs/00-governance/scripts/sdlc-gate.cjs review-prepare --file docs/tasks/TASK-AUTH-02-01.md --skill sdlc-implement --role R6 --actor zhaomin --run <RUN-ID>
+# 自动派发，或按生成的 prompt 交人类创建独立会话评审（prompt_only 时 review-prepare exit 3 表示必须停下等待派发）；回传 critic-result.json：
+node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file docs/tasks/TASK-AUTH-02-01.md --report critic-result.json --role R7 --actor <评审派发自然人>
 node docs/00-governance/scripts/sdlc-gate.cjs review-card --file docs/tasks/TASK-AUTH-02-01.md
 node docs/00-governance/scripts/sdlc-gate.cjs approve --file docs/tasks/TASK-AUTH-02-01.md --signer <人类签字人> --signature <sig>
 ```

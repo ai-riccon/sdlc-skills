@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SDLC API Response Envelope",
+  "$comment": "Generated from contracts/api/contract.json by tools/codegen/generate.mjs; do not edit by hand.",
+  "type": "object",
+  "required": [
+    "code",
+    "message",
+    "data",
+    "traceId"
+  ],
+  "properties": {
+    "code": {
+      "type": "integer",
+      "description": "业务结果码：0 表示成功，非 0 为六位整数错误码 MMNNNN",
+      "example": 0
+    },
+    "message": {
+      "type": "string",
+      "description": "结果说明（人类可读，成功时为 success）",
+      "example": "success"
+    },
+    "data": {
+      "description": "业务数据载荷；无数据或失败时允许为 null，具体结构由接口定义",
+      "oneOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "traceId": {
+      "type": "string",
+      "description": "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）",
+      "example": "trace-01JEXAMPLE0000000001"
+    }
+  }
+}

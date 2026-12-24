@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "execution-role-permissions",
-  "packVersion": "2.1.0",
+  "packVersion": "2.1.1",
   "note": "R1-R10 是研发执行角色；业务角色词典见 contracts/roles/business-roles.json。本文件是角色启动/起草/评审/签发边界的唯一事实源，任何角色不得使用通配符授权。",
   "roles": {
     "R1": {
@@ -946,6 +946,10 @@
     ".sdlc/config.yaml",
     ".sdlc/constitution.yaml",
     ".sdlc/metrics-baseline.json",
+    ".sdlc/runs/**",
+    ".sdlc/reviews/**",
+    ".sdlc/handoffs/**",
+    ".sdlc/evidence/**",
     "contracts/**",
     "docs/standards/**",
     "docs/00-governance/scripts/**",
@@ -979,5 +983,70 @@
     "strictDefaultForNewProjects": true,
     "requireHumanKind": true,
     "requireNonAuthorForAllSignedDocs": true
+  },
+  "enforcement": {
+    "note": "字段实现消费登记：enforced:false 为 2.1.x 声明性（declarative-only）元数据，尚未由运行时强制执行；其余字段必须在 tools/gate/src 有实现读取点。由 scripts/check-contract-enforcement.mjs 校验。",
+    "declarativeOnly": {
+      "signature.detachedPayloadFields": {
+        "enforced": false,
+        "note": "2.1.x 使用 SDLC-APPROVAL-v1 固定规范载荷（buildApprovalPayload）；该字段为声明性字段映射清单，运行时未逐字段强校验。"
+      },
+      "roles.allowed_skills": {
+        "enforced": false,
+        "note": "角色可启动技能矩阵；由 codegen/check-consistency 交叉校验一致性，运行时授权以 skills.*.allowed_start_roles 为准。"
+      },
+      "roles.allowed_doc_types": {
+        "enforced": false,
+        "note": "角色可起草文档类型清单；由 codegen/check-consistency 交叉校验，运行时以 docTypes.*.authorRoles 为准。"
+      },
+      "roles.allowed_actions": {
+        "enforced": false,
+        "note": "角色动作枚举（declarative-only）：2.1.x 未在运行时逐动作鉴权。"
+      },
+      "roles.review_scope": {
+        "enforced": false,
+        "note": "角色评审范围声明（declarative-only）：运行时评审授权以 skills.*.review_roles + 派发人 actor 角色为准。"
+      },
+      "skills.managed_output": {
+        "enforced": false,
+        "note": "技能是否产出受管文档的元数据（declarative-only）：运行时以 output_types 为准。"
+      },
+      "docTypes.requiredUpstream": {
+        "enforced": false,
+        "note": "必需上游声明（declarative-only）：上游一致性由 doc-model 依赖推导与 UPSTREAM-STALE 校验覆盖。"
+      },
+      "docTypes.requiredWhen": {
+        "enforced": false,
+        "note": "条件必填说明（declarative-only）：2.1.x 未按该字段做条件触发校验。"
+      },
+      "docTypes.allowNotApplicable": {
+        "enforced": false,
+        "note": "不适用登记声明（declarative-only）：阶段门以文档正文/不适用记录做语义检查。"
+      },
+      "docTypes.requiresMrReview": {
+        "enforced": false,
+        "note": "MR 评审要求声明（declarative-only）：2.1.x 由外部 MR 流程/人类终审卡人工核对。"
+      },
+      "docTypes.reviewedLock": {
+        "enforced": false,
+        "note": "评审锁状态说明（declarative-only）：TC/BUG 锁定由 review-orchestrator 按类型分支实现。"
+      },
+      "docTypes.neverEffective": {
+        "enforced": false,
+        "note": "永不生效说明（declarative-only）：由文档类型分支/状态机 lint 实现，未读取该字段。"
+      },
+      "docTypes.rowCloseGate": {
+        "enforced": false,
+        "note": "行关闭门说明（declarative-only）：2.1.x 未按该字段强制。"
+      },
+      "docTypes.dualSignRecommended": {
+        "enforced": false,
+        "note": "双签建议（declarative-only）：2.1.x 不强制双签。"
+      },
+      "docTypes.toolGenerated": {
+        "enforced": false,
+        "note": "工具生成标记（declarative-only）：2.1.x 由代码生成/路径约定识别。"
+      }
+    }
   }
 }

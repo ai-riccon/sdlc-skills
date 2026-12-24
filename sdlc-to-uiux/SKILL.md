@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-uiux
 description: 编写界面信息架构、交互/视觉标注、文案清单与 10 种界面状态规格。写 UI 规格/交互说明/状态稿清单时触发；不生成海报图片。
-version: "2.1.0"
+version: "2.1.1"
 ---
 
 # UI/UX 设计规格编写（UIUX）
 
-> 契约生成 pack 2.1.0/kit 2.1.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.1/kit 2.1.1/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 

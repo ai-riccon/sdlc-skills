@@ -1,0 +1,162 @@
+{
+  "openApiVersion": "3.1.0",
+  "namingConvention": "camelCase",
+  "envelope": {
+    "fields": [
+      {
+        "name": "code",
+        "type": "integer",
+        "required": true,
+        "example": 0,
+        "description": "业务结果码：0 表示成功，非 0 为六位整数错误码 MMNNNN"
+      },
+      {
+        "name": "message",
+        "type": "string",
+        "required": true,
+        "example": "success",
+        "description": "结果说明（人类可读，成功时为 success）"
+      },
+      {
+        "name": "data",
+        "type": "object|null",
+        "required": true,
+        "example": {
+          "cardNo": "6222000000000001",
+          "status": "FROZEN"
+        },
+        "description": "业务数据载荷；无数据或失败时允许为 null，具体结构由接口定义"
+      },
+      {
+        "name": "traceId",
+        "type": "string",
+        "required": true,
+        "example": "trace-01JEXAMPLE0000000001",
+        "description": "全链路追踪 ID（驼峰命名，与请求头 X-Trace-Id 关联）"
+      }
+    ],
+    "codeType": "integer",
+    "successCode": 0,
+    "traceField": "traceId",
+    "forbiddenAliases": [
+      "trace_id",
+      "requestId",
+      "x-request-id"
+    ]
+  },
+  "idempotency": {
+    "headerName": "Idempotency-Key",
+    "headerParamIn": "header",
+    "allowBodyRequestId": false,
+    "appliesToMethods": [
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+    ],
+    "replayHttpStatus": "same-as-first",
+    "replayHeader": "Idempotent-Replay",
+    "replayHeaderValue": "true",
+    "conflictHttpStatusMeaning": "HTTP 409 仅用于并发冲突或资源状态不允许（如重复状态迁移冲突）；绝不用于表示一次成功的幂等重放。幂等命中且原请求成功时返回与首次相同的 HTTP 状态码与响应体，并携带 Idempotent-Replay: true。",
+    "exemptPathKeywords": [
+      "login",
+      "logout",
+      "captcha",
+      "refresh-token",
+      "callback"
+    ],
+    "requireHeaderRequiredFlag": true,
+    "forbidNonHeaderParamNames": [
+      "Idempotency-Key",
+      "idempotencyKey",
+      "idempotency_key"
+    ]
+  },
+  "httpStatus": {
+    "success": [
+      200,
+      201,
+      204
+    ],
+    "badRequest": 400,
+    "unauthorized": 401,
+    "forbidden": 403,
+    "notFound": 404,
+    "conflict": 409,
+    "internalError": 500
+  },
+  "errorCode": {
+    "type": "integer",
+    "successValue": 0,
+    "pattern": "^(0|[1-9]\\d{5})$",
+    "businessErrorPattern": "^[1-9]\\d{5}$",
+    "scheme": "六位正整数 MMNNNN：MM 为两位模块号（10–99，10 为通用平台模块），NNNN 为四位序号（0001–9999）。禁止前导零字符串，因为 JSON 值类型为 integer。",
+    "standardCodes": [
+      {
+        "code": 0,
+        "symbol": "OK",
+        "httpStatus": 200,
+        "message": "success",
+        "meaning": "成功"
+      },
+      {
+        "code": 100001,
+        "symbol": "COMMON_INVALID_PARAM",
+        "httpStatus": 400,
+        "message": "请求参数不合法",
+        "meaning": "通用参数校验失败"
+      },
+      {
+        "code": 100002,
+        "symbol": "COMMON_UNAUTHORIZED",
+        "httpStatus": 401,
+        "message": "未认证或凭证已过期",
+        "meaning": "未登录或令牌无效"
+      },
+      {
+        "code": 100003,
+        "symbol": "COMMON_FORBIDDEN",
+        "httpStatus": 403,
+        "message": "无操作权限",
+        "meaning": "权限不足"
+      },
+      {
+        "code": 100004,
+        "symbol": "COMMON_NOT_FOUND",
+        "httpStatus": 404,
+        "message": "资源不存在",
+        "meaning": "目标资源不存在"
+      },
+      {
+        "code": 100005,
+        "symbol": "COMMON_CONFLICT",
+        "httpStatus": 409,
+        "message": "资源状态冲突",
+        "meaning": "并发修改或资源当前状态不允许该操作"
+      },
+      {
+        "code": 100006,
+        "symbol": "COMMON_IDEMPOTENCY_KEY_MISMATCH",
+        "httpStatus": 409,
+        "message": "幂等键对应的请求参数不一致",
+        "meaning": "同一 Idempotency-Key 携带了不同请求体"
+      },
+      {
+        "code": 100500,
+        "symbol": "COMMON_INTERNAL_ERROR",
+        "httpStatus": 500,
+        "message": "系统内部错误",
+        "meaning": "未预期服务端异常"
+      }
+    ]
+  },
+  "pathPattern": "^/v\\d+(/[a-z0-9-]+|/\\{[a-zA-Z][a-zA-Z0-9]*\\})+$",
+  "pathRule": "对外 REST 路径必须以 /v<版本号>/ 开头（如 /v1/cards/{cardNo}/freeze），资源名使用小写复数名词，禁止 /api/v1 双重前缀。",
+  "pagination": {
+    "pageParam": "pageNum",
+    "sizeParam": "pageSize",
+    "defaultPageNum": 1,
+    "defaultPageSize": 20,
+    "maxPageSize": 200
+  }
+}

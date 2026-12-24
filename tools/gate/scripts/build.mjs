@@ -100,7 +100,10 @@ if (external.length) {
   const walkTs = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walkTs(p, out); else if (e.name.endsWith('.ts')) out.push(p); } return out; };
   const h = crypto.createHash('sha256');
   for (const f of walkTs(path.join(gateDir, 'src')).sort()) { h.update(path.relative(gateDir, f).replaceAll('\\', '/')); h.update('\0'); h.update(fs.readFileSync(f)); }
-  fs.writeFileSync(path.join(distDir, 'src.sha256'), h.digest('hex') + '\n');
+  const stamp = h.digest('hex') + '\n';
+  fs.writeFileSync(path.join(distDir, 'src.sha256'), stamp);
+  // 可离线核验的受版本控制清单（dist/ 被 .gitignore 忽略；该文件入库用于 F-19 的离线重构校验）。
+  fs.writeFileSync(path.join(gateDir, 'src.sha256'), stamp);
 }
 
 console.log(JSON.stringify({

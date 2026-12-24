@@ -1,0 +1,14 @@
+{
+  "docTypes": ["PRD", "MOD", "FEAT"],
+  "excludedLinePrefixes": ["> 非目标：", "> 非技术范围说明："],
+  "patterns": [
+    { "id": "sql-ddl-dml", "label": "SQL DDL/DML 语句", "regex": "\\b(CREATE\\s+TABLE|ALTER\\s+TABLE|DROP\\s+TABLE|INSERT\\s+INTO|SELECT\\s+[A-Za-z*_,\\s]+\\s+FROM\\s+[A-Za-z_]+|UPDATE\\s+[A-Za-z_]+\\s+SET|DELETE\\s+FROM)\\b" },
+    { "id": "rest-endpoint", "label": "REST 接口路径/方法绑定", "regex": "\\b(GET|POST|PUT|PATCH|DELETE)\\s+/(api/)?v\\d+/|(/(api/)?v\\d+/[a-z0-9-]+/\\{?[a-zA-Z]\\}?)" },
+    { "id": "cache-key", "label": "缓存 Key / Redis 键设计", "regex": "(缓存\\s*Key|缓存键|cacheKey|Redis\\s*(key|键)|KEYS\\s*\\*)" },
+    { "id": "field-type-length", "label": "物理字段类型/长度定义", "regex": "(字段类型\\s*[:：]|VARCHAR\\s*\\(|\\bvarchar\\s*\\(|String\\s*\\(\\s*\\d+|长度\\s*[:：]\\s*\\d+\\s*(位|字符))" },
+    { "id": "timeout-ms", "label": "超时毫秒/秒参数设定", "regex": "(超时(时间|设置|阈值|参数)?\\s*(设为|设置为|为|：|:|=)?\\s*\\d+\\s*(ms|毫秒|秒)\\b|timeout\\s*[=:]\\s*\\d+)" },
+    { "id": "code-class-name", "label": "代码类名后缀（Service/Controller/Mapper/Repository）", "regex": "\\b[A-Z][A-Za-z0-9]*(Service|Controller|Repository|Mapper|Dao)\\b" },
+    { "id": "db-table-identifier", "label": "物理数据库表名（t_xxx 命名）", "regex": "\\bt_[a-z][a-z0-9]*(?:_[a-z0-9]+)+\\b" },
+    { "id": "tech-protocol-middleware", "label": "技术协议/中间件/性能指标实现选型词", "regex": "\\b(?:HTTPS?|RESTful|P95|P99|Redis|Kafka|RabbitMQ|RocketMQ|MySQL|PostgreSQL|Elasticsearch|Nginx|Docker|Kubernetes)\\b" }
+  ]
+}

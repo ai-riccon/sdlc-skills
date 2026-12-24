@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import YAML from 'yaml';
 import { PERMISSIONS, META } from '../contracts';
 import { sha256Hex } from '../normalize';
+import { appendAuditEvent } from '../audit';
 
 export interface ActorRecord {
   id: string;
@@ -56,6 +57,10 @@ export interface RunLease {
   lease_path: string;
 }
 
+export function agentForbiddenActions(): string[] {
+  return Array.isArray((PERMISSIONS as any).agentForbidden) ? (PERMISSIONS as any).agentForbidden.map(String) : [];
+}
+
 export function permissionPolicySha256(): string {
   return sha256Hex(JSON.stringify(PERMISSIONS));
 }
@@ -69,15 +74,30 @@ export function isPlaceholderActor(a: ActorRecord): boolean {
   return /replace-with|替换为|真实公钥|AAAA\.\.\.|TODO|FIXME/i.test(blob);
 }
 
+export function configOptOutReason(repoRoot: string): string | null {
+  const cfg = path.join(repoRoot, '.sdlc', 'config.yaml');
+  if (!fs.existsSync(cfg)) return null;
+  const c = readSimpleYaml(cfg);
+  if (!c) return null;
+  const explicitFalse = c.strict === false || c.strictRoles === false || c.roles?.strict === false;
+  if (!explicitFalse) return null;
+  const reason = String(c.strict_reason ?? c.strictReason ?? '').trim();
+  return reason || null;
+}
+
+/**
+ * 严格研发模式默认启用（契约 permissions.signature.strictDefaultForNewProjects=true）。
+ * 新项目/未配置项目一律按 strict 处理（fail-closed）；只有显式 config.yaml:
+ *   strict: false
+ *   strict_reason: <书面理由>
+ * 且不存在 .sdlc/actors.yaml 时才允许 legacy 兼容路径。缺少 strict_reason 的 strict:false 不生效。
+ */
 export function strictActorsEnabled(repoRoot: string): boolean {
   const actors = path.join(repoRoot, '.sdlc', 'actors.yaml');
   if (fs.existsSync(actors)) return true;
-  const cfg = path.join(repoRoot, '.sdlc', 'config.yaml');
-  if (fs.existsSync(cfg)) {
-    const c = readSimpleYaml(cfg);
-    if (c && (c.strict === true || c.strictRoles === true || c.roles?.strict === true)) return true;
-  }
-  return false;
+  if (configOptOutReason(repoRoot)) return false;
+  const signaturePolicy = (PERMISSIONS as any).signature || {};
+  return signaturePolicy.strictDefaultForNewProjects !== false;
 }
 
 export function loadActors(repoRoot: string): ActorRecord[] {
@@ -167,7 +187,7 @@ export function authorizeSkillStart(opts: { repoRoot: string; skill: string; rol
     }
   }
   if (!role) {
-    if (strict && !(opts.allowLegacyNoRole && !strict)) {
+    if (strict) {
       return { ok: false, rule_id: 'ROLE-UNAUTHORIZED-SKILL', message: `缺少 --role <R1..R10>：技能 ${skill} 启动授权角色为 ${(skillPerm.allowed_start_roles || []).join(' / ')}` };
     }
     return { ok: true, actor: actorRes.actor, role: undefined, outputTypes: [], policySha256: permissionPolicySha256() };
@@ -239,6 +259,14 @@ function signLeaseIfConfigured(data: any): string | undefined {
   return crypto.createHmac('sha256', key).update(leaseSigningPayload(data), 'utf8').digest('hex');
 }
 
+export function leaseFingerprint(lease: any): string {
+  const stable: any = {};
+  for (const k of ['schema_version', 'run_id', 'actor_id', 'actor_name', 'actor_kind', 'role', 'skill', 'output_type', 'output_types', 'base_commit', 'policy_sha256', 'skill_sha256', 'issued_at', 'expires_at', 'nonce','feature','task']) {
+    if (lease && lease[k] !== undefined) stable[k] = lease[k];
+  }
+  return sha256Hex(JSON.stringify(stable));
+}
+
 export function issueRunLease(opts: { repoRoot: string; auth: SkillAuthorization; skill: string; feature?: string; task?: string }): RunLease | null {
   if (!opts.auth.ok || !opts.auth.role) return null;
   const runsDir = path.join(opts.repoRoot, '.sdlc', 'runs');
@@ -271,12 +299,33 @@ export function issueRunLease(opts: { repoRoot: string; auth: SkillAuthorization
   };
   const data: any = { ...lease };
   delete data.lease_path;
-  if (opts.feature) data.feature = opts.feature;
-  if (opts.task) data.task = opts.task;
+  if (opts.feature) { data.feature = opts.feature; lease.feature = opts.feature; }
+  if (opts.task) { data.task = opts.task; lease.task = opts.task; }
   const sig = signLeaseIfConfigured(data);
   if (sig) { data.lease_signature = sig; data.local_unsigned = false; lease.lease_signature = sig; lease.local_unsigned = false; }
   fs.writeFileSync(leasePath, YAML.stringify(data, { lineWidth: 0 }), 'utf8');
+  const audit = appendAuditEvent(opts.repoRoot, 'run_lease_issued', {
+    run_id: lease.run_id, actor_id: lease.actor_id, actor_name: lease.actor_name, actor_kind: lease.actor_kind,
+    role: lease.role, skill: lease.skill, output_type: lease.output_type, output_types: lease.output_types || [],
+    policy_sha256: lease.policy_sha256, skill_sha256: lease.skill_sha256, issued_at: lease.issued_at, expires_at: lease.expires_at,
+    nonce: lease.nonce, lease_fingerprint: leaseFingerprint(data),
+  });
+  if (!audit.ok) throw new Error(`Run Lease 签发审计事件写入失败（fail-closed）：${audit.message}`);
   return lease;
+}
+
+export function findLeaseIssuanceAudit(repoRoot: string, runId: string): any | null {
+  const abs = path.join(repoRoot, '.sdlc', 'audit', 'events.jsonl');
+  if (!fs.existsSync(abs)) return null;
+  let hit: any = null;
+  for (const line of fs.readFileSync(abs, 'utf8').split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const e = JSON.parse(line);
+      if (e && e.type === 'run_lease_issued' && String(e.run_id || '') === String(runId)) hit = e;
+    } catch { /* malformed line handled by audit verify */ }
+  }
+  return hit;
 }
 
 export function loadLease(repoRoot: string, runId: string): any | null {
@@ -320,6 +369,12 @@ export function checkLeaseForExec(repoRoot: string, opts: { run?: string; role?:
   if (!opts.run) return { ok: false, message: '严格模式要求 --run <Run Lease ID>（由 context build --role ... --actor ... 生成），无租约不得执行' };
   const lease = loadLease(repoRoot, opts.run);
   if (!lease) return { ok: false, message: `Run Lease 不存在：${opts.run}` };
+  // 防篡改：租约关键授权字段必须与签发时写入的 hash-chain 审计事件一致；无签发记录视为来源不明（fail-closed）。
+  const issuance = findLeaseIssuanceAudit(repoRoot, opts.run);
+  if (!issuance) return { ok: false, message: `Run Lease ${opts.run} 缺少签发审计记录（run_lease_issued），来源不明或审计日志被删除，不得执行` };
+  if (String(issuance.lease_fingerprint || '') !== leaseFingerprint(lease)) {
+    return { ok: false, message: `Run Lease ${opts.run} 内容与签发审计记录不一致（role/skill/actor/policy/expires 等授权字段被篡改），拒绝执行` };
+  }
   if (!opts.allowCompleted && lease.status !== 'active') return { ok: false, message: `Run Lease ${opts.run} 非 active 状态：${lease.status}` };
   if (opts.allowCompleted && !['active', 'completed'].includes(String(lease.status))) return { ok: false, message: `Run Lease ${opts.run} 状态非法：${lease.status}` };
   if (Date.parse(String(lease.expires_at)) < Date.now()) return { ok: false, message: `Run Lease ${opts.run} 已过期（expires_at=${lease.expires_at}），请重新 context build` };
@@ -354,9 +409,12 @@ export function canSignDocType(opts: { repoRoot: string; signerIdOrName: string;
   const actors = loadActors(opts.repoRoot);
   const actor = actors.find(a => a.id === opts.signerIdOrName || a.name === opts.signerIdOrName);
   if (!strictActorsEnabled(opts.repoRoot)) return { ok: true, role: role || 'R10' };
+  const sigPolicy = perms.signature || {};
   if (!actor) return { ok: false, message: `签字人 ${opts.signerIdOrName} 未在 .sdlc/actors.yaml 注册` };
   if (!actor.active) return { ok: false, message: `签字人 ${actor.name} 已停用（active=false），不得签发` };
-  if (actor.kind !== 'human') return { ok: false, message: `APPROVAL-AGENT-FORBIDDEN：actor ${actor.name} 的 kind=${actor.kind}；Agent 永远不能签发，签字人必须是 kind: human` };
+  const forbidden = agentForbiddenActions();
+  if (sigPolicy.requireHumanKind !== false && actor.kind !== 'human' && (forbidden.includes('approve') || forbidden.includes('sign'))) return { ok: false, message: `APPROVAL-AGENT-FORBIDDEN：actor ${actor.name} 的 kind=${actor.kind}；Agent 永远不能签发，签字人必须是 kind: human` };
+  if (sigPolicy.requireHumanKind !== false && actor.kind !== 'human') return { ok: false, message: `APPROVAL-AGENT-FORBIDDEN：actor ${actor.name} 的 kind=${actor.kind}；Agent 永远不能签发，签字人必须是 kind: human` };
   if (!actor.public_key) return { ok: false, message: `签字人 ${actor.name} 缺少 human public_key，不能完成密码学验签` };
   if (isPlaceholderActor(actor)) return { ok: false, message: `签字人 ${actor.name} 仍是模板占位值（replace-with / 替换为 / 示例公钥），不得签发` };
   if (actor.signer_for.length > 0 && !actor.signer_for.includes(String(opts.docType).toUpperCase())) {
@@ -366,7 +424,8 @@ export function canSignDocType(opts: { repoRoot: string; signerIdOrName: string;
   if (!roles.some(r => allowed.includes(r))) return { ok: false, message: `签字人角色 ${roles.join('/') || '无'} 不在 ${opts.docType} 允许签发角色 [${allowed.join(', ')}] 内` };
   if (role && !actor.roles.includes(role)) return { ok: false, message: `签字人 ${actor.name} 未登记角色 ${role}（已登记：${actor.roles.join(', ')}）` };
   const author = String(opts.author || '').replace(/\s*\(.*\)\s*/g, '').trim();
-  if (author && (author === actor.name || author === actor.id || String(opts.author).endsWith(`(${actor.name})`))) {
+  const requireNonAuthor = dt.signerMustBeNonAuthor === true || sigPolicy.requireNonAuthorForAllSignedDocs === true;
+  if (requireNonAuthor && author && (author === actor.name || author === actor.id || String(opts.author).endsWith(`(${actor.name})`))) {
     return { ok: false, message: `${opts.docType} 要求非作者签发：${actor.name} 同时为起草人` };
   }
   return { ok: true, role: roles.find(r => allowed.includes(r)) };

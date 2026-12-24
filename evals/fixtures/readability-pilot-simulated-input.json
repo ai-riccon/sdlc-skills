@@ -1,5 +1,131 @@
 [
   {
+    "doc_id": "docs/design/sdlc-skills-detailed-design-and-usage-guide.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/design/sdlc-skills-detailed-design-and-usage-guide.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/design/sdlc-skills-detailed-design-and-usage-guide.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/governance/org-decisions-v2.1.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/governance/org-decisions-v2.1.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/governance/org-decisions-v2.1.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
     "doc_id": "docs/migration/v2-to-v2.1.md",
     "reader_id": "sim-reader-1",
     "reading_seconds": 45,
@@ -169,6 +295,69 @@
   },
   {
     "doc_id": "docs/README.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/reports/sdlc-skills-v2.1-audit-checklist.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/reports/sdlc-skills-v2.1-audit-checklist.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/reports/sdlc-skills-v2.1-audit-checklist.md",
     "reader_id": "sim-reader-3",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,
@@ -1638,7 +1827,7 @@
     "simulated": true
   },
   {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/review-report-template.md",
+    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/review-prompt.md",
     "reader_id": "sim-reader-1",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,
@@ -1659,7 +1848,7 @@
     "simulated": true
   },
   {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/review-report-template.md",
+    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/review-prompt.md",
     "reader_id": "sim-reader-2",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,
@@ -1680,196 +1869,7 @@
     "simulated": true
   },
   {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/review-report-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/security-incident-template.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/security-incident-template.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/security-incident-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/task-pack-template.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/task-pack-template.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/task-pack-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/technical-design-template.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/technical-design-template.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/technical-design-template.md",
+    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/review-prompt.md",
     "reader_id": "sim-reader-3",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,

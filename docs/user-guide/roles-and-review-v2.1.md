@@ -15,7 +15,7 @@
 | R9 运维负责人 | `sdlc-to-operations` | RUNBOOK、INCIDENT、SECURITY | 生产变更需 R9 确认 |
 | R10 治理/迭代兜底 | `sdlc-install`、`sdlc-governance`、`sdlc-grilling`、`sdlc-change-request`、`sdlc-to-release --output iter` | ITER、RELEASE、治理兜底 | 不允许启动 `sdlc-to-requirements` |
 
-规则：每个 Agent run 只能一个角色；换角色必须重新 `context build` 获取新 Run Lease；越权在参数校验后、任何写盘前拒绝并返回规则号。
+规则：每个 Agent run 只能一个角色；换角色必须重新 `context build` 获取新 Run Lease；越权在参数校验后、任何写盘前拒绝并返回规则号。严格模式为新项目默认值（`install-kit init` 生成 `.sdlc/config.yaml` `strict: true`）；legacy 逃生口必须显式 `strict: false` + 非空 `strict_reason`。`review-submit --role` 是评审角色，必须命中该技能 `review_roles`，且评审/派发自然人已在 `actors.yaml` 登记。`review-prepare` 在 `prompt_only` 或自动派发失败停下时返回 exit 3（需人工派发动作），不得当作成功继续自审。
 
 ## 2. 标准命令序列
 
@@ -30,11 +30,11 @@ node docs/00-governance/scripts/sdlc-gate.cjs review-self --file <文档> --role
 node docs/00-governance/scripts/sdlc-gate.cjs review-prepare --file <文档> --skill sdlc-to-requirements --role R1 --actor <id> --run <run_id>
 
 # 3) 回传独立 Critic 结果（needs_revision/reject 时整改后重新 self→prepare）
-node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档> --report <critic-result.json> --role R1
+node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档> --report <critic-result.json> --role R10 --actor <评审派发自然人>
 
 # 4) 一页人类终审卡与人工签发
 node docs/00-governance/scripts/sdlc-gate.cjs review-card --file <文档>
-node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档> --signer <非作者签发人> --role R1
+node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档> --signer <actors.yaml 登记的非作者人类> --role R1 --signature <sig>
 
 # 阶段门、交接、收敛与返工指标
 node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G1

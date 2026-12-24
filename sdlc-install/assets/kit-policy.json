@@ -1,7 +1,8 @@
 {
-  "kitVersion": "2.1.0",
-  "packVersion": "2.1.0",
+  "kitVersion": "2.1.1",
+  "packVersion": "2.1.1",
   "replacePrefixes": [
+    "contracts/",
     "docs/00-governance/templates/",
     "docs/00-governance/scripts/",
     "docs/standards/"

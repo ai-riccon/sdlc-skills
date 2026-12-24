@@ -736,11 +736,21 @@ export function approveDocument(opts: {
   if (target.spec.requiresApprovalSignature === false) {
     return { ok: false, exitCode: 1, step: 'step0-locate', message: nonApprovalGateMessage(target.type) };
   }
-  if (strictActorsEnabled(repoRoot)) {
-    const agentEnv = detectAgentSigningEnvironment();
-    if (agentEnv) {
-      return { ok: false, exitCode: 1, step: 'step1-human-signature', rule_id: 'APPROVAL-AGENT-FORBIDDEN', message: `APPROVAL-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），禁止由 Agent 会话发起人工签发；必须由人类在可信终端/硬件密钥环境执行 approve` };
+  const strict = strictActorsEnabled(repoRoot);
+  // Agent 环境检测与 strict 解耦：任何项目状态下 Agent 会话都不得发起人类签发。
+  let extraAgentEnvVars: string[] = [];
+  {
+    const cfgAbs = path.join(repoRoot, '.sdlc', 'config.yaml');
+    if (fs.existsSync(cfgAbs)) {
+      try {
+        const cfg = YAML.parse(fs.readFileSync(cfgAbs, 'utf8'));
+        if (Array.isArray(cfg?.agent_env_vars)) extraAgentEnvVars = cfg.agent_env_vars.map((x: any) => String(x));
+      } catch { /* malformed config surfaces elsewhere; env detection still runs with contract defaults */ }
     }
+  }
+  const agentEnv = detectAgentSigningEnvironment(process.env, extraAgentEnvVars);
+  if (agentEnv) {
+    return { ok: false, exitCode: 1, step: 'step1-human-signature', rule_id: 'APPROVAL-AGENT-FORBIDDEN', message: `APPROVAL-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），禁止由 Agent 会话发起人工签发；必须由人类在可信终端/硬件密钥环境执行 approve` };
   }
 
   // Kit manifest version lock enforced for approve unless explicitly skipped in tests
@@ -753,17 +763,42 @@ export function approveDocument(opts: {
     }
   }
 
-  // Step 1: human signer in owners.yaml & != author
+  // Step 1: human signer registry —— 严格模式唯一事实源为 .sdlc/actors.yaml；owners.yaml 仅作非严格 legacy 兼容读取。
   const signerArg = String(opts.signer || '').trim();
-  const owner = ctx.owners.find(o => o.id === signerArg || o.name === signerArg);
-  if (!owner) {
-    return {
-      ok: false, exitCode: 1, step: 'step1-signer-registry',
-      message: `签字人【${signerArg}】未在 .sdlc/owners.yaml 中登记为自然人（须本人先登记 owners.yaml 的 owners: [{id, name}]，Agent 绝不代签或自动补人）`,
-    };
+  let owner: { id: string; name: string; role?: string } | undefined;
+  let signerActor: any = null;
+  if (strict) {
+    const actor = loadActors(repoRoot).find(a => a.id === signerArg || a.name === signerArg);
+    if (!actor) {
+      return {
+        ok: false, exitCode: 1, step: 'step1-signer-registry', rule_id: 'APPROVAL-SIGNATURE-REQUIRED',
+        message: `APPROVAL-SIGNATURE-REQUIRED：签字人【${signerArg}】未在 .sdlc/actors.yaml 注册（严格模式签发人唯一事实源为 actors.yaml 中 kind: human 且带真实 public_key 的自然人；owners.yaml 不再作为严格模式签发依据）`,
+      };
+    }
+    if (actor.kind !== 'human') {
+      return { ok: false, exitCode: 1, step: 'step1-signer-registry', rule_id: 'APPROVAL-AGENT-FORBIDDEN', message: `APPROVAL-AGENT-FORBIDDEN：actor ${actor.name} 的 kind=${actor.kind}；Agent 永远不能签发，签字人必须是 kind: human` };
+    }
+    if (!actor.active) return { ok: false, exitCode: 1, step: 'step1-signer-registry', rule_id: 'APPROVAL-SIGNATURE-REQUIRED', message: `APPROVAL-SIGNATURE-REQUIRED：签字人 ${actor.name} 已停用（active=false），不得签发` };
+    if (!actor.public_key) {
+      return { ok: false, exitCode: 1, step: 'step1-signer-registry', rule_id: 'APPROVAL-SIGNATURE-REQUIRED', message: `APPROVAL-SIGNATURE-REQUIRED：签字人 ${actor.name} 在 actors.yaml 未登记 public_key，无法完成人类密码学验签` };
+    }
+    signerActor = actor;
+    owner = { id: actor.id, name: actor.name, role: actor.roles?.[0] };
+  } else {
+    const legacyOwner = ctx.owners.find(o => o.id === signerArg || o.name === signerArg);
+    if (!legacyOwner) {
+      return {
+        ok: false, exitCode: 1, step: 'step1-signer-registry',
+        message: `签字人【${signerArg}】未在 .sdlc/owners.yaml 中登记为自然人（须本人先登记 owners.yaml 的 owners: [{id, name}]，Agent 绝不代签或自动补人）`,
+      };
+    }
+    owner = legacyOwner;
   }
   if (new RegExp(STATUS.forbiddenSignerCodePattern).test(owner.name) || new RegExp(STATUS.forbiddenSignerCodePattern).test(owner.id)) {
     return { ok: false, exitCode: 1, step: 'step1-signer-registry', message: `签字人姓名/ID 为角色代号或非法格式（${owner.id}/${owner.name}），拒绝作为自然人签发人` };
+  }
+  if (strict && signerActor && /replace-with|替换为|真实公钥|AAAA\.\.\.|TODO|FIXME/i.test(`${signerActor.id}|${signerActor.name}|${signerActor.public_key || ''}`)) {
+    return { ok: false, exitCode: 1, step: 'step1-signer-registry', rule_id: 'APPROVAL-SIGNATURE-REQUIRED', message: `APPROVAL-SIGNATURE-REQUIRED：签字人 ${signerActor.name} 仍是模板占位值（replace-with / 替换为 / 示例公钥），不得签发` };
   }
   const authorBase = String(target.author || '').replace(/\s*\(.*\)\s*/g, '').trim();
   if (owner.name === target.author || owner.name === authorBase || owner.id === target.author || (target.author && target.author.endsWith(`(${owner.name})`))) {
@@ -785,11 +820,8 @@ export function approveDocument(opts: {
     return { ok: false, exitCode: 1, step: 'step1-signer-role', message: `ROLE-SIGNER-NOT-ALLOWED：${signerRole.message}` };
   }
   let verifiedSignature: any = null;
-  if (strictActorsEnabled(repoRoot)) {
-    const actor = loadActors(repoRoot).find(a => a.id === owner.id || a.name === owner.name);
-    if (!actor || !actor.public_key) {
-      return { ok: false, exitCode: 1, step: 'step1-human-signature', rule_id: 'APPROVAL-SIGNATURE-REQUIRED', message: `APPROVAL-SIGNATURE-REQUIRED：签字人 ${owner.name} 在 actors.yaml 未登记 public_key，无法完成人类密码学验签` };
-    }
+  if (strict) {
+    const actor = signerActor;
     if (!opts.signature) {
       return { ok: false, exitCode: 1, step: 'step1-human-signature', rule_id: 'APPROVAL-SIGNATURE-REQUIRED', message: 'APPROVAL-SIGNATURE-REQUIRED：严格模式签发必须提供 --signature <签名文件|base64>（对 sdlc-gate approval-payload 输出的人类签名）' };
     }

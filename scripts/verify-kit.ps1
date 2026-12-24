@@ -136,11 +136,31 @@ foreach ($rel in @('AGENTS.md', 'docs/README.md', 'docs/00-governance/ownership-
 }
 
 # policy coverage
-foreach ($prefix in @('docs/00-governance/templates/', 'docs/00-governance/scripts/', 'docs/standards/')) {
+foreach ($prefix in @('contracts/', 'docs/00-governance/templates/', 'docs/00-governance/scripts/', 'docs/standards/')) {
     if (@($policy['replacePrefixes']) -notcontains $prefix) { Fail "kit-policy 缺少 replacePrefixes：$prefix" }
 }
 foreach ($lf in @($policy['livingFiles'])) {
     if (-not (Test-Path -LiteralPath (Join-Path $KitRoot ($lf -replace '/', '\')) -PathType Leaf)) { Fail "kit 缺少活文档种子：$lf" }
+}
+# 只读契约副本随 kit 分发（policy_sha256 / 受保护路径 / 评审角色矩阵在安装项目内可执行）
+$KitContracts = Join-Path $KitRoot 'contracts'
+$RepoContracts = Join-Path $PackRoot 'contracts'
+if (-not (Test-Path -LiteralPath $KitContracts -PathType Container)) { Fail 'kit 缺少 contracts/ 只读副本（kit-policy replacePrefixes 含 contracts/）' }
+elseif (Test-Path -LiteralPath $RepoContracts -PathType Container) {
+    $contractDiff = 0; $contractCount = 0
+    $kitCPrefix = $KitContracts.TrimEnd('\', '/').Length + 1
+    foreach ($f in Get-ChildItem -LiteralPath $KitContracts -Recurse -File -Force) {
+        $rel = $f.FullName.Substring($kitCPrefix) -replace '\\', '/'
+        $repoFile = Join-Path $RepoContracts ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+        $contractCount++
+        if (-not (Test-Path -LiteralPath $repoFile -PathType Leaf)) { Fail "kit/contracts 文件在仓库 contracts/ 不存在：$rel"; $contractDiff++; continue }
+        if ((Get-Sha256 $f.FullName) -ne (Get-Sha256 $repoFile)) { Fail "kit/contracts 与仓库 contracts 不一致：$rel"; $contractDiff++ }
+    }
+    foreach ($rf in Get-ChildItem -LiteralPath $RepoContracts -Recurse -File -Force) {
+        $rel = [System.IO.Path]::GetRelativePath($RepoContracts, $rf.FullName) -replace '\\', '/'
+        if (-not (Test-Path -LiteralPath (Join-Path $KitContracts ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)) -PathType Leaf)) { Fail "仓库 contracts 文件未同步进 kit/contracts：$rel"; $contractDiff++ }
+    }
+    if ($contractDiff -eq 0) { Pass "kit/contracts 只读副本与仓库 contracts/ 完全一致（$contractCount 个文件）" }
 }
 
 # v2.1: dist↔src stamp、dist↔kit bundle、codegen 零漂移、模板 section-spec 完整性

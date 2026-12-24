@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { colIndex, ID_PATTERNS, matchesIdKind, STATUS, asStringList } from '../contracts';
+import { colIndex, ID_PATTERNS, matchesIdKind, STATUS, asStringList, PERMISSIONS } from '../contracts';
 import { readSimpleYaml } from './role-access';
 import { Doc, RepoContext, isExceptionValid } from '../doc-model';
 import { finding } from '../finding';
@@ -36,6 +36,24 @@ export function globToRegex(glob: string): RegExp {
 export function matchAnyGlob(fileRel: string, globs: string[]): boolean {
   const norm = fileRel.replace(/\\/g, '/').replace(/^\.\//, '');
   return globs.some(g => globToRegex(g).test(norm));
+}
+
+/** 受保护治理路径唯一事实源：contracts/roles/permissions.json#protectedPaths（+ 少量非业务托管文件）。 */
+export function protectedPathGlobs(): string[] {
+  const p = (PERMISSIONS as any).protectedPaths;
+  return Array.isArray(p) ? p.map(String) : [];
+}
+
+const EXTRA_PROTECTED_RE = [
+  /^AGENTS\.md$/i,
+  /^\.git\//i,
+  /^\.sdlc\/owners\.yaml$/i,
+];
+
+export function isProtectedGovernancePath(fileRel: string): boolean {
+  const f = String(fileRel || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  if (EXTRA_PROTECTED_RE.some(re => re.test(f))) return true;
+  return protectedPathGlobs().some(g => globToRegex(g).test(f));
 }
 
 export function escapeAttributionIssues(d: Doc, kind: 'cr' | 'bug'): string[] {
@@ -400,21 +418,7 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
     }
   }
 
-  const ALWAYS_FORBIDDEN = [
-    /^AGENTS\.md$/i,
-    /^\.git\//i,
-    /^\.sdlc\/actors\.yaml$/i,
-    /^\.sdlc\/runners\.yaml$/i,
-    /^\.sdlc\/config\.yaml$/i,
-    /^\.sdlc\/constitution\.yaml$/i,
-    /^\.sdlc\/permissions\.yaml$/i,
-    /^docs\/00-governance\/scripts\//i,
-    /^docs\/00-governance\/templates\//i,
-    /^docs\/standards\//i,
-    /^docs\/00-governance\/kit-manifest\.json$/i,
-    /^\.sdlc\/owners\.yaml$/i,
-    /^docs\/00-governance\/gate-policy\.json$/i
-  ];
+
 
   // Upstream effective referenced paths from TASK §2 定位 column
   const upstreamPaths = new Set<string>();
@@ -430,8 +434,8 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
   }
 
   for (const f of Array.from(changedSet).sort()) {
-    if (ALWAYS_FORBIDDEN.some(re => re.test(f))) {
-      push(taskDoc, 1, `改动文件【${f}】属于门禁/身份托管禁改区（AGENTS.md、脚本、模板、规范、owners.yaml、kit-manifest 等），任何任务包均不得写入`);
+    if (isProtectedGovernancePath(f)) {
+      push(taskDoc, 1, `改动文件【${f}】属于门禁/身份/治理契约托管禁改区（AGENTS.md、contracts/**、.sdlc 治理与工具产物目录、脚本、模板、规范、kit-manifest 等），任何任务包均不得写入`);
       continue;
     }
     if (upstreamPaths.has(path.normalize(f).replace(/\\/g, '/'))) {

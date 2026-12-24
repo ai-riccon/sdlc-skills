@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "generated_at": "2026-12-24T08:47:49.996Z",
-  "project_root": "C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-full-flow-4EVDbU",
+  "generated_at": "2026-12-24T15:19:52.105Z",
+  "project_root": "C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-full-flow-WeH4Ys",
   "steps": [
     {
       "name": "G0 治理基座与角色隔离",
@@ -21,7 +21,7 @@
     },
     {
       "name": "G4 开工门禁",
-      "detail": "生成 R6 实现租约 run-20261224084731-8480cb51（含 v2.1 必填字段），G4 stage-check 与 handoff 通过。"
+      "detail": "生成 R6 实现租约 run-20261224151923-696a76b0（含 v2.1 必填字段），G4 stage-check 与 handoff 通过。"
     },
     {
       "name": "G5 实现与交付评审",
@@ -47,7 +47,7 @@
     },
     {
       "ok": true,
-      "assertion": "G0→G1 handoff 由真实阶段门验证后生成（HO-G0-R10-R1-20261224084701-f8cb）"
+      "assertion": "G0→G1 handoff 由真实阶段门验证后生成（HO-G0-R10-R1-20261224151837-61e9）"
     },
     {
       "ok": true,
@@ -71,7 +71,7 @@
     },
     {
       "ok": true,
-      "assertion": "Agent actor 永远不能签发（approve 被拒绝：签字人【dev-agent】未在 .sdlc/owners.yaml 中登记为自然人（须本人先登记 owners.yaml 的 owners: [{id, name}]，Agent 绝不代签或自动补人））"
+      "assertion": "Agent actor 永远不能签发（approve 被拒绝：APPROVAL-AGENT-FORBIDDEN）"
     },
     {
       "ok": true,

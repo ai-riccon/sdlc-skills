@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import * as F from './helpers/fixtures.mjs';
 
 const LIB = F.LIB;
@@ -68,7 +69,7 @@ test('V21-REVIEW: 独立评审闭环（prompt_only 停下 → 隔离校验 → �
   r = F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
   assert.equal(r.code, 0);
   r = F.runCli(root, ['review-prepare', '--file', doc.rel, '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--run', lease, '--json']);
-  assert.equal(r.code, 0);
+  assert.equal(r.code, 3, 'prompt_only 停下等待人类派发属于 ACTION_REQUIRED（exit 3）');
   assert.equal(r.json.status, 'awaiting_independent_review');
   assert.equal(r.json.request.dispatch_mode, 'prompt_only');
   const reqPath = path.join(root, r.json.request.prompt_path, '..', 'request-r1.json');
@@ -79,7 +80,7 @@ test('V21-REVIEW: 独立评审闭环（prompt_only 停下 → 隔离校验 → �
   const badIso = criticPayload(request, doc.rel, { reviewer_kind: 'subagent' });
   delete badIso.human_attestation;
   fs.writeFileSync(path.join(root, 'bad-iso.json'), JSON.stringify(badIso));
-  r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'bad-iso.json'), '--role', 'R1', '--json']);
+  r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'bad-iso.json'), '--role', 'R10', '--json']);
   assert.equal(r.code, 1);
   assert.equal(r.json.rule_id, 'REVIEWER-ISOLATION-UNVERIFIED');
   assert.equal(F.runCli(root, ['review-card', '--file', doc.rel, '--json']).code, 1, '无独立 accept 不得生成终审卡');
@@ -87,7 +88,7 @@ test('V21-REVIEW: 独立评审闭环（prompt_only 停下 → 隔离校验 → �
   // 2) 评审通过
   const good = criticPayload(request, doc.rel);
   fs.writeFileSync(path.join(root, 'good.json'), JSON.stringify(good));
-  r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'good.json'), '--role', 'R1', '--json']);
+  r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'good.json'), '--role', 'R10', '--json']);
   assert.equal(r.code, 0, r.json.message);
   assert.equal(r.json.computedOutcome, 'accept');
 
@@ -156,14 +157,14 @@ test('V21-REVIEW: 连续 3 轮同一 finding 触发 REVIEW-ROUND-LIMIT 升级', 
     // 每轮目标内容/评审状态变化后，作者必须先重新自检，再进入独立评审
     F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
     r = F.runCli(root, ['review-prepare', '--file', doc.rel, '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--run', lease, '--json']);
-    assert.equal(r.code, 0, `round ${round} prepare: ${r.json.message}`);
+    assert.equal(r.code, 3, `round ${round} prepare prompt_only expected exit 3: ${r.json.message}`);
     const request = JSON.parse(fs.readFileSync(path.join(root, '.sdlc/reviews/PRD-100/request-r' + round + '.json'), 'utf8'));
     const bad = criticPayload(request, doc.rel, { verdict: 'needs_revision' });
     bad.items[0].verdict = 'fail'; bad.items[0].reason = 'AC 缺少可观察结果'; bad.items[0].severity = 'P0'; bad.axes.spec_compliance = 'fail';
     bad.findings = [{ finding_id: 'F-1', severity: 'P0', axis: 'spec', file: doc.rel, anchor: '§1', issue: 'AC 缺少可观察结果', evidence: '§1', required_fix: '补充可观察结果', verification: '重跑 lint' }];
     const p = path.join(root, `bad-r${round}.json`);
     fs.writeFileSync(p, JSON.stringify(bad));
-    r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', p, '--role', 'R1', '--json']);
+    r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', p, '--role', 'R10', '--json']);
     if (round < 3) assert.equal(r.code, 0, `round ${round} submit expected needs_revision: ${r.json.message}`);
     else { assert.equal(r.code, 1, `round 3 expected REVIEW-ROUND-LIMIT: ${JSON.stringify(r.json).slice(0, 500)}`); assert.equal(r.json.rule_id, 'REVIEW-ROUND-LIMIT'); }
   }
@@ -302,6 +303,13 @@ test('V21-REVIEW: 已验证 subprocess adapter 自动派发独立评审并进入
   const rs = F.runCli(root, ['review-status', '--file', doc.rel, '--json']);
   assert.equal(rs.code, 0);
   assert.equal(rs.json.next_action, 'human_final_review_and_approve');
+  const receiptPath = path.join(root, '.sdlc/reviews/PRD-100/dispatch-receipt-r1.json');
+  assert.ok(fs.existsSync(receiptPath), '自动派发必须落盘 dispatch-receipt');
+  const receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8'));
+  assert.equal(receipt.session_id, 'critic-auto-session-002');
+  assert.equal(receipt.reviewer_run_id, 'critic-auto-run-001');
+  const auditEvents = fs.readFileSync(path.join(root, '.sdlc/audit/events.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).map(JSON.parse);
+  assert.ok(auditEvents.some(e => e.type === 'review_dispatched' && e.request_id === receipt.request_id), '自动派发必须进入审计链');
 });
 
 test('V21-EXCEPTION: R10 人类验签紧急例外 ≤7 天，自动生成补偿评审 TASK，过期/缺任务可审计', () => {
@@ -444,4 +452,455 @@ test('V21-REFLOW-48H: 逃逸归因 CR 超过 48h 缺 gate_improvement_ref 被 re
   const cli = F.runCli(root, ['reflow']);
   assert.equal(cli.code, 1);
   assert.equal(cli.json.overdue.length >= 1, true);
+});
+
+function g0ReadyStrict() {
+  const root = strictRepo();
+  fs.writeFileSync(path.join(root, '.sdlc/constitution.yaml'), 'constitution:\n  - 人类负责关键评审与签发，Agent 不得签发。\n');
+  fs.writeFileSync(path.join(root, '.sdlc/runners.yaml'), 'active_adapter: ""\nrunners: []\n');
+  return root;
+}
+
+function startPromptOnlyReview(root, doc, { role = 'R1', actor = 'licon', skill = 'sdlc-to-requirements', output = 'prd' } = {}) {
+  let r = F.runCli(root, ['context', 'build', '--skill', skill, '--role', role, '--actor', actor, '--output', output, '--json']);
+  assert.equal(r.code, 0, r.json?.message || r.stdout.slice(-400));
+  const lease = r.json.lease.run_id;
+  r = F.runCli(root, ['review-self', '--file', doc.rel, '--role', role, '--actor', actor, '--output', output, '--json']);
+  assert.equal(r.code, 0, r.json?.message || r.stdout.slice(-400));
+  r = F.runCli(root, ['review-prepare', '--file', doc.rel, '--skill', skill, '--role', role, '--actor', actor, '--run', lease, '--json']);
+  assert.equal(r.code, 3, `prompt_only review-prepare 必须 exit 3：${r.json?.message || r.stdout.slice(-400)}`);
+  assert.equal(r.json.status, 'awaiting_independent_review');
+  const reqPath = path.join(root, r.json.state.request_path);
+  const request = JSON.parse(fs.readFileSync(reqPath, 'utf8'));
+  return { lease, request, reqPath };
+}
+
+function treeSnapshot(dir, base = dir, out = {}) {
+  if (!fs.existsSync(dir)) return out;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, e.name);
+    const rel = path.relative(base, abs).replace(/\\/g, '/');
+    if (e.isDirectory()) treeSnapshot(abs, base, out);
+    else out[rel] = crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+  }
+  return out;
+}
+
+test('V21-F01-STRICT-DEFAULT: 干净 init 默认 strict，无 actors 时 context/exec/approve 全部 fail-closed；legacy 逃生口需书面理由', () => {
+  const root = F.initCleanStrictSandbox();
+  const cfg = fs.readFileSync(path.join(root, '.sdlc/config.yaml'), 'utf8');
+  assert.match(cfg, /strict:\s*true/);
+  assert.equal(fs.existsSync(path.join(root, '.sdlc/actors.yaml')), false);
+  let r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-implement', '--json']);
+  assert.equal(r.code, 1, r.stdout);
+  assert.ok(['ROLE-ACTOR-NOT-REGISTERED', 'ROLE-UNAUTHORIZED-SKILL'].includes(r.json.rule_id), JSON.stringify(r.json));
+  assert.equal(fs.existsSync(path.join(root, '.sdlc/runs')), false, '授权失败必须零写盘');
+  const doc = F.writeDoc(root, 'PRD');
+  r = F.runCli(root, ['approve', '--file', doc.rel, '--signer', '王芳', '--json']);
+  assert.equal(r.code, 1, r.stdout);
+  assert.ok(['APPROVAL-SIGNATURE-REQUIRED', 'APPROVAL-AGENT-FORBIDDEN'].includes(r.json.rule_id), JSON.stringify(r.json));
+  assert.match(fs.readFileSync(path.join(root, doc.rel), 'utf8'), /status: draft/);
+  F.writeDoc(root, 'TASK');
+  r = F.runCli(root, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--json']);
+  assert.notEqual(r.code, 0);
+  assert.ok(r.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED'), JSON.stringify(r.json).slice(0, 600));
+
+  // strict:false 缺 strict_reason 仍按 strict 处理（fail-closed）
+  const noReason = F.initCleanStrictSandbox();
+  fs.writeFileSync(path.join(noReason, '.sdlc/config.yaml'), 'strict: false\n');
+  r = F.runCli(noReason, ['context', 'build', '--skill', 'sdlc-implement', '--role', 'R6', '--json']);
+  assert.equal(r.code, 1);
+  assert.ok(['ROLE-ACTOR-NOT-REGISTERED', 'ROLE-UNAUTHORIZED-SKILL'].includes(r.json.rule_id));
+
+  // 显式 strict:false + strict_reason 才进入 legacy 兼容
+  const optOut = F.initCleanStrictSandbox();
+  fs.writeFileSync(path.join(optOut, '.sdlc/config.yaml'), 'strict: false\nstrict_reason: "R10 书面批准的 legacy 过渡期"\n');
+  r = F.runCli(optOut, ['context', 'build', '--skill', 'sdlc-implement', '--role', 'R6', '--json']);
+  assert.equal(r.code, 0, JSON.stringify(r.json).slice(0, 400));
+
+  // D-1 坑位：老项目无 config.yaml（未显式声明 strict）upgrade 必须进入破坏性预检 exit 3 零写盘，不能静默翻成 strict
+  const old = F.initCleanStrictSandbox({ prefix: 'sdlc-f01-upgrade-' });
+  fs.rmSync(path.join(old, '.sdlc/config.yaml'), { force: true });
+  const before = treeSnapshot(old);
+  const pre = F.runPwshFile(F.INSTALL_KIT_PS1, ['-Action', 'upgrade', '-ProjectRoot', old, '-Json']);
+  assert.equal(pre.code, 3, pre.out.slice(-800));
+  const preJson = JSON.parse(pre.stdout.replace(/^[^{]*/, '').replace(/[^}]*$/, ''));
+  assert.equal(preJson.strictDefaultChange, true);
+  assert.deepEqual(treeSnapshot(old), before, '破坏性预检必须零写盘');
+  const applied = F.runPwshFile(F.INSTALL_KIT_PS1, ['-Action', 'upgrade', '-ProjectRoot', old, '-ApplyMigration']);
+  assert.ok([0, 3].includes(applied.code), applied.out.slice(-800));
+  assert.match(fs.readFileSync(path.join(old, '.sdlc/config.yaml'), 'utf8'), /strict:\s*true/);
+});
+
+test('V21-F02-LEASE-TAMPER: 篡改/伪造 Run Lease 被审计指纹拦截；受保护路径含工具产物与 contracts', () => {
+  const root = strictRepo();
+  const r0 = F.runCli(root, ['context', 'build', '--skill', 'sdlc-implement', '--role', 'R6', '--actor', 'zhaomin', '--json']);
+  assert.equal(r0.code, 0, r0.json?.message);
+  const leaseId = r0.json.lease.run_id;
+  const auditFile = path.join(root, '.sdlc/audit/events.jsonl');
+  const auditText = fs.readFileSync(auditFile, 'utf8');
+  assert.ok(auditText.split(/\r?\n/).filter(Boolean).map(JSON.parse).some(e => e.type === 'run_lease_issued' && e.run_id === leaseId), '租约签发必须写审计 hash-chain 事件');
+  // 篡改 role/skill
+  const leaseAbs = path.join(root, '.sdlc/runs', `${leaseId}.yaml`);
+  let leaseRaw = fs.readFileSync(leaseAbs, 'utf8');
+  leaseRaw = leaseRaw.replace(/^role:\s*R6\s*$/m, 'role: R5').replace(/^skill:\s*sdlc-implement\s*$/m, 'skill: sdlc-to-requirements');
+  fs.writeFileSync(leaseAbs, leaseRaw);
+  let r = F.runCli(root, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', leaseId, '--json']);
+  assert.notEqual(r.code, 0);
+  assert.ok(r.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED') || /ROLE|EXEC-LEASE/.test(JSON.stringify(r.json)), JSON.stringify(r.json).slice(0, 800));
+  assert.ok(r.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /篡改|不一致|审计/.test(f.message)), JSON.stringify(r.json).slice(0, 900));
+
+  // 伪造（复制改 run_id）：缺少签发审计记录
+  const forgedId = 'run-forged-0001';
+  fs.writeFileSync(path.join(root, '.sdlc/runs', `${forgedId}.yaml`), fs.readFileSync(leaseAbs, 'utf8').replace(/^run_id:.*$/m, `run_id: ${forgedId}`));
+  r = F.runCli(root, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', forgedId, '--json']);
+  assert.notEqual(r.code, 0);
+  assert.ok(r.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /签发审计记录/.test(f.message)), JSON.stringify(r.json).slice(0, 900));
+
+  // 契约受保护路径包含 .sdlc/runs/reviews/handoffs/evidence 与 contracts/**
+  const perms = JSON.parse(fs.readFileSync(path.join(F.REPO_ROOT, 'contracts/roles/permissions.json'), 'utf8'));
+  for (const p of ['.sdlc/runs/**', '.sdlc/reviews/**', '.sdlc/handoffs/**', '.sdlc/evidence/**', 'contracts/**']) {
+    assert.ok(perms.protectedPaths.includes(p), `protectedPaths 缺少 ${p}`);
+  }
+  const taskRaw = ['---', 'code: TASK-SCOPE-01', 'status: effective', 'template_version: v2.1', 'title: 越界测试', 'write_scope:', '  - ".sdlc/runs/**"', '  - "contracts/**"', '  - "src/**"', '---', '', '# 越界测试', '', '## 完成判据', '', '- [ ] 不改治理路径', ''].join('\n');
+  const taskAbs = path.join(root, 'docs/tasks/TASK-SCOPE-01-demo.md');
+  fs.mkdirSync(path.dirname(taskAbs), { recursive: true });
+  fs.writeFileSync(taskAbs, taskRaw);
+  const doc = LIB.parseDocFromRaw(taskAbs, taskRaw, root);
+  const ctx = { repoRoot: root, docs: [doc], docsByCode: new Map([[doc.code, [doc]]]) };
+  const findings = LIB.runScopeGateRules(ctx, { taskCode: doc.code, changedFiles: ['.sdlc/runs/evil.yaml', 'contracts/roles/permissions.json', 'src/ok.ts'] });
+  assert.ok(findings.some(f => f.rule_id === 'EXEC-SCOPE-GATE' && /\.sdlc\/runs\/evil\.yaml/.test(f.message) && /禁改区/.test(f.message)), JSON.stringify(findings));
+  assert.ok(findings.some(f => f.rule_id === 'EXEC-SCOPE-GATE' && /contracts\/roles\/permissions\.json/.test(f.message) && /禁改区/.test(f.message)), JSON.stringify(findings));
+});
+
+test('V21-F03-SIGNER-ACTORS: 严格模式仅治理种子四件套且无 owners.yaml 也能由 actors.yaml 非作者人类完成签发', () => {
+  const root = g0ReadyStrict();
+  fs.rmSync(path.join(root, '.sdlc/owners.yaml'), { force: true });
+  const doc = F.writeDoc(root, 'PRD');
+  const { request } = startPromptOnlyReview(root, doc);
+  const good = criticPayload(request, doc.rel);
+  fs.writeFileSync(path.join(root, 'good.json'), JSON.stringify(good));
+  let r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'good.json'), '--role', 'R10', '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  assert.equal(r.json.computedOutcome, 'accept');
+  r = F.runCli(root, ['review-card', '--file', doc.rel, '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  r = F.runCli(root, ['approval-payload', '--file', doc.rel, '--signer', '王芳', '--role', 'R1', '--date', '2026-12-24', '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  const sigPath = path.join(root, 'wangfang.sig');
+  fs.writeFileSync(sigPath, signPayload('wangfang', r.json.payload));
+  r = F.runCli(root, ['approve', '--file', doc.rel, '--signer', '王芳', '--role', 'R1', '--date', '2026-12-24', '--signature', sigPath, '--json']);
+  assert.equal(r.code, 0, r.json?.message || r.stdout.slice(-800));
+  assert.match(fs.readFileSync(path.join(root, doc.rel), 'utf8'), /status: effective/);
+
+  // owners.yaml 存在但不一致时不再成为严格模式签发依据
+  const root2 = strictRepo();
+  fs.writeFileSync(path.join(root2, '.sdlc/owners.yaml'), 'owners:\n  - id: ghost\n    name: 幽灵\n');
+  const doc2 = F.writeDoc(root2, 'PRD');
+  r = F.runCli(root2, ['approve', '--file', doc2.rel, '--signer', '幽灵', '--role', 'R1', '--json']);
+  assert.equal(r.code, 1);
+  assert.equal(r.json.rule_id, 'APPROVAL-SIGNATURE-REQUIRED', JSON.stringify(r.json));
+  assert.match(String(r.json.message), /actors\.yaml/);
+});
+
+test('V21-F04-AGENT-ENV: SDLC_AGENT_RUN=1 与 config 声明的变量均触发 APPROVAL-AGENT-FORBIDDEN（与 strict 解耦）', () => {
+  const root = strictRepo();
+  const doc = F.writeDoc(root, 'PRD');
+  let r = F.runCli(root, ['approve', '--file', doc.rel, '--signer', '王芳', '--role', 'R1', '--json'], { env: { ...process.env, SDLC_AGENT_RUN: '1' } });
+  assert.equal(r.code, 1);
+  assert.equal(r.json.rule_id, 'APPROVAL-AGENT-FORBIDDEN');
+  assert.match(fs.readFileSync(path.join(root, doc.rel), 'utf8'), /status: draft/);
+  // 非 strict legacy 路径同样检测 Agent 环境
+  const legacy = F.initKitSandbox({ prefix: 'sdlc-f04-legacy-' });
+  const doc2 = F.writeDoc(legacy, 'PRD');
+  r = F.runCli(legacy, ['approve', '--file', doc2.rel, '--signer', '王芳', '--json'], { env: { ...process.env, SDLC_AGENT_RUN: 'true' } });
+  assert.equal(r.code, 1);
+  assert.equal(r.json.rule_id, 'APPROVAL-AGENT-FORBIDDEN');
+  // config 可追加声明 agent 环境变量
+  fs.appendFileSync(path.join(root, '.sdlc/config.yaml'), 'agent_env_vars:\n  - MY_AGENT_FLAG\n');
+  r = F.runCli(root, ['approve', '--file', doc.rel, '--signer', '王芳', '--role', 'R1', '--json'], { env: { ...process.env, MY_AGENT_FLAG: '1' } });
+  assert.equal(r.code, 1);
+  assert.equal(r.json.rule_id, 'APPROVAL-AGENT-FORBIDDEN');
+});
+
+test('V21-F05-ROUND-BYPASS: 连续 --round 1 重放 needs_revision 第 3 次触发 REVIEW-ROUND-LIMIT；非法轮次被拒', () => {
+  const root = strictRepo();
+  const doc = F.writeDoc(root, 'PRD');
+  const { lease } = startPromptOnlyReview(root, doc);
+  let escalated = false;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
+    const prep = F.runCli(root, ['review-prepare', '--file', doc.rel, '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--run', lease, '--round', '1', '--json']);
+    if (prep.json?.rule_id === 'REVIEW-ROUND-LIMIT') { escalated = true; break; }
+    assert.equal(prep.code, 3, `attempt ${attempt} prepare: ${prep.json?.message}`);
+    const request = JSON.parse(fs.readFileSync(path.join(root, '.sdlc/reviews/PRD-100/request-r1.json'), 'utf8'));
+    const bad = criticPayload(request, doc.rel, { verdict: 'needs_revision' });
+    bad.items[0].verdict = 'fail'; bad.items[0].reason = '同一问题未整改'; bad.items[0].severity = 'P0'; bad.axes.spec_compliance = 'fail';
+    bad.findings = [{ finding_id: 'F-1', severity: 'P0', axis: 'spec', file: doc.rel, anchor: '§1', issue: '同一问题', evidence: '§1', required_fix: '整改', verification: '重跑' }];
+    const p = path.join(root, `bad-r1-${attempt}.json`);
+    fs.writeFileSync(p, JSON.stringify(bad));
+    const sub = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', p, '--role', 'R10', '--json']);
+    if (attempt < 3) assert.equal(sub.code, 0, `attempt ${attempt}: ${sub.json?.message}`);
+    else { assert.equal(sub.code, 1); assert.equal(sub.json.rule_id, 'REVIEW-ROUND-LIMIT'); escalated = true; break; }
+  }
+  assert.equal(escalated, true, '第 3 次重放提交必须升级 REVIEW-ROUND-LIMIT');
+  const st = JSON.parse(fs.readFileSync(path.join(root, '.sdlc/reviews/PRD-100/state.json'), 'utf8'));
+  assert.equal(st.escalated, true);
+  // 跳轮/倒退被拒绝
+  const root2 = strictRepo();
+  const doc2 = F.writeDoc(root2, 'PRD');
+  const { lease: lease2 } = startPromptOnlyReview(root2, doc2);
+  const badRound = F.runCli(root2, ['review-prepare', '--file', doc2.rel, '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--run', lease2, '--round', '5', '--json']);
+  assert.equal(badRound.code, 1);
+  assert.equal(badRound.json.rule_id, 'REVIEW-ROUND-LIMIT');
+});
+
+test('V21-F06-READABILITY-SCHEMA: passed:true 不覆盖低分；rubric_scores 少于 12 项被 criticResultSchema 拒绝', () => {
+  const root = strictRepo();
+  const doc = F.writeDoc(root, 'PRD');
+  const { request } = startPromptOnlyReview(root, doc);
+  const low = criticPayload(request, doc.rel, {
+    rubric_scores: ['RD-01','RD-02','RD-03','RD-04','RD-05','RD-06','RD-07','RD-08','RD-09','RD-10','RD-11','RD-12'].map(id => ({ id, score: 1, passed: true, reason: '自报通过' })),
+  });
+  fs.writeFileSync(path.join(root, 'low.json'), JSON.stringify(low));
+  let r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'low.json'), '--role', 'R10', '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  assert.equal(r.json.computedOutcome, 'needs_revision', JSON.stringify(r.json.result || r.json).slice(0, 600));
+  assert.ok((r.json.result?.readability_errors || []).length > 0);
+
+  const root2 = strictRepo();
+  const doc2 = F.writeDoc(root2, 'PRD');
+  const { request: req2 } = startPromptOnlyReview(root2, doc2);
+  const short = criticPayload(req2, doc2.rel, { rubric_scores: ['RD-01','RD-02','RD-03','RD-04','RD-05','RD-06'].map(id => ({ id, score: 4, passed: true, reason: 'ok' })) });
+  fs.writeFileSync(path.join(root2, 'short.json'), JSON.stringify(short));
+  r = F.runCli(root2, ['review-submit', '--file', doc2.rel, '--report', path.join(root2, 'short.json'), '--role', 'R10', '--json']);
+  assert.equal(r.code, 1);
+  assert.equal(r.json.rule_id, 'REVIEW-SCHEMA-INVALID');
+  assert.match(String(r.json.message), /rubric_scores|minItems|12/);
+});
+
+test('V21-F07-REVIEW-ROLES: 严格模式校验评审角色 review_roles 与派发 human actor；自动派发落 dispatch receipt', () => {
+  const root = strictRepo();
+  const doc = F.writeDoc(root, 'PRD');
+  const { request } = startPromptOnlyReview(root, doc);
+  const good = criticPayload(request, doc.rel);
+  fs.writeFileSync(path.join(root, 'good.json'), JSON.stringify(good));
+  // 未登记派发人
+  const ghost = criticPayload(request, doc.rel, { human_attestation: { attested_by: '幽灵人', attested_at: new Date().toISOString() } });
+  fs.writeFileSync(path.join(root, 'ghost.json'), JSON.stringify(ghost));
+  let r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'ghost.json'), '--role', 'R10', '--json']);
+  assert.equal(r.code, 1);
+  assert.equal(r.json.rule_id, 'ROLE-ACTOR-NOT-REGISTERED');
+  // 角色不在 review_roles（R1 不是本技能 review_roles）
+  r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'good.json'), '--role', 'R1', '--json']);
+  assert.equal(r.code, 1);
+  assert.equal(r.json.rule_id, 'ROLE-UNAUTHORIZED-REVIEW');
+  // 缺少 --role fail-closed
+  r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'good.json'), '--json']);
+  assert.equal(r.code, 1);
+  assert.equal(r.json.rule_id, 'ROLE-UNAUTHORIZED-REVIEW');
+  // 合法评审角色 + 登记派发人
+  r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'good.json'), '--role', 'R10', '--actor', 'wangfang', '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  assert.equal(r.json.computedOutcome, 'accept');
+});
+
+test('V21-F08-HANDOFF-POLICY-CRITERIA: kit 分发 contracts 使 policy_sha256 生效；自定义出口准则缺机器证据被拒且不固定 true', () => {
+  const root = g0ReadyStrict();
+  assert.ok(fs.existsSync(path.join(root, 'contracts/roles/permissions.json')), 'kit 必须分发 contracts/roles/permissions.json');
+  const cr = LIB.createHandoff({ repoRoot: root, phase: 'G0', fromRole: 'R10', toRole: 'R1', toSkill: 'sdlc-to-requirements', actor: 'licon' });
+  assert.equal(cr.ok, true, cr.message);
+  const emptyHash = crypto.createHash('sha256').update('').update('').digest('hex');
+  assert.notEqual(cr.handoff.policy_sha256, emptyHash, 'policy_sha256 不得恒为 sha256("")');
+  assert.ok(Array.isArray(cr.handoff.criteria_results) && cr.handoff.criteria_results.length === cr.handoff.exit_criteria.length);
+  for (const c of cr.handoff.criteria_results) {
+    assert.equal(c.passed, true);
+    assert.ok(String(c.evidence || '').length > 10, 'criteria_results 必须带具体证据');
+    assert.ok(c.evidence_source, 'criteria_results 必须标注证据来源');
+  }
+  const bad = LIB.createHandoff({ repoRoot: root, phase: 'G0', fromRole: 'R10', toRole: 'R1', toSkill: 'sdlc-to-requirements', actor: 'licon', exitCriteria: ['human-delight-criterion'] });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.rule_id, 'FLOW-PHASE-GATE');
+  assert.equal(bad.criteria_results?.[0]?.passed, false);
+  assert.match(String(bad.criteria_results?.[0]?.evidence), /机器证据/);
+  const custom = LIB.createHandoff({ repoRoot: root, phase: 'G0', fromRole: 'R10', toRole: 'R1', toSkill: 'sdlc-to-requirements', actor: 'licon', exitCriteria: ['G0 严格治理基座'] });
+  assert.equal(custom.ok, true, custom.message);
+  assert.match(custom.handoff.criteria_results[0].evidence, /G0 严格治理基座/);
+  assert.match(String(custom.handoff.criteria_results[0].evidence_source), /stage-check G0/);
+  // 修改项目侧 permissions.json -> handoff verify 报 FLOW-HANDOFF-STALE（policy 变化）
+  fs.appendFileSync(path.join(root, 'contracts/roles/permissions.json'), '\n');
+  const v = LIB.verifyHandoffs(root);
+  assert.ok(v.findings.some(f => f.rule_id === 'FLOW-HANDOFF-STALE' && /policy_sha256|治理基线/.test(f.message)), JSON.stringify(v.findings).slice(0, 600));
+});
+
+test('V21-F09-JUNIT-STAGE: 无 commit/ci=true provenance 的 JUnit 使 stage-check G5/G6 失败；skipped 不算通过', () => {
+  const root = F.initCleanStrictSandbox();
+  const evDir = path.join(root, '.sdlc/evidence');
+  fs.mkdirSync(evDir, { recursive: true });
+  const badXml = '<testsuites><testsuite name="s"><testcase name="t"/></testsuite></testsuites>';
+  fs.writeFileSync(path.join(evDir, 'forged.xml'), badXml, 'utf8');
+  const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  assert.equal(git(['init', '-q']).status, 0);
+  assert.equal(git(['config', 'user.email', 't@local']).status, 0);
+  assert.equal(git(['config', 'user.name', 't']).status, 0);
+  assert.equal(git(['add', '-A']).status, 0);
+  assert.equal(git(['commit', '-q', '-m', 'init']).status, 0);
+  const head = git(['rev-parse', 'HEAD']).stdout.trim();
+  const sum = LIB.inspectJunitEvidence(root, '.sdlc/evidence', { requireProvenance: true, expectedCommit: head, requireCi: true });
+  assert.equal(sum.valid.length, 0);
+  assert.ok(sum.invalid_provenance.some(p => p.rule_id === 'TRACE-JUNIT-UNATTESTED'));
+  let r = F.runCli(root, ['stage-check', '--phase', 'G5', '--task', 'TASK-AUTH-02-01', '--json']);
+  assert.equal(r.code, 1);
+  assert.ok(r.json.findings.some(f => f.rule_id === 'FLOW-PHASE-GATE' && /JUnit/.test(f.message) && /provenance|commit/.test(f.message)), JSON.stringify(r.json.findings).slice(0, 800));
+  r = F.runCli(root, ['stage-check', '--phase', 'G6', '--json']);
+  assert.equal(r.code, 1);
+  assert.ok(r.json.findings.some(f => f.rule_id === 'FLOW-PHASE-GATE' && /JUnit/.test(f.message) && /provenance|commit/.test(f.message)), JSON.stringify(r.json.findings).slice(0, 800));
+  // skipped 证据也不算通过
+  fs.writeFileSync(path.join(evDir, 'skipped.xml'), `<testsuites><testsuite name="s" commit="${head}" ci="true"><testcase name="t"><skipped/></testcase></testsuite></testsuites>`, 'utf8');
+  const sum2 = LIB.inspectJunitEvidence(root, '.sdlc/evidence', { requireProvenance: true, expectedCommit: head, requireCi: true });
+  assert.equal(sum2.valid.length, 0);
+});
+
+test('V21-F10-CONVERGE-PROTECTED: 默认路径 converge 忽略 .sdlc 工具产物并返回 CONVERGE-CLEAN；contracts/** 写入被 EXEC 拦截', () => {
+  const root = F.initKitSandbox({ prefix: 'sdlc-f10-' });
+  const taskRel = 'docs/tasks/TASK-CONV-01-demo.md';
+  const taskRaw = ['---', 'code: TASK-CONV-01', 'status: draft', 'template_version: v2.1', 'title: 收敛工具产物测试', 'write_scope:', '  - "src/**"', '  - "tests/**"', '---', '', '# 收敛工具产物测试', '', '## 完成判据', '', '- [x] 金额使用 BIGINT 分', '- [x] 提供自动化测试（node --test tests/demo.test.ts 通过）', ''].join('\n');
+  F.writeFileEnsured(path.join(root, taskRel), taskRaw);
+  const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  git(['init', '-q']); git(['config', 'user.email', 't@local']); git(['config', 'user.name', 't']); git(['add', '-A']); git(['commit', '-q', '-m', 'base']);
+  F.writeFileEnsured(path.join(root, 'src/demo.ts'), 'export const amount = 100;\n');
+  F.writeFileEnsured(path.join(root, 'tests/demo.test.ts'), 'import { test } from "node:test";\nimport assert from "node:assert/strict";\ntest("amount", () => assert.equal(100, 100));\n');
+  F.writeFileEnsured(path.join(root, '.sdlc/runs/run-x.yaml'), 'run_id: run-x\nstatus: active\n');
+  F.writeFileEnsured(path.join(root, '.sdlc/reviews/PRD-100/state.json'), '{"status":"awaiting_independent_review"}\n');
+  F.writeFileEnsured(path.join(root, '.sdlc/handoffs/HO-G0-x.json'), '{"handoff_id":"HO-G0-x"}\n');
+  let r = F.runCli(root, ['converge', '--file', taskRel, '--json']);
+  assert.equal(r.code, 0, JSON.stringify(r.json).slice(0, 900));
+  assert.equal(r.json.rule_id, 'CONVERGE-CLEAN');
+  assert.ok(!(r.json.changed_files || []).some(f => /^\.sdlc\//.test(f)), '工具产物不应计入业务变更集');
+
+  // EXEC-SCOPE-GATE 拦截 contracts/** 与 .sdlc/runs/**（即便 write_scope 声明包含）
+  const scopeRaw = ['---', 'code: TASK-CONV-02', 'status: effective', 'template_version: v2.1', 'title: 越界', 'write_scope:', '  - "contracts/**"', '  - ".sdlc/runs/**"', '---', '', '# 越界', '', '## 完成判据', '', '- [ ] x', ''].join('\n');
+  const abs = path.join(root, 'docs/tasks/TASK-CONV-02-demo.md');
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, scopeRaw);
+  const doc = LIB.parseDocFromRaw(abs, scopeRaw, root);
+  const findings = LIB.runScopeGateRules({ repoRoot: root, docs: [doc], docsByCode: new Map([[doc.code, [doc]]]) }, { taskCode: doc.code, changedFiles: ['contracts/roles/permissions.json', '.sdlc/runs/run-x.yaml'] });
+  assert.ok(findings.some(f => /contracts\/roles\/permissions\.json/.test(f.message) && /禁改区/.test(f.message)), JSON.stringify(findings));
+  assert.ok(findings.some(f => /\.sdlc\/runs\/run-x\.yaml/.test(f.message) && /禁改区/.test(f.message)), JSON.stringify(findings));
+});
+
+test('V21-F11-MIGRATE-NORMALIZE: migrate --to v3/v3.0/3/3.0/V3 + --write 全部拒绝写盘；未知目标 fail-closed', () => {
+  const root = F.initCleanStrictSandbox({ prefix: 'sdlc-f11-' });
+  const before = treeSnapshot(root);
+  for (const t of ['v3', 'v3.0', '3', '3.0', 'V3']) {
+    const r = F.runCli(root, ['migrate', '--to', t, '--write', '--json']);
+    assert.equal(r.code, 1, `--to ${t} --write 必须 exit 1`);
+    assert.equal(r.json.ok, false);
+    assert.equal(r.json.writtenCount, 0);
+    assert.deepEqual(treeSnapshot(root), before, `--to ${t} --write 不得写盘`);
+  }
+  for (const bad of ['vX', 'v9', 'v2']) {
+    const r = F.runCli(root, ['migrate', '--to', bad, '--write', '--json']);
+    assert.equal(r.code, 1, `未知 --to ${bad} 必须 fail-closed`);
+    assert.equal(r.json.ok, false);
+    assert.equal(r.json.writtenCount, 0);
+    assert.ok((r.json.warnings || []).some(w => /未知迁移目标版本/.test(w)));
+    assert.deepEqual(treeSnapshot(root), before);
+  }
+});
+
+test('V21-F12-CLI-DOC-PARAMS: CLI 文档/help 参数全部在白名单且生效；--result 不再被静默忽略', () => {
+  const root = g0ReadyStrict();
+  const doc = F.writeDoc(root, 'PRD');
+  let r = F.runCli(root, ['handoff', 'create', '--phase', 'G0', '--from', 'R10', '--to', 'R1', '--to-skill', 'sdlc-to-requirements', '--actor', 'licon', '--doc', doc.rel, '--unresolved', '待确认项A', '--exit', 'kit 基座', '--json']);
+  assert.equal(r.code, 0, JSON.stringify(r.json).slice(0, 700));
+  assert.ok(r.json.handoff.unresolved.includes('待确认项A'));
+  assert.deepEqual(r.json.handoff.exit_criteria, ['kit 基座']);
+  assert.ok(r.json.handoff.criteria_results[0].evidence_source);
+  r = F.runCli(root, ['retry', 'resolve', '--task', 'TASK-X', '--rule', 'R', '--decision', 'CR-1', '--note', 'hello', '--json']);
+  assert.equal(r.code, 0, JSON.stringify(r.json));
+  r = F.runCli(root, ['retry', 'status', '--task', 'TASK-X', '--limit', '5', '--json']);
+  assert.notEqual(r.code, 2);
+  r = F.runCli(root, ['reflow', '--now', '2026-12-01T00:00:00Z', '--hours', '48', '--json']);
+  assert.notEqual(r.code, 2);
+  assert.equal(r.json.slaHours, 48);
+  r = F.runCli(root, ['exec', 'preflight', '--task', 'TASK-X', '--retry-limit', '2', '--json']);
+  assert.notEqual(r.code, 2, JSON.stringify(r.json).slice(0, 400));
+  r = F.runCli(root, ['review-self', '--file', doc.rel, '--result', 'x.json', '--json']);
+  assert.equal(r.code, 2);
+  assert.match(String(r.json.message), /--result/);
+
+  // 文档参数表解析 vs CANON_*_KEYS 一致性
+  const docText = fs.readFileSync(path.join(F.REPO_ROOT, 'docs/user-guide/cli-reference.md'), 'utf8');
+  const docParams = new Set();
+  for (const m of docText.matchAll(/--[a-z][a-z0-9-]*/g)) {
+    if (m[0].endsWith('-')) continue;
+    docParams.add(m[0].slice(2));
+  }
+  const cliSrc = fs.readFileSync(path.join(F.REPO_ROOT, 'tools/gate/src/cli.ts'), 'utf8');
+  const canon = new Set();
+  for (const arr of ['CANON_VALUE_KEYS', 'CANON_BOOL_KEYS']) {
+    const seg = (cliSrc.match(new RegExp(`const ${arr} = \\[([\\s\\S]*?)\\];`)) || [])[1] || '';
+    for (const m of seg.matchAll(/'([^']+)'/g)) canon.add(m[1]);
+  }
+  const missing = [...docParams].filter(k => !canon.has(k));
+  assert.deepEqual(missing, [], `文档参数未在 CLI 白名单：${missing.join(', ')}`);
+  assert.equal(docParams.has('result'), false, 'review-self --result 已从文档移除');
+  const help = F.runCli(root, ['--help'], { json: false });
+  assert.equal(help.code, 0);
+  assert.equal(/--result/.test(help.stdout), false, 'help 不得再宣传 --result');
+});
+
+test('V21-F13-CONTRACT-ENFORCEMENT: 权限契约每个字段有实现读取点或显式 enforced:false 登记', () => {
+  const r = spawnSync(process.execPath, [path.join(F.REPO_ROOT, 'scripts/check-contract-enforcement.mjs'), '--json'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const j = JSON.parse(r.stdout);
+  assert.equal(j.ok, true);
+  assert.ok(j.totalFields >= 30);
+  assert.equal(j.violations.length, 0);
+  assert.ok(j.enforcedCount >= 15 && j.declarativeOnlyCount >= 10);
+  const perms = JSON.parse(fs.readFileSync(path.join(F.REPO_ROOT, 'contracts/roles/permissions.json'), 'utf8'));
+  for (const v of Object.values(perms.enforcement?.declarativeOnly || {})) assert.equal(v.enforced, false);
+});
+
+test('V21-F14-F15-CONTRACTS: types.json 无过期 templateVersion；RD-10 判定对象与 review-card 行数上限契约明确', () => {
+  const typesDoc = JSON.parse(fs.readFileSync(path.join(F.REPO_ROOT, 'contracts/docs/types.json'), 'utf8'));
+  const meta = JSON.parse(fs.readFileSync(path.join(F.REPO_ROOT, 'contracts/meta.json'), 'utf8'));
+  const bad = Object.entries(typesDoc.types).filter(([, spec]) => spec.templateVersion !== undefined && spec.templateVersion !== meta.templateVersion);
+  assert.deepEqual(bad.map(([k]) => k), []);
+  const std = JSON.parse(fs.readFileSync(path.join(F.REPO_ROOT, 'contracts/readability/standard.json'), 'utf8'));
+  const rd10 = std.clauses.find(c => c.id === 'RD-10');
+  assert.match(rd10.requirement, /决策摘要/);
+  assert.match(rd10.requirement, /review-card/);
+  assert.match(rd10.requirement, /reviewCardMaxLines/);
+  const review = JSON.parse(fs.readFileSync(path.join(F.REPO_ROOT, 'contracts/review/review.json'), 'utf8'));
+  assert.equal(review.reviewCardMaxLines, 120);
+  assert.match(String(review.promptOnlyIsolationNote), /不构成机器隔离证明/);
+});
+
+test('V21-F17-F18: rework ok 与 exitCode===0 恒等；strict 无角色 fail-closed 且 legacy 兼容路径仍可显式启用', () => {
+  const root = F.initKitSandbox({ prefix: 'sdlc-f17-' });
+  const m = LIB.computeReworkMetrics({ repoRoot: root });
+  assert.equal(m.ok, m.exitCode === 0);
+  const cli = F.runCli(root, ['rework', '--json']);
+  assert.equal(cli.json.ok, cli.json.exitCode === 0);
+  assert.equal(cli.code, cli.json.exitCode);
+  const legacyAuth = LIB.authorizeSkillStart({ repoRoot: root, skill: 'sdlc-to-requirements' });
+  assert.equal(legacyAuth.ok, true, '显式 legacy opt-out 项目保留无角色兼容');
+  const strictRoot = strictRepo();
+  const strictAuth = LIB.authorizeSkillStart({ repoRoot: strictRoot, skill: 'sdlc-to-requirements' });
+  assert.equal(strictAuth.ok, false);
+  assert.ok(['ROLE-UNAUTHORIZED-SKILL', 'ROLE-ACTOR-NOT-REGISTERED'].includes(strictAuth.rule_id), JSON.stringify(strictAuth));
+});
+
+test('V21-F19-BUILD-EVIDENCE: 受控 src.sha256 可离线校验且 dist 与 kit bundle 哈希一致', () => {
+  const stamp = path.join(F.REPO_ROOT, 'tools/gate/src.sha256');
+  assert.ok(fs.existsSync(stamp), '缺少受版本控制的 tools/gate/src.sha256');
+  assert.match(fs.readFileSync(stamp, 'utf8').trim(), /^[0-9a-f]{64}$/);
+  const r = spawnSync(process.execPath, [path.join(F.REPO_ROOT, 'scripts/verify-dist-src.mjs'), '--json'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const j = JSON.parse(r.stdout);
+  assert.equal(j.ok, true);
+  assert.ok(Array.isArray(j.bundles) && j.bundles.length === 2);
+  for (const b of j.bundles) { assert.equal(b.equal, true); assert.equal(b.dist_sha256, b.kit_sha256); }
 });

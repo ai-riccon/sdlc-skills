@@ -17,6 +17,7 @@ export { stageCheck, createHandoff, verifyHandoffs, convergeCheck, recordGateOut
 export { computeReworkMetrics, freezeBaseline, wilsonUpper, requiredHandoffsForZeroEvent, appendReworkEvent, reworkEventsPath } from './metrics/rework';
 export { computeCrImpact, runCrGateRules, runScopeGateRules, runTaskBlockedByRule, escapeAttributionIssues } from './rules/exec';
 export { parseJUnitProvenance, evaluateJunitProvenance, runTraceRules, parseJUnitXml } from './rules/trace';
+export { inspectJunitEvidence } from './rules/evidence';
 export { buildApprovalPayload, verifyApprovalSignature, detectAgentSigningEnvironment } from './approval-signature';
 export { appendAuditEvent, verifyAuditLog, exportAuditLog, pushAuditLog } from './audit';
 export { createException, listExceptions, verifyExceptions, isExceptionUsable, buildExceptionPayload } from './exceptions';

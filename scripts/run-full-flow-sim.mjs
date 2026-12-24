@@ -108,6 +108,14 @@ function buildCritic(request) {
   };
 }
 
+function pickReviewerRole(skill) {
+  const p = JSON.parse(fs.readFileSync(path.join(REPO, 'contracts/roles/permissions.json'), 'utf8'));
+  const allowed = p.skills?.[skill]?.review_roles || [];
+  const match = ['R10', 'R2', 'R1'].find(r => allowed.includes(r));
+  if (!match) throw new Error(`no reviewer role for skill ${skill} in review_roles=${JSON.stringify(allowed)}`);
+  return match;
+}
+
 function signerRoleFor(type) {
   const p = JSON.parse(fs.readFileSync(path.join(REPO, 'contracts/roles/permissions.json'), 'utf8'));
   const allowed = p.docTypes[type].signerRoles || [];
@@ -120,14 +128,15 @@ function runIndependentReview(docRel, { actor, role, skill, run, signable = true
   let x = cli(['review-self', '--file', docRel, '--role', role, '--actor', actor, '--json']);
   if (x.code !== 0) throw new Error(`review-self failed for ${docRel}: ${x.stdout.slice(-2500)}`);
   x = cli(['review-prepare', '--file', docRel, '--skill', skill, '--role', role, '--actor', actor, '--run', run, '--json']);
-  if (x.code !== 0) throw new Error(`review-prepare failed for ${docRel}: ${x.stdout.slice(-2500)}`);
+  if (x.code !== 3) throw new Error(`review-prepare prompt_only 应 exit 3（ACTION_REQUIRED）for ${docRel}: exit=${x.code} ${x.stdout.slice(-2500)}`);
   assert(x.json?.request?.dispatch_mode === 'prompt_only', `${docRel} 未配置已验证 runner → 停下并生成独立评审 prompt`);
   const request = x.json.request;
   assert(fs.existsSync(path.join(root, request.prompt_path)), `${docRel} 独立评审 prompt 已落盘（可供人类新会话派发）`);
   const critic = buildCritic(request);
   const criticPath = path.join(root, `.sdlc/critic-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.json`);
   fs.writeFileSync(criticPath, JSON.stringify(critic, null, 2));
-  x = cli(['review-submit', '--file', docRel, '--report', criticPath, '--json']);
+  const reviewerRole = pickReviewerRole(skill);
+  x = cli(['review-submit', '--file', docRel, '--report', criticPath, '--role', reviewerRole, '--actor', 'wangfang', '--json']);
   if (x.code !== 0 || x.json?.computedOutcome !== 'accept') throw new Error(`review-submit failed for ${docRel}: ${x.stdout.slice(-2500)}`);
   x = cli(['review-card', '--file', docRel, '--json']);
   if (x.code !== 0) throw new Error(`review-card failed for ${docRel}: ${x.stdout.slice(-2500)}`);

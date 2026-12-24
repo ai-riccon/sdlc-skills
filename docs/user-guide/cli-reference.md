@@ -1,8 +1,8 @@
-# CLI 参考（sdlc-gate v2.1.0）
+# CLI 参考（sdlc-gate v2.1.1）
 
 入口：`node docs/00-governance/scripts/sdlc-gate.cjs <命令> [子动作] [选项]`（项目内），或仓库内 `node tools/gate/dist/sdlc-gate.cjs`（开发态）。通用选项：`--repo-root`、`--path`、`--json`、`--junit`、`--commit`、`--require-provenance`、`--require-ci`、`--junit-out`、`--out`、`--fail-on-warn`、`--skip-kit-lock`。
 
-退出码：`0` 通过；`1` 规则失败；`2` 环境/用法/版本错误；`3` 迁移完成需处理/基线被篡改升级。
+退出码：`0` 通过；`1` 规则失败；`2` 环境/用法/版本错误；`3` 需人工后续动作（如 `review-prepare` 在 `prompt_only` 停下等待人类派发、迁移完成需处理、基线被篡改升级）。
 
 | 命令 | 用途 | 关键参数 | 主要规则/结果 |
 |---|---|---|---|
@@ -11,11 +11,11 @@
 | `stage-check --phase G0..G8` | 阶段门入口/退出与交接物 | `--task`、`--files` | `FLOW-PHASE-GATE` |
 | `handoff create\|verify` | 生成/校验阶段交接单（绑定输入哈希与 policy_sha256） | `--phase --from --to --task --doc --unresolved --exit` | handoff JSON、stale 检测 |
 | `converge --file <TASK>` | 语义收敛：代码/测试证据 vs TASK 声明 | `--files a,b`（不传则读 git status） | `CONVERGE-GAPS-OPEN`、`CONVERGE-CLEAN`、append-only 修复 TASK |
-| `review-self` | 作者自检（不能替代独立评审） | `--file --result` | `pass_for_independent_review` / `needs_fix` |
-| `review-prepare` / `review-dispatch-plan` | 生成绑定快照的评审请求/提示词；按 runner capability 决定自动派发或停下 | `--file` | 输出 `review-prompt.md` 或 dispatch plan |
-| `review-submit` | 提交隔离 Critic 结果（哈希/隔离/轮次校验） | `--file --report --request` | 停在 `awaiting_human_review`；`REVIEW-*` |
+| `review-self` | 作者自检（不能替代独立评审） | `--file [--role --actor]` | `pass_for_independent_review` / `needs_fix` |
+| `review-prepare` / `review-dispatch-plan` | 生成绑定快照的评审请求/提示词；按 runner capability 决定自动派发或停下（停下时 exit 3） | `--file [--skill --role --actor --run --round]` | 输出 `prompt-rN.md` / `request-rN.json`；`REVIEW-DISPATCH-REQUIRED` |
+| `review-submit` | 提交隔离 Critic 结果（哈希/隔离/轮次校验） | `--file --report [--request] [--role --actor]` | 严格模式 `--role` 须在技能 `review_roles` 内且派发人为 `actors.yaml` 登记的 human；`REVIEW-*`/`ROLE-*` |
 | `review-status` / `review-card` | 查询状态 / 生成一页人类终审卡 | `--file` | 下一步动作、五问、证据表 |
-| `approve` | 七步人类签发；严格模式验签并拒绝 Agent 环境 | `--signer --signature [--date]` | `APPROVAL-AGENT-FORBIDDEN`、`APPROVAL-SIGNATURE-*` |
+| `approve` | 七步人类签发；严格模式以 `actors.yaml` 为签发人唯一注册表，验签并拒绝 Agent 环境（含 `SDLC_AGENT_RUN`） | `--signer --signature [--role --date]` | `APPROVAL-AGENT-FORBIDDEN`、`APPROVAL-SIGNATURE-*` |
 | `approval-payload` | 生成待签 canonical payload | `--file --signer [--role --date]` | `SDLC-APPROVAL-v1` |
 | `audit verify\|export\|push` | hash-chain 审计校验、导出、推送 | `--out --url --token` | `AUDIT-CHAIN-BROKEN` |
 | `exception create\|list\|verify` / `exception-payload` | R10 紧急例外（≤7 天，自动补偿评审 TASK，人类验签） | `--file --actor --expires --compensating-review --reason --signature` | `EXCEPTION-*` |

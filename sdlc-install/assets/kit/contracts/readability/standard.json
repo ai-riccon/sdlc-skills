@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "kind": "readability-standard",
+  "version": "2.1.1",
+  "structuralChecks": [
+    "RD-02",
+    "RD-03",
+    "RD-04",
+    "RD-06",
+    "RD-08",
+    "RD-10"
+  ],
+  "clauses": [
+    {
+      "id": "RD-01",
+      "name": "结论先行",
+      "requirement": "文首决策摘要不超过 5 行，包含本文结论/批准请求、范围、状态、最大风险或未决项，并出现明确结论词。",
+      "test": "decision_summary_nonempty_and_conclusive"
+    },
+    {
+      "id": "RD-02",
+      "name": "完整且机器可读的头部",
+      "requirement": "frontmatter 含 code/title/version/status/author/owner/upstream/template_version/skill_run_id（按类型适用），摘要块与正文一致。",
+      "test": "frontmatter_readability_fields"
+    },
+    {
+      "id": "RD-03",
+      "name": "逐章节目的与必填项",
+      "requirement": "每个 H2 有实际内容；模板提供 purpose/required_fields/good_example/bad_example/validation；文档不得保留模板填充句、未替换 fill: 指令、空节或无理由不涉及。",
+      "test": "section_completeness_and_no_filler"
+    },
+    {
+      "id": "RD-04",
+      "name": "结构化优先",
+      "requirement": "枚举、规则、状态、接口、字段、测试映射使用表格或编号列表；表头完整，不得以全横线表充当内容；关键术语首次出现有定义。",
+      "test": "structured_content"
+    },
+    {
+      "id": "RD-05",
+      "name": "信息完整五要素",
+      "requirement": "每条需求/规则至少包含编号、条件或触发、可观察结果、约束或边界、验收对应；不涉及维度显式写明不涉及及理由。",
+      "test": "semantic_five_elements"
+    },
+    {
+      "id": "RD-06",
+      "name": "可追溯",
+      "requirement": "业务规则到来源/ID、AC 到 FR、API 到 IF、DB 到 TD §6、TC 到 AC、TR 到 TC/JUnit、DELIVERY 到 TASK/commit；每条证据给文件与章节或命令及退出码。",
+      "test": "traceability_links"
+    },
+    {
+      "id": "RD-07",
+      "name": "证据可核对与分级",
+      "requirement": "测试/验收/迁移断言必须标注实测、静态核验或未验证；通过仅允许实测 + exit 0 + 当前版本；禁止模糊断言。",
+      "test": "evidence_grades"
+    },
+    {
+      "id": "RD-08",
+      "name": "无歧义可判定语言",
+      "requirement": "AC、测试预期、完成判据禁用模糊词；允许的形容词必须给出阈值、枚举或公式；编号、状态、术语全文一致。",
+      "test": "no_fuzzy_words_in_judgements"
+    },
+    {
+      "id": "RD-09",
+      "name": "风险与未决透明",
+      "requirement": "开放问题表含问题、需谁决策、期限、影响、状态、结论；阻断项显著标记并进入决策摘要；未知不得写成无。",
+      "test": "open_issue_transparency"
+    },
+    {
+      "id": "RD-10",
+      "name": "一页评审友好",
+      "requirement": "文档级机器项（DOC-READABILITY / RD-10）校验文首决策摘要不超过 5 行且结论先行；人类终审卡 review-card.md 由 review-card 生成时强制不超过 reviewCardMaxLines（默认 120 行，超限报 REVIEW-CARD-TOO-LONG）并内含决策、5 问检查、变更摘要、证据表、风险、未决与建议，关键内容在前两屏。",
+      "test": "decision_summary_and_review_card_limit"
+    },
+    {
+      "id": "RD-11",
+      "name": "可视化克制有效",
+      "requirement": "架构、状态机、流程、数据关系优先用 Mermaid 或结构化表；一图不超过 12 节点，命名与正文一致。",
+      "test": "diagram_limit"
+    },
+    {
+      "id": "RD-12",
+      "name": "术语与模板一致",
+      "requirement": "固定 H2 顺序与命名；跨文档 ID、状态、字段、金额、角色术语使用契约词；同一概念只有一个名称。",
+      "test": "terminology_consistency"
+    }
+  ],
+  "fuzzyWords": [
+    "正常",
+    "正确",
+    "合理",
+    "适当",
+    "尽快",
+    "尽量",
+    "符合预期",
+    "等等",
+    "视情况",
+    "无异常",
+    "运行良好",
+    "友好提示"
+  ],
+  "fuzzyContextExemptions": [
+    "正常登录",
+    "正常流程",
+    "正常情况",
+    "正常运行时间",
+    "正确密码",
+    "正确处理",
+    "正确性",
+    "合规性",
+    "合法性",
+    "合理性",
+    "适当性"
+  ],
+  "genericFillerFingerprints": [
+    "本节按上游有效契约填写具体、可核验的业务或设计事实，禁止使用模糊形容词或留空占位。",
+    "本节按上游有效契约填写具体、可核验的业务或设计事实",
+    "按契约核定的内容口径"
+  ],
+  "decisionSummaryHeading": "决策摘要",
+  "minimumSemanticScore": 11,
+  "semanticDimensions": 12,
+  "humanCheck": {
+    "questions": [
+      "目标是什么",
+      "范围边界是什么",
+      "关键约束是什么",
+      "如何验收",
+      "最大风险或未决项是什么"
+    ],
+    "sampleDocumentsMin": 30,
+    "readersPerDocumentMin": 3,
+    "accuracyTarget": 0.95,
+    "readingTimeReductionTarget": 0.3
+  },
+  "evidenceGrades": [
+    "实测",
+    "静态核验",
+    "未验证"
+  ],
+  "forbiddenCompletionPhrases": [
+    "已验证过",
+    "本地测过没问题",
+    "应该可以",
+    "大概通过"
+  ]
+}

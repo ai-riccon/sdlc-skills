@@ -6,6 +6,7 @@ import { analyzeBody } from './markdown';
 import { splitFrontmatter } from './normalize';
 import { atomicWriteText } from './docpack';
 import { isNoOpenQuestionText } from './rule-utils';
+import { strictActorsEnabled } from './rules/role-access';
 
 export interface MigrateOptions {
   repoRoot: string;
@@ -1168,7 +1169,19 @@ export function runMigrate(opts: MigrateOptions): MigrateReport {
   const write = Boolean(opts.write);
   const today = opts.today && /^\d{4}-\d{2}-\d{2}$/.test(opts.today) ? opts.today : todayPlus8();
   const warnings: string[] = [];
-  const targetVersion = opts.to ? String(opts.to).trim().toLowerCase() : undefined;
+  const rawTargetArg = opts.to ? String(opts.to).trim() : '';
+  let targetVersion: string | undefined;
+  if (rawTargetArg) {
+    const normTarget = rawTargetArg.toLowerCase().replace(/\s+/g, '');
+    if (['v3', 'v3.0', 'v3.0.0', '3', '3.0', '3.0.0'].includes(normTarget)) targetVersion = 'v3';
+    else {
+      return {
+        ok: false, command: 'migrate', dryRun: !write, packVersion: META.packVersion, templateVersion: META.templateVersion,
+        targetVersion: rawTargetArg, scanned: 0, changed: 0, unchanged: 0, writtenCount: 0, files: [],
+        warnings: [`未知迁移目标版本：--to ${rawTargetArg}（2.1.x 仅支持 v3 / v3.0 / 3 / 3.0；fail-closed 拒绝且未修改任何文件）`],
+      };
+    }
+  }
 
   // Fail closed BEFORE any write: 2.1.x cannot execute a v3 migration; refuse with zero side effects.
   if (targetVersion === 'v3' && write) {
@@ -1615,8 +1628,10 @@ export function runMigrate(opts: MigrateOptions): MigrateReport {
   if (write) {
     const sdlcDir = path.join(repoRoot, '.sdlc');
     fs.mkdirSync(sdlcDir, { recursive: true });
+    // 严格模式签发人唯一事实源为 .sdlc/actors.yaml；空 owners.yaml 仅作非严格 legacy 兼容种子。
+    const legacyMode = !strictActorsEnabled(repoRoot);
     const seeds: Array<[string, string]> = [
-      ['owners.yaml', '# 签发人白名单（approve 仅允许此处登记的 name 本人执行；禁止角色代码）\nowners: []\n# 示例：\n#   - id: zhangsan\n#     name: 张三\n#     role: PO\n'],
+      ...(legacyMode ? [['owners.yaml', '# 签发人白名单（仅非严格 legacy 兼容；严格模式以 .sdlc/actors.yaml 为唯一签发人注册表）\nowners: []\n# 示例：\n#   - id: zhangsan\n#     name: 张三\n#     role: PO\n'] as [string, string]] : []),
       ['roles.yaml', '# 项目业务角色注册表（用于 SEM-ROLE-REGISTRY 校验）\nroles: []\n'],
       ['error-codes.yaml', '# 项目业务错误码注册表（六位整数 100000–999999）\ncodes: []\n'],
     ];

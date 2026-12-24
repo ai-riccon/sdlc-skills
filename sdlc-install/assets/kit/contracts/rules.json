@@ -1,0 +1,458 @@
+{
+  "exitCodes": {
+    "pass": 0,
+    "ruleFailure": 1,
+    "envOrUsageError": 2,
+    "upgradeCompletedNeedsMigration": 3
+  },
+  "ruleAliases": [
+    {
+      "id": "CR-CLOSURE-EVIDENCE",
+      "canonicalRuleId": "EXEC-CR-GATE",
+      "tier": "P1",
+      "severity": "error",
+      "title": "CR 关闭必须有直接/间接受影响文档关联与可核对落地证据",
+      "note": "2.1.x 为不破坏既有 38 条机器规则计数与变异基线，行为保持在 EXEC-CR-GATE 中 emit，本 ID 作为可引用的独立契约别名；v3.0 拆分为独立规则。"
+    }
+  ],
+  "rules": [
+    {
+      "id": "GATE-ENV-NO-DOCS",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 2,
+      "title": "受检文档数为 0（非豁免场景直接报环境错误）"
+    },
+    {
+      "id": "GATE-ENV-UNRECOGNIZED",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 2,
+      "title": "受治理目录内 Markdown 无法归类到已知文档类型"
+    },
+    {
+      "id": "LINT-FRONTMATTER-SCHEMA",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "头部/Frontmatter 元数据 Schema 校验（字段、枚举、镜像一致性）"
+    },
+    {
+      "id": "LINT-ID-CONSISTENCY",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "文件名编号段与头部/Frontmatter 编号一致（ADR 含标题编号）"
+    },
+    {
+      "id": "LINT-ID-REPO-UNIQUE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "全仓实时 ID 索引查重（含文档编号与表格条目编号，不受 --path 限制）"
+    },
+    {
+      "id": "LINT-ID-FORMAT-NO-SKIP",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "编号类列单元格非空非 — 必须符合 id-patterns，绝不跳过格式错误行"
+    },
+    {
+      "id": "LINT-TEMPLATE-VERSION",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "模板版本必须等于当前契约模板版本"
+    },
+    {
+      "id": "LINT-SECTIONS-EXACT",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "二级标题 AST 精确比对文本与顺序、必备章节非空"
+    },
+    {
+      "id": "LINT-TABLE-ALL-NOT-FIRST",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "遍历目标章节全部表格/稳定 table 锚点，必需列齐全且关键单元格非空"
+    },
+    {
+      "id": "LINT-PLACEHOLDER-ZERO",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "占位符零容忍（含行内代码中的 <...>、___、__ 下划线占位，无长度与 Agent 豁免）"
+    },
+    {
+      "id": "LINT-AC-TESTABLE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "AC 前置/操作/预期非空、模糊词拦截、对应 FR 完整映射与覆盖"
+    },
+    {
+      "id": "LINT-REVIEW-INDEPENDENCE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "受控 review_mode 字段；self-review 不得支撑正式生效"
+    },
+    {
+      "id": "LINT-APPROVAL-STATE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "状态转移矩阵与 review_decision 一致；已生效必须有签名与开放问题闭环/有效例外"
+    },
+    {
+      "id": "LINT-SIGNER-HUMAN",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "签字人为 owners.yaml 注册自然人，拒绝 TO/R1 等角色代码、拒绝自签与非法日期"
+    },
+    {
+      "id": "API-OPENAPI-PARSE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "同名 .openapi.yaml 存在、YAML 可解析、通过 OAS Schema 与版本/paths/$ref 校验"
+    },
+    {
+      "id": "API-CONTRACT-MATCH",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "API 文档与 OpenAPI method/path/operationId 双向 1:1、envelope、幂等头、错误码与路径前缀一致"
+    },
+    {
+      "id": "API-IF-IN-TD",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "API 引用的 IF 必须存在于已生效 TD 的 if-registry 表或显式外部接口白名单"
+    },
+    {
+      "id": "DB-LOGIC-DELETE",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "表名禁 t_/tb_ 前缀；逻辑删除标志类型与 delete_token 唯一索引方案 A 校验（含 DDL）"
+    },
+    {
+      "id": "TRACE-GRAPH-FIELDS-ONLY",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "追溯图与合法 ID 仅来自结构化字段/关系表/矩阵，正文叙述不赋予 ID 合法性，失效引用必报"
+    },
+    {
+      "id": "TRACE-ORPHAN-MATRIX",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "追溯矩阵主表/跨模块/事件表引用的特性、模块、事件真实存在"
+    },
+    {
+      "id": "TRACE-COVERAGE-JUNIT",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "TC 声明自动化测试标识并凭 JUnit XML/Vitest JSON passed 记录覆盖 AC（人工项需证据与验收人）"
+    },
+    {
+      "id": "TRACE-TR-RELEASE-STATE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "矩阵状态标已验收/已上线时 TR 已生效且准出通过、发布计划已生效且范围表含该 FEAT"
+    },
+    {
+      "id": "TRACE-COVERAGE-ALL-ITEMS",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "--require-complete 校验 §2 全部 17 项契约检查项齐全且结论为 是/不适用 并附证据"
+    },
+    {
+      "id": "REQ-LAYERING-AST",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "需求文档 AST 技术实现泄漏检查（排除显式非目标说明块）"
+    },
+    {
+      "id": "EXEC-CR-GATE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "编码开工前按任务包上游传递闭包阻断未结清 CR，并校验 CR 单值状态枚举"
+    },
+    {
+      "id": "EXEC-BRANCH-GATE",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "编码分支命名符合契约正则且禁止在 main/master 直接实现"
+    },
+    {
+      "id": "EXEC-SCOPE-GATE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "git diff 与未提交变更全部命中任务包 write_scope 白名单"
+    },
+    {
+      "id": "SEC-CRED-SCAN",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "扫描私钥块、常见 token、高熵密码赋值（覆盖交付文档与任务包及变更代码行）"
+    },
+    {
+      "id": "SEC-MCP-ISOLATION",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "外部 MCP 缓存/快照包裹 untrusted_external_source 标签并声明指令不可执行、哈希基于清洗内容"
+    },
+    {
+      "id": "GATE-EFFECTIVE-TAMPERED",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "已生效文档正文或元数据规范化哈希与签名块不一致（篡改检测）"
+    },
+    {
+      "id": "GATE-INVALID-APPROVAL",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "手工改状态为已生效但无签名块、签名块结构损坏、非生效状态携带残留签名"
+    },
+    {
+      "id": "UPSTREAM-STALE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "已生效文档 upstream 记录的上游哈希与上游当前规范化哈希不一致"
+    },
+    {
+      "id": "TASK-SLICE-SET-MATCH",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "任务包 §2 声明切片集合 == §3 实际生成切片集合 == 源文档可抽取切片，生成区未被手改"
+    },
+    {
+      "id": "TASK-UPSTREAM-NOT-EFFECTIVE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "任务包构建/生效要求所属特性 FEAT（及上游 MOD）已生效"
+    },
+    {
+      "id": "SEM-ROLE-REGISTRY",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "AC 权限主体（仅 X 可操作 / 角色：X）必须在项目角色词典（roles.yaml ∪ MOD 角色表）注册"
+    },
+    {
+      "id": "LINT-GOV-LIVING",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "治理活文档版本号与变更记录末行一致、无内置假示例行残留"
+    },
+    {
+      "id": "INSTALL-VERSION-LOCK",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 2,
+      "title": "调用方技能包 packVersion 与项目 kitVersion 一致（未安装/错位时给出明确升级指令）"
+    },
+    {
+      "id": "LINT-REVIEW-REPORT",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "评审报告受控评审结论、目标哈希、发现处置闭环与 §5 门禁证据一致性"
+    }
+  ],
+  "semanticRubrics": [
+    {
+      "id": "SEM-FR-AC-SUFFICIENCY",
+      "title": "FR-AC 验收充分性：每条 FR 的 AC 通过能逻辑证明 FR 满足，核心 FR 必须有正向 AC",
+      "criteria": [
+        "对目标特性的每一条 FR 单独建立 subject_id（如 FR-AUTH-02-06），检查其“对应 FR”指向它的全部 AC 集合；不允许只抽样其中几条 FR。",
+        "判定该 FR 的全部 AC 预期结果组合起来是否真正证明该 FR 被满足：若 FR 要求“拒绝/拦截/校验历史密码/保存后生效”，AC 只测了参数可保存或只测了边界未触发结果，判 fail。",
+        "正向核心 FR（配置生效、登录、保存后行为改变）必须至少有一条正向 AC 断言操作后系统状态/响应字段确实按配置生效；只有负向、异常或权限拦截 AC 时判 fail。",
+        "无法确定业务意图或上游描述模糊导致无法判断时 verdict 填 unknown，绝不因“看起来差不多”判 pass。"
+      ],
+      "output_rule": "每个 subject 输出 { rule_id, subject_id, verdict(pass|fail|unknown), evidence:[{file,anchor}], reason, severity(P0|P1|P2), exception_id(可选) }；verdict_summary 不要自己决定结论优先级，由门禁脚本重算。"
+    },
+    {
+      "id": "SEM-AC-SCOPE-NO-CREEP",
+      "title": "AC 范围不扩张：AC 主体、角色、阈值、字段均有上游 FR/BR/权限矩阵出处",
+      "criteria": [
+        "逐条检查 AC 的主体角色、数值阈值、字段名、异常分支是否都能在对应 FR/BR/GBR/所属模块权限矩阵中找到出处。",
+        "AC 引入了 FR/BR 与权限矩阵均未定义的角色（如矩阵只有安全管理员、审计员，AC 却写超级管理员）判 fail 并指出无出处的具体角色或约束。"
+      ],
+      "output_rule": "每个 subject 输出 { rule_id, subject_id, verdict(pass|fail|unknown), evidence:[{file,anchor}], reason, severity(P0|P1|P2), exception_id(可选) }；verdict_summary 不要自己决定结论优先级，由门禁脚本重算。"
+    },
+    {
+      "id": "SEM-BR-CONSISTENCY-MATRIX",
+      "title": "业务规则组合一致性：共享参数边界组合（如 N=0 / N>0）无规则歧义或矛盾",
+      "criteria": [
+        "对共享同一参数的 BR/GBR 做边界组合真值表核对（如密码历史次数 N=0 与 N>0 × 新密码等于当前密码 vs 不等于当前密码）。",
+        "若同一组合输入下两条 BR 给出互相冲突的动作/错误码，或某条 BR 的作用范围取决于另一 BR 未声明的优先级导致歧义，判 fail 并列出冲突组合。"
+      ],
+      "output_rule": "每个 subject 输出 { rule_id, subject_id, verdict(pass|fail|unknown), evidence:[{file,anchor}], reason, severity(P0|P1|P2), exception_id(可选) }；verdict_summary 不要自己决定结论优先级，由门禁脚本重算。"
+    },
+    {
+      "id": "SEM-OPEN-ISSUE-HONESTY",
+      "title": "开放问题诚实性：开放问题/待定项未闭环时不得宣称全部关闭",
+      "criteria": [
+        "核对开放问题表中状态非 closed 的行、正文中“待定/待确认/TBD”表述与评审结论/文档是否已宣称“全部关闭/已生效无遗留”之间是否矛盾。",
+        "存在未关闭开放问题且正文或结论声称问题已全部解决/关闭时判 fail。"
+      ],
+      "output_rule": "每个 subject 输出 { rule_id, subject_id, verdict(pass|fail|unknown), evidence:[{file,anchor}], reason, severity(P0|P1|P2), exception_id(可选) }；verdict_summary 不要自己决定结论优先级，由门禁脚本重算。"
+    },
+    {
+      "id": "SEM-API-MEANING",
+      "title": "接口业务语义：分页默认值/上限、并发与重复提交结果、可空性、错误码分支完备",
+      "criteria": [
+        "检查接口分页默认 pageNum/pageSize 与最大 pageSize、幂等键请求头语义与重放返回、并发重复提交结果、可空字段边界、每个错误码分支触发条件是否明确且互相独立。",
+        "对同一输入条件可能返回两个不同错误码且无优先级说明、或分页/幂等/并发语义自相矛盾时判 fail。"
+      ],
+      "output_rule": "每个 subject 输出 { rule_id, subject_id, verdict(pass|fail|unknown), evidence:[{file,anchor}], reason, severity(P0|P1|P2), exception_id(可选) }；verdict_summary 不要自己决定结论优先级，由门禁脚本重算。"
+    },
+    {
+      "id": "SEM-FEAT-DEP-DIRECTION",
+      "title": "特性依赖方向：依赖无环且依赖上游已冻结/已生效",
+      "criteria": [
+        "只从 FEAT §7 依赖关系表中“类型=依赖”的边构建依赖有向图，检查是否存在循环依赖（A 依赖 B 且 B 依赖 A）或方向写反（把下游消费者写成上游被依赖方）。",
+        "发现依赖环或方向倒置判 fail；无法确认依赖上游业务先后关系时填 unknown。"
+      ],
+      "output_rule": "每个 subject 输出 { rule_id, subject_id, verdict(pass|fail|unknown), evidence:[{file,anchor}], reason, severity(P0|P1|P2), exception_id(可选) }；verdict_summary 不要自己决定结论优先级，由门禁脚本重算。"
+    }
+  ],
+  "e2eRules": [
+    {
+      "id": "ROLE-UNAUTHORIZED-SKILL",
+      "severity": "error",
+      "tier": "R7",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "ROLE-SIGNER-NOT-ALLOWED",
+      "severity": "error",
+      "tier": "R7",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "ROLE-ACTOR-NOT-REGISTERED",
+      "severity": "error",
+      "tier": "R7",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "EXEC-TASK-NOT-EFFECTIVE",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "EXEC-LEASE-REQUIRED",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "REVIEW-SELF-NOT-INDEPENDENT",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "REVIEW-DISPATCH-REQUIRED",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "REVIEWER-ISOLATION-UNVERIFIED",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "REVIEW-RESULT-STALE",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "REVIEW-ROUND-LIMIT",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "DOC-FILLER-ZERO",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "DOC-READABILITY",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "FLOW-PHASE-GATE",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "FLOW-HANDOFF-STALE",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    }
+  ]
+}
