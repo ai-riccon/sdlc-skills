@@ -3,6 +3,32 @@
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
 
+## v2.1.0（2026-12-24）
+
+本次为功能升级（pack `2.1.0` / kit `2.1.0` / 模板契约 `v2.1`），围绕“技术部门通过 sdlc-skills 驱动任意 Agent 完成软件 0→1 开发”补齐角色隔离、独立评审闭环、阶段门、可读性与返工度量。旧项目在没有 `.sdlc/actors.yaml` 且未设 `strict: true` 时保持 legacy 读取兼容，但新项目默认严格模式。
+
+### 新增
+
+- **角色与权限矩阵**：`contracts/roles/permissions.json`（R1–R10、16 技能 allowed_start_roles/output_types/review_roles、21 文档类型 authorRoles/signerRoles/requiredUpstream/riskTier/maxReviewRounds、protectedPaths、签名策略）；`contracts/roles/business-roles.json` 仅保留业务角色词典；删除旧 `contracts/roles/roles.json`。
+- **严格启动边界与 Run Lease**：`context build --skill <技能> --role <R#> --actor <自然人id> [--output <类型>]` 在写盘前校验技能/角色/actor/输出类型，越权返回 `ROLE-UNAUTHORIZED-SKILL`/`ROLE-ACTOR-NOT-REGISTERED` 且零写盘；通过后写 `.sdlc/runs/run-*.yaml`（12h）。
+- **独立评审闭环（WP-15）**：新增 `review-self`、`review-prepare`、`review-submit`（`critic-result/v2.1` 路由，旧 `review-result` 兼容）、`review-card`、`runners capability`；`.sdlc/reviews/<code>/self-review.json`、`request-rN.json`、`prompt-rN.md`、`snapshot-rN.md`、`result-rN.json`、`review-card.md`；新增规则 `REVIEW-SELF-NOT-INDEPENDENT`、`REVIEW-DISPATCH-REQUIRED`、`REVIEWER-ISOLATION-UNVERIFIED`、`REVIEW-RESULT-STALE`、`REVIEW-ROUND-LIMIT`。
+- **Runner 能力验证与不绑定工具适配**：`tools/gate/src/runners.ts` 仅当 `.sdlc/runners.yaml` 中 adapter `verified=true` + `type=subprocess` + 五项隔离能力（subagent_dispatch/fresh_context/read_only_sandbox/separate_workspace/verifiable_session_id）全 true 才自动派发；默认 `prompt_only`。协议见 `adapters/README.md`。
+- **阶段门、交接与收敛**：`contracts/workflow/phases.json`（G0–G8、R0–R7、humanDecision、handoffTo）；`sdlc-gate stage-check --phase G#`、`handoff create/verify`（绑定输入内容哈希 + policy_sha256，变化即 `FLOW-HANDOFF-STALE`）、`converge --file`。
+- **可读性标准**：`contracts/readability/standard.json`（RD-01～RD-12）；`contracts/docs/section-specs.json` 193 个 H2 的 purpose/required/good/bad；模板新增决策摘要与章节规格注释；lint 新增 `DOC-FILLER-ZERO`、`DOC-READABILITY`。
+- **返工 1/100 指标**：`metrics/rework.ts` + `rework`、`rework-baseline` 命令；`R_rework=W/H`、30 天窗口、95% Wilson 上限、零事件样本阈值 `H > 384/R_b`、基线完整性校验与盲审一致性；未满足条件 `claimedRework100xSupported=false`。
+- **治理种子模板**：`docs/00-governance/governance-seeds/{actors,runners,config,constitution}.yaml.template`。
+- **外部缓存采信加固**：`.sdlc/cache/mcp/<hash16>.md` + `.meta.json` 校验 owner/source_uri/revision/content_sha256/fetched_at/ttl/key_id/signature，TTL 1–604800s 且必须 `.sdlc/mcp-trust.json` 信任根验签。
+- **数据库金额契约**：新增 `money` 规则（默认 BIGINT 最小货币单位 + 3 位币种；禁 FLOAT/DOUBLE；DECIMAL 需 ADR/R2/R4），重写 `sdlc-to-database` 冲突表述。
+- **DB CR 结清证据**：已完成 CR 必须含 commit/MR/流水线/JUnit/TR 证据链，已拒绝 CR 必须含拒绝理由。
+
+### 变更与删除
+
+- 删除 `sdlc-grilling/agents/openai.yaml`（去工具绑定）。
+- 技能 `SKILL.md` 统一新增第 6 节“独立评审闭环”，并压缩重复命令以保持单个 `< 6144` 字节。
+- `contracts/rules.json` 增加 `e2eRules`（14 条 v2.1 规则元数据，`verification: "e2e"`，不改变 38 条规则电池基线）。
+- `review-card`/`approve` 严格模式下强制校验独立评审 accept、当前目标哈希、终审卡完整性、非作者及签发角色矩阵。
+- **§9.2 组织拍板生效**：七项未决项均按推荐默认由项目负责人确认，记录于 `docs/governance/org-decisions-v2.1.md`（R1–R10 不合并、SSH 为主、新项目 strict 默认、Phase 0 采 4 周/2 发布真实基线、不绑定 Agent/tracker、R10+QA/安全代表例外审批、高风险人类独立核验/3 轮/900s/120000 token/默认 prompt_only/无预置 adapter 白名单）。
+
 ## v2.0.0（2026-12-24）
 
 本次为主版本破坏性升级（pack `2.0.0` / kit `2.0.0` / 模板契约 `v2.0`），目标是通过契约单一源、确定性机器门禁、上下文装配、隔离 Critic 评审签发与四层自动化测试体系，系统性地提高交付物质量与准确率，并把规则与缺陷教训沉淀为可回归代码资产。

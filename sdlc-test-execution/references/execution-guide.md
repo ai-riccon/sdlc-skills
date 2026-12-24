@@ -8,10 +8,10 @@
 
 ```powershell
 pwsh docs/00-governance/scripts/doc-inventory.ps1 -Path docs/testing
-pwsh docs/00-governance/scripts/doc-lint.ps1 -Path <TP 或 TC 路径>   # 必须 exit 0
+node docs/00-governance/scripts/sdlc-gate.cjs lint --path <文档路径>   # 必须 exit 0
 ```
 
-- 前置条件：TP/TC 已生效；TC 覆盖的 FEAT/AC 为当前生效版本；交付说明齐全；被测版本与部署版本一致；环境可用（测试规范 6.3、8.1）。任一不满足 → 不得开始执行，记录未满足项交 R7/R8。
+- 前置条件：TP 已生效；TC 为最新 reviewed 锁定版本（TC 永不签发、不要求 effective）；TC 覆盖的 FEAT/AC 为当前生效版本；交付说明齐全；被测版本与部署版本一致；环境可用（测试规范 6.3、8.1）。任一不满足 → 不得开始执行，记录未满足项交 R7/R8。
 - 测试类型范围按 TP：单元/组件测试由 R6 在 `sdlc-implement` 完成；本技能执行 TP 中分配给测试人员的接口、契约、集成、系统、端到端与回归测试（也可按授权执行自动化测试并整理结果）。
 
 ## 2. 执行与记录

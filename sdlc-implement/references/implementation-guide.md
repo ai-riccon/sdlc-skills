@@ -7,14 +7,14 @@
 ```powershell
 pwsh docs/00-governance/scripts/doc-inventory.ps1 -Path docs/tasks
 pwsh docs/00-governance/scripts/docpack.ps1 verify <任务包路径>   # 必须 exit 0
-pwsh docs/00-governance/scripts/doc-lint.ps1 -Path <任务包路径>    # 必须 exit 0
+node docs/00-governance/scripts/sdlc-gate.cjs lint --path <文档路径>   # 必须 exit 0
 git rev-parse --abbrev-ref HEAD
 git status --short
 ```
 
 - 任务包必须由用户明确指定；状态必须“已生效”；`verify` 非 0 不得开工。
-- 必须位于任务包 §1.3 指定分支（默认 `feature/TASK-...`；缺陷/热修复按发布规范 7.1 以任务包写明的修复分支为准）；工作区已有改动须先确认归属，不能覆盖。
-- CR 检查：搜索 `docs/00-governance/changes/` 中目标为本任务包且未处置（§4 结论为空）或未结清（已接受但提出方确认为待刷新）的记录，存在则停止；CR 仅提出方编辑。
+- 必须位于任务包 §1.3 指定分支（默认 `feat/<域>/TASK-...`；缺陷/热修复按发布规范 7.1 以任务包写明的修复分支为准）；工作区已有改动须先确认归属，不能覆盖。
+- CR 检查：搜索 `docs/00-governance/changes/` 中目标为本任务包且未处置（§4 结论为空）或未结清（结论为「已接受待迁移」或「处理中」且尚未结清）的记录，存在则停止；CR 仅提出方编辑。
 - 缺陷修复：确认 §1/§2 有 BUG 编号、复现/预期/实际与回归要求；缺失即停止。
 - 实施中若 `docpack verify` 失效、出现阻塞 CR 或上游快照与仓库矛盾：立即停止，交 R6 处理，不自行 refresh 或改任务包。
 
@@ -104,6 +104,6 @@ git status --short
 | §5 验证记录 | 单元测试、覆盖率、静态检查、接口/契约测试等：命令/方式、结果（通过 x/失败 x）、证据；未执行写缺口，不标通过 |
 | §6 Agent 参与情况 | 由 Agent 生成的部分如实列出；复核人未知写“待确认”；复核结论未复核写“待复核”，由 R6/评审人复核签字 |
 
-- **自检**：`pwsh docs/00-governance/scripts/doc-lint.ps1 -Path <交付说明路径>` 退出码 0；确认四部分（改动摘要、逐章自检结果、例外清单、遗留清单）齐全、验证记录与 Agent 参与情况如实、无占位残留。
+- **自检**：`node docs/00-governance/scripts/sdlc-gate.cjs lint --path <文档路径>   # 必须 exit 0` 退出码 0；确认四部分（改动摘要、逐章自检结果、例外清单、遗留清单）齐全、验证记录与 Agent 参与情况如实、无占位残留。
 - **边界**：交付说明不替代人工评审；不写“评审通过/批准”结论；不改任务包 §2/§3、不改 BUG 登记或测试结果文档。
 - **澄清提问（仅补交付说明且事实缺失时）**：任务包编号、分支、MR、提交范围（起始..结束）、交付人、交付日期；`git diff --stat` 实际输出、逐章自检结论、例外清单、遗留清单、验证记录、Agent 参与情况。

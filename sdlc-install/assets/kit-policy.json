@@ -1,6 +1,6 @@
 {
-  "kitVersion": "2.0.0",
-  "packVersion": "2.0.0",
+  "kitVersion": "2.1.0",
+  "packVersion": "2.1.0",
   "replacePrefixes": [
     "docs/00-governance/templates/",
     "docs/00-governance/scripts/",
@@ -11,7 +11,7 @@
     "docs/00-governance/design-decisions.md",
     "docs/00-governance/error-codes.yaml"
   ],
-  "templateVersion": "v2.0",
+  "templateVersion": "v2.1",
   "managedBlockFiles": [
     "AGENTS.md"
   ]

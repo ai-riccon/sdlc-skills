@@ -288,8 +288,10 @@ function buildFrontmatter(typeKey, spec, placement, ctx, fmOverrides) {
     fm.write_scope = ['src/main/java/auth/**', 'src/test/java/auth/**'];
   }
   if (typeKey === 'REVIEW') {
-    fm.review_mode = 'self-review';
+    fm.review_mode = 'independent';
     fm.review_decision = '待评审';
+    fm.reviewer_kind = 'subagent';
+    fm.review_round = 1;
   }
   if (typeKey === 'CR') {
     fm['结论'] = ctx.status.cr.initialConclusion;
@@ -323,8 +325,17 @@ export function renderTemplateMarkdown(typeKey, contractsBundle, opts = {}) {
     lines.push(ctx.meta.templateVersion === 'v2.0' ? '<!-- SDLC:DOC-NOTE:TASK 模板初始无引用声明时为空；运行 docpack build 自动生成切片快照 -->' : '');
   }
 
+  const typeSpec = ctx.sectionSpecs?.types?.[typeKey];
+  const summarySpec = typeSpec?.sections?.[spec.h2[0]];
+  if (summarySpec && !['REVIEW', 'TC', 'BUG'].includes(typeKey)) {
+    lines.push('**决策摘要**：结论=待评审；范围=按本文档第 2 节；状态=draft；最大风险/未决项=见开放问题表；建议=待独立评审。', '');
+  }
   for (const sec of spec.h2) {
     lines.push(`## ${sec}`, '');
+    const secSpec = typeSpec?.sections?.[sec];
+    if (secSpec) {
+      lines.push(`<!-- section-spec purpose="${secSpec.purpose.replace(/"/g, '&quot;')}" required="${secSpec.required_fields.join('、').replace(/"/g, '&quot;')}" good="${secSpec.good_example.replace(/"/g, '&quot;')}" bad="${secSpec.bad_example.replace(/"/g, '&quot;')}" -->`);
+    }
     const secProseMap = { ...(SECTION_PROSE[typeKey] || {}), ...(opts.proseOverrides || {}) };
     if (typeKey === 'CR' && /结论|审批|状态|评审|确认|处置|4\./.test(sec)) {
       lines.push(renderMarkdownTable(['项', '内容'], [
@@ -339,11 +350,14 @@ export function renderTemplateMarkdown(typeKey, contractsBundle, opts = {}) {
     }
 
     const secTables = spec.tables.filter(t => t.section === sec);
+    const inferred = secSpec
+      ? `本节填写「${sec.replace(/^\d+\.\s*/, '')}」的确定事实；必填：${secSpec.required_fields.slice(0, 5).join('、')}。`
+      : `本节填写「${sec.replace(/^\d+\.\s*/, '')}」的确定事实与证据。`;
     const prose = secProseMap[sec]
       || (sec.includes('变更记录') || sec.includes('修订记录') ? DEFAULT_PROSE.change
         : sec.includes('例外登记') ? DEFAULT_PROSE.exception
           : /开放问题/.test(sec) ? DEFAULT_PROSE.open
-            : DEFAULT_PROSE.generic);
+            : inferred);
     lines.push(prose, '');
 
     for (const ts of secTables) {

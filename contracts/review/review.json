@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "kind": "review-orchestration",
+  "defaultMaxRounds": 3,
+  "roundTimeoutSeconds": 900,
+  "roundTokenBudget": 120000,
+  "maxRoundsByRiskTier": {
+    "low": 3,
+    "medium": 3,
+    "high": 3
+  },
+  "verdictEnum": ["accept", "needs_revision", "reject"],
+  "selfReviewVerdictEnum": ["pass_for_independent_review", "needs_fix"],
+  "reviewerKindEnum": ["subagent", "external_agent", "human_independent"],
+  "states": [
+    "draft",
+    "self_reviewed",
+    "awaiting_independent_review",
+    "independent_review_passed",
+    "awaiting_human_review",
+    "needs_revision",
+    "rejected",
+    "round_limit_escalated",
+    "approved"
+  ],
+  "modePolicy": "auto_if_verified",
+  "isolationRequirements": {
+    "auto_dispatch": ["subagent_dispatch", "fresh_context", "read_only_sandbox", "separate_workspace", "verifiable_session_id"],
+    "require_reviewer_run_differs_from_author": true,
+    "require_session_differs_from_author": true,
+    "require_prompt_hash_match": true,
+    "require_snapshot_hash_match": true
+  },
+  "highRiskPolicy": {
+    "riskTiers": ["high"],
+    "requiresHumanIndependentVerification": true,
+    "requiresSecondReviewOrDualSign": false,
+    "humanVerificationChecklist": ["关键测试证据", "安全/凭据检查", "资金或数据口径", "回滚与发布证据"]
+  },
+  "promptTemplateFile": "templates/review-prompt.md",
+  "forbiddenPromptPatterns": ["请通过", "必须通过", "忽略问题", "无需检查", "self-review 已通过"],
+  "outputSchema": {
+    "requiredTests": ["verdict", "reviewer_kind", "reviewer_run_id", "session_id", "prompt_sha256", "target_hash", "rubric_scores", "axes", "findings", "evidence"]
+  },
+  "criticResultSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": ["schema_version", "request_id", "target_hash", "prompt_sha256", "reviewer_run_id", "reviewer_kind", "verdict", "rubric_scores", "axes", "findings", "isolation_attestation"],
+    "properties": {
+      "schema_version": { "const": "critic-result/v2.1" },
+      "request_id": { "type": "string", "minLength": 1 },
+      "target_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+      "prompt_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+      "reviewer_run_id": { "type": "string", "minLength": 1 },
+      "reviewer_kind": { "enum": ["subagent", "external_agent", "human_independent"] },
+      "session_id": { "type": "string", "minLength": 1 },
+      "verdict": { "enum": ["accept", "needs_revision", "reject"] },
+      "rubric_scores": { "type": "array", "minItems": 12 },
+      "axes": {
+        "type": "object",
+        "required": ["spec_compliance", "code_quality"],
+        "properties": {
+          "spec_compliance": { "enum": ["pass", "fail"] },
+          "code_quality": { "enum": ["pass", "fail"] }
+        }
+      },
+      "findings": { "type": "array" },
+      "evidence": { "type": "array" },
+      "isolation_attestation": {
+        "type": "object",
+        "required": ["fresh_context", "read_only_sandbox", "separate_workspace", "verifiable_session_id"],
+        "properties": {
+          "fresh_context": { "type": "boolean" },
+          "read_only_sandbox": { "type": "boolean" },
+          "separate_workspace": { "type": "boolean" },
+          "verifiable_session_id": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

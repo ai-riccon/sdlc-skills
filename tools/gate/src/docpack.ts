@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { colIndex, STATUS } from './contracts';
 import { Doc, RepoContext, normalizeAbs, renderDocWithFrontmatter } from './doc-model';
 import { extractSectionBySelector, parseAst } from './markdown';
@@ -245,7 +246,45 @@ export interface TaskDocpack {
 
 export function resolveExternalCachePath(repoRoot: string, loc: string): string {
   const hash = sha256Hex(loc).slice(0, 16);
-  return path.join(repoRoot, '.sdlc', 'mcp-cache', `${hash}.md`);
+  return path.join(repoRoot, '.sdlc', 'cache', 'mcp', `${hash}.md`);
+}
+
+function stableJson(v: any): string {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(stableJson).join(',') + ']';
+  return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stableJson(v[k])).join(',') + '}';
+}
+
+function verifyExternalCacheMeta(repoRoot: string, loc: string, cacheAbs: string, content: string): string | null {
+  const metaAbs = cacheAbs.replace(/\.md$/i, '.meta.json');
+  if (!fs.existsSync(metaAbs)) return `外部来源 ${loc} 缺少 metadata 文件 ${path.relative(repoRoot, metaAbs)}（须记录 owner/source_uri/revision/content_sha256/fetched_at/ttl_seconds/key_id/signature）`;
+  let meta: any;
+  try { meta = JSON.parse(fs.readFileSync(metaAbs, 'utf8')); } catch (e: any) { return `外部来源 ${loc} metadata JSON 解析失败：${e.message}`; }
+  for (const k of ['owner', 'source_uri', 'revision', 'content_sha256', 'fetched_at', 'ttl_seconds', 'key_id', 'signature']) {
+    if (meta[k] === undefined || meta[k] === null || String(meta[k]).trim() === '') return `外部来源 ${loc} metadata 缺少必填字段 ${k}`;
+  }
+  if (String(meta.source_uri) !== loc) return `外部来源 ${loc} metadata.source_uri=${meta.source_uri} 与引用定位不一致`;
+  const actual = sha256Hex(content);
+  if (String(meta.content_sha256).replace(/^sha256:/, '') !== actual) return `外部来源 ${loc} 缓存正文与 metadata.content_sha256 不匹配（内容可能被替换或缓存损坏）`;
+  const fetched = Date.parse(String(meta.fetched_at));
+  const ttl = Number(meta.ttl_seconds);
+  if (!Number.isFinite(fetched) || !Number.isFinite(ttl) || ttl <= 0 || ttl > 7 * 24 * 3600) return `外部来源 ${loc} metadata.fetched_at/ttl_seconds 非法（ttl 必须在 1..604800 秒）`;
+  if (Date.now() > fetched + ttl * 1000) return `外部来源 ${loc} 缓存已超过 TTL（fetched_at=${meta.fetched_at}, ttl_seconds=${ttl}）；必须重新拉取，禁止继续使用过期缓存`;
+  const trustPath = path.join(repoRoot, '.sdlc', 'mcp-trust.json');
+  if (!fs.existsSync(trustPath)) return `外部来源 ${loc} 缺少信任根 .sdlc/mcp-trust.json；无法验证 metadata 签名，拒绝采信缓存`;
+  let trust: any;
+  try { trust = JSON.parse(fs.readFileSync(trustPath, 'utf8')); } catch (e: any) { return `外部来源 ${loc} 信任根解析失败：${e.message}`; }
+  const key = trust.keys?.[String(meta.key_id)];
+  if (!key || !key.publicKeyPem) return `外部来源 ${loc} metadata.key_id=${meta.key_id} 不在信任根中`;
+  try {
+    const { signature: _sig, ...signedPayload } = meta;
+    const payload = Buffer.from(stableJson(signedPayload), 'utf8');
+    const sig = Buffer.from(String(meta.signature), 'base64');
+    const alg = key.algorithm === 'rsa-sha256' ? 'sha256' : null;
+    const ok = alg ? crypto.verify(alg, payload, key.publicKeyPem, sig) : crypto.verify(null, payload, key.publicKeyPem, sig);
+    if (!ok) return `外部来源 ${loc} metadata 签名验证失败（key_id=${meta.key_id}）`;
+  } catch (e: any) { return `外部来源 ${loc} metadata 签名验证异常：${e.message}`; }
+  return null;
 }
 
 export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: SliceFilter | null }): TaskDocpack {
@@ -312,6 +351,12 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
             continue;
           }
           contentRaw = ctx.readFile(cache) || '';
+          const metaErr = verifyExternalCacheMeta(ctx.repoRoot!, d.loc, cache, contentRaw);
+          if (metaErr) {
+            parseErrors.push({ message: metaErr });
+            continue;
+          }
+          sourceStatus = String(d.declaredStatus || '已生效');
         } else {
           const candidates = new Map<string, string>();
           const codeHits = ctx.docsByCode.get(d.docRefClean) || [];

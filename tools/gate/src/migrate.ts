@@ -12,6 +12,7 @@ export interface MigrateOptions {
   paths?: string[];
   write?: boolean; // default false: dry-run plan only
   today?: string; // YYYY-MM-DD deterministic override for tests
+  to?: string; // target schema/layout version, e.g. "v3" (readiness plan only in 2.1.x)
 }
 
 export interface MigrateFileResult {
@@ -31,6 +32,16 @@ export interface MigrateReport {
   dryRun: boolean;
   packVersion: string;
   templateVersion: string;
+  targetVersion?: string;
+  v3Readiness?: {
+    requested: boolean;
+    executable: boolean;
+    legacySignals: string[];
+    plannedActions: string[];
+    backupCommand: string;
+    rollbackSteps: string[];
+    note: string;
+  };
   scanned: number;
   changed: number;
   unchanged: number;
@@ -1157,6 +1168,39 @@ export function runMigrate(opts: MigrateOptions): MigrateReport {
   const write = Boolean(opts.write);
   const today = opts.today && /^\d{4}-\d{2}-\d{2}$/.test(opts.today) ? opts.today : todayPlus8();
   const warnings: string[] = [];
+  const targetVersion = opts.to ? String(opts.to).trim().toLowerCase() : undefined;
+
+  // Fail closed BEFORE any write: 2.1.x cannot execute a v3 migration; refuse with zero side effects.
+  if (targetVersion === 'v3' && write) {
+    return {
+      ok: false,
+      command: 'migrate',
+      dryRun: false,
+      packVersion: META.packVersion,
+      templateVersion: META.templateVersion,
+      targetVersion,
+      v3Readiness: {
+        requested: true,
+        executable: false,
+        legacySignals: [],
+        plannedActions: [],
+        backupCommand: 'git tag pre-v3-migration-<timestamp> && git archive -o ../sdlc-v3-backup-<timestamp>.tar HEAD',
+        rollbackSteps: [
+          '停止 agent 写入并记录当前 HEAD',
+          '恢复迁移前 git tag 对应的文档/契约/脚本目录（git checkout <pre-v3-tag> -- .）',
+          '删除 v3 新增目录（仅限迁移清单中列出的路径），保留 .sdlc/audit 与 .sdlc/archive 证据',
+          '运行 sdlc-gate check 与 npm test 验证回滚后一致',
+        ],
+        note: '2.1.x 版本仅提供 v3 迁移就绪预演（dry-run），不写盘；已拒绝 --write 且未修改任何文件。',
+      },
+      scanned: 0,
+      changed: 0,
+      unchanged: 0,
+      writtenCount: 0,
+      files: [],
+      warnings: ['迁移失败：migrate --to v3 在 2.1.x 仅支持 --dry-run 预演；已拒绝写盘，未触碰任何文件'],
+    };
+  }
 
   const baseCtx = buildRepoContext({ repoRoot });
   const files = collectTargetFiles(repoRoot, opts.paths);
@@ -1600,12 +1644,42 @@ export function runMigrate(opts: MigrateOptions): MigrateReport {
     }
   }
 
+  let v3Readiness: MigrateReport['v3Readiness'];
+  if (targetVersion === 'v3') {
+    const legacySignals: string[] = [];
+    for (const rel of ['contracts/roles/roles.json', '.sdlc/reviews', '.sdlc/approvals', '.sdlc/handoffs', '.sdlc/metrics/rework-events.jsonl']) {
+      if (fs.existsSync(path.join(repoRoot, rel))) legacySignals.push(rel);
+    }
+    const executable = false; // 2.1.x stays v2-compatible; v3 writer ships only with a future major release
+    if (write) warnings.push('migrate --to v3 在 2.1.x 仅支持 --dry-run 预演；禁止写盘以保护 v2 兼容性');
+    v3Readiness = {
+      requested: true,
+      executable,
+      legacySignals,
+      plannedActions: [
+        '将 contracts/roles/roles.json 归并到 contracts/roles/permissions.json + business-roles.json（若存在旧文件）',
+        '将 .sdlc/reviews 历史状态归档为只读 .sdlc/archive/v2-reviews/ 并保留 hash 索引',
+        '将 .sdlc/metrics/rework-events.jsonl 按 schema_version 迁移到 v3 统一事件表（保留原始事件不删除）',
+        '保留 v2.1 契约只读副本 30 天，供回滚与审计比对',
+      ],
+      backupCommand: 'git tag pre-v3-migration-<timestamp> && git archive -o ../sdlc-v3-backup-<timestamp>.tar HEAD',
+      rollbackSteps: [
+        '停止 agent 写入并记录当前 HEAD',
+        '恢复迁移前 git tag 对应的文档/契约/脚本目录（git checkout <pre-v3-tag> -- .）',
+        '删除 v3 新增目录（仅限迁移清单中列出的路径），保留 .sdlc/audit 与 .sdlc/archive 证据',
+        '运行 sdlc-gate check 与 npm test 验证回滚后一致',
+      ],
+      note: '2.1.x 版本仅提供 v3 迁移就绪预演（dry-run），不写盘；确认迁移须升级到提供 v3 writer 的版本并先备份。',
+    };
+  }
   return {
-    ok: !warnings.some((w) => w.includes('迁移失败')),
+    ok: !warnings.some((w) => w.includes('迁移失败')) && !(targetVersion === 'v3' && write),
     command: 'migrate',
     dryRun: !write,
     packVersion: META.packVersion,
     templateVersion: META.templateVersion,
+    ...(targetVersion ? { targetVersion } : {}),
+    ...(v3Readiness ? { v3Readiness } : {}),
     scanned: filesResult.length,
     changed: changedCount,
     unchanged: filesResult.length - changedCount,

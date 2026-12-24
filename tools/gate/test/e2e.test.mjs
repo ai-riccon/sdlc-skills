@@ -157,12 +157,12 @@ test('L3 端到端测试套件（真实子进程与真实安装器）', async (t
     const base = getUnitBase();
     const vGate = runGateBundleIn(base.root, ['version', '--json']);
     assert.equal(vGate.code, 0);
-    assert.equal(vGate.json.packVersion, '2.0.0');
+    assert.equal(vGate.json.packVersion, '2.1.0');
 
     const vCtx = runGateBundleIn(base.root, ['--version', '--json'], { context: true });
     assert.equal(vCtx.code, 0);
     assert.equal(vCtx.json.entry, 'sdlc-context');
-    assert.equal(vCtx.json.packVersion, '2.0.0');
+    assert.equal(vCtx.json.packVersion, '2.1.0');
 
     const unk = runGateBundleIn(base.root, ['lint', '--definitely-unknown-flag-xyz'], { json: false });
     assert.equal(unk.code, 2, `未知参数必须 exit 2，实际=${unk.code}`);

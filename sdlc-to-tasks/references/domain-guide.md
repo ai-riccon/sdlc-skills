@@ -24,8 +24,8 @@
   - `pwsh docs/00-governance/scripts/docpack.ps1 build <任务包>`：首次生成/强制重建 §3 并回填 §2 校验值。
   - `pwsh docs/00-governance/scripts/docpack.ps1 verify <任务包>`：开工前校验（引用已生效、校验值一致、生成区与源一致）。
   - `pwsh docs/00-governance/scripts/docpack.ps1 refresh <任务包>`：上游变更后刷新生成区与校验值；Agent 汇总 diff，R6 确认关键差异后提交。
-  - `pwsh docs/00-governance/scripts/doc-lint.ps1 -Path <任务包>`：头部/章节/占位符检查。
-- 引用区规则：不涉及的行整行删除；仓库文档校验值 = 全文 sha256 前 12 位；外部(MCP) 文档校验值 = MCP 返回修订时间，需先放 `.mcp-cache/`；外部平台当前未接入时遇到即停止报告，不编造。
+  - `node docs/00-governance/scripts/sdlc-gate.cjs lint --path <文档路径>   # 必须 exit 0`：头部/章节/占位符检查。
+- 引用区规则：不涉及的行整行删除；仓库文档校验值 = 全文 sha256 完整 64 位；外部(MCP) 文档校验值 = MCP 返回修订时间，需先放 `.sdlc/cache/mcp/`；外部平台当前未接入时遇到即停止报告，不编造。
 - §3 区块：§3.1 PRD §5、§3.2 FEAT §4–§6 + MOD §7/§11、§3.3 API §2.1、§3.4 DB §3.1/§4、§3.5 TD §5.2/§8、§3.6 UIUX（纯后端删除整节）。
 - §8 完成判据只读不写结论；交付状态只记 `docs/00-governance/traceability-matrix.md`（R10 维护）。
 
@@ -33,7 +33,7 @@
 
 - 任务包不写上游正文（A 区不得出现复制来的 FR/BR/AC 表格），只引用编号并依赖 §3 生成区快照。
 - 不修改上游文档；发现上游错误走 `sdlc-change-request`。缺陷修复包引用 BUG 登记的权威编号/级别/状态，不重复判定。
-- 分支：默认 §1.3 `feature/TASK-...`；缺陷/热修复按发布规范 7.1 可从主分支/发布分支创建修复分支，并在 §1.3 写明实际分支。
+- 分支：默认 §1.3 `feat/<域>/TASK-...`；缺陷/热修复按发布规范 7.1 可从主分支/发布分支创建修复分支，并在 §1.3 写明实际分支。
 - 不写交付说明（由 `sdlc-implement` 按 `delivery-note-template.md` 编写）；不写测试执行记录、TR、BUG。
 - 不得改文档状态为已生效/已废弃；Agent 预填评审/确认=待评审，成员评审签字后本人改状态。
 
@@ -44,4 +44,4 @@
 - [ ] §2 引用均为已生效上游，章节填写正确，无空的引用行；校验值已由 docpack 回填。
 - [ ] §3 生成区由脚本生成、非空，无人手改动痕迹；纯后端已删除 §3.6 或注明不涉及。
 - [ ] §5 只写落实约束不重述设计；§6 自测覆盖 AC 场景且不冒充测试用例，并在 TD §4.2 适用时包含模块依赖自动化测试要求；§7 风险/回滚齐全；§8 未写完成结论；§9 未决项标待确认。
-- [ ] `docpack.ps1 verify` 退出码 0；`doc-lint.ps1` 退出码 0。
+- [ ] `docpack.ps1 verify` 退出码 0；`node docs/00-governance/scripts/sdlc-gate.cjs lint` 退出码 0。

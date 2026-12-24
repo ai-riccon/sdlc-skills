@@ -1,0 +1,13 @@
+# 复制为项目根 .sdlc/constitution.yaml。
+# 项目级不可协商约束；修改会改变 policy_sha256，使既有 handoff 过期，必须重新交接。
+schema_version: 1
+project: 替换为项目名
+principles:
+  - 交付物必须人类可读、可核对、可追溯，禁止套话与未验证通过。
+  - 每次 Agent run 只执行一个角色与对应技能，换角色必须新建 Run Lease。
+  - 任何 effective/approve 只能由非作者、具签发角色的人类完成。
+  - 独立 Critic 不得复用作者会话，不得读取作者自检作为通过依据。
+  - 未达到指标证据门槛前，不得宣称返工率下降 100 倍。
+change_policy:
+  requires_human_approval: true
+  rehandoff_on_change: true

@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "wp14-v3-rehearsal/v1",
+  "generatedAt": "2026-12-24T07:05:26.205Z",
+  "mode": "sandbox-simulation-no-repo-mutation",
+  "steps": [
+    {
+      "step": "1-seed-v21-sandbox",
+      "ok": true,
+      "files": 6
+    },
+    {
+      "step": "2-migrate-dry-run",
+      "ok": true,
+      "exit": 0,
+      "legacySignals": [
+        "contracts/roles/roles.json",
+        ".sdlc/reviews",
+        ".sdlc/metrics/rework-events.jsonl"
+      ],
+      "plannedActions": [
+        "将 contracts/roles/roles.json 归并到 contracts/roles/permissions.json + business-roles.json（若存在旧文件）",
+        "将 .sdlc/reviews 历史状态归档为只读 .sdlc/archive/v2-reviews/ 并保留 hash 索引",
+        "将 .sdlc/metrics/rework-events.jsonl 按 schema_version 迁移到 v3 统一事件表（保留原始事件不删除）",
+        "保留 v2.1 契约只读副本 30 天，供回滚与审计比对"
+      ],
+      "rollbackSteps": 4
+    },
+    {
+      "step": "2b-v3-write-refused-in-2.1.x",
+      "ok": true,
+      "exit": 1
+    },
+    {
+      "step": "3-simulated-v3-cleanup",
+      "ok": true,
+      "archivedLegacy": [
+        "contracts/roles/roles.json",
+        ".sdlc/reviews/rev-1.json"
+      ],
+      "v3Events": 3
+    },
+    {
+      "step": "4-data-preservation-100pct",
+      "ok": true,
+      "lostFiles": [],
+      "eventIdsPreserved": true
+    },
+    {
+      "step": "5-rollback-exact-restore",
+      "ok": true,
+      "diff": []
+    },
+    {
+      "step": "6-clean-install-idempotent",
+      "ok": true,
+      "initExit": 0,
+      "checkExit": 0,
+      "checkTail": "[CHECK] 项目 kit=2.1.0 期望=2.1.0 一致文件=74 漂移=0\r |   版本：一致"
+    }
+  ],
+  "ok": true
+}

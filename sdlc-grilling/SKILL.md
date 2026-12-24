@@ -1,12 +1,12 @@
 ---
 name: sdlc-grilling
 description: 在需求模糊、口径不一、边界与异常不清时对用户进行高压追问澄清，逼出可验证业务口径。当用户说“帮我想清楚需求/拷问方案/把需求问透”时触发；不直接起草正式规格文档。
-version: "2.0.0"
+version: "2.1.0"
 ---
 
 # 对抗式需求访谈（Grilling）
 
-> 契约生成 pack 2.0.0/kit 2.0.0/模板 v2.0；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.0/kit 2.1.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
@@ -16,6 +16,7 @@ version: "2.0.0"
 ## 2. 角色与上下游职责边界
 
 - 主责：只提问、质疑假设、暴露矛盾与未决边界，输出访谈结论
+- 启动授权：仅 R1 / R2 / R3 / R4 / R5 / R6 / R7 / R8 / R9 / R10 可在新会话执行本技能；角色权限唯一事实源为 `contracts/roles/permissions.json`，越权由 `context build` 拒绝并零写盘。
 - 上游：用户原始想法、草稿或 PRD 草案（只读）
 - 下游：sdlc-to-requirements（接收澄清结论与待入 open-questions 项）
 - 红线：不替用户拍板商业决策；不编造阈值或权限；答不上来的必须记开放问题
@@ -26,7 +27,7 @@ version: "2.0.0"
 项目根目录执行：
 
 ```bash
-node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-grilling
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-grilling --role <R1|R2|R3|R4|R5|R6|R7|R8|R9|R10>
 ```
 
 - 以对话访谈为主，不批量加载模板与编码规则；只读草稿或上游相关段落。

@@ -1,12 +1,12 @@
 ---
 name: sdlc-install
 description: 负责 sdlc-skills 安装/升级检查与项目 kit 初始化、受控升级、备份和 v2.0 迁移。当用户要求安装/升级技能包、初始化项目模板门禁或迁移旧文档时触发；不写业务文档。
-version: "2.0.0"
+version: "2.1.0"
 ---
 
 # SDLC 套件安装与迁移（sdlc-install）
 
-> 契约生成 pack 2.0.0/kit 2.0.0/模板 v2.0；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.0/kit 2.1.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
@@ -16,6 +16,7 @@ version: "2.0.0"
 ## 2. 角色与上下游职责边界
 
 - 主责：执行官方安装脚本、kit 初始化/预检/迁移并保护本地自定义配置
+- 启动授权：仅 R10 可在新会话执行本技能；角色权限唯一事实源为 `contracts/roles/permissions.json`，越权由 `context build` 拒绝并零写盘。
 - 上游：仓库 contracts/ 与 sdlc-install/assets/kit（kit 唯一事实源）
 - 下游：全部 SDLC 技能（依赖安装后的版本锁与 bundle）
 - 红线：绝不伪造 owners.yaml 姓名或代跑 approve；未确认迁移的破坏性升级不写盘（exit 3）
@@ -26,7 +27,7 @@ version: "2.0.0"
 项目根目录执行：
 
 ```bash
-node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-install
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-install --role R10
 ```
 
 - 安装升级以文件哈希、manifest 与脚本退出码为准，无需注入业务规则卡片；规范同步用 `sync-standards`（默认 dry-run，`--write` 才落盘且防缩水）。

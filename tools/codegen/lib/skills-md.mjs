@@ -375,7 +375,7 @@ function escCell(s) {
 }
 
 export function renderSkillMarkdown(skillName, contracts) {
-  const { meta, types, typesDoc, idp, api, db, uiux, rulesDoc, roles, status } = contracts;
+  const { meta, types, typesDoc, idp, api, db, uiux, rulesDoc, roles, status, permissions } = contracts;
   const m = M[skillName];
   if (!m) throw new Error(`未知技能名：${skillName}`);
 
@@ -407,6 +407,10 @@ export function renderSkillMarkdown(skillName, contracts) {
   const ownersRel = roles.projectOwnersFile || '.sdlc/owners.yaml';
   const rolesRel = roles.projectRolesFile || '.sdlc/roles.yaml';
   const gate = 'node docs/00-governance/scripts/sdlc-gate.cjs';
+  const skillPerm = permissions?.skills?.[skillName];
+  const startRoles = skillPerm?.allowed_start_roles || [];
+  const roleHint = startRoles.length === 1 ? startRoles[0] : `<${startRoles.join('|')}>`;
+  const defaultRole = startRoles[0] || 'R10';
 
   const L = [];
   L.push('---');
@@ -427,6 +431,7 @@ export function renderSkillMarkdown(skillName, contracts) {
   // 2
   L.push('## 2. 角色与上下游职责边界', '');
   L.push(`- 主责：${m.role[0]}`);
+  L.push(`- 启动授权：仅 ${startRoles.join(' / ') || '(无)'} 可在新会话执行本技能；角色权限唯一事实源为 \`contracts/roles/permissions.json\`，越权由 \`context build\` 拒绝并零写盘。`);
   L.push(`- 上游：${m.role[1]}`);
   L.push(`- 下游：${m.role[2]}`);
   L.push(`- 红线：${m.role[3]}`);
@@ -438,7 +443,7 @@ export function renderSkillMarkdown(skillName, contracts) {
 
   // 3
   L.push('## 3. 上下文装配（唯一入口）', '', '项目根目录执行：', '', '```bash');
-  const baseCmd = `${gate} context build --skill ${skillName}`;
+  const baseCmd = `${gate} context build --skill ${skillName} --role ${roleHint}`;
   if (m.ctxMode === 'task') {
     L.push(`${baseCmd} --task <TASK编号>`);
   } else if (m.ctxMode === 'plain') {
@@ -482,7 +487,7 @@ export function renderSkillMarkdown(skillName, contracts) {
     L.push('- 设计基线输入：内置 `references/design-guidance.md`（必须参考）与可选 `ui-ux-pro-max` 设计基线库；提问与字段参考 `references/grilling-questions.md` 和 `references/domain-guide.md`。');
   }
   if (skillName === 'sdlc-implement') {
-    L.push('- TDD 纪律：按 `sdlc-test-driven-development` 技能要求先写失败测试再实现，严格执行红-绿-重构循环。');
+    L.push('- TDD：遵循 `sdlc-test-driven-development` 红-绿-重构。');
   }
   if (skillName === 'sdlc-to-database') {
     L.push('- 上游业务约束歧义时不自行拍板：转交 `sdlc-grilling` 澄清并回流需求层后再定表结构与字段约束。');
@@ -499,18 +504,16 @@ export function renderSkillMarkdown(skillName, contracts) {
   L.push('- **退出码**：0 通过；1 规则违规；2 环境/参数/版本锁（`INSTALL-VERSION-LOCK` 升 kit）或未知参数；3 待后续动作（迁移确认等）。');
   L.push('- **执行后自检与规范 review（必做）**：跑完门禁，记录命令/退出码/证据等级（实测/推断/猜测）；对照开工前规范条款、模板与 `references/` 清单逐项判定「符合/不适用/存在例外」+条款号+证据；「必须」不符先修正，否则例外登记并停交接；未执行禁写通过。');
   L.push('- **改动清单与漂移检查（必做）**：列出新增/修改/删除文件及摘要，核对已落实、位置正确、无冲突/重复/遗漏，文档/脚本/版本/测试/引用一致；涉 Git/发布核对工作区/提交/远端；漂移如实说明并处理，未处理列待处理并停交接，**不得称已完成**。');
-  L.push('- **交付**：状态动作、改动清单与漂移结论、自检退出码、评审要点、待确认项、下一步（独立评审→真人 `approve`）；不得改 `effective`/代签/改评审结论。');
+  if (skillName === 'sdlc-implement' || skillName === 'sdlc-test-execution') {
+    L.push('- **交付**：状态动作、改动清单与漂移结论、自检退出码、评审要点、待确认项；不得代签。');
+  } else {
+    L.push('- **交付**：状态动作、改动清单与漂移结论、自检退出码、评审要点、待确认项、下一步（独立评审→真人 `approve`）；不得改 `effective`/代签/改评审结论。');
+  }
 
   if (m.review === 'independent' || m.review === 'governance') {
     const sigOwned = m.owned.filter(t => types[t] && types[t].requiresApprovalSignature !== false);
-    L.push('', `隔离 Critic 与真人签发（唯一链；仅 ${sigOwned.join(' / ')} 适用，其他类型拒绝且零写盘）：`, '', '```bash');
-    L.push(`${gate} review-pack --file <文档路径> --mode independent --reviewer <独立模型标识>`);
-    L.push(`${gate} review-submit --file <文档路径> --report <critic-result.json>`);
-    L.push(`${gate} approve --file <文档路径> --signer <${ownersRel}登记的姓名或id>`);
-    L.push('```', '');
-    L.push('- Critic（独立只读产出 critic-result.json）：`verdict` 为 pass/fail/unknown（unknown 阻断）；`review-submit` 重算：P0 fail/unknown 或无效例外 P1 fail→不通过，仅有效例外 P1 fail→有条件通过，全 pass→通过；Rubric 全覆盖 context `rubric_ids` 与 SEM-ROLE-REGISTRY。');
-    L.push('- 禁作者 `self-review` 冒充 `independent`；`approve` 校验真人白名单（非角色码/非作者）、门禁 0 error、报告与正文哈希绑定后写 `approval`。');
-    L.push('- 生效后改正文报 `GATE-EFFECTIVE-TAMPERED`；上游变更报 `UPSTREAM-STALE`，走 CR/重评重签。');
+    if (sigOwned.length > 0) {
+      L.push('', `隔离评审、整改与真人签发闭环见 §6（仅 ${sigOwned.join(' / ')} 走 approve，其他类型拒绝且零写盘）。`);
 
     const nonSigNotes = {
       TC: '`TC` 用例集（多行表、无 `code`）不走签发：保持 `draft` 经 MR 评审与 `lint`/`trace` 0 error 闭环，禁标 `effective`。',
@@ -519,6 +522,10 @@ export function renderSkillMarkdown(skillName, contracts) {
     for (const t of m.owned.filter(x => types[x] && types[x].requiresApprovalSignature === false)) {
       if (nonSigNotes[t]) L.push(`- ${nonSigNotes[t]}`);
     }
+    } else {
+      L.push('', '治理交付边界：', '');
+      L.push('- 本技能不产出需签发的业务规格；按角色权限执行 `stage-check`、`handoff`、`rework`、`converge` 与规则审计；不得代替人类签发。');
+    }
   } else if (m.review === 'code') {
     L.push('', '代码与证据闭环：', '');
     L.push('- 代码与测试经 MR + CI 门禁（`lint` / `trace --junit <JUnit XML>` / `exec preflight`）全绿后由人工评审合入，不走 `approve`。');
@@ -526,6 +533,23 @@ export function renderSkillMarkdown(skillName, contracts) {
   } else {
     L.push('', '交付边界：', '');
     L.push(`- 本技能交付辅助成果，移交对应规格技能或项目负责人；不得自行签发任何正式文档为已生效（签发一律由 ${ownersRel} 登记真人在独立评审通过后执行 \`approve\`）。`);
+  }
+
+  // 6. Independent review and rework closure for all deliverable-producing skills
+  const emitsDeliverable = (m.owned && m.owned.length > 0) || ['sdlc-implement', 'sdlc-test-execution', 'sdlc-test-driven-development'].includes(skillName);
+  if (emitsDeliverable) {
+    L.push('', '## 6. 独立评审', '');
+    if (skillName === 'sdlc-implement' || skillName === 'sdlc-test-execution') {
+      L.push('1. `review-self --file <路径> --role <角色>`：自检（不替代独立评审）。');
+      L.push('2. `review-prepare --file <路径> --skill <技能> --role <角色>`：runner 可验证才自动派发子 Agent，否则停下交人类派发。');
+      L.push('3. `review-submit --file <路径> --report <结果> --role <角色>`：不通过按 findings 整改；3 轮升级 R2/R10；目标变更 `REVIEW-RESULT-STALE`。');
+      L.push('4. accept 后走 MR 评审合入，不执行 `review-card`/`approve`。');
+    } else {
+      L.push('1. `review-self --file <路径> --role <角色>`：自检（不替代独立评审）。');
+      L.push('2. `review-prepare --file <路径> --skill <技能> --role <角色>`：runner 隔离可验证才自动派发新会话子 Agent，否则停下交人类按 `review-prompt.md` 派发。');
+      L.push('3. `review-submit --file <路径> --report <结果> --role <角色>`：不通过按 findings 整改重评，3 轮 `REVIEW-ROUND-LIMIT` 升级 R2/R10；目标变更 `REVIEW-RESULT-STALE`。');
+      L.push('4. accept 后 `review-card` 生成终审卡，非作者且具签发角色的人类 `approve`（高风险加核验/双签）。');
+    }
   }
   return L.join('\n').replace(/\r?\n/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }

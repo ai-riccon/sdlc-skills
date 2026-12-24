@@ -433,6 +433,8 @@ export function renderDocWithFrontmatter(doc: Doc, fmInput: Record<string, any>,
   const notesAfterSummary: string[] = [];
   for (const l of headerPart) {
     if (/^#\s/.test(l)) continue;
+    // RD-01 决策摘要 must survive re-render (it is author content, not a derived frontmatter summary line)
+    if (/^\*\*决策摘要\*\*\s*[：:]/.test(l.trim())) { notesAfterSummary.push(l.trim()); continue; }
     if (/^\*\*[^*]+\*\*\s*[：:]/.test(l.trim())) continue;
     if (l.trim() === '') continue;
     notesAfterSummary.push(l);

@@ -69,10 +69,10 @@ jobs:
           node scripts/verify-supply-chain.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: L1 contract + L2 38-rule battery + L3 E2E
+      - name: L1 contract + L2 38-rule battery + L3 E2E + v2.1 review/role/readability E2E
         run: |
           Set-Location tools/gate
-          node --test --test-concurrency=1 test/contract.test.mjs test/unit.test.mjs test/e2e.test.mjs
+          node --test --test-concurrency=1 test/contract.test.mjs test/unit.test.mjs test/e2e.test.mjs test/v21.test.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: L4 full mutation testing (>=98% overall, 100% P0)
@@ -86,6 +86,21 @@ jobs:
       - name: Golden isolated Critic eval (deterministic-oracle, offline)
         run: |
           node evals/run-golden-eval.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node evals/run-v21-eval.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: WP-14 v3 migration rehearsal and synthetic readability/rework harness
+        run: |
+          node scripts/rehearse-v3-migration.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/run-simulated-evals.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/run-pilot-converge-closure.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/run-runner-equivalence.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node -e "const p=require('./evals/reports/wp14-v3-rehearsal-report.json'); const v=require('./evals/reports/v21-eval-report.json'); const m=require('./evals/reports/mutation-report.json'); if(!p.ok || !v.summary?.ok || !m.passed){console.error('report gate failed'); process.exit(1)} console.log('CI report gate:', v.summary.passed+'/'+v.summary.total, 'mutation', m.summary.overallKillRatePct+'%');"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Black-box install/upgrade/policy/version-lock test-pack (18 groups)

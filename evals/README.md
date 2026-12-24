@@ -1,5 +1,7 @@
 # evals — 质量评测、Golden 数据集与变异测试报告
 
+> v2.1.0 新增：`golden/role-workflow-readability-v2.json`（20 例：角色隔离/流程衔接/评审门禁/可读性/执行约束，正反例+provenance）、`run-v21-eval.mjs`（15 项离线确定性检查）、`scripts/rehearse-v3-migration.mjs`（WP-14 沙箱迁移/回滚/幂等演练）与 `scripts/run-simulated-evals.mjs`（人类可读性试点与返工基线功效的**合成数据**演练）。报告位于 `reports/`：`v21-eval-report.json`、`wp14-v3-rehearsal-report.json`、`readability-pilot-simulated.json`、`rework-baseline-simulated.json`。诚实边界：模拟/合成数据报告均显式标 `data_source=synthetic-simulation`，不代表真实人类试点、真实组织 measured 基线或真实 LLM Critic 召回率；真实测量完成前不得宣称可读性达标或返工率降低 100 倍。CI（GitHub/GitLab）已串联 `test/v21.test.mjs`、`run-v21-eval.mjs`、WP-14 演练与模拟采集器。
+
 本目录存放 `sdlc-skills` 的**语义评审评测集（Golden Eval）**、评测运行器与机器可读评测报告。
 
 核心原则：**可复算、可离线复现、不夸大指标含义**。离线 oracle 自检通过不等于真实 LLM 评审准确率；变异击杀率 100% 也不等于线上逃逸缺陷已下降 100 倍。

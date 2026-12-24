@@ -339,6 +339,7 @@ export function getExtraRoot(lib) {
   crClean = setFrontmatterField(crClean, '提出方确认', confirmOk);
   crClean = replaceLine(crClean, /^\| 结论 \|/, `| 结论 | ${settledConcl} |`);
   crClean = replaceLine(crClean, /^\| 提出方确认 \|/, `| 提出方确认 | ${confirmOk} |`);
+  if (settledConcl === '已完成') crClean += '\n\n结清证据：commit abcd1234；MR !1；JUnit 实测通过；证据链已归档。\n';
   const crRel = SAMPLE_PLACEMENT.CR.relPath;
   writeFileEnsured(path.join(root, crRel), crClean);
   const tr = writeDoc(root, 'TR');
@@ -653,6 +654,15 @@ export function buildCaseDefs(lib) {
           const x = getExtraRoot(c.lib);
           let r = replaceLine(x.crRaw, /^\| 结论 \|/, '| 结论 | 接受 |');
           r = setFrontmatterField(r, '结论', '接受');
+          return c.runAt(x.root, { families: ['exec'], overlay: { [x.crRel]: r } });
+        } },
+        { name: '已关闭 CR 缺落地证据（commit/MR/JUnit/证据链）必须阻断', run: (c) => {
+          const x = getExtraRoot(c.lib);
+          let r = setFrontmatterField(x.crRaw, '结论', '已完成');
+          r = setFrontmatterField(r, '提出方确认', '已确认');
+          r = replaceLine(r, /^\| 结论 \|/, '| 结论 | 已完成 |');
+          r = replaceLine(r, /^\| 提出方确认 \|/, '| 提出方确认 | 已确认 |');
+          r = r.replace(/commit\s*[:：]?\s*[0-9a-f]{7,40}/gi, '无').replace(/(PR|MR)\s*[#!]?\d+/gi, '无').replace(/https?:\/\/\S+/g, '无').replace(/JUnit/gi, '无').replace(/测试报告\s*[:：]?\s*TR-/g, '无').replace(/证据\s*[:：]/g, '无');
           return c.runAt(x.root, { families: ['exec'], overlay: { [x.crRel]: r } });
         } },
         { name: '已关闭 CR 归因 should_gate_have_caught=yes 缺规则回流改进项', run: (c) => {
@@ -1031,6 +1041,7 @@ export function buildCaseDefs(lib) {
     ],
     'EXEC-CR-GATE': [
       { name: 'CR 提出方确认非法枚举文案锁定', messageIncludes: 'CR 提出方确认必须为', run: (c) => { const x = getExtraRoot(c.lib); let r = replaceLine(x.crRaw, /^\| 提出方确认 \|/, '| 提出方确认 | 随便确认 |'); r = setFrontmatterField(r, '提出方确认', '随便确认'); return c.runAt(x.root, { families: ['exec'], overlay: { [x.crRel]: r } }); } },
+      { name: '已关闭 CR 缺落地证据必须阻断', messageIncludes: '缺少可核对落地证据', run: (c) => { const x = getExtraRoot(c.lib); let r = setFrontmatterField(x.crRaw, '结论', '已完成'); r = setFrontmatterField(r, '提出方确认', '已确认'); r = replaceLine(r, /^\| 结论 \|/, '| 结论 | 已完成 |'); r = replaceLine(r, /^\| 提出方确认 \|/, '| 提出方确认 | 已确认 |'); r = r.replace(/commit\s*[:：]?\s*[0-9a-f]{7,40}/gi, '无').replace(/(PR|MR)\s*[#!]?\d+/gi, '无').replace(/https?:\/\/\S+/g, '无').replace(/JUnit/gi, '无').replace(/测试报告\s*[:：]?\s*TR-/g, '无').replace(/证据\s*[:：]/g, '无'); return c.runAt(x.root, { families: ['exec'], overlay: { [x.crRel]: r } }); } },
     ],
     'EXEC-BRANCH-GATE': [
       { name: 'DELIVERY 分支任务编号与任务包字段不一致', messageIncludes: '与“任务包”字段', run: (c) => { const br = getBranchRoot(); let r = setFrontmatterField(br.delivRaw, '分支', 'feat/auth/TASK-AUTH-02-01'); r = setFrontmatterField(r, '任务包', 'TASK-AUTH-09-09'); return c.runAt(br.root, { families: ['exec'], branch: 'feat/auth/TASK-AUTH-02-01', overlay: { [br.delivRel]: r } }); } },

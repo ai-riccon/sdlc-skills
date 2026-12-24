@@ -1,0 +1,17 @@
+# 复制为项目根 .sdlc/runners.yaml。
+# 默认保守：未配置或任一隔离能力未验证时，review-prepare 返回 prompt_only，停下并由人类在新会话派发独立 Critic。
+# 只有同时满足：verified=true、type=subprocess、command 可执行、五项能力全部 true，才允许自动派发。
+active_adapter: ""
+adapters: {}
+# 示例（仅在宿主真实具备并验证隔离能力时取消注释）：
+# adapters:
+#   host-critic:
+#     type: subprocess
+#     command: [node, scripts/adapters/my-critic-runner.mjs]
+#     verified: false
+#     capabilities:
+#       subagent_dispatch: false
+#       fresh_context: false
+#       read_only_sandbox: false
+#       separate_workspace: false
+#       verifiable_session_id: false

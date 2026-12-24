@@ -1,5 +1,5 @@
 {
-  "version": "v2.0",
+  "version": "v2.1",
   "fuzzyWords": [
     "正常",
     "正确",
@@ -123,7 +123,53 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R1"
+      ],
+      "signerRoles": [
+        "R1",
+        "R10"
+      ],
+      "requiredUpstream": [],
+      "requiredSections": [
+        "1. 项目背景与目标",
+        "2. 范围",
+        "3. 用户角色与业务场景",
+        "4. 业务术语表",
+        "5. 全局业务规则",
+        "6. 模块清单",
+        "7. 端到端主干流程",
+        "8. 业务侧的总体要求",
+        "9. 验收与发布总体要求",
+        "10. 依赖与假设",
+        "11. 开放问题",
+        "变更记录",
+        "例外登记"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "MOD": {
       "template": "module-requirement-template.md",
@@ -224,7 +270,62 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R1"
+      ],
+      "signerRoles": [
+        "R1",
+        "R10"
+      ],
+      "requiredUpstream": [
+        "PRD"
+      ],
+      "requiredSections": [
+        "1. 需求编号与名称",
+        "2. 需求负责人",
+        "3. 背景与目标",
+        "4. 范围",
+        "5. 用户角色与场景",
+        "6. 业务流程",
+        "7. 业务规则清单",
+        "8. 功能需求清单",
+        "9. 非功能需求（业务口径）",
+        "10. 数据需求（业务信息与留痕）",
+        "11. 权限矩阵",
+        "12. 外部交互需求",
+        "13. 验收标准（索引）",
+        "14. 依赖与假设",
+        "15. 统计与埋点需求",
+        "16. 发布要求",
+        "17. 开放问题清单",
+        "18. 变更记录",
+        "19. 例外登记",
+        "附录：业务侧评审检查要点"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "FEAT": {
       "template": "feature-card-template.md",
@@ -326,7 +427,51 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R1"
+      ],
+      "signerRoles": [
+        "R1",
+        "R10"
+      ],
+      "requiredUpstream": [
+        "MOD"
+      ],
+      "requiredSections": [
+        "1. 业务概述",
+        "2. 前置条件",
+        "3. 范围",
+        "4. 功能需求",
+        "5. 业务规则",
+        "6. 验收标准",
+        "7. 依赖关系",
+        "8. 开放问题",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "TD": {
       "template": "technical-design-template.md",
@@ -422,7 +567,59 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R2"
+      ],
+      "signerRoles": [
+        "R2",
+        "R10"
+      ],
+      "requiredUpstream": [
+        "FEAT"
+      ],
+      "requiredSections": [
+        "1. 背景与目标",
+        "2. 范围",
+        "3. 需求追溯",
+        "4. 模块划分与限界上下文",
+        "5. 领域模型",
+        "6. 数据模型",
+        "7. 接口清单",
+        "8. 非功能方案",
+        "9. 对既有功能的影响",
+        "10. 风险与依赖",
+        "11. 架构决策记录",
+        "12. 发布方案",
+        "13. 工作量估算",
+        "14. 开放问题",
+        "15. 变更记录",
+        "16. 例外登记",
+        "附录：评审检查清单"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "ADR": {
       "template": "adr-template.md",
@@ -466,7 +663,49 @@
       ],
       "tables": [],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R2"
+      ],
+      "signerRoles": [
+        "R2",
+        "R10"
+      ],
+      "requiredUpstream": [
+        "TD"
+      ],
+      "requiredSections": [
+        "1. 背景",
+        "2. 可选方案",
+        "3. 选定方案",
+        "4. 被否决方案的原因",
+        "5. 影响与约束",
+        "6. 后续动作",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "API": {
       "template": "api-doc-template.md",
@@ -538,7 +777,48 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R3"
+      ],
+      "signerRoles": [
+        "R2",
+        "R3"
+      ],
+      "requiredUpstream": [
+        "TD"
+      ],
+      "requiredSections": [
+        "1. 接口总览",
+        "2. 接口详情",
+        "3. 消息契约",
+        "4. 契约文件",
+        "例外登记",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "DB": {
       "template": "db-design-template.md",
@@ -610,7 +890,54 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R4"
+      ],
+      "signerRoles": [
+        "R2",
+        "R4"
+      ],
+      "requiredUpstream": [
+        "TD"
+      ],
+      "requiredSections": [
+        "1. 设计前评估（基线引用与差异）",
+        "2. 表清单",
+        "3. 字段定义",
+        "4. 索引设计",
+        "5. 参照关系",
+        "6. 容量与性能",
+        "7. 保留期限与归档",
+        "8. 变更与回滚",
+        "9. 权限",
+        "10. 废弃标记",
+        "例外登记",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "UIUX": {
       "template": "uiux-spec-template.md",
@@ -668,7 +995,52 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R5"
+      ],
+      "signerRoles": [
+        "R1",
+        "R5"
+      ],
+      "requiredUpstream": [
+        "FEAT"
+      ],
+      "requiredSections": [
+        "1. 信息架构",
+        "2. 交互稿",
+        "3. 视觉稿",
+        "4. 标注稿",
+        "5. 界面文案清单",
+        "6. 设计令牌变更清单",
+        "7. 可访问性标注",
+        "8. 切图与资源",
+        "9. 走查记录",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "TASK": {
       "template": "task-pack-template.md",
@@ -754,7 +1126,52 @@
         }
       ],
       "requiresEffectiveVersion": false,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R6"
+      ],
+      "signerRoles": [
+        "R2",
+        "R6"
+      ],
+      "requiredUpstream": [
+        "FEAT"
+      ],
+      "requiredSections": [
+        "1. 任务说明（A 编写）",
+        "2. 引用区（B，Agent 起草、机器校验，R6 确认）",
+        "3. 生成区（C，工具写入，禁止手改）",
+        "4. 开发任务清单（A 编写）",
+        "5. 实现约束（A 编写）",
+        "6. 自测要求（A 编写）",
+        "7. 依赖与风险（A 编写）",
+        "8. 完成判据（只读，不写结论）",
+        "9. 开放问题（A 编写）",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "DELIVERY": {
       "template": "delivery-note-template.md",
@@ -795,7 +1212,46 @@
       ],
       "tables": [],
       "requiresEffectiveVersion": false,
-      "requiresApprovalSignature": false
+      "requiresApprovalSignature": false,
+      "authorRoles": [
+        "R6"
+      ],
+      "signerRoles": [],
+      "requiredUpstream": [
+        "TASK"
+      ],
+      "requiredSections": [
+        "1. 改动摘要",
+        "2. 逐章自检结果",
+        "3. 例外清单",
+        "4. 遗留清单",
+        "5. 验证记录",
+        "6. Agent 参与情况",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "TP": {
       "template": "test-plan-template.md",
@@ -840,7 +1296,53 @@
       ],
       "tables": [],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R7"
+      ],
+      "signerRoles": [
+        "R7",
+        "R10"
+      ],
+      "requiredUpstream": [
+        "FEAT",
+        "TASK"
+      ],
+      "requiredSections": [
+        "1. 测试范围",
+        "2. 测试类型与覆盖对象",
+        "3. 需求覆盖映射",
+        "4. 测试环境与数据",
+        "5. 进度安排",
+        "6. 准入条件",
+        "7. 准出条件",
+        "8. 风险与应对",
+        "9. 人员与分工",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "TC": {
       "template": "test-case-template.md",
@@ -897,7 +1399,45 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": false
+      "requiresApprovalSignature": false,
+      "authorRoles": [
+        "R7"
+      ],
+      "signerRoles": [],
+      "requiredUpstream": [
+        "TP"
+      ],
+      "requiredSections": [
+        "1. 用例索引",
+        "2. 用例详情",
+        "3. 设计方法记录",
+        "4. 覆盖统计",
+        "5. 未覆盖项",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "TR": {
       "template": "test-report-template.md",
@@ -937,7 +1477,52 @@
       ],
       "tables": [],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R7"
+      ],
+      "signerRoles": [
+        "R7",
+        "R10"
+      ],
+      "requiredUpstream": [
+        "TP",
+        "TC"
+      ],
+      "requiredSections": [
+        "1. 测试范围与被测版本",
+        "2. 执行环境",
+        "3. 执行统计",
+        "4. 缺陷统计",
+        "5. 需求覆盖情况",
+        "6. 未覆盖项与风险",
+        "7. 准出建议",
+        "8. Agent 参与情况",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "BUG": {
       "template": "bug-registry-template.md",
@@ -989,7 +1574,43 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": false
+      "requiresApprovalSignature": false,
+      "authorRoles": [
+        "R7"
+      ],
+      "signerRoles": [],
+      "requiredUpstream": [
+        "FEAT"
+      ],
+      "requiredSections": [
+        "1. 缺陷索引",
+        "2. 缺陷详情",
+        "3. 缺陷分析",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "ITER": {
       "template": "iteration-plan-template.md",
@@ -1028,7 +1649,49 @@
       ],
       "tables": [],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R10"
+      ],
+      "signerRoles": [
+        "R10"
+      ],
+      "requiredUpstream": [
+        "FEAT"
+      ],
+      "requiredSections": [
+        "1. 迭代目标",
+        "2. 范围与优先级",
+        "3. 工作量估算",
+        "4. 排期",
+        "5. 风险",
+        "6. 完成标准",
+        "7. 迭代收尾",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "RELEASE": {
       "template": "release-plan-template.md",
@@ -1085,7 +1748,53 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R8"
+      ],
+      "signerRoles": [
+        "R8",
+        "R10"
+      ],
+      "requiredUpstream": [
+        "TR"
+      ],
+      "requiredSections": [
+        "1. 发布范围",
+        "2. 发布顺序",
+        "3. 灰度与特性开关",
+        "4. 配置变更",
+        "5. 数据库变更执行",
+        "6. 回滚方案",
+        "7. 发布前检查",
+        "8. 执行记录",
+        "9. 发布后观察",
+        "10. 复盘",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "RUNBOOK": {
       "template": "ops-runbook-template.md",
@@ -1125,7 +1834,50 @@
       ],
       "tables": [],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R9"
+      ],
+      "signerRoles": [
+        "R9",
+        "R10"
+      ],
+      "requiredUpstream": [
+        "RELEASE"
+      ],
+      "requiredSections": [
+        "1. 系统概览",
+        "2. 环境",
+        "3. 值班安排",
+        "4. 常用操作",
+        "5. 告警处置",
+        "6. 故障处理流程",
+        "7. 外部依赖与联系人",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "INCIDENT": {
       "template": "incident-review-template.md",
@@ -1165,7 +1917,49 @@
       ],
       "tables": [],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R9"
+      ],
+      "signerRoles": [
+        "R9",
+        "R10"
+      ],
+      "requiredUpstream": [
+        "RUNBOOK"
+      ],
+      "requiredSections": [
+        "1. 影响",
+        "2. 时间线",
+        "3. 根因",
+        "4. 处置过程",
+        "5. 改进项",
+        "6. 需沉淀的知识",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "SECURITY": {
       "template": "security-incident-template.md",
@@ -1204,7 +1998,49 @@
       ],
       "tables": [],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": true,
+      "authorRoles": [
+        "R9"
+      ],
+      "signerRoles": [
+        "R9",
+        "R10"
+      ],
+      "requiredUpstream": [
+        "TD"
+      ],
+      "requiredSections": [
+        "1. 事件概述",
+        "2. 时间线",
+        "3. 根因与影响范围",
+        "4. 处置",
+        "5. 改进项",
+        "6. 合规记录",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "CR": {
       "template": "change-request-template.md",
@@ -1247,7 +2083,53 @@
       ],
       "tables": [],
       "requiresEffectiveVersion": false,
-      "requiresApprovalSignature": false
+      "requiresApprovalSignature": false,
+      "authorRoles": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "R9",
+        "R10"
+      ],
+      "signerRoles": [],
+      "requiredUpstream": [
+        "FEAT"
+      ],
+      "requiredSections": [
+        "1. 问题",
+        "2. 影响",
+        "3. 建议",
+        "4. 处置",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     },
     "REVIEW": {
       "template": "review-report-template.md",
@@ -1290,7 +2172,44 @@
       ],
       "tables": [],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": false
+      "requiresApprovalSignature": false,
+      "authorRoles": [],
+      "signerRoles": [],
+      "requiredUpstream": [
+        "TASK"
+      ],
+      "requiredSections": [
+        "1. 评审结论",
+        "2. 检查证据",
+        "3. 发现与处置",
+        "4. 未覆盖项与残余风险",
+        "5. 完成门禁核对",
+        "6. 待确认项",
+        "变更记录"
+      ],
+      "readabilityRubric": [
+        "RD-01",
+        "RD-02",
+        "RD-03",
+        "RD-04",
+        "RD-05",
+        "RD-06",
+        "RD-07",
+        "RD-08",
+        "RD-09",
+        "RD-10",
+        "RD-11",
+        "RD-12"
+      ],
+      "allowSkipRule": {
+        "allowedFor": [
+          "UIUX",
+          "API",
+          "DB",
+          "SECURITY"
+        ],
+        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
+      }
     }
   },
   "escapeAttribution": {

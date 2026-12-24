@@ -1,8 +1,0 @@
-{
-  "projectRolesFile": ".sdlc/roles.yaml",
-  "projectOwnersFile": ".sdlc/owners.yaml",
-  "builtinRoles": [],
-  "forbiddenRoleCodePattern": "^(TO|R\\d{1,2}|[A-Z]{1,5})$",
-  "roleTableHeaderKeywords": ["角色"],
-  "note": "角色词典 = 项目 .sdlc/roles.yaml 显式注册的 roles 列表 ∪ MOD 文档 §5 用户角色表与 §11 权限矩阵的「角色」列取值（剔除角色代码本身与「角色」表头）。builtinRoles 默认为空，绝不预置「超级管理员」，防止未定义特权角色混入。"
-}

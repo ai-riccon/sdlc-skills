@@ -1,12 +1,12 @@
 ---
 name: sdlc-change-request
 description: 发起与处置变更申请单（CR），记录问题、影响、建议与结论，控制未结清 CR 对编码和生效的阻塞。当用户要求提需求/设计变更、写 CR 或处理 CR 阻塞时触发。
-version: "2.0.0"
+version: "2.1.0"
 ---
 
 # 变更申请与结清（CR）
 
-> 契约生成 pack 2.0.0/kit 2.0.0/模板 v2.0；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.0/kit 2.1.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
@@ -16,6 +16,7 @@ version: "2.0.0"
 ## 2. 角色与上下游职责边界
 
 - 主责：记录 CR 问题、影响面、处置方案与结清状态
+- 启动授权：仅 R1 / R2 / R3 / R4 / R5 / R6 / R7 / R8 / R9 / R10 可在新会话执行本技能；角色权限唯一事实源为 `contracts/roles/permissions.json`，越权由 `context build` 拒绝并零写盘。
 - 上游：被变更文档（`目标文档`、`目标章节` 必填）
 - 下游：sdlc-governance 与责任人；未结清 CR 阻塞 `exec`（`EXEC-CR-GATE`）
 - 红线：未确认不得伪造「已完成」；属上游逃逸缺陷须落实归因与回流
@@ -26,7 +27,7 @@ version: "2.0.0"
 项目根目录执行：
 
 ```bash
-node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-change-request
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-change-request --role <R1|R2|R3|R4|R5|R6|R7|R8|R9|R10>
 ```
 
 - 运行 `context build` 获取变更与规则回流纪律卡片。
@@ -63,14 +64,13 @@ node docs/00-governance/scripts/sdlc-gate.cjs exec --branch <当前分支名>
 - **改动清单与漂移检查（必做）**：列出新增/修改/删除文件及摘要，核对已落实、位置正确、无冲突/重复/遗漏，文档/脚本/版本/测试/引用一致；涉 Git/发布核对工作区/提交/远端；漂移如实说明并处理，未处理列待处理并停交接，**不得称已完成**。
 - **交付**：状态动作、改动清单与漂移结论、自检退出码、评审要点、待确认项、下一步（独立评审→真人 `approve`）；不得改 `effective`/代签/改评审结论。
 
-隔离 Critic 与真人签发（唯一链；仅  适用，其他类型拒绝且零写盘）：
+治理交付边界：
 
-```bash
-node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档路径> --mode independent --reviewer <独立模型标识>
-node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档路径> --report <critic-result.json>
-node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档路径> --signer <.sdlc/owners.yaml登记的姓名或id>
-```
+- 本技能不产出需签发的业务规格；按角色权限执行 `stage-check`、`handoff`、`rework`、`converge` 与规则审计；不得代替人类签发。
 
-- Critic（独立只读产出 critic-result.json）：`verdict` 为 pass/fail/unknown（unknown 阻断）；`review-submit` 重算：P0 fail/unknown 或无效例外 P1 fail→不通过，仅有效例外 P1 fail→有条件通过，全 pass→通过；Rubric 全覆盖 context `rubric_ids` 与 SEM-ROLE-REGISTRY。
-- 禁作者 `self-review` 冒充 `independent`；`approve` 校验真人白名单（非角色码/非作者）、门禁 0 error、报告与正文哈希绑定后写 `approval`。
-- 生效后改正文报 `GATE-EFFECTIVE-TAMPERED`；上游变更报 `UPSTREAM-STALE`，走 CR/重评重签。
+## 6. 独立评审
+
+1. `review-self --file <路径> --role <角色>`：自检（不替代独立评审）。
+2. `review-prepare --file <路径> --skill <技能> --role <角色>`：runner 隔离可验证才自动派发新会话子 Agent，否则停下交人类按 `review-prompt.md` 派发。
+3. `review-submit --file <路径> --report <结果> --role <角色>`：不通过按 findings 整改重评，3 轮 `REVIEW-ROUND-LIMIT` 升级 R2/R10；目标变更 `REVIEW-RESULT-STALE`。
+4. accept 后 `review-card` 生成终审卡，非作者且具签发角色的人类 `approve`（高风险加核验/双签）。

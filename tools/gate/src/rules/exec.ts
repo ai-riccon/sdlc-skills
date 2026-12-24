@@ -75,6 +75,49 @@ export function escapeAttributionIssues(d: Doc, kind: 'cr' | 'bug'): string[] {
   return msgs;
 }
 
+export function computeCrImpact(ctx: RepoContext, crDoc: Doc): { direct: string[]; indirect: Array<{ code: string; via: string; depth: number; relPath: string }> } {
+  const targetsRaw = Array.isArray(crDoc.fields['目标文档']) ? crDoc.fields['目标文档'].join(' ') : String(crDoc.fields['目标文档'] || '');
+  const direct = Array.from(new Set((targetsRaw.match(/(PRD|MOD|FEAT|TD|API|DB|UIUX|ADR|TASK)-[A-Za-z0-9-]+/g) || [])));
+  const docId = (d: Doc): string => String(d.code || '').trim();
+  const refsOf = (d: Doc): string[] => {
+    const text = `${d.body || ''}\n${Object.values(d.fields || {}).map(v => Array.isArray(v) ? v.join(' ') : String(v || '')).join('\n')}\n${(d.tables || []).flatMap(t => (t.rows || []).map(r => (r.cells || []).join(' '))).join('\n')}`;
+    return (text.match(/(PRD|MOD|FEAT|TD|API|DB|UIUX|ADR|TASK)-[A-Za-z0-9-]+/g) || []);
+  };
+  const reverse = new Map<string, Doc[]>();
+  for (const d of ctx.docs) {
+    if (d.type === 'CR' || !docId(d)) continue;
+    for (const id of new Set(refsOf(d))) {
+      if (id === docId(d)) continue;
+      if (!reverse.has(id)) reverse.set(id, []);
+      reverse.get(id)!.push(d);
+    }
+  }
+  const directDocs: Doc[] = [];
+  for (const id of direct) {
+    const list = ctx.docsByCode.get(id) || [];
+    for (const d of list) if (d.type !== 'CR' && docId(d) && !directDocs.some(x => x.relPath === d.relPath)) directDocs.push(d);
+  }
+  const seen = new Set<string>([crDoc.relPath, ...directDocs.map(d => d.relPath)]);
+  const indirect: Array<{ code: string; via: string; depth: number; relPath: string }> = [];
+  let frontier: Array<{ code: string; doc: Doc; depth: number }> = directDocs.map(d => ({ code: docId(d), doc: d, depth: 0 }));
+  // Direct target codes that resolve only by code (e.g. referenced but not present in docs) still seed BFS.
+  for (const id of direct) if (!frontier.some(f => f.code === id)) frontier.push({ code: id, doc: null as any, depth: 0 });
+  while (frontier.length) {
+    const next: typeof frontier = [];
+    for (const cur of frontier) {
+      const dependents = reverse.get(cur.code) || [];
+      for (const dep of dependents) {
+        if (dep.type === 'CR' || seen.has(dep.relPath) || !docId(dep)) continue;
+        seen.add(dep.relPath);
+        indirect.push({ code: docId(dep), via: cur.code, depth: cur.depth + 1, relPath: dep.relPath });
+        next.push({ code: docId(dep), doc: dep, depth: cur.depth + 1 });
+      }
+    }
+    frontier = next;
+  }
+  return { direct, indirect };
+}
+
 export function runCrGateRules(ctx: RepoContext, opts: { taskCode?: string; onlyUnsettled?: boolean; blockUnsettled?: boolean } = {}): Finding[] {
   const out: Finding[] = [];
   const crDocs = ctx.docs.filter(d => d.type === 'CR');
@@ -118,15 +161,53 @@ export function runCrGateRules(ctx: RepoContext, opts: { taskCode?: string; only
     const unsettled = inUnsettled || extraUnsettled;
 
     if (unsettled && opts.blockUnsettled !== false) {
-      // Determine whether this CR is in scope
+      const impact = computeCrImpact(ctx, d);
+      const affectedCodes = new Set<string>([...impact.direct, ...impact.indirect.map(i => i.code)]);
+      // Determine whether this CR is in scope (direct target or transitive reference dependents)
       let inScope = true;
+      let scopeBasis = '全局（未指定任务包）';
       if (scopedTargetCodes) {
-        const targets = Array.isArray(d.fields['目标文档']) ? d.fields['目标文档'].join(' ') : String(d.fields['目标文档'] || '');
-        const targetIds = (targets.match(/(PRD|MOD|FEAT|TD|API|DB|UIUX|TASK)-[A-Za-z0-9-]+/g) || []);
-        inScope = targetIds.length === 0 || targetIds.some(id => scopedTargetCodes!.has(id));
+        const hitDirect = impact.direct.filter(id => scopedTargetCodes!.has(id));
+        const hitIndirect = impact.indirect.filter(i => scopedTargetCodes!.has(i.code));
+        const targetIds = impact.direct;
+        if (targetIds.length === 0) { inScope = true; scopeBasis = 'CR 未声明目标文档，按全局阻断'; }
+        else if (hitDirect.length) { inScope = true; scopeBasis = `直接目标 ${hitDirect.join('、')}`; }
+        else if (hitIndirect.length) { inScope = true; scopeBasis = `间接引用传播 ${hitIndirect.map(i => `${i.code}←${i.via}`).join('、')}`; }
+        else { inScope = false; scopeBasis = '无关任务包'; }
       }
       if (inScope) {
-        out.push(finding('EXEC-CR-GATE', d, d.lineOfKey('结论'), `CR ${d.code || d.relPath} 尚未结清（结论=${conclRaw}，提出方确认=${confirmRaw}）：禁止在受影响的未决变更上放行任务执行/合并。处置完成后须将结论置为“已完成/已拒绝”并由提出方确认“已确认”`));
+        const affectedDesc = impact.indirect.length
+          ? `；受影响文档=${Array.from(affectedCodes).map(c => impact.direct.includes(c) ? c : c + '(间接)').join('、')}`
+          : (impact.direct.length ? `；受影响文档=${impact.direct.join('、')}` : '');
+        out.push(finding('EXEC-CR-GATE', d, d.lineOfKey('结论'), `CR ${d.code || d.relPath} 尚未结清（结论=${conclRaw}，提出方确认=${confirmRaw}）：禁止在受影响的未决变更上放行任务执行/合并（阻断依据：${scopeBasis}${affectedDesc}）。处置完成后须将结论置为“已完成/已拒绝”并由提出方确认“已确认”`));
+      }
+    }
+
+    // Closure evidence: a closed CR must contain verifiable landing evidence (or rejection rationale), not just a status flip.
+    if ((conclRaw === '已完成' || conclRaw === '已拒绝') && confirmRaw === '已确认') {
+      const dispositionSec = d.sections?.find((s: any) => /处置/.test(s.title || s.heading || ''));
+      const evidenceText = `${String(d.fields['结清证据'] || '')}\n${String(d.fields['验证结果'] || '')}\n${dispositionSec?.body || dispositionSec?.content || ''}\n${d.body || ''}`;
+      if (conclRaw === '已完成') {
+        if (!/(commit\s*[:：]?\s*[0-9a-f]{7,40}|(PR|MR)\s*[#!]?\d+|https?:\/\/\S+|\bJUnit\b|测试报告\s*[:：]?\s*TR-|证据\s*[:：])/i.test(evidenceText)) {
+          out.push(finding('EXEC-CR-GATE', d, d.lineOfKey('结论'), `CR ${d.code || d.relPath} 标记“已完成”但 §4 处置/结清证据缺少可核对落地证据（commit/MR/流水线/JUnit/TR 证据链）；禁止仅改状态结清`));
+        }
+        // Transitive impact closure: each affected document must link back to this CR, or the CR evidence must name it with explicit verification evidence.
+        const impact = computeCrImpact(ctx, d);
+        const affected = [
+          ...impact.direct.map(code => ({ code, relPath: (ctx.docsByCode.get(code) || []).find(x => x.type !== 'CR')?.relPath || '' })),
+          ...impact.indirect.map(i => ({ code: i.code, relPath: i.relPath })),
+        ].filter(x => x.relPath && x.code !== d.code);
+        for (const a of affected) {
+          const targetDoc = ctx.docs.find(x => x.relPath === a.relPath);
+          if (!targetDoc) continue;
+          const linkedInDoc = new RegExp(String(d.code || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(`${targetDoc.body || ''}\n${targetDoc.frontmatter ? JSON.stringify(targetDoc.frontmatter) : ''}`);
+          const citedInEvidence = evidenceText.includes(a.code) && /(已核对|已更新|commit|证据|JUnit|验证)/i.test(evidenceText);
+          if (!linkedInDoc && !citedInEvidence) {
+            out.push(finding('EXEC-CR-GATE', d, d.lineOfKey('结论'), `CR ${d.code || d.relPath} 关闭时受影响文档 ${a.code}（${a.relPath}）未建立 CR 关联（正文/frontmatter 未引用 ${d.code}），CR 结清证据也未写明已核对 ${a.code} 的落地证据；禁止遗漏传播影响`));
+          }
+        }
+      } else if (!/(理由|原因|不接受|重复|无法复现|范围外)/.test(evidenceText)) {
+        out.push(finding('EXEC-CR-GATE', d, d.lineOfKey('结论'), `CR ${d.code || d.relPath} 标记“已拒绝”但缺少可核对拒绝理由`));
       }
     }
   }
@@ -282,10 +363,31 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
       push(taskDoc, 1, `git diff --name-only ${opts.base} 执行失败：${e.message}`);
     }
   }
+  // Fail-closed default: when no explicit file list/base is supplied, inspect both tracked and untracked workspace changes.
+  // Skipping this when --files is omitted was a P0 bypass that allowed out-of-scope edits to pass preflight.
+  if (!opts.base && (!opts.changedFiles || opts.changedFiles.length === 0)) {
+    try {
+      const outTxt = execFileSync('git', ['status', '--porcelain=v1', '--untracked-files=all'], { cwd: ctx.repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      for (const l of outTxt.split(/\r?\n/)) {
+        if (!l.trim()) continue;
+        let f = l.slice(3).trim();
+        if (f.includes(' -> ')) f = f.split(' -> ').pop()!.trim();
+        if ((f.startsWith('"') && f.endsWith('"')) || f.includes('\\')) { try { f = JSON.parse('"' + f.replace(/^"|"$/g, '').replace(/\\/g, '\\\\') + '"'); } catch { /* keep raw */ } }
+        if (f) changedSet.add(f.replace(/\\/g, '/'));
+      }
+    } catch {
+      push(taskDoc, 1, '无法读取 git status 工作区改动；fail-closed 拒绝在无法确认改动范围时放行 preflight（请提供基线或修复 Git 元数据）');
+    }
+  }
 
   const ALWAYS_FORBIDDEN = [
     /^AGENTS\.md$/i,
     /^\.git\//i,
+    /^\.sdlc\/actors\.yaml$/i,
+    /^\.sdlc\/runners\.yaml$/i,
+    /^\.sdlc\/config\.yaml$/i,
+    /^\.sdlc\/constitution\.yaml$/i,
+    /^\.sdlc\/permissions\.yaml$/i,
     /^docs\/00-governance\/scripts\//i,
     /^docs\/00-governance\/templates\//i,
     /^docs\/standards\//i,

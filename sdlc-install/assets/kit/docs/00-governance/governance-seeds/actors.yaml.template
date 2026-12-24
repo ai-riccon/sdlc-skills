@@ -1,0 +1,15 @@
+# 复制为项目根 .sdlc/actors.yaml，并填写真实 humans 与公钥（ssh-ed25519 或 openpgp）。
+# 启用本文件即进入严格角色模式：context build / review-* / approve 都校验 actor 注册、角色、公钥、Run Lease。
+# 注意：这是安全边界，不是演示文件；禁止把示例公钥用于生产。
+schema_version: 1
+actors:
+  - id: replace-with-owner-id
+    name: 替换为真实姓名
+    roles: [R10]            # R1..R10，见 contracts/roles/permissions.json
+    public_key: "ssh-ed25519 AAAA...真实公钥"
+    active: true
+  - id: replace-with-requirement-owner
+    name: 替换为需求负责人
+    roles: [R1]
+    public_key: "ssh-ed25519 AAAA...真实公钥"
+    active: true

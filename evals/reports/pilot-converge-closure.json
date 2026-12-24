@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "pilot-converge-closure/v1",
+  "generatedAt": "2026-12-24T07:18:02.940Z",
+  "mode": "sandbox-real-cli-run",
+  "ok": true,
+  "first": {
+    "exit": 1,
+    "ok": false,
+    "rule_id": "CONVERGE-GAPS-OPEN",
+    "gap_count": 2,
+    "classes": [
+      "partial"
+    ],
+    "repair_tasks": [
+      ".sdlc/converge/repair-task-20261224071803-c162510d.md"
+    ]
+  },
+  "second": {
+    "exit": 0,
+    "ok": true,
+    "rule_id": "CONVERGE-CLEAN",
+    "gap_count": 0,
+    "gaps": []
+  }
+}

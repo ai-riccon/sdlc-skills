@@ -73,11 +73,11 @@ export function runPwshFile(scriptPath, args) {
   return { code: r.status ?? -1, stdout: r.stdout || '', stderr: r.stderr || '', out: (r.stdout || '') + (r.stderr || '') };
 }
 
-export function runCli(repoRoot, args, { bundle = path.join(path.resolve(repoRoot), 'docs/00-governance/scripts/sdlc-gate.cjs'), json = true } = {}) {
+export function runCli(repoRoot, args, { bundle = path.join(path.resolve(repoRoot), 'docs/00-governance/scripts/sdlc-gate.cjs'), json = true, env = process.env } = {}) {
   const targetBundle = fs.existsSync(bundle) ? bundle : DIST_GATE;
   const fullArgs = [targetBundle, ...args, '--repo-root', path.resolve(repoRoot)];
   if (json && !args.includes('--json')) fullArgs.push('--json');
-  const r = spawnSync(process.execPath, fullArgs, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, cwd: repoRoot });
+  const r = spawnSync(process.execPath, fullArgs, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, cwd: repoRoot, env });
   let parsed = null;
   if (json) {
     try { parsed = JSON.parse(r.stdout); } catch { /* non-JSON on early arg errors */ }

@@ -8,6 +8,7 @@ import { atomicWriteText } from './docpack';
 import { runGate } from './engine';
 import { nonAllDashRows } from './rule-utils';
 import { Finding, GateResult } from './types';
+import { computeReworkMetrics } from './metrics/rework';
 
 export interface InventoryReport {
   ok: boolean;
@@ -450,6 +451,7 @@ export function computeMetrics(opts: { repoRoot: string; input?: any; inputPath?
   const baseEddPer100 = baselineData && baselineData.escape && baselineData.escape.frTotal > 0
     ? (Number(baselineData.escape.escapeCount || 0) / Number(baselineData.escape.frTotal)) * 100
     : null;
+  const rw = computeReworkMetrics({ repoRoot });
 
   const honestyNotes: string[] = [];
   honestyNotes.push(`数据来源标识 dataSource="${dataSource}"：区分模型纸面推演(synthetic/simulation)与试点/生产实测(pilot/measured)，禁止将推演指标冒充线上实测。`);
@@ -498,6 +500,14 @@ export function computeMetrics(opts: { repoRoot: string; input?: any; inputPath?
       crlfFalsePositives: Number(dp.crlfFalsePositives || 0),
       unrelatedEditFalsePositives: Number(dp.unrelatedEditFalsePositives || 0),
     },
+    '6_rework_and_readability': {
+      W: rw.observed.W, H: rw.observed.H, R: rw.observed.R_post, FPY: rw.observed.FPY,
+      LPH: rw.observed.LPH, L: rw.observed.L, FPY_review: rw.observed.FPY_review,
+      wilson_95_upper: rw.observed.wilson_95_upper, byPhase: rw.observed.byPhase,
+      byRole: rw.observed.byRole, bySeverity: rw.observed.bySeverity,
+      baselineR: rw.baseline?.r_baseline ?? null, requiredH: rw.target?.required_handoffs_if_zero_events ?? null,
+      claimedRework100xSupported: rw.claimedRework100xSupported, claim_status: rw.claim_status, claim_blockers: rw.claim_blockers,
+    },
   };
 
   const fmtP = (p: number | null) => (p === null ? 'N/A' : `${(p * 100).toFixed(1)}%`);
@@ -533,9 +543,19 @@ export function computeMetrics(opts: { repoRoot: string; input?: any; inputPath?
     '|---|---|',
     ...Object.entries(eddByStage).map(([k, v]) => `| ${k} | ${v} |`),
     '',
-    '## 四、诚实性声明与统计显著性判定',
+    '## 四、返工率与可读性（1/100 目标，严格口径）',
+    '',
+    `- 观察窗：${rw.window_days} 天；H=${rw.observed.H}，W=${rw.observed.W}，R_rework=${rw.observed.R_post ?? 'N/A'}，FPY=${rw.observed.FPY ?? 'N/A'}，LPH=${rw.observed.LPH ?? 'N/A'}（L=${rw.observed.L}），Wilson 95% 上限=${rw.observed.wilson_95_upper}`,
+    `- 基线 R_baseline=${rw.baseline?.r_baseline ?? 'N/A'}，目标 R_post ≤ ${rw.target?.r_target ?? 'N/A'}，零事件所需 H≥${rw.target?.required_handoffs_if_zero_events ?? 'N/A'}，样本充足=${rw.target?.sample_size_sufficient ?? false}`,
+    `- claimedRework100xSupported=${rw.claimedRework100xSupported}（claim_status=${rw.claim_status}）；在未满足全部门槛前仅表述为“目标：返工率降至原水平 1/100；验证进行中”。`,
+    ...(rw.claim_blockers.length ? rw.claim_blockers.map((b: string) => `  - 阻断项：${b}`) : []),
+    `- 可读性 A 率：评审可读性评分以 review-submit/Critic RD-01..RD-12 记录为准；当前仓库缺少人类 5 问实测时不得报告为已验证。`,
+    '',
+    '## 五、诚实性声明与统计显著性判定',
     '',
     ...honestyNotes.map((n) => `- ${n}`),
+    '',
+    `- 返工归因：${rw.note}`,
     '',
   ];
 
@@ -545,6 +565,10 @@ export function computeMetrics(opts: { repoRoot: string; input?: any; inputPath?
     const dest = path.resolve(opts.outPath || path.join(sdlcDir, 'metrics-report.md'));
     atomicWriteText(dest, markdown);
     writtenPath = dest;
+    try {
+      const jsonDest = dest.replace(/\.md$/i, '.json');
+      atomicWriteText(jsonDest, JSON.stringify({ generatedAt: new Date().toISOString(), baselineFrozen, baselineUntouched, claimed100xSupported: claimed100x, metrics, rework: rw, honestyNotes }, null, 2) + '\n');
+    } catch { /* JSON report companion is best-effort; markdown is authoritative */ }
   }
 
   return {
@@ -554,8 +578,10 @@ export function computeMetrics(opts: { repoRoot: string; input?: any; inputPath?
     baselineFrozen,
     baselineUntouched,
     claimed100xSupported: claimed100x,
+    claimedRework100xSupported: rw.claimedRework100xSupported,
     baselineData,
     metrics,
+    rework: rw,
     honestyNotes,
     markdown,
     writtenPath,

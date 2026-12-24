@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { colIndex, expandRangeTokens, extractIds, idFullRegex, kindByPrefix, MATRIX_CONTRACT, matchesIdKind, STATUS } from '../contracts';
 import { Doc, RepoContext, isExceptionValid } from '../doc-model';
 import { analyzeBody } from '../markdown';
@@ -10,6 +11,92 @@ import { colAny, docHashEq, isPlaceholderText, nonAllDashRows } from '../rule-ut
 export interface TraceOptions {
   junit?: string;
   explicitPathsGiven?: boolean;
+  requireJunitProvenance?: boolean;
+  expectedCommit?: string;
+  requireCi?: boolean;
+}
+
+export interface JUnitProvenance {
+  commit?: string;
+  ci?: string;
+  workflowRunId?: string;
+  testCommand?: string;
+  runnerUrl?: string;
+}
+
+/** Extract CI provenance from JUnit XML (testsuite/testsuites attributes and <property name=...>). Fail-closed: absent values stay undefined. */
+export function parseJUnitProvenance(xmlRaw: string): JUnitProvenance {
+  const xml = String(xmlRaw || '').replace(/<!--[\s\S]*?-->/g, '');
+  const props: Record<string, string> = {};
+  for (const m of xml.matchAll(/<property\s+([^>]*?)\/?\s*>/g)) {
+    const attrs: Record<string, string> = {};
+    for (const am of (m[1] || '').matchAll(/([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*["']([^"']*)["']/g)) attrs[am[1].toLowerCase()] = decodeXml(am[2]).trim();
+    if (attrs.name) props[attrs.name.toLowerCase()] = attrs.value || '';
+  }
+  const suiteAttrs: Record<string, string> = {};
+  for (const m of xml.matchAll(/<(?:testsuite|testsuites)\s+([^>]*?)>/g)) {
+    for (const am of (m[1] || '').matchAll(/([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*["']([^"']*)["']/g)) {
+      const k = am[1].toLowerCase();
+      if (!(k in suiteAttrs)) suiteAttrs[k] = decodeXml(am[2]).trim();
+    }
+  }
+  const pick = (...keys: string[]): string | undefined => {
+    for (const k of keys) {
+      const v = props[k] ?? suiteAttrs[k];
+      if (v && String(v).trim()) return String(v).trim();
+    }
+    return undefined;
+  };
+  return {
+    commit: pick('commit', 'git_sha', 'git.commit', 'git_commit', 'ci_commit_sha', 'github_sha', 'head_sha', 'build_commit'),
+    ci: pick('ci', 'is_ci', 'ci_run', 'continuous_integration'),
+    workflowRunId: pick('workflow_run_id', 'run_id', 'build_id', 'pipeline_id', 'ci_pipeline_id'),
+    testCommand: pick('test_command', 'command', 'cmd'),
+    runnerUrl: pick('runner_url', 'workflow_url', 'build_url', 'ci_url'),
+  };
+}
+
+function resolveExpectedCommit(ctx: RepoContext, opts: TraceOptions): string | null {
+  const fromOpt = String(opts.expectedCommit || '').trim();
+  if (fromOpt) return fromOpt;
+  try {
+    const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ctx.repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return head || null;
+  } catch { return null; }
+}
+
+export function evaluateJunitProvenance(xmlRaw: string, expectedCommit?: string | null, requireCi: boolean = true): { ok: boolean; rule_id?: string; message?: string; provenance: JUnitProvenance } {
+  const prov = parseJUnitProvenance(xmlRaw);
+  const problems: string[] = [];
+  if (!prov.commit) problems.push('缺少 commit/git_sha provenance 属性或 <property>');
+  if (requireCi && !(prov.ci && ['true', '1', 'yes'].includes(prov.ci.toLowerCase()))) problems.push(`缺少 CI=true provenance（实际=${prov.ci || '空'}；本地手工生成的 JUnit 不可作为 TR 通过证据）`);
+  if (problems.length) return { ok: false, rule_id: 'TRACE-JUNIT-UNATTESTED', message: `JUnit 证据未通过 provenance 校验：${problems.join('；')}`, provenance: prov };
+  if (!expectedCommit) return { ok: false, rule_id: 'TRACE-JUNIT-UNATTESTED', message: `JUnit 声明 commit=${prov.commit}，但当前仓库无法解析 HEAD commit，且未通过 --commit 显式提供待验证 commit`, provenance: prov };
+  const a = String(prov.commit).toLowerCase();
+  const b = String(expectedCommit).toLowerCase();
+  const compatible = a === b || (a.length >= 7 && b.startsWith(a)) || (b.length >= 7 && a.startsWith(b));
+  if (!compatible) return { ok: false, rule_id: 'TRACE-EVIDENCE-COMMIT-MISMATCH', message: `JUnit 证据的 commit=${prov.commit} 与当前待验证 commit=${expectedCommit} 不一致（过时或非同一次构建的测试证据）`, provenance: prov };
+  return { ok: true, provenance: prov };
+}
+
+function verifyJunitProvenance(
+  ctx: RepoContext,
+  files: string[],
+  opts: TraceOptions,
+  anchor: Doc | string,
+  line: number,
+  pushOn: (ruleId: string, d: Doc | string, line: number, msg: string, extra?: any) => void
+): void {
+  const expected = resolveExpectedCommit(ctx, opts);
+  for (const f of files) {
+    const rel = path.relative(ctx.repoRoot, f).replace(/\\/g, '/');
+    let xml = '';
+    try { xml = fs.readFileSync(f, 'utf8'); } catch { continue; }
+    const res = evaluateJunitProvenance(xml, expected, opts.requireCi !== false);
+    if (!res.ok) {
+      pushOn(res.rule_id!, anchor, line, `${res.message}（证据文件 ${rel}；参见 TRACE-EVIDENCE-COMMIT-MISMATCH / AC-DEL-03）`, { evidence_file: rel, provenance: res.provenance });
+    }
+  }
 }
 
 function isInTargets(d: Doc, targetSet: Set<string>): boolean {
@@ -538,6 +625,7 @@ function runTraceCoverageJunit(
       continue;
     }
     const allCases = junitFiles.flatMap(f => parseJUnitXml(fs.readFileSync(f, 'utf8')));
+    if (opts.requireJunitProvenance) verifyJunitProvenance(ctx, junitFiles, opts, tr, 1, pushOn);
     const casesForTr = caseRecs.filter(c => {
       if (opts.explicitPathsGiven && !targetAbsSet.has(c.doc.absPath)) return false;
       // Scope by feature field if TR lists features, or TC filename mention in 测试用例集
@@ -561,6 +649,7 @@ function runTraceCoverageJunit(
       if (anchor) pushOn('TRACE-COVERAGE-JUNIT', anchor, 1, `--junit 指定路径不存在或不含 XML：${opts.junit}`);
     } else {
       const allCases = files.flatMap(f => parseJUnitXml(fs.readFileSync(f, 'utf8')));
+      if (opts.requireJunitProvenance) verifyJunitProvenance(ctx, files, opts, targetDocs[0] || trDocs[0] || ctx.docs[0], 1, pushOn);
       const targetCases = caseRecs.filter(c => !opts.explicitPathsGiven || targetAbsSet.has(c.doc.absPath));
       verifyCasesAgainstJunit(targetCases, allCases, '', pushOn);
     }

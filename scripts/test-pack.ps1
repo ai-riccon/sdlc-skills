@@ -1,7 +1,7 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-sdlc-skills v2.0 自动化黑盒回归与负向测试套件（安装器、策略合并、CLI、薄包装与诚实性门禁）。
+sdlc-skills v2.1 自动化黑盒回归与负向测试套件（安装器、策略合并、CLI、薄包装与诚实性门禁）。
 
 .DESCRIPTION
 全部用例在 %TEMP% 下的独立沙箱目录中真实执行子进程（pwsh / node），绝不修改仓库文件，
@@ -169,7 +169,7 @@ function Run-Test {
 }
 
 try {
-    Write-Output "=== sdlc-skills v2.0 test-pack 黑盒回归开始（沙箱：$TempRoot） ==="
+    Write-Output "=== sdlc-skills v2.1 test-pack 黑盒回归开始（沙箱：$TempRoot） ==="
 
     # ---------------- 1. 静态与源一致性 ----------------
     Run-Test 'PKG-01 verify-kit.ps1 校验通过' {
@@ -198,7 +198,7 @@ try {
     }
 
     # ---------------- 2. 根 install.ps1 技能安装链 ----------------
-    Run-Test 'INST-01 技能安装到自定义 Target：16 技能齐全、版本 2.0.0、SKILL.md <6KB、记录文件完整' {
+    Run-Test 'INST-01 技能安装到自定义 Target：16 技能齐全、版本 $($MetaJson.packVersion)、SKILL.md <6KB、记录文件完整' {
         $target = Join-Path (New-Sandbox 'inst-01') 'skills'
         $r = Invoke-PwshScript $InstallSkills @('-Target', $target)
         Assert-Equal $r.Code 0 "install.ps1 首次安装失败：`n$($r.Output)"
@@ -212,13 +212,13 @@ try {
             $sk = Join-Path $target "$s\SKILL.md"
             Assert-True (Test-Path -LiteralPath $sk -PathType Leaf) "缺少技能 $s 的 SKILL.md"
             $txt = Read-Utf8 $sk
-            Assert-True ($txt -match '(?m)^version:\s*["'']?2\.0\.0') "技能 $s 的 SKILL.md version 不是 2.0.0"
+            Assert-True ($txt -match ('(?m)^version:\s*["'']?' + [regex]::Escape([string]$MetaJson.packVersion))) "技能 $s 的 SKILL.md version 不是 $($MetaJson.packVersion)"
             Assert-True ((Get-Item -LiteralPath $sk).Length -lt 6144) "技能 $s 的 SKILL.md 超过 6KB（$((Get-Item -LiteralPath $sk).Length) 字节）"
         }
         $recPath = Join-Path $target '.sdlc-skills-install.json'
         Assert-True (Test-Path -LiteralPath $recPath -PathType Leaf) '缺少 .sdlc-skills-install.json'
         $rec = Get-Content -LiteralPath $recPath -Raw -Encoding UTF8 | ConvertFrom-Json
-        Assert-Equal $rec.packVersion '2.0.0' '安装记录 packVersion 不一致'
+        Assert-Equal $rec.packVersion $MetaJson.packVersion '安装记录 packVersion 不一致'
     }
 
     Run-Test 'INST-02 技能安装 -Check 只读、冲突不覆盖、-Force 自动备份后覆盖' {
@@ -557,6 +557,45 @@ try {
         Write-Utf8NoBom $baseFile $tampered
         $r3 = Invoke-Node @($b, 'metrics', '--input', $inputPath, '--json', '--repo-root', $proj)
         Assert-Equal $r3.Code 3 "篡改基线后 metrics 应返回 exit 3：`n$($r3.Output)"
+    }
+
+    # ---------------- 19. v2.1 黑盒：安装/迁移种子、角色/评审/迁移 fail-closed、双 runner 等价路径 ----------------
+    Run-Test 'V21-PACK-01 kit 生成 governance-seeds（actors/runners/constitution）且 migrate 保留旧 owners' {
+        $proj = Initialize-KitSandbox 'v21-pack-01'
+        $seeds = Join-Path $proj 'docs\00-governance\governance-seeds'
+        foreach ($f in @('actors.yaml.template', 'runners.yaml.template', 'constitution.yaml.template')) {
+            Assert-True (Test-Path -LiteralPath (Join-Path $seeds $f) -PathType Leaf) "缺少 governance seed：$f"
+        }
+        $customOwner = "owners:`n  - id: legacy-human`n    name: Legacy Human`n"
+        Write-Utf8NoBom (Join-Path $proj '.sdlc\owners.yaml') $customOwner
+        $r = Invoke-Node @($DistGate, 'migrate', '--write', '--repo-root', $proj)
+        Assert-Equal $r.Code 0 "migrate --write 失败：$($r.Output)"
+        $owners = Read-Utf8 (Join-Path $proj '.sdlc\owners.yaml')
+        Assert-True ($owners -match 'legacy-human') 'migrate 覆盖了已有 .sdlc/owners.yaml（旧 owners 迁移应保留）'
+        Assert-True (Test-Path -LiteralPath (Join-Path $proj '.sdlc\roles.yaml') -PathType Leaf) 'migrate 未生成 .sdlc/roles.yaml'
+    }
+
+    Run-Test 'V21-PACK-02 v3 写迁移 fail-closed 零副作用 + runner capability 默认 prompt_only' {
+        $proj = Initialize-KitSandbox 'v21-pack-02'
+        $before = Get-TreeSnapshot $proj
+        $r = Invoke-Node @($DistGate, 'migrate', '--to', 'v3', '--write', '--repo-root', $proj)
+        Assert-True ($r.Code -ne 0) 'v3 --write 在 2.1.x 必须失败退出'
+        Assert-TreeEqual $before (Get-TreeSnapshot $proj) 'v3 --write 被拒前已修改文件'
+        $cap = Invoke-Node @($DistGate, 'runners', 'capability', '--json', '--repo-root', $proj)
+        Assert-Equal $cap.Code 0 "runners capability 失败：$($cap.Output)"
+        $cj = $cap.Output | ConvertFrom-Json
+        Assert-True ($cj.mode -eq 'prompt_only' -or $cj.can_auto_dispatch -eq $false) '默认 runner 能力应为 prompt_only/不可自动派发'
+    }
+
+    Run-Test 'V21-PACK-03 工具无关 0→1 demo：角色隔离/自检→独立评审(prompt 与自动派发双路径)/converge 闭环' {
+        $r = Invoke-Node @((Join-Path $PackRoot 'examples\0to1-demo\run-demo.mjs'))
+        Assert-Equal $r.Code 0 "0to1 demo 失败：$($r.Output)"
+        Assert-True ($r.Output -match '\[DEMO PASS\]') '0to1 demo 未输出 [DEMO PASS]'
+    }
+
+    Run-Test 'V21-PACK-04 v21.test 全量语义（隔离/旧 accept 失效/自动派发隔离校验/retry-limit/reflow）' {
+        $r = Invoke-Node @('--test', '--test-concurrency=1', (Join-Path $PackRoot 'tools\gate\test\v21.test.mjs'))
+        Assert-Equal $r.Code 0 "v21.test 失败：`n$($r.Output)"
     }
 
     Write-Output ""

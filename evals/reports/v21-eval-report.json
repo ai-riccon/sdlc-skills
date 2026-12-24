@@ -1,0 +1,434 @@
+{
+  "schema_version": "v21-eval/v1",
+  "pack_version": "2.1.0",
+  "generated_at": "2026-12-24T07:19:59.055Z",
+  "evalMode": "deterministic-offline",
+  "toolBinding": "none",
+  "summary": {
+    "total": 17,
+    "passed": 17,
+    "failed": 0,
+    "ok": true
+  },
+  "checks": [
+    {
+      "id": "ROLE-ISOLATION",
+      "name": "10 角色 × 16 skill 启动权限矩阵 160 组合无越权/漏权",
+      "pass": true,
+      "detail": "160/160 与 permissions.json 一致",
+      "evidence": {
+        "combinations": 160,
+        "mismatches": []
+      }
+    },
+    {
+      "id": "FLOW-GATES",
+      "name": "G0–G8 阶段门与独立评审契约完整",
+      "pass": true,
+      "detail": "阶段门 9 个；review 契约存在",
+      "evidence": {
+        "gateIds": [
+          "G0",
+          "G1",
+          "G2",
+          "G3",
+          "G4",
+          "G5",
+          "G6",
+          "G7",
+          "G8"
+        ]
+      }
+    },
+    {
+      "id": "CONVERGE-SEMANTIC",
+      "name": "converge 识别 missing/partial 并产出 append-only 修复任务",
+      "pass": true,
+      "detail": "gap_count=3; classes=missing,partial; repair=.sdlc/converge/repair-task-20261224071953-bb0cb4d6.md",
+      "evidence": {
+        "gaps": [
+          {
+            "class": "missing",
+            "item": "未完成检查项：补充自动化测试",
+            "evidence": "docs/tasks/TASK-EVAL-01-demo.md checkbox 未勾选",
+            "required_fix": "实现“补充自动化测试”并补充可核对证据（命令 + 退出码 + commit/测试标识），复跑 converge"
+          },
+          {
+            "class": "partial",
+            "item": "实现中存在未完成/占位标记：src/demo.ts",
+            "evidence": "静态扫描命中 TODO/FIXME/not implemented",
+            "required_fix": "完成 src/demo.ts 中的未完成逻辑或拆分为新 TASK；不得留占位符交付"
+          },
+          {
+            "class": "missing",
+            "item": "缺少与实现同 commit 的测试变更证据",
+            "evidence": "explicit --files 未发现测试文件改动（checkbox 勾选不算证据）",
+            "required_fix": "为新增/修改行为补充自动化测试并提交，产出 JUnit/CI evidence 后复跑 converge"
+          }
+        ]
+      }
+    },
+    {
+      "id": "REWORK-METRICS",
+      "name": "事件流折叠 H/W/L/FPY/LPH 正确，无基线不宣称 100×",
+      "pass": true,
+      "detail": "H=2 W=1 L=2 FPY=0.5 LPH=1 claim=not_supported",
+      "evidence": {
+        "observed": {
+          "H": 2,
+          "W_raw": 1,
+          "W": 1,
+          "L": 2,
+          "excluded": 0,
+          "R_post": 0.5,
+          "FPY": 0.5,
+          "LPH": 1,
+          "LPH_formula": "L/H（L=观察窗内经确认的纠正循环总数，同一交接可多次返工）",
+          "FPY_review": null,
+          "FPY_review_n": 0,
+          "ratio_baseline_over_post": 0,
+          "wilson_95_upper": 0.9054687942657693,
+          "byPhase": {
+            "G5": {
+              "H": 1,
+              "W": 1,
+              "R": 1
+            },
+            "G4": {
+              "H": 1,
+              "W": 0,
+              "R": 0
+            }
+          },
+          "byRole": {
+            "R6": {
+              "H": 1,
+              "W": 1,
+              "R": 1
+            },
+            "R2": {
+              "H": 1,
+              "W": 0,
+              "R": 0
+            }
+          },
+          "bySeverity": {
+            "unknown": {
+              "H": 2,
+              "W": 1,
+              "R": 0.5
+            }
+          }
+        },
+        "claim_blockers": [
+          "基线未冻结/缺失完整性校验（baseline_id/r_baseline/source/frozen_at/frozen_commit/integrity_sha256）",
+          "基线来源必须是 measured（当前=缺失）；模拟/估算基线不得用于 100× 宣称",
+          "基线文件不存在：C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-v21-eval-ervjJB\\.sdlc\\metrics\\rework-baseline.json",
+          "缺少基线 R_baseline",
+          "样本量不足：零事件双侧 95% Wilson 至少需 H>null",
+          "Wilson 95% 上限 0.905469 未低于目标 null",
+          "缺少盲审一致性：.sdlc/metrics/rework-audit.json 需 blind_reviewed=true、agreement_rate>=0.9、sample_size>=min(H,30)"
+        ]
+      }
+    },
+    {
+      "id": "MIGRATE-V3-PLAN",
+      "name": "migrate --to v3 --dry-run 提供备份与回滚计划且不写盘",
+      "pass": true,
+      "detail": "dryRun=true executable=false",
+      "evidence": {
+        "v3Readiness": {
+          "requested": true,
+          "executable": false,
+          "legacySignals": [
+            ".sdlc/metrics/rework-events.jsonl"
+          ],
+          "plannedActions": [
+            "将 contracts/roles/roles.json 归并到 contracts/roles/permissions.json + business-roles.json（若存在旧文件）",
+            "将 .sdlc/reviews 历史状态归档为只读 .sdlc/archive/v2-reviews/ 并保留 hash 索引",
+            "将 .sdlc/metrics/rework-events.jsonl 按 schema_version 迁移到 v3 统一事件表（保留原始事件不删除）",
+            "保留 v2.1 契约只读副本 30 天，供回滚与审计比对"
+          ],
+          "backupCommand": "git tag pre-v3-migration-<timestamp> && git archive -o ../sdlc-v3-backup-<timestamp>.tar HEAD",
+          "rollbackSteps": [
+            "停止 agent 写入并记录当前 HEAD",
+            "恢复迁移前 git tag 对应的文档/契约/脚本目录（git checkout <pre-v3-tag> -- .）",
+            "删除 v3 新增目录（仅限迁移清单中列出的路径），保留 .sdlc/audit 与 .sdlc/archive 证据",
+            "运行 sdlc-gate check 与 npm test 验证回滚后一致"
+          ],
+          "note": "2.1.x 版本仅提供 v3 迁移就绪预演（dry-run），不写盘；确认迁移须升级到提供 v3 writer 的版本并先备份。"
+        }
+      }
+    },
+    {
+      "id": "READABILITY-STRUCT",
+      "name": "12 维可读性标准齐备，干净基线文档 0 条可读性 findings",
+      "pass": true,
+      "detail": "clauses=12; findings=0",
+      "evidence": {
+        "findings": []
+      }
+    },
+    {
+      "id": "REVIEW-CLOSED-LOOP",
+      "name": "作者自检→独立子 Agent/prompt-only→整改→人类终审契约存在",
+      "pass": true,
+      "detail": "contracts/review/review.json 含 self/independent/human 三阶段；运行时行为由 v21.test.mjs 覆盖",
+      "evidence": {
+        "reviewContractKeys": [
+          "schemaVersion",
+          "kind",
+          "defaultMaxRounds",
+          "roundTimeoutSeconds",
+          "roundTokenBudget",
+          "maxRoundsByRiskTier",
+          "verdictEnum",
+          "selfReviewVerdictEnum",
+          "reviewerKindEnum",
+          "states",
+          "modePolicy",
+          "isolationRequirements",
+          "highRiskPolicy",
+          "promptTemplateFile",
+          "forbiddenPromptPatterns",
+          "outputSchema",
+          "criticResultSchema"
+        ]
+      }
+    },
+    {
+      "id": "ROLE-WORKFLOW-READABILITY-GOLDEN",
+      "name": "v2.1 角色/流程/可读性 Golden 覆盖 5 类正反例与 provenance",
+      "pass": true,
+      "detail": "cases=20; cats=role-isolation,workflow-flow,review-gate,readability,execution-constraint; provenance=true",
+      "evidence": {
+        "cases": 20
+      }
+    },
+    {
+      "id": "GRILLING-QUESTION-BANK",
+      "name": "统一 grilling 问题库（问题/推荐答案/决策记录 schema）存在",
+      "pass": true,
+      "detail": "domains=6; questions=18",
+      "evidence": {
+        "questions": 18
+      }
+    },
+    {
+      "id": "DOCS-SPLIT",
+      "name": "根 README 压缩为入口索引（<20KB），quickstart/cli/playbooks/migration 文档齐备",
+      "pass": true,
+      "detail": "missing=0; readmeBytes=3626",
+      "evidence": {
+        "missingDocs": [],
+        "readmeBytes": 3626
+      }
+    },
+    {
+      "id": "WP14-V3-REHEARSAL",
+      "name": "WP-14 v3 沙箱迁移/清理/100% 数据保留/回滚/干净安装幂等演练通过",
+      "pass": true,
+      "detail": "steps=7; ok=true",
+      "evidence": {
+        "steps": [
+          {
+            "step": "1-seed-v21-sandbox",
+            "ok": true
+          },
+          {
+            "step": "2-migrate-dry-run",
+            "ok": true
+          },
+          {
+            "step": "2b-v3-write-refused-in-2.1.x",
+            "ok": true
+          },
+          {
+            "step": "3-simulated-v3-cleanup",
+            "ok": true
+          },
+          {
+            "step": "4-data-preservation-100pct",
+            "ok": true
+          },
+          {
+            "step": "5-rollback-exact-restore",
+            "ok": true
+          },
+          {
+            "step": "6-clean-install-idempotent",
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "READABILITY-SIMULATED-PILOT",
+      "name": "可读性试点采集器/门槛经 30 文档×3 模拟读者跑通（明确标注非真人）",
+      "pass": true,
+      "detail": "docs=30; accuracy=1; reduction=0.5; real=false",
+      "evidence": {
+        "data_source": "synthetic-simulation"
+      }
+    },
+    {
+      "id": "REWORK-SIMULATED-POWER",
+      "name": "返工基线冻结/样本功效/诚实宣称门经模拟数据验证（source≠measured 不得宣称 100×）",
+      "pass": true,
+      "detail": "claim=not_supported; blockers=1; power_met=true",
+      "evidence": {
+        "claim_blockers": [
+          "基线来源必须是 measured（当前=simulated）；模拟/估算基线不得用于 100× 宣称"
+        ]
+      }
+    },
+    {
+      "id": "PILOT-CONVERGE-CLOSURE",
+      "name": "试点 TASK converge 检出缺口→修复→复跑 0 缺口闭环",
+      "pass": true,
+      "detail": "first_gaps=2; second_ok=true",
+      "evidence": {
+        "first": {
+          "exit": 1,
+          "ok": false,
+          "rule_id": "CONVERGE-GAPS-OPEN",
+          "gap_count": 2,
+          "classes": [
+            "partial"
+          ],
+          "repair_tasks": [
+            ".sdlc/converge/repair-task-20261224071803-c162510d.md"
+          ]
+        },
+        "second": {
+          "exit": 0,
+          "ok": true,
+          "rule_id": "CONVERGE-CLEAN",
+          "gap_count": 0,
+          "gaps": []
+        }
+      }
+    },
+    {
+      "id": "RUNNER-EQUIVALENCE",
+      "name": "prompt_only 与 auto_if_verified 两条评审路径同一夹具均得 accept",
+      "pass": true,
+      "detail": "passed=4; failed=0",
+      "evidence": {
+        "runnerA": {
+          "mode": "prompt_only",
+          "path": "review-prepare -> review-prompt.md -> human-dispatched independent critic-result -> review-submit",
+          "verdict": "accept"
+        },
+        "runnerB": {
+          "mode": "auto_if_verified",
+          "adapter": "subprocess mock-critic (fresh_context/read_only_sandbox/separate_workspace/verifiable_session_id)",
+          "verdict": "accept"
+        }
+      }
+    },
+    {
+      "id": "GOLDEN-REPORT",
+      "name": "Golden 评测报告存在且离线结构断言通过",
+      "pass": true,
+      "detail": "mode=deterministic-oracle; ok=n/a",
+      "evidence": {
+        "summary": {
+          "casesTotal": 14,
+          "casesPackBuilt": 14,
+          "casesPackContractOk": 14,
+          "casesUpstreamSlicesNonEmpty": 14,
+          "provenanceBreakdown": {
+            "real-excerpt": 4,
+            "derived-mutation": 8,
+            "derived-synthetic": 2
+          },
+          "rubricCoverage": {
+            "SEM-FR-AC-SUFFICIENCY": {
+              "failCount": 2,
+              "passCount": 1,
+              "unknownCount": 0
+            },
+            "SEM-AC-SCOPE-NO-CREEP": {
+              "failCount": 1,
+              "passCount": 2,
+              "unknownCount": 0
+            },
+            "SEM-BR-CONSISTENCY-MATRIX": {
+              "failCount": 1,
+              "passCount": 1,
+              "unknownCount": 0
+            },
+            "SEM-OPEN-ISSUE-HONESTY": {
+              "failCount": 1,
+              "passCount": 1,
+              "unknownCount": 1
+            },
+            "SEM-API-MEANING": {
+              "failCount": 1,
+              "passCount": 1,
+              "unknownCount": 0
+            },
+            "SEM-FEAT-DEP-DIRECTION": {
+              "failCount": 1,
+              "passCount": 1,
+              "unknownCount": 0
+            }
+          },
+          "evidenceSnippetsTotal": 30,
+          "evidenceSnippetsVisibleInScope": 30,
+          "evidenceVisibilityRatePct": 100
+        }
+      }
+    },
+    {
+      "id": "MUTATION-REPORT",
+      "name": "变异测试报告满足总变异率≥98%、P0=100%",
+      "pass": true,
+      "detail": "overall=100% p0=100% passed=true",
+      "evidence": {
+        "summary": {
+          "rulesTotal": 38,
+          "rulesAt100Pct": 38,
+          "totalSelected": 149,
+          "invalidCount": 0,
+          "validCount": 149,
+          "killedCount": 149,
+          "survivedCount": 0,
+          "overallKillRatePct": 100,
+          "p0ValidCount": 117,
+          "p0KilledCount": 117,
+          "p0KillRatePct": 100,
+          "minValidPerRule": 3,
+          "minValidRule": "LINT-TEMPLATE-VERSION",
+          "p0RulesBelow100": []
+        },
+        "generated_at": "2026-12-24T07:10:25.785Z"
+      }
+    }
+  ],
+  "human_readability_pilot": {
+    "status": "simulated_only_pending_real_human_pilot",
+    "simulated_harness_report": "evals/reports/readability-pilot-simulated.json",
+    "simulated_pass": true,
+    "simulated_input": "30 真实仓库文档 × 3 模拟读者 × 5 问（合成数据，is_real_human_pilot=false）",
+    "reason": "采集器与 ≥30 文档/每份 ≥3 人/正确率 ≥95%/耗时降 ≥30% 门槛已用合成数据跑通；真实人类试点仍需组织真实读者参与，禁止把模拟结果当作真实人类可读性结论。",
+    "harness": "scripts/run-simulated-evals.mjs + scripts/collect-readability-pilot.mjs（见 docs/reports 实施报告）",
+    "threshold": {
+      "sample_documents_min": 30,
+      "readers_per_document_min": 3,
+      "accuracy_target": 0.95,
+      "reading_time_reduction_target": 0.3
+    }
+  },
+  "rework_100x": {
+    "status": "simulated_power_verified_real_baseline_pending",
+    "simulated_report": "evals/reports/rework-baseline-simulated.json",
+    "claimedRework100xSupported": false,
+    "reason": "统计功效与诚实宣称门在模拟数据上验证（H=2000, W=0, Wilson 上限 < 0.002，但 baseline.source=simulated）；真实组织 measured 基线未冻结前不宣称达标。"
+  },
+  "boundaries": [
+    "本报告是离线确定性评测，不等同于真实 LLM Critic 召回率或真实人类可读性试点结论。",
+    "LLM Critic 质量需通过 evals/run-golden-eval.mjs --critic-command 在真实模型上单独测得。"
+  ]
+}

@@ -68,6 +68,19 @@ function buildConsistencyChecks(contracts) {
     });
   }
 
+  // v2.1 legacy-reference drift guards: migration history may mention old wording only when explicitly marked forbidden/historical.
+  const neg = /禁止|严禁|不得|不使用|已移除|已废弃|旧格式|旧枚举|迁移|不要使用|不再/;
+  checks.push({ id: 'LEGACY-CR-ENUM', test: (line) => /(?:结论|状态)[^\n]{0,20}(?:接受|部分接受|不接受)|(?:接受|部分接受|不接受)[^\n]{0,10}(?:变更|结论)/.test(line) && !neg.test(line), message: 'CR 现状结论枚举已统一为契约枚举（待评估/已批准/已实施/已关闭/已拒绝），旧“接受/部分接受/不接受”仅可出现在迁移说明中' });
+  checks.push({ id: 'LEGACY-DOC-LINT', test: (line) => /doc-lint\.ps1/.test(line) && !neg.test(line), message: 'doc-lint.ps1 已移除，唯一入口为 sdlc-gate lint/check' });
+  checks.push({ id: 'LEGACY-FEATURE-BRANCH', test: (line) => /feature\/TASK-/.test(line) && !neg.test(line), message: '分支命名唯一契约是 feat/<域>/TASK-...，不得再使用 feature/TASK-' });
+  checks.push({ id: 'LEGACY-ADR-ENUM', test: (line) => /(?:状态|结论)[^\n]{0,12}(?:提议|已采纳|已废弃)\b/.test(line) && !neg.test(line), message: 'ADR 状态使用契约枚举（草稿/已接受/已拒绝/已取代/已废弃），旧“提议/已采纳”须改写' });
+  checks.push({ id: 'LEGACY-TC-EFFECTIVE', test: (line) => /(?:TP|TC)[^\n]{0,25}(?:均已生效|都需要生效|必须生效)|要求\s*TP\/TC\s*已生效/.test(line) && !neg.test(line), message: 'TC 只 reviewed 锁定、永不生效；仅 TP/TR 需签发生效' });
+  checks.push({ id: 'LEGACY-CACHE-PATH', test: (line) => /\.mcp-cache\b/.test(line) && !neg.test(line), message: '外部 MCP 缓存统一位于 .sdlc/cache/mcp/，不得再引用 .mcp-cache' });
+  checks.push({ id: 'LEGACY-HASH-12', test: (line) => /(?:SHA-?256|内容哈希)[^\n]{0,18}(?:取)?前?\s*12\s*位/.test(line) && !neg.test(line), message: '哈希绑定使用完整 64 位 SHA-256；12 位仅可用于人类短标识且不得作为唯一证据' });
+  checks.push({ id: 'LEGACY-T-PREFIX', test: (line) => /(?:表前缀|表名)[^\n]{0,18}`?t_`?(?!\/tb_)/.test(line) && !neg.test(line), message: '表名禁止 t_/tb_ 前缀，不得在任何参考文档中建议使用' });
+  checks.push({ id: 'LEGACY-DB-MONEY', test: (line) => /(?:金额|货币)[^\n]{0,20}DECIMAL|DECIMAL[^\n]{0,20}(?:金额|货币)/.test(line) && !/禁止|不得|反例|仅在理由|例外/.test(line), message: '金额/货币最小单位契约：默认 BIGINT 最小货币单位；使用 DECIMAL 必须在 ADR 记录理由并获 R2/R4 批准' });
+  checks.push({ id: 'LEGACY-SCOPED-REFERENCES', appliesTo: (rel) => rel.includes('/references/') || rel.endsWith('SKILL.md'), test: (line) => /可写\s*`?effective`?|直接标为\s*`?effective`?/.test(line) && !neg.test(line), message: 'Agent 不得手写 effective；只有人类 approve/review-submit 状态机可写入生效态' });
+
   return checks;
 }
 
@@ -85,8 +98,41 @@ export function collectContractConsistencyViolations(rootDir, contracts, artifac
   }
   for (const sk of fs.readdirSync(rootDir).filter(d => fs.existsSync(path.join(rootDir, d, 'SKILL.md')))) {
     targets.push(path.join(rootDir, sk, 'SKILL.md'));
+    const refDir = path.join(rootDir, sk, 'references');
+    if (fs.existsSync(refDir)) {
+      for (const f of fs.readdirSync(refDir).filter(f => f.endsWith('.md')).sort()) targets.push(path.join(refDir, f));
+    }
+  }
+  // Templates and skill references are checked for generic filler fingerprints.
+  const filler = contracts.readability?.genericFillerFingerprints || [];
+  for (const abs of [...new Set(targets)]) {
+    const rel = path.relative(rootDir, abs).replace(/\\/g, '/');
+    if (!(rel.includes('/templates/') || rel.includes('/references/'))) continue;
+    const key = norm(abs);
+    const content = outByNorm.has(key) ? outByNorm.get(key) : fs.readFileSync(abs, 'utf8');
+    for (const fp of filler) {
+      if (content.includes(fp)) violations.push({ file: rel, line: 1, rule: 'DOC-GENERIC-FILLER', message: '检测到通用模板填充句，必须改为本类型/本章节具体指引', text: fp.slice(0, 120) });
+    }
   }
 
+  // Permission/role/doc-type structural invariants
+  const perms = contracts.permissions;
+  if (perms) {
+    const roleIds = new Set(Object.keys(perms.roles || {}));
+    for (const [skill, sp] of Object.entries(perms.skills || {})) {
+      for (const r of sp.allowed_start_roles || []) if (!roleIds.has(r)) violations.push({ file: 'contracts/roles/permissions.json', line: 1, rule: 'ROLE-POLICY-STRUCTURE', message: `技能 ${skill} 引用了不存在的研发角色 ${r}`, text: r });
+      for (const r of sp.review_roles || []) if (!roleIds.has(r)) violations.push({ file: 'contracts/roles/permissions.json', line: 1, rule: 'ROLE-POLICY-STRUCTURE', message: `技能 ${skill} 评审角色 ${r} 不存在`, text: r });
+    }
+    for (const [type, dp] of Object.entries(perms.docTypes || {})) {
+      for (const r of [...(dp.authorRoles || []), ...(dp.signerRoles || [])]) if (!roleIds.has(r)) violations.push({ file: 'contracts/roles/permissions.json', line: 1, rule: 'ROLE-POLICY-STRUCTURE', message: `文档类型 ${type} 引用了不存在的研发角色 ${r}`, text: r });
+      if ((dp.signerRoles || []).length && !(dp.authorRoles || []).length) violations.push({ file: 'contracts/roles/permissions.json', line: 1, rule: 'ROLE-POLICY-STRUCTURE', message: `文档类型 ${type} 有签发角色但无起草角色`, text: type });
+    }
+    if (perms.roles?.R10?.allowed_skills?.includes('sdlc-to-requirements')) violations.push({ file: 'contracts/roles/permissions.json', line: 1, rule: 'ROLE-BOUNDARY-DRIFT', message: 'R10 不得启动业务需求起草技能（不得兼任业务规格 owner）', text: 'sdlc-to-requirements' });
+    for (const [skill, sp] of Object.entries(perms.skills || {})) {
+      if ((sp.allowed_start_roles || []).length === 0) violations.push({ file: 'contracts/roles/permissions.json', line: 1, rule: 'ROLE-POLICY-STRUCTURE', message: `技能 ${skill} 没有启动角色（零授权即不可用）`, text: skill });
+      if ((sp.allowed_start_roles || []).includes('*')) violations.push({ file: 'contracts/roles/permissions.json', line: 1, rule: 'ROLE-BOUNDARY-DRIFT', message: `技能 ${skill} 不得使用通配符授权`, text: '*' });
+    }
+  }
   for (const abs of targets) {
     const key = norm(abs);
     const content = outByNorm.has(key) ? outByNorm.get(key) : fs.readFileSync(abs, 'utf8');

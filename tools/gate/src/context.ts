@@ -4,6 +4,7 @@ import CARDS_BUNDLE from '../../../contracts/cards.generated.json';
 import RULES_CONTRACT from '../../../contracts/rules.json';
 import { computeDirectUpstreamDocs, buildRepoContext, Doc } from './doc-model';
 import { colIndex } from './contracts';
+import { authorizeSkillStart, issueRunLease, type RunLease } from './role-access';
 
 export interface CardItem {
   id: string;
@@ -57,6 +58,10 @@ export interface ContextBuildOptions {
   task?: string;
   tags?: string[];
   maxTokens?: number; // budget for semantic cards section (P0 never trimmed)
+  role?: string;
+  actor?: string;
+  output?: string;
+  allowLegacyNoRole?: boolean;
 }
 
 export interface ContextBuildResult {
@@ -67,6 +72,9 @@ export interface ContextBuildResult {
   skill: string;
   feature: string | null;
   tags: string[];
+  role?: string;
+  actor?: { id: string; name: string } | null;
+  lease?: RunLease | null;
   markdown: string;
   cards: {
     totalInRegistry: number;
@@ -136,9 +144,9 @@ export function buildContext(opts: ContextBuildOptions): ContextBuildResult {
   const bundleAny: any = CARDS_BUNDLE;
   const knownSkills = Object.keys(bundleAny.skillBaselines || {}).sort();
   const rawSkill = String(opts.skill || '').trim();
-  const badResult = (message: string, skillLabel: string): ContextBuildResult => ({
+  const badResult = (message: string, skillLabel: string, exitCode = 2, ruleId?: string): ContextBuildResult => ({
     ok: false,
-    exitCode: 2,
+    exitCode: exitCode,
     error: message,
     command: 'context build',
     skill: skillLabel,
@@ -181,6 +189,14 @@ export function buildContext(opts: ContextBuildOptions): ContextBuildResult {
   if (!knownSkills.includes(skill)) {
     return badResult(`未知 skill：${rawSkill}（不在已登记的 ${knownSkills.length} 个技能内：${knownSkills.join('、')}；兼容别名：${Object.keys(LEGACY_SKILL_ALIASES).join('、')}）`, skill);
   }
+  // Role authorization is checked BEFORE any output or lease write (zero disk writes on denial).
+  const auth = authorizeSkillStart({
+    repoRoot, skill, role: opts.role, actor: opts.actor, output: opts.output, allowLegacyNoRole: opts.allowLegacyNoRole,
+  });
+  if (!auth.ok) {
+    return { ...badResult(`${auth.rule_id || 'ROLE-UNAUTHORIZED'}: ${auth.message}`, skill, 1), ...({ rule_id: auth.rule_id } as any) };
+  }
+  const lease = issueRunLease({ repoRoot, auth, skill, feature: opts.feature, task: opts.task });
   const tags = (opts.tags || []).map((t) => t.trim()).filter(Boolean);
 
   const machineRuleMap = new Map<string, any>();
@@ -363,8 +379,9 @@ export function buildContext(opts: ContextBuildOptions): ContextBuildResult {
   }
 
   const mdParts: string[] = [];
-  mdParts.push(`# SDLC 任务上下文（skill=${skill}${opts.feature ? ` feature=${opts.feature}` : ''}${opts.task ? ` task=${opts.task}` : ''}）`);
+  mdParts.push(`# SDLC 任务上下文（skill=${skill}${opts.feature ? ` feature=${opts.feature}` : ''}${opts.task ? ` task=${opts.task}` : ''} role=${auth.role || 'legacy'} actor=${auth.actor?.name || 'legacy'} run=${lease?.run_id || 'legacy'}）`);
   mdParts.push('> 生成方：sdlc-gate context build。机器可检规则不重复注入长正文，只给规则 ID 索引（门禁强制执行）；语义规则给出正反例；P0 规则强制 100% 覆盖。');
+  if (lease) mdParts.push(`> Run Lease：${lease.run_id}（${lease.role}，${lease.skill}，到期 ${lease.expires_at}，policy_sha256=${lease.policy_sha256.slice(0, 12)}…）；换角色必须新建 run，禁止复用本租约越权执行其他 skill。`);
   mdParts.push(`## 一、机器门禁规则索引（${machineIndexLines.length} 条索引，由 sdlc-gate 强制校验）`);
   mdParts.push(machineIndexLines.length ? machineIndexLines.join('\n') : '- 无匹配的机器规则索引');
   mdParts.push(`## 二、P0 规则覆盖：语义 P0 全量注入 ${p0Lines.length}/${semanticP0.length}，机器 P0 索引注入 ${machineP0Injected}/${machineP0Cards.length}（P0 覆盖率 ${(p0Coverage * 100).toFixed(1)}%）`);
@@ -409,6 +426,9 @@ export function buildContext(opts: ContextBuildOptions): ContextBuildResult {
     skill,
     feature: opts.feature || null,
     tags,
+    role: auth.role || undefined,
+    actor: auth.actor ? { id: auth.actor.id, name: auth.actor.name } : null,
+    lease,
     markdown,
     cards: {
       totalInRegistry: allCards.length,

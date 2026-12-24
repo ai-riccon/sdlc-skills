@@ -41,7 +41,12 @@ export function loadContracts(rootDir = REPO_ROOT) {
     api: readJson(path.join(cDir, 'api/contract.json')),
     db: readJson(path.join(cDir, 'db/database.json')),
     uiux: readJson(path.join(cDir, 'uiux/states.json')),
-    roles: readJson(path.join(cDir, 'roles/roles.json')),
+    roles: readJson(path.join(cDir, 'roles/business-roles.json')),
+    permissions: readJson(path.join(cDir, 'roles/permissions.json')),
+    phases: readJson(path.join(cDir, 'workflow/phases.json')),
+    readability: readJson(path.join(cDir, 'readability/standard.json')),
+    sectionSpecs: readJson(path.join(cDir, 'docs/section-specs.json')),
+    review: readJson(path.join(cDir, 'review/review.json')),
     p0: readJson(path.join(cDir, 'security/p0-overrides.json')),
     secrets: readJson(path.join(cDir, 'security/secrets.json')),
   };

@@ -2,7 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { META } from './contracts';
-import { buildRepoContext, Doc } from './doc-model';
+import { buildRepoContext, computeContentHash, Doc } from './doc-model';
+import { buildApprovalPayload } from './approval-signature';
+import { verifyAuditLog, exportAuditLog, pushAuditLog } from './audit';
+import { createException, listExceptions, verifyExceptions, buildExceptionPayload } from './exceptions';
+import { loadActors } from './role-access';
 import { EngineOptions, resolveRepoRoot, runGate } from './engine';
 import { runTaskSliceRule, runUpstreamEffectiveRule, refreshOrBuildTask, atomicWriteText, normalizeSliceFilter } from './docpack';
 import { finding } from './finding';
@@ -11,6 +15,10 @@ import { approveDocument, buildReviewPack, submitReview } from './review';
 import { runMigrate } from './migrate';
 import { buildContext } from './context';
 import { buildInventory, buildDependencyIndex, syncStandards, runCheckDiff, computeMetrics } from './gov-tools';
+import { runReviewSelf, prepareReview, submitOrchestratedReview, generateReviewCard, getReviewStatus } from './review-orchestrator';
+import { getRunnerCapability } from './runners';
+import { stageCheck, createHandoff, verifyHandoffs, convergeCheck, recordGateOutcome, retryStatus, reflowSlaReport } from './workflow';
+import { computeReworkMetrics, freezeBaseline } from './metrics/rework';
 
 export const EXIT_OK = 0;
 export const EXIT_VIOLATION = 1;
@@ -27,11 +35,11 @@ interface ParsedArgs {
 }
 
 const CANON_VALUE_KEYS = [
-  'repo-root', 'project-root', 'path', 'paths', 'rules', 'exclude-rules', 'junit', 'junit-out', 'openapi', 'branch', 'task', 'base', 'files', 'bump', 'mode', 'signer', 'date', 'reviewer', 'out', 'out-dir', 'caller-pack-version', 'skill', 'feature', 'max-tokens', 'tags', 'source-dir', 'target-dir', 'input', 'report', 'filter-fr', 'filter-ac', 'filter-module', 'target', 'file', 'rubric-file',
+  'repo-root', 'project-root', 'path', 'paths', 'rules', 'exclude-rules', 'junit', 'junit-out', 'openapi', 'branch', 'task', 'base', 'files', 'bump', 'mode', 'signer', 'date', 'reviewer', 'out', 'out-dir', 'caller-pack-version', 'skill', 'feature', 'max-tokens', 'tags', 'source-dir', 'target-dir', 'input', 'report', 'filter-fr', 'filter-ac', 'filter-module', 'target', 'file', 'rubric-file', 'role', 'actor', 'output', 'session', 'run', 'request', 'runner', 'round', 'adapter', 'decision', 'phase', 'from', 'to', 'signature', 'expires', 'compensating-review', 'task-code', 'type', 'url', 'token', 'reason', 'commit', 'id', 'r-baseline', 'h', 'w', 'source', 'window-days', 'baseline', 'events',
 ];
 
 const CANON_BOOL_KEYS = [
-  'json', 'fail-on-warn', 'write', 'apply', 'apply-migration', 'force', 'force-shrink', 'freeze-baseline', 'skip-kit-lock', 'require-kit-manifest', 'all', 'help', 'version', 'allow-draft-upstream', 'no-cards', 'allow-machine-lint-warnings', 'backup-conflicts', 'dry-run', 'scan-explicit-any', 'clear-filter',
+  'json', 'fail-on-warn', 'write', 'apply', 'apply-migration', 'force', 'force-shrink', 'freeze-baseline', 'skip-kit-lock', 'require-kit-manifest', 'all', 'help', 'version', 'allow-draft-upstream', 'no-cards', 'allow-machine-lint-warnings', 'backup-conflicts', 'dry-run', 'scan-explicit-any', 'clear-filter', 'active', 'require-provenance', 'require-ci',
 ];
 
 const CANON_VALUE_SET = new Set(CANON_VALUE_KEYS);
@@ -43,9 +51,9 @@ for (const k of CANON_BOOL_KEYS) FLAG_CANON.set(normFlagKey(k), k);
 for (const [k, v] of Object.entries({
   reporoot: 'repo-root', projectroot: 'repo-root', root: 'repo-root',
   filepath: 'path', filepaths: 'path', excluderules: 'exclude-rules', includerules: 'rules', rule: 'rules',
-  sourcedir: 'source-dir', source: 'source-dir', targetdir: 'target-dir',
+  sourcedir: 'source-dir', targetdir: 'target-dir',
   strict: 'fail-on-warn', update: 'write', rubricfile: 'rubric-file',
-  v: 'version', h: 'help',
+  v: 'version',
 } as Record<string, string>)) FLAG_CANON.set(k, v);
 
 const canonicalFlag = (key: string): string | undefined => FLAG_CANON.get(normFlagKey(key));
@@ -64,7 +72,7 @@ function parseArgs(argv: string[], invokedAsContext: boolean): ParsedArgs {
       sub = tok;
       return true;
     }
-    if (!subAction && (sub === 'context' || sub === 'docpack' || sub === 'exec')) {
+    if (!subAction && (sub === 'context' || sub === 'docpack' || sub === 'exec' || sub === 'audit' || sub === 'exception' || sub === 'retry')) {
       subAction = tok;
       return true;
     }
@@ -222,15 +230,29 @@ function helpText(): string {
     '  lint                                     结构与 lint 规则族（38 机器规则中的 lint 部分）',
     '  check                                    lint + trace（--all 含 exec）',
     '  trace                                    追溯矩阵与图一致性规则族',
-    '  exec [cr|branch|scope|upstream|all]       执行门禁：CR 未结清拦截/分支规范/写入范围/上游生效',
-    '      --task TASK-xxx --branch feat/... --files a.java,b.java 或 --base origin/main',
+    '  exec [cr|branch|scope|upstream|preflight|all]  执行门禁：CR 未结清/分支/写入范围/上游生效；严格模式 preflight 强制 --run 租约',
+    '      --task TASK-xxx --branch feat/... --files a.java,b.java 或 --base origin/main [--run RUN-... --role R6 --actor id]',
+    '  stage-check --phase G3 [--task TASK-xxx]   阶段门（G0–G8）入口/退出条件与交接物校验',
+    '  handoff create|verify --phase G3 ...       生成/校验阶段交接单（绑定输入内容哈希与 policy_sha256）',
+    '  converge [--task ...]                     收敛审计（代码/评审状态 vs 规格缺口，输出可处理清单）',
+    '  rework [--input ...] [--baseline ...]     返工率 R=W/H、Wilson 95% 上限与 100× 宣称门（默认不宣称）',
+    '  rework-baseline --freeze ...              冻结返工基线（防篡改 sha256）',
+    '  runners capability                        读取 .sdlc/runners.yaml 并判定独立评审自动派发能力（默认 prompt_only）',
+    '  review-self --file <doc> --result <json>  作者自检（只能 pass_for_independent_review / needs_fix，不能替代独立评审）',
+    '  review-prepare --file <doc>               生成哈希绑定的独立评审请求/提示词/只读快照；无已验证 runner 时停下等待人类派发',
+    '  review-submit --file <doc> --report <critic-result.json> --request <review-request.json>',
+    '                                           严格模式独立评审提交：校验隔离/哈希/轮次，接受后停在 await_human_review',
+    '  review-card --file <doc>                  生成一页人类终审卡（五问、证据表、高风险人工核验清单）',
     '  docpack [build|refresh|verify]            任务包 C 区切片生成与快照校验',
     '      build/refresh 默认拒绝非 effective 上游；--allow-draft-upstream 仅用于测试',
     '      --filter-fr FR-... --filter-ac AC-... --filter-module 模块名（持久化 slice_filter；verify 须一致，--clear-filter 清除）',
     '  review-pack --file <doc> [--mode independent|self-review] --reviewer <评审模型标识> [--bump minor]',
     '                                           生成 Critic 评审包（剥离自辩节），输出 target_content_sha256（--reviewer 必填）',
-    '  review-submit --file <doc> --report <critic-result.json> [--reviewer id]',
-    '                                           校验 Schema/规则 ID/哈希并重算结论，原子写入 REVIEW 报告',
+    '  review-prepare|review-dispatch-plan --file <doc> [--request <json>]',
+    '                                           生成独立评审请求/提示词/只读快照；无已验证 runner 时停下等待人类派发',
+    '  review-status --file <doc>                查询当前评审状态与下一步动作（自检/派发独立评审/整改/人类终审）',
+    '  review-submit --file <doc> --report <critic-result.json> [--request <review-request.json>]',
+    '                                           严格模式校验隔离/哈希/轮次并停在 await_human_review；兼容旧版直接评审报告',
     '  approve --file <doc> --signer <owners.yaml中的姓名或id> [--date YYYY-MM-DD]',
     '                                           七步真人签发：版本锁→签字人→评审绑定→上游哈希→开放问题→SemVer→全仓预检+原子写盘',
     '  migrate [--path ...] [--write]           确定性迁移（默认 dry-run 打印计划；--write 落盘）',
@@ -358,6 +380,10 @@ export function main(rawArgv?: string[]): number {
     if (exRules.length) o.excludeRules = exRules;
     const junit = h.firstVal(['junit']);
     if (junit) o.junit = resolveInputPath(junit, repoRoot, cwd);
+    const commit = h.firstVal(['commit']);
+    if (commit) o.commit = commit;
+    if (h.has('require-provenance', 'requireJunitProvenance')) o.requireJunitProvenance = true;
+    if (h.has('require-ci')) o.requireCi = true;
     return o;
   };
 
@@ -389,10 +415,55 @@ export function main(rawArgv?: string[]): number {
         eo.branch = h.firstVal(['branch']);
         eo.task = h.firstVal(['task']);
         eo.base = h.firstVal(['base']);
+        eo.run = h.firstVal(['run']);
+        eo.role = h.firstVal(['role']);
+        eo.actor = h.firstVal(['actor']);
         const filesArg = h.listVals(['files']);
         if (filesArg.length) eo.changedFiles = filesArg.map((f) => resolveInputPath(f, repoRoot, cwd));
         const res = runGate(eo);
+        const taskArg = eo.task || h.firstVal(['task']) || undefined;
+        if (taskArg && action === 'preflight') {
+          const pre = retryStatus({ repoRoot, task: taskArg, threshold: Number(h.firstVal(['retry-limit']) || 3) });
+          if (pre.blocked) {
+            const out = { ...res, ok: false, exitCode: 1, findings: [...res.findings, { rule_id: 'EXEC-RETRY-LIMIT', severity: 'error' as const, file: 'docs/tasks', line: 1, column: 1, message: pre.message, fix: '由 R2/R6/R10 决策新 TASK 或 CR，并运行 sdlc-gate retry resolve --task <TASK> --rule <RULE> --decision <CR|TASK编号>' }] };
+            return emitGate(out);
+          }
+        }
+        if (taskArg) {
+          const failed = Array.from(new Set(res.findings.filter(f => f.severity === 'error').map(f => f.rule_id)));
+          if (failed.length) {
+            const evidence = res.findings.map(f => `${f.rule_id}:${f.file}:${f.message}`).sort().join('\n');
+            for (const rid of failed) recordGateOutcome({ repoRoot, task: taskArg, ruleId: rid, outcome: 'failure', evidence });
+            const post = retryStatus({ repoRoot, task: taskArg, threshold: Number(h.firstVal(['retry-limit']) || 3) });
+            if (post.blocked) {
+              const out = { ...res, ok: false, exitCode: 1, findings: [...res.findings, { rule_id: 'EXEC-RETRY-LIMIT', severity: 'error' as const, file: 'docs/tasks', line: 1, column: 1, message: post.message, fix: '停止无新证据重试；由 R2/R6/R10 决策新 TASK 或 CR 后运行 sdlc-gate retry resolve' }] };
+              return emitGate(out);
+            }
+          } else if (res.ok) {
+            for (const s of retryStatus({ repoRoot, task: taskArg }).streaks) {
+              if (s.failures > 0) recordGateOutcome({ repoRoot, task: taskArg, ruleId: s.ruleId, outcome: 'success' });
+            }
+          }
+        }
         return emitGate(res);
+      }
+
+      case 'retry': {
+        const action = (p.subAction || 'status').toLowerCase();
+        if (action === 'resolve') {
+          const task = h.firstVal(['task']) || '';
+          const rule = h.firstVal(['rule']) || '';
+          const decision = h.firstVal(['decision']) || '';
+          const r = recordGateOutcome({ repoRoot, task, ruleId: rule, outcome: 'decision', decisionRef: decision, note: h.firstVal(['note']) || undefined });
+          return emitResult({ ok: r.ok, ...r, action }, r.ok ? 0 : 2, `[sdlc-gate] retry resolve: ${r.message}\n`);
+        }
+        const st = retryStatus({ repoRoot, task: h.firstVal(['task']) || undefined, ruleId: h.firstVal(['rule']) || undefined, threshold: Number(h.firstVal(['limit']) || 3) });
+        return emitResult({ ok: !st.blocked, exitCode: st.blocked ? 1 : 0, ...st }, st.blocked ? 1 : 0, `[sdlc-gate] retry: ${st.message}\n`);
+      }
+
+      case 'reflow': {
+        const rep = reflowSlaReport({ repoRoot, now: h.firstVal(['now']) || undefined, hours: h.firstVal(['hours']) ? Number(h.firstVal(['hours'])) : undefined });
+        return emitResult({ ...rep, exitCode: rep.ok ? 0 : 1 }, rep.ok ? 0 : 1, `[sdlc-gate] reflow: ${rep.message}\n`);
       }
 
       case 'docpack': {
@@ -508,24 +579,138 @@ export function main(rawArgv?: string[]): number {
         return emitResult(res, res.exitCode, human);
       }
 
+      case 'stage-check': {
+        const phase = h.firstVal(['phase']) || p.positionals[0];
+        if (!phase) return emitResult({ ok: false, exitCode: 2, message: 'stage-check 需要 --phase G0..G8' }, 2, '[sdlc-gate] stage-check 需要 --phase');
+        const res = stageCheck({ repoRoot, phase, task: h.firstVal(['task']) || undefined, files: h.listVals(['files']) });
+        const human = `[sdlc-gate] stage-check ${res.phase || phase}: ok=${res.ok}\n${res.message}\n` +
+          (res.evidence?.length ? `证据: ${res.evidence.join('；')}\n` : '') +
+          (res.findings?.length ? res.findings.map((f: any) => `  [${f.rule_id}] ${f.message}`).join('\n') + '\n' : '');
+        return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), human);
+      }
+
+      case 'handoff': {
+        const action = (p.subAction || 'verify').toLowerCase();
+        if (action === 'create') {
+          const res = createHandoff({
+            repoRoot, phase: h.firstVal(['phase']) || '', fromRole: h.firstVal(['from']) || '', toRole: h.firstVal(['to']) || '',
+            toSkill: h.firstVal(['to-skill']) || h.firstVal(['skill']) || undefined,
+            docs: h.listVals(['doc']), task: h.firstVal(['task']) || undefined,
+            unresolved: h.listVals(['unresolved']), exitCriteria: h.listVals(['exit']), actor: h.firstVal(['actor']) || undefined,
+          });
+          return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] handoff create: ok=${res.ok}\n${res.message}\n`);
+        }
+        if (action === 'verify') {
+          const v = verifyHandoffs(repoRoot);
+          const ok = v.stale === 0;
+          return emitResult({ ok, exitCode: ok ? 0 : 1, ...v, rule_id: ok ? undefined : 'FLOW-HANDOFF-STALE', message: ok ? `handoff 校验通过：${v.total} 份全部有效` : `handoff 失效 ${v.stale}/${v.total} 份` }, ok ? 0 : 1,
+            `[sdlc-gate] handoff verify: ok=${ok} total=${v.total} stale=${v.stale}\n` + v.findings.map((f: any) => `  [${f.rule_id}] ${f.message}`).join('\n'));
+        }
+        return emitResult({ ok: false, exitCode: 2, message: `未知 handoff 子动作：${action}（支持 create|verify）` }, 2, `[sdlc-gate] 未知 handoff 子动作：${action}\n`);
+      }
+
+      case 'converge': {
+        const file = h.firstVal(['file', 'target']) || p.positionals[0];
+        if (!file) return emitResult({ ok: false, exitCode: 2, message: 'converge 需要 --file <目标>' }, 2, '[sdlc-gate] converge 需要 --file');
+        const fileList = h.listVals(['files']);
+        const res = convergeCheck({ repoRoot, target: file, files: fileList.length ? fileList.map(f => resolveInputPath(f, repoRoot, cwd)) : undefined });
+        return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] converge: ${res.message}\n`);
+      }
+
+      case 'rework': {
+        const res = computeReworkMetrics({
+          repoRoot, baselinePath: h.firstVal(['baseline']) || undefined, eventsPath: h.firstVal(['events']) || undefined,
+          windowDays: h.firstVal(['window-days']) ? Number(h.firstVal(['window-days'])) : undefined,
+        });
+        const human = `[sdlc-gate] rework: claim=${res.claim_status || (res.claimedRework100xSupported ? 'supported' : 'not_supported')} H=${res.observed?.H ?? '—'} W=${res.observed?.W ?? '—'} R_post=${res.observed?.R_post ?? '—'} target=${res.target?.r_target ?? '—'}\n` +
+          (res.claim_blockers?.length ? `未支持原因:\n` + res.claim_blockers.map((x: string) => `  - ${x}`).join('\n') + '\n' : '') + `${res.note}\n`;
+        return emitResult(res, res.exitCode ?? 0, human);
+      }
+
+      case 'rework-baseline': {
+        const id = h.firstVal(['id']); const rb = Number(h.firstVal(['r-baseline'])); const hh = Number(h.firstVal(['h'])); const ww = Number(h.firstVal(['w']));
+        const source = h.firstVal(['source']) || ''; const commit = h.firstVal(['commit']) || '';
+        if (!id || !Number.isFinite(rb) || !Number.isFinite(hh) || !Number.isFinite(ww) || !source || !commit) {
+          return emitResult({ ok: false, exitCode: 2, message: 'rework-baseline 需要 --id --r-baseline <0-1> --h <H_b> --w <W_b> --source measured --commit <冻结提交>' }, 2, '[sdlc-gate] rework-baseline 参数不完整');
+        }
+        const res = freezeBaseline({ repoRoot, baselineId: id, rBaseline: rb, h: hh, w: ww, source, frozenCommit: commit, out: h.firstVal(['out']) || undefined });
+        return emitResult(res, 0, `[sdlc-gate] ${res.message}\n`);
+      }
+
       case 'review-submit': {
         const target = h.firstVal(['file', 'target']) || p.positionals[0];
         const rubricFile = h.firstVal(['report', 'rubric-file']) || p.positionals[1];
         if (!target || !rubricFile) {
           return emitResult({ ok: false, exitCode: 2, message: 'review-submit 需要 --file <目标文档> --report <critic-result.json>（兼容 --target / --rubric-file）' }, 2, '[sdlc-gate] review-submit 需要 --file 与 --report');
         }
-        const res = submitReview({
-          repoRoot,
-          target,
-          rubricFile,
-          reviewer: h.firstVal(['reviewer']) || undefined,
-          bump: h.firstVal(['bump']) || undefined,
-          skipKitLock,
-          allowMachineLintWarnings: h.has('allow-machine-lint-warnings'),
+        let useOrchestrated = Boolean(h.firstVal(['request']));
+        try {
+          const absRep = fs.existsSync(rubricFile) ? rubricFile : path.resolve(repoRoot, rubricFile);
+          if (fs.existsSync(absRep)) {
+            const rawRep = JSON.parse(fs.readFileSync(absRep, 'utf8'));
+            if (rawRep && rawRep.schema_version === 'critic-result/v2.1') useOrchestrated = true;
+          }
+        } catch { /* legacy path will report parse error */ }
+        const res = useOrchestrated
+          ? submitOrchestratedReview({
+              repoRoot, target, reportPath: rubricFile,
+              requestPath: h.firstVal(['request']) ? resolveInputPath(h.firstVal(['request'])!, repoRoot, cwd) : undefined,
+              reviewer: h.firstVal(['reviewer']) || undefined,
+              allowMachineLintWarnings: h.has('allow-machine-lint-warnings'),
+              skipKitLock,
+            })
+          : submitReview({
+              repoRoot, target, rubricFile,
+              reviewer: h.firstVal(['reviewer']) || undefined,
+              bump: h.firstVal(['bump']) || undefined,
+              skipKitLock,
+              allowMachineLintWarnings: h.has('allow-machine-lint-warnings'),
+            });
+        const human = `[sdlc-gate] review-submit: ok=${res.ok} exit=${(res as any).exitCode ?? (res.ok ? 0 : 1)} decision=${(res as any).reviewDecision || (res as any).computedOutcome || '—'}\n${res.message}\n` +
+          ((res as any).reviewReportPath ? `评审报告: ${(res as any).reviewReportPath}\n` : '') +
+          ((res as any).rule_id ? `规则: ${(res as any).rule_id}\n` : '');
+        return emitResult(res, (res as any).exitCode ?? (res.ok ? 0 : 1), human);
+      }
+
+      case 'review-self': {
+        const file = h.firstVal(['file', 'target']) || p.positionals[0];
+        if (!file) return emitResult({ ok: false, exitCode: 2, message: 'review-self 需要 --file <目标>' }, 2, '[sdlc-gate] review-self 需要 --file');
+        const res = runReviewSelf({ repoRoot, target: file, role: h.firstVal(['role']), actor: h.firstVal(['actor']) });
+        return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] review-self: ok=${res.ok} verdict=${res.selfReview?.verdict || '—'}\n${res.message}\n`);
+      }
+
+      case 'review-prepare':
+      case 'review-dispatch-plan': {
+        const file = h.firstVal(['file', 'target']) || p.positionals[0];
+        if (!file) return emitResult({ ok: false, exitCode: 2, message: 'review-prepare 需要 --file <目标>' }, 2, '[sdlc-gate] review-prepare 需要 --file');
+        const res = prepareReview({
+          repoRoot, target: file, skill: h.firstVal(['skill']), role: h.firstVal(['role']), actor: h.firstVal(['actor']),
+          run: h.firstVal(['run']), round: h.firstVal(['round']) ? Number(h.firstVal(['round'])) : undefined,
         });
-        const human = `[sdlc-gate] review-submit: ok=${res.ok} exit=${res.exitCode} decision=${res.reviewDecision || '—'}\n${res.message}\n` +
-          (res.reviewReportPath ? `评审报告: ${res.reviewReportPath}\n` : '');
-        return emitResult(res, res.exitCode, human);
+        const human = `[sdlc-gate] review-prepare: ok=${res.ok} status=${res.status || res.computedOutcome || '—'}\n${res.message}\n` +
+          (res.request?.prompt_path ? `独立评审 Prompt: ${res.request.prompt_path}\n请求: ${res.request.request_id}\n` : '');
+        return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), human);
+      }
+
+      case 'review-status': {
+        const file = h.firstVal(['file', 'target']) || p.positionals[0];
+        if (!file) return emitResult({ ok: false, exitCode: 2, message: 'review-status 需要 --file <目标>' }, 2, '[sdlc-gate] review-status 需要 --file');
+        const res = getReviewStatus({ repoRoot, target: file });
+        return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] review-status: status=${res.status} next=${res.next_action}\n${res.message}\n`);
+      }
+
+      case 'review-card': {
+        const file = h.firstVal(['file', 'target']) || p.positionals[0];
+        if (!file) return emitResult({ ok: false, exitCode: 2, message: 'review-card 需要 --file <目标>' }, 2, '[sdlc-gate] review-card 需要 --file');
+        const res = generateReviewCard({ repoRoot, target: file });
+        return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] review-card: ok=${res.ok}\n${res.message}\n`);
+      }
+
+      case 'runners': {
+        const action = (p.subAction || 'capability').toLowerCase();
+        if (action !== 'capability') return emitResult({ ok: false, exitCode: 2, message: `未知 runners 子动作：${action}（支持 capability）` }, 2, `[sdlc-gate] 未知 runners 子动作：${action}\n`);
+        const cap = getRunnerCapability(repoRoot, h.firstVal(['skill']));
+        return emitResult({ ok: true, exitCode: 0, ...cap }, 0, `[sdlc-gate] runners capability: mode=${cap.mode} can_auto_dispatch=${cap.can_auto_dispatch}\n${cap.reason}\n`);
       }
 
       case 'approve': {
@@ -538,11 +723,90 @@ export function main(rawArgv?: string[]): number {
           repoRoot,
           file,
           signer,
+          role: h.firstVal(['role']) || undefined,
           date: h.firstVal(['date']) || undefined,
+          signature: h.firstVal(['signature']) || undefined,
           skipKitLock,
         });
         const human = `[sdlc-gate] approve [${res.step}]: ok=${res.ok} exit=${res.exitCode}\n${res.message}\n`;
         return emitResult(res, res.exitCode, human);
+      }
+
+      case 'approval-payload': {
+        const file = h.firstVal(['file', 'target']) || p.positionals[0];
+        const signer = h.firstVal(['signer']) || '';
+        if (!file || !signer) return emitResult({ ok: false, exitCode: 2, message: 'approval-payload 需要 --file <文档> --signer <签字人 id|姓名> [--role R1] [--date YYYY-MM-DD]' }, 2, '[sdlc-gate] approval-payload 缺少参数');
+        const ctx = buildRepoContext({ repoRoot });
+        const absTarget = path.isAbsolute(file) ? path.resolve(file) : (fs.existsSync(path.resolve(cwd, file)) ? path.resolve(cwd, file) : path.resolve(repoRoot, file));
+        const doc = ctx.docs.find(d => path.resolve(d.absPath) === absTarget);
+        if (!doc) return emitResult({ ok: false, exitCode: 1, message: `无法识别的文档：${file}` }, 1, `[sdlc-gate] 无法识别的文档：${file}\n`);
+        const actor = loadActors(repoRoot).find(a => a.id === signer || a.name === signer);
+        const role = String(h.firstVal(['role']) || actor?.roles?.[0] || 'R10').toUpperCase();
+        const date = String(h.firstVal(['date']) || new Date().toISOString().slice(0, 10));
+        const payload = buildApprovalPayload({ file: doc.relPath, contentSha256: computeContentHash(doc.raw), signerId: actor?.id || signer, signerName: actor?.name || signer, role, date });
+        if (jsonMode) return emitResult({ ok: true, exitCode: 0, payload, content_sha256: computeContentHash(doc.raw), role, date }, 0, '');
+        process.stdout.write(payload);
+        return 0;
+      }
+
+      case 'exception-payload': {
+        const file = h.firstVal(['file', 'target']) || p.positionals[0] || '';
+        const actorArg = h.firstVal(['actor']) || '';
+        const expiresAt = h.firstVal(['expires']) || '';
+        const compensatingReviewBy = h.firstVal(['compensating-review']) || '';
+        const reason = h.firstVal(['reason']) || '';
+        if (!file || !actorArg || !expiresAt || !compensatingReviewBy || !reason) return emitResult({ ok: false, exitCode: 2, message: 'exception-payload 需要 --file --actor --expires --compensating-review --reason' }, 2, '[sdlc-gate] exception-payload 缺少参数\n');
+        const absTarget = path.isAbsolute(file) ? path.resolve(file) : (fs.existsSync(path.resolve(cwd, file)) ? path.resolve(cwd, file) : path.resolve(repoRoot, file));
+        if (!fs.existsSync(absTarget)) return emitResult({ ok: false, exitCode: 1, message: `例外目标文档不存在：${file}` }, 1, `[sdlc-gate] 例外目标不存在：${file}\n`);
+        const relFile = path.relative(repoRoot, absTarget).replace(/\\/g, '/');
+        const actor = loadActors(repoRoot).find(a => a.id === actorArg || a.name === actorArg);
+        const payload = buildExceptionPayload({ file: relFile, fileSha256: computeContentHash(fs.readFileSync(absTarget, 'utf8')), actorId: actor?.id || actorArg, actorName: actor?.name || actorArg, expiresAt, compensatingReviewBy, reason });
+        if (jsonMode) return emitResult({ ok: true, exitCode: 0, payload }, 0, '');
+        process.stdout.write(payload);
+        return 0;
+      }
+
+      case 'audit': {
+        const action = (p.subAction || 'verify').toLowerCase();
+        if (action === 'verify') {
+          const res = verifyAuditLog(repoRoot, h.firstVal(['file']) || undefined);
+          return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] audit verify: ${res.message}\n`);
+        }
+        if (action === 'export') {
+          const out = h.firstVal(['out']) || '.sdlc/audit/export.json';
+          const res = exportAuditLog(repoRoot, out);
+          return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] audit export: ${res.message}\n`);
+        }
+        if (action === 'push') {
+          const url = h.firstVal(['url']);
+          if (!url) return emitResult({ ok: false, exitCode: 2, message: 'audit push 需要 --url <远端审计接收地址>' }, 2, '[sdlc-gate] audit push 需要 --url\n');
+          const res = pushAuditLog({ repoRoot, url, token: h.firstVal(['token']) || undefined });
+          return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] audit push: ${res.message}\n`);
+        }
+        return emitResult({ ok: false, exitCode: 2, message: `未知 audit 子动作：${action}（支持 verify|export|push）` }, 2, `[sdlc-gate] 未知 audit 子动作：${action}\n`);
+      }
+
+      case 'exception': {
+        const action = (p.subAction || 'list').toLowerCase();
+        if (action === 'create') {
+          const fileArg = h.firstVal(['file', 'target']) || p.positionals[0] || '';
+          const res = createException({
+            repoRoot, file: fileArg, reason: h.firstVal(['reason']) || '', expiresAt: h.firstVal(['expires']) || '',
+            compensatingReviewBy: h.firstVal(['compensating-review']) || '', actor: h.firstVal(['actor']) || '',
+            role: h.firstVal(['role']) || undefined, signature: h.firstVal(['signature']) || undefined,
+            taskCode: h.firstVal(['task-code']) || undefined, emergencyType: h.firstVal(['type']) || undefined,
+          });
+          return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] exception create: ${res.message}\n`);
+        }
+        if (action === 'list') {
+          const res = listExceptions(repoRoot, { activeOnly: h.has('active') });
+          return emitResult(res, 0, `[sdlc-gate] exception list: total=${res.total} active=${res.active}\n`);
+        }
+        if (action === 'verify') {
+          const res = verifyExceptions(repoRoot);
+          return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] exception verify: ${res.message}\n`);
+        }
+        return emitResult({ ok: false, exitCode: 2, message: `未知 exception 子动作：${action}（支持 create|list|verify）` }, 2, `[sdlc-gate] 未知 exception 子动作：${action}\n`);
       }
 
       case 'migrate': {
@@ -552,6 +816,7 @@ export function main(rawArgv?: string[]): number {
           paths: allPaths.length ? allPaths : undefined,
           write: writeMode,
           today: h.firstVal(['date']) || undefined,
+          to: h.firstVal(['to']) || undefined,
         });
         const exitCode = report.ok ? 0 : 1;
         const text = [
@@ -572,6 +837,9 @@ export function main(rawArgv?: string[]): number {
           task: h.firstVal(['task']) || undefined,
           tags: h.listVals(['tags']),
           maxTokens: maxTokensRaw ? Number(maxTokensRaw) : undefined,
+          role: h.firstVal(['role']) || undefined,
+          actor: h.firstVal(['actor']) || undefined,
+          output: h.firstVal(['output']) || undefined,
         });
         const code = res.ok ? 0 : (res.exitCode || 2);
         // Non-json context output defaults to raw markdown for direct prompt consumption (unless --out given)

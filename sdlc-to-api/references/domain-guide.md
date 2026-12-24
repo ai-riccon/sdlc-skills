@@ -9,7 +9,7 @@
 
 - 接口文档与契约文件必须成对存在、同目录、同基线名；缺契约文件视为未完成。
 - 禁止自行编造或扩大接口项：接口项编号 `IF-`/`MSG-` 由 R2 在 TD §7 分配；不在 TD §7 或能力范围不一致时，先走 `sdlc-change-request` 由 R2 修订 TD。API 编号 `API-<域>-<NNN>` 由 R3 分配，但不得超出 TD §7 已批准的接口项范围。
-- **映射**：接口文档头部“关联接口项”列出覆盖的 `IF-` 编号，§1 接口总览逐 endpoint 填 `接口项编号` 并保持 operationId 与契约一致，形成 `IF → API 文档 + operationId` 映射；`doc-lint.ps1` 校验。
+- **映射**：接口文档头部“关联接口项”列出覆盖的 `IF-` 编号，§1 接口总览逐 endpoint 填 `接口项编号` 并保持 operationId 与契约一致，形成 `IF → API 文档 + operationId` 映射；`node docs/00-governance/scripts/sdlc-gate.cjs lint` 校验。
 - **粒度**：一份 API 文档 + 契约对应同一提供方、同一主题的一组接口项/接口；不按单个 endpoint 拆，不混入不同提供方；同一接口项只在一份 API 文档建立主映射（多文档拆分时须在各自 §1 明确范围，不重复定义同一 endpoint）。
 - **变更**：同一主版本只允许 6.2 的兼容变更；不兼容变更发布新版本并保留旧版本至调用方迁移后一个迭代；废弃按 6.4 标记替代方式、通知调用方、≥1 迭代观察期并获调用方确认；文档头部状态只由人修改。收到 CR 时由 R3 给出处置并按本规范修订，不编辑 CR 文件。
 
@@ -37,4 +37,4 @@
 - [ ] 消息契约字段（eventId、occurredAt 等）与顺序/重复消费处理明确。
 - [ ] 契约文件存在且与文档一致：operationId 唯一、description/type/required 完整、错误响应复用、兼容性声明；lint 执行状态如实说明。
 - [ ] 破坏性变更写明兼容策略与主版本变化；无未替换占位符；未决项标“待确认”。
-- [ ] `doc-lint.ps1 -Strict` 返回 0（记录退出码）；无法执行的 OpenAPI lint 如实标“未执行”。
+- [ ] `node docs/00-governance/scripts/sdlc-gate.cjs lint --fail-on-warn` 返回 0（记录退出码）；无法执行的 OpenAPI lint 如实标“未执行”。

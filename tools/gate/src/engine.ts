@@ -13,6 +13,8 @@ import { runReqLayeringRules } from './rules/req-layering';
 import { runRoleRegistryRules } from './rules/roles';
 import { runCrGateRules, runBranchGateRules, runScopeGateRules } from './rules/exec';
 import { runTaskSliceRule, runUpstreamEffectiveRule } from './docpack';
+import { runReadabilityRules } from './readability';
+import { checkLeaseForExec, strictActorsEnabled } from './role-access';
 
 export interface EngineOptions {
   repoRoot: string;
@@ -20,6 +22,9 @@ export interface EngineOptions {
   paths?: string[];
   command?: string;
   junit?: string;
+  commit?: string;
+  requireJunitProvenance?: boolean;
+  requireCi?: boolean;
   openapi?: string;
   branch?: string;
   task?: string;
@@ -34,6 +39,9 @@ export interface EngineOptions {
   excludeRules?: string[];
   families?: string[];
   execAction?: string;
+    run?: string;
+    role?: string;
+    actor?: string;
   reqLayerScanExplicitAny?: boolean;
 }
 
@@ -45,6 +53,7 @@ const LINT_ONLY_RULES = new Set([
 const TRACE_RULES = new Set([
   'TRACE-GRAPH-FIELDS-ONLY', 'TRACE-ORPHAN-MATRIX', 'TRACE-TR-RELEASE-STATE',
   'TRACE-COVERAGE-ALL-ITEMS', 'TRACE-COVERAGE-JUNIT',
+  'TRACE-EVIDENCE-COMMIT-MISMATCH', 'TRACE-JUNIT-UNATTESTED',
 ]);
 
 export function resolveRepoRoot(start: string): string | null {
@@ -60,6 +69,7 @@ export function resolveRepoRoot(start: string): string | null {
 
 const FORCED_RULES = new Set(['GATE-ENV-NO-DOCS', 'GATE-ENV-UNRECOGNIZED', 'INSTALL-VERSION-LOCK']);
 const VALID_EXEC_ACTIONS = new Set(['all', 'preflight', 'auto', 'cr', 'branch', 'scope', 'upstream']);
+const E2E_ONLY_RULES = new Set(['EXEC-TASK-NOT-EFFECTIVE', 'EXEC-LEASE-REQUIRED', 'ROLE-UNAUTHORIZED-SKILL', 'ROLE-SIGNER-NOT-ALLOWED', 'REVIEW-SELF-NOT-INDEPENDENT', 'REVIEW-DISPATCH-REQUIRED', 'REVIEWER-ISOLATION-UNVERIFIED', 'REVIEW-RESULT-STALE', 'REVIEW-ROUND-LIMIT', 'DOC-FILLER-ZERO', 'DOC-READABILITY', 'FLOW-PHASE-GATE', 'FLOW-HANDOFF-STALE']);
 
 function makeGateResult(command: string, repoRoot: string, findings: Finding[], checkedFiles: string[], startMs: number, opts?: EngineOptions, extra?: Record<string, unknown>): GateResult {
   // De-duplicate & sort deterministically
@@ -249,6 +259,7 @@ export function runGate(opts: EngineOptions): GateResult {
     findings.push(...scopeFilter(runMcpIsolationRules(ctx)));
     findings.push(...scopeFilter(runReqLayeringRules(ctx, { scanExplicitAnyMd: Boolean(opts.reqLayerScanExplicitAny) })));
     findings.push(...scopeFilter(runRoleRegistryRules(ctx)));
+    findings.push(...scopeFilter(runReadabilityRules(ctx, targetDocs)));
     findings.push(...runTaskSliceRule(ctx, targetDocs));
 
     // CR format & escape attribution always checked; unsettled blocking only in exec/gate mode
@@ -274,7 +285,13 @@ export function runGate(opts: EngineOptions): GateResult {
   }
 
   if (families.has('trace')) {
-    findings.push(...runTraceRules(ctx, { junit: opts.junit, explicitPathsGiven: ctx.explicitPathsGiven }));
+    findings.push(...runTraceRules(ctx, {
+      junit: opts.junit,
+      explicitPathsGiven: ctx.explicitPathsGiven,
+      requireJunitProvenance: opts.requireJunitProvenance,
+      expectedCommit: opts.commit,
+      requireCi: opts.requireCi,
+    }));
   }
 
   if (families.has('exec') || command === 'exec') {
@@ -286,8 +303,37 @@ export function runGate(opts: EngineOptions): GateResult {
     }
     const wantCr = execAction === 'cr' || execAction === 'all' || execAction === 'auto' || execAction === 'preflight';
     const wantBranch = execAction === 'branch' || execAction === 'all' || execAction === 'preflight' || Boolean(opts.branch);
-    const wantScope = execAction === 'scope' || execAction === 'preflight' || Boolean(opts.changedFiles || opts.base);
+    const wantScope = execAction === 'scope' || execAction === 'preflight' || execAction === 'all' || Boolean(opts.changedFiles || opts.base);
     const wantUpstream = execAction === 'upstream' || execAction === 'preflight' || execAction === 'all' || Boolean(opts.task);
+
+    if ((execAction === 'preflight' || execAction === 'all') && strictActorsEnabled(repoRoot)) {
+      const leaseRes = checkLeaseForExec(repoRoot, { run: opts.run, role: opts.role, actor: opts.actor, task: opts.task });
+      if (!leaseRes.ok) {
+        findings.push(finding('EXEC-LEASE-REQUIRED', 'exec:preflight', 1, `EXEC-LEASE-REQUIRED：${leaseRes.message}`));
+      } else if (leaseRes.lease) {
+        if (leaseRes.lease.role !== 'R6') {
+          findings.push(finding('EXEC-LEASE-REQUIRED', 'exec:preflight', 1, `EXEC-LEASE-REQUIRED：实现阶段只允许 R6 的 Run Lease，当前租约角色=${leaseRes.lease.role}`));
+        }
+        if (!['sdlc-implement', 'sdlc-test-driven-development'].includes(String(leaseRes.lease.skill))) {
+          findings.push(finding('EXEC-LEASE-REQUIRED', 'exec:preflight', 1, `EXEC-LEASE-REQUIRED：当前租约由技能 ${leaseRes.lease.skill} 签发，不允许用于实现 preflight（需 sdlc-implement 或 sdlc-test-driven-development）`));
+        }
+      }
+    }
+
+    // P0 fail-closed preflight: the TASK itself must be effective and its generated slice snapshot must verify.
+    if ((execAction === 'preflight' || execAction === 'all') && opts.task) {
+      const taskDocs = (ctx.docsByCode.get(opts.task) || []).filter(d => d.type === 'TASK');
+      if (taskDocs.length === 0) {
+        findings.push(finding('EXEC-TASK-NOT-EFFECTIVE', 'docs/tasks', 1, `preflight 无法定位任务包 ${opts.task}`));
+      } else {
+        for (const td of taskDocs) {
+          if (td.status !== 'effective') {
+            findings.push(finding('EXEC-TASK-NOT-EFFECTIVE', td.relPath, 1, `任务包 ${td.code || td.relPath} 当前 status=${td.status || '(空)'}；只有已生效（effective）任务包才允许开工（请先完成独立评审与人类 approve）`));
+          }
+        }
+        findings.push(...runTaskSliceRule(ctx, taskDocs));
+      }
+    }
 
     if (wantCr) {
       findings.push(...runCrGateRules(ctx, { taskCode: opts.task, blockUnsettled: true }));

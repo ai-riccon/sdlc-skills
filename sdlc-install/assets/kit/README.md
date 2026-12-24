@@ -25,7 +25,7 @@
 | `docs/README.md` | 文档索引、目录结构、外部平台登记（§3）、21 类清单（§4）、编号规则（§5）、状态与版本（§6）、门禁（§7）、维护（§9） |
 | `docs/00-governance/` | 所有权矩阵、单一事实源规则、设计决策、追溯矩阵、错误码表、模板（`templates/`）与门禁脚本（`scripts/`）、CR 目录（`changes/`）与评审报告目录（`reviews/`） |
 | `docs/standards/` | 随 kit 分发的研发规范（`replace` 类文件，升级时随官方版本替换，不要手改；项目自有约定写到项目自有文档） |
-| `.sdlc/` | 项目本地配置与机器状态：`owners.yaml`（真人签发白名单，项目负责人手工维护）、`roles.yaml`（额外业务角色词典）、`approval-audit.jsonl`、`review-packs/`、`mcp-cache/`、`metrics-baseline.json`（不提交敏感缓存） |
+| `.sdlc/` | 项目本地配置与机器状态：`owners.yaml`（真人签发白名单，项目负责人手工维护）、`actors.yaml`（自然人↔研发角色 R1-R10 注册表）、`roles.yaml`（额外业务角色词典）、`runners.yaml`（Agent 能力声明）、`constitution.yaml`、`approval-audit.jsonl`、`review-packs/`、`cache/mcp/`、`metrics-baseline.json`、`handoffs/`（不提交敏感缓存） |
 
 ## 21 类文档与生效路径（最重要的边界）
 
@@ -77,10 +77,10 @@
 
 1. §2 引用区（`<!-- table:task-refs -->`）7 列：`引用的文档 | 来源 | 定位 | 版本 | 状态 | 需读章节 | 校验值`。R6 或 Agent 起草 `引用的文档`（上游编号如 `MOD-AUTH`）、`来源`（`仓库`）、`定位`（仓库相对路径，如 `docs/requirements/auth/auth-mod.md`）与 `需读章节`。
 2. `需读章节` **只写章节号选择器**（如 `§7`、`§4, §6`、`7-9`、`全文` 或 `*`，区间跨度 ≤50），**不要写中文标题文字**（解析报 `TASK-SLICE-SET-MATCH`）。
-3. `版本`、`状态`（中文，如 `已生效`）、`校验值`（该行所选切片 `slice_sha256` 排序拼接后的 sha256 前 12 位，**不是全文哈希**）以及 §3 `<!-- SDLC:GENERATED:BEGIN -->` 生成区都由 `docpack build`（`refresh` 为同一代码路径）自动写入；`write_scope` 若填写了 `<!-- table:write-scope -->` 表第一列，也会同步回 frontmatter `write_scope` 数组。禁止手改生成区。
+3. `版本`、`状态`（中文，如 `已生效`）、`校验值`（该行所选切片 `slice_sha256` 排序拼接后的完整 64 位 sha256，**不是全文哈希**；人类界面可另显示短标识但不得作为校验依据）以及 §3 `<!-- SDLC:GENERATED:BEGIN -->` 生成区都由 `docpack build`（`refresh` 为同一代码路径）自动写入；`write_scope` 若填写了 `<!-- table:write-scope -->` 表第一列，也会同步回 frontmatter `write_scope` 数组。禁止手改生成区。
 4. 前置与门禁顺序：
    - 默认要求 §2 引用的上游全部 `status: effective`，否则 `docpack build` 拒绝并 exit 1（`--allow-draft-upstream` 仅限草稿拼装测试）；
-   - 外部引用（`定位` 以 `mcp:` / `http(s)://` / `external:` 开头）须先通过 MCP 拉取正文写入 `.sdlc/mcp-cache/<sha256(loc)前16位>.md`（缺缓存报 `TASK-SLICE-SET-MATCH`），生成区中外部内容会被 `<untrusted_external_source>` 标签隔离；
+   - 外部引用（`定位` 以 `mcp:` / `http(s)://` / `external:` 开头）须先通过 MCP 拉取正文与合法 metadata 写入 `.sdlc/cache/mcp/<sha256(loc)前16位>.md` 与 `.meta.json`（缺缓存、metadata 非法或超出 TTL 报 `TASK-SLICE-SET-MATCH`），生成区中外部内容会被 `<untrusted_external_source>` 标签隔离；
    - 修改 §2 引用或上游文档后，重新执行 `docpack build`（或 `refresh`），再执行只读 `docpack verify`（同时核验切片一致与上游 `effective`）；
    - 写码前执行 `exec preflight`（一次核验分支规范 `^(feat|fix)\/[a-z][a-z0-9-]*\/(TASK-...)$`、未结清 CR、`write_scope` 与上游生效）。
 
@@ -91,14 +91,16 @@
 - `lint` / `trace` / `check`（lint+trace）/ `matrix` / `pre-release`：静态规则与追溯检查（`--path`、`--rules`、`--exclude-rules`、`--fail-on-warn`、`--junit`、`--junit-out`、`--json`）。**不存在 `gate` 子命令和 `--stage` 参数**，不要传 `check-traceability.ps1 -RequireComplete`。
 - `docpack [build|refresh|verify] --path <任务包路径>`（或 `--task <TASK编号>`）：只支持 `build`/`refresh`/`verify`，其它动作 exit 2。
 - `exec [cr|branch|scope|upstream|preflight|all]`：编码执行门禁，典型 `--task <TASK编号> --branch <分支名> --base main`。
-- `context build --skill <sdlc-技能名> [--feature <FEAT编号> | --task <TASK编号>] [--tags security] [--max-tokens 1200]`：上下文装配（也可用 `node docs/00-governance/scripts/sdlc-context.cjs build --skill ...`）。
-- `review-pack` / `review-submit` / `approve` / `migrate` / `inventory` / `dependency-index`（默认 dry-run，`--write` 落盘）/ `sync-standards`（默认 dry-run，`--write` 落盘，缩减超 50% 须加 `--force-shrink`）/ `check-diff` / `metrics`（默认 dry-run，`--write` 写报告，`--freeze-baseline` 冻结基线后不可篡改，篡改 exit 3）。
+- `context build --skill <sdlc-技能名> --role <R1..R10> [--feature <FEAT编号> | --task <TASK编号>] [--tags security] [--max-tokens 1200]`：角色鉴权并生成 Run Lease（无角色/越权零写盘 exit 1）。
+- `review-self` / `review-prepare` / `review-submit` / `review-card` / `runners capability`：自检（不进入评审包）→ 哈希绑定请求与 prompt → 验证独立新会话能力（支持则派发，不支持则停下交人类派发）→ 回传独立结果并循环整改 → 一页人类终审卡。
+- `stage-check` / `handoff` / `rework` / `converge`：流程阶段门、交接单、返工率 1/100 口径与交付收敛审计。
+- `review-pack` / `approve` / `migrate` / `inventory` / `dependency-index`（默认 dry-run，`--write` 落盘）/ `sync-standards`（默认 dry-run，`--write` 落盘，缩减超 50% 须加 `--force-shrink`）/ `check-diff` / `metrics`（默认 dry-run，`--write` 写报告，`--freeze-baseline` 冻结基线后不可篡改，篡改 exit 3）。
 
 7 个薄包装（位于 `docs/00-governance/scripts/`）正确用法：
 
 | 薄包装 | 作用 | 典型调用示例（在项目根执行） |
 |---|---|---|
-| `doc-lint.ps1` | 转发 `lint` | `pwsh docs/00-governance/scripts/doc-lint.ps1 -Path docs/requirements/auth/auth-mod.md -Strict`（`-RequireComplete` 仅是 `--fail-on-warn` 别名，不是覆盖度开关） |
+| `node docs/00-governance/scripts/sdlc-gate.cjs lint` | 唯一 lint 入口（旧 `doc-lint` 包装已移除） | `node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/requirements/auth/auth-mod.md --fail-on-warn` |
 | `check-req-layering.ps1` | 只跑需求侧 `REQ-LAYERING-AST`（禁 SQL/路径/类名/字段类型等技术泄漏） | `pwsh docs/00-governance/scripts/check-req-layering.ps1 -Path docs/requirements/auth` |
 | `check-traceability.ps1` | 转发 `trace`（支持 `-Strict`） | `pwsh docs/00-governance/scripts/check-traceability.ps1 -Strict`（**不支持 `-RequireComplete`**） |
 | `docpack.ps1` | 转发 `docpack` | `pwsh docs/00-governance/scripts/docpack.ps1 -Action build -Path docs/tasks/auth-task-02-01-freeze.md`；只读核验 `-Action verify -Path <路径>`（`-Force` 被忽略） |
@@ -126,7 +128,7 @@ pwsh -NoProfile -File $installer -Action upgrade -ProjectRoot .                 
 pwsh -NoProfile -File $installer -Action upgrade -ProjectRoot . -ApplyMigration -Json      # 确认备份后执行迁移（自动备份到 .sdlc-backup/）
 ```
 
-迁移诚实性：旧版“已生效”但缺 v2 哈希绑定签发的文档会被退回 `in_review`（原签字存入 `legacy_review.legacy_unverified=true`，绝不伪造签发人）。升级后需 `review-pack → review-submit → approve` 的**仅限上述 16 类需 `approve` 的文档**；CR/DELIVERY/TC/BUG 按各自闭环处理；上游变更后受影响 TASK 须重跑 `docpack build`/`refresh` 和 `docpack verify`，必要时就任务包变更重走评审签发。
+迁移诚实性：旧版“已生效”但缺 v2 哈希绑定签发的文档会被退回 `in_review`（原签字存入 `legacy_review.legacy_unverified=true`，绝不伪造签发人）。升级后需 `review-self → review-prepare → 独立评审 → review-submit → review-card → approve` 的**仅限上述 16 类需 `approve` 的文档**；CR/DELIVERY/TC/BUG 按各自闭环处理；上游变更后受影响 TASK 须重跑 `docpack build`/`refresh` 和 `docpack verify`，必要时就任务包变更重走独立评审签发。
 
 ## 避免过度设计提示
 

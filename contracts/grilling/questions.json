@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "2.1.0",
+  "purpose": "统一 grilling 问题库：按业务角色与阶段复用，禁止各 skill 手写分叉问题。技能通过 schema 引用并按阶段筛选 5–9 个高价值问题，产出 references/grilling-questions.generated.md。",
+  "decisionRecordSchema": {
+    "type": "object",
+    "required": ["question_id", "skill", "role", "answer", "decision", "decider", "decided_at", "evidence_refs"],
+    "properties": {
+      "question_id": { "type": "string", "pattern": "^Q-[A-Z]+-[0-9]{2}$" },
+      "skill": { "type": "string" },
+      "role": { "type": "string", "enum": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"] },
+      "answer": { "type": "string", "enum": ["adopt_recommended", "override", "defer", "reject"] },
+      "decision": { "type": "string", "minLength": 1 },
+      "override_reason": { "type": "string", "description": "answer=override/defer/reject 时必填" },
+      "decider": { "type": "string" },
+      "decided_at": { "type": "string", "format": "date" },
+      "evidence_refs": { "type": "array", "items": { "type": "string" } },
+      "revisit_when": { "type": "string" }
+    }
+  },
+  "selectionPolicy": {
+    "questionsPerRun": { "min": 5, "max": 9 },
+    "mustAskBefore": {
+      "G0": ["Q-PROD-01", "Q-PROD-02", "Q-CONSTRAINT-01"],
+      "G1": ["Q-REQ-01", "Q-REQ-02", "Q-SCOPE-01"],
+      "G3": ["Q-ARCH-01", "Q-DATA-01", "Q-SEC-01"],
+      "G4": ["Q-UX-01", "Q-UX-02"],
+      "G5": ["Q-TASK-01", "Q-TASK-02"],
+      "G6": ["Q-TEST-01", "Q-RELEASE-01"],
+      "G7": ["Q-RELEASE-02", "Q-OPS-01"]
+    },
+    "noAutoAnswer": "推荐答案仅供参考；未经用户/决策人确认不得写入决策记录。",
+    "dedupe": "同一决策已记录且 evidence_refs 未变化时不得重复提问。"
+  },
+  "domains": [
+    {
+      "id": "product",
+      "name": "目标与边界",
+      "questions": [
+        { "id": "Q-PROD-01", "prompt": "本系统/模块解决谁的什么问题，成功的可观测结果是什么？", "recommended": "用 1 句话目标 + 2–3 条可测成功指标表述，并写明不做什么。", "rationale": "缺失目标与边界会导致范围膨胀和验收争议。", "roles": ["R1"], "phases": ["G0", "G1"] },
+        { "id": "Q-PROD-02", "prompt": "首个可交付版本必须包含哪些能力，明确延期哪些能力？", "recommended": "按 MoSCoW 列出 must/should/could/won't 并关联 FEAT 编号。", "rationale": "0→1 阶段需冻结最小可交付切片，避免迭代失控。", "roles": ["R1"], "phases": ["G0", "G1"] },
+        { "id": "Q-SCOPE-01", "prompt": "哪些既有系统、数据或流程不能被破坏？", "recommended": "列出兼容性约束、迁移边界和回滚要求，附责任角色。", "rationale": "兼容性遗漏是上线后返工主因。", "roles": ["R1", "R2", "R3"], "phases": ["G1", "G2"] }
+      ]
+    },
+    {
+      "id": "requirements",
+      "name": "需求与约束",
+      "questions": [
+        { "id": "Q-REQ-01", "prompt": "每个 MUST 需求的验收标准是否可用 Given/When/Then 或可测阈值验证？", "recommended": "为每条 AC 指定输入、动作、可测结果与证据类型。", "rationale": "模糊 AC 无法门禁验收。", "roles": ["R1"], "phases": ["G1"] },
+        { "id": "Q-REQ-02", "prompt": "是否存在相互冲突或不可同时满足的需求？如何裁决？", "recommended": "列出冲突对、推荐取舍、决策人与复议条件。", "rationale": "需求冲突应在编码前暴露。", "roles": ["R1", "R2"], "phases": ["G1", "G2"] },
+        { "id": "Q-CONSTRAINT-01", "prompt": "合规、预算、时间或团队规模有哪些硬约束？", "recommended": "量化预算/工期/人员/合规条款并标注来源。", "rationale": "约束决定架构与流程裁剪边界。", "roles": ["R1", "R2", "R10"], "phases": ["G0", "G1"] }
+      ]
+    },
+    {
+      "id": "architecture",
+      "name": "架构与数据",
+      "questions": [
+        { "id": "Q-ARCH-01", "prompt": "关键质量属性（性能、可用性、扩展性）的目标值与验证方式是什么？", "recommended": "每项给出量化目标、压测/演练方式与降级策略。", "rationale": "无量化 NFR 无法做架构评审。", "roles": ["R2", "R3"], "phases": ["G2", "G3"] },
+        { "id": "Q-DATA-01", "prompt": "金额、时间、敏感数据采用什么类型、精度与脱敏策略？", "recommended": "金额用 DECIMAL 指定精度并统一单位；时间存 UTC；敏感字段列分类与脱敏。", "rationale": "金额浮点与数据泄露是高风险缺陷。", "roles": ["R2", "R3", "R4"], "phases": ["G3", "G4"] },
+        { "id": "Q-SEC-01", "prompt": "认证、授权、审计与密钥管理边界在哪里？", "recommended": "明确主体/权限矩阵、最小权限、密钥来源与轮换、审计留存。", "rationale": "安全边界缺失会触发合规阻断。", "roles": ["R2", "R3", "R8"], "phases": ["G3", "G4"] }
+      ]
+    },
+    {
+      "id": "ux",
+      "name": "体验与界面",
+      "questions": [
+        { "id": "Q-UX-01", "prompt": "关键用户路径有哪些状态（空/加载/错误/无权限/成功）？", "recommended": "为每条路径列出 5 态与恢复动作。", "rationale": "异常态缺失导致实现与验收不一致。", "roles": ["R4", "R5"], "phases": ["G4"] },
+        { "id": "Q-UX-02", "prompt": "可访问性与响应式最低标准是什么？", "recommended": "指定对比度、键盘操作、焦点顺序与断点。", "rationale": "可访问性需设计阶段定义。", "roles": ["R4"], "phases": ["G4"] }
+      ]
+    },
+    {
+      "id": "delivery",
+      "name": "任务与实现",
+      "questions": [
+        { "id": "Q-TASK-01", "prompt": "TASK 的 write_scope、完成证据与测试证据是否可枚举？", "recommended": "列出允许路径 glob、必须变更的测试与可复跑命令。", "rationale": "无边界任务会漂移且不可验收。", "roles": ["R1", "R2", "R6"], "phases": ["G5"] },
+        { "id": "Q-TASK-02", "prompt": "依赖的 FEAT/TD/API/DB 是否已 effective？未决项如何处理？", "recommended": "依赖未结清则阻塞；不得以草稿上游启动实现。", "rationale": "防止在未冻结设计上返工。", "roles": ["R2", "R3", "R6"], "phases": ["G5"] },
+        { "id": "Q-CR-01", "prompt": "变更请求的影响范围、回退方案与结清证据是什么？", "recommended": "列出直接/间接受影响文档、代码提交、测试证据与回滚步骤。", "rationale": "CR 未结清不得继续迭代。", "roles": ["R1", "R2", "R6", "R10"], "phases": ["G2", "G5", "G6"] }
+      ]
+    },
+    {
+      "id": "quality",
+      "name": "测试与发布",
+      "questions": [
+        { "id": "Q-TEST-01", "prompt": "哪些失败分支与边界条件必须有自动化测试？", "recommended": "按 AC 建立正/反/边界用例，JUnit 绑定 commit 与 CI。", "rationale": "仅 happy path 无法防回归。", "roles": ["R7", "R6"], "phases": ["G6"] },
+        { "id": "Q-RELEASE-01", "prompt": "发布准入条件、灰度策略与回滚触发阈值是什么？", "recommended": "定义量化 Go/No-Go 门槛与自动/人工回滚条件。", "rationale": "发布必须有可执行止损。", "roles": ["R8", "R10"], "phases": ["G7"] },
+        { "id": "Q-RELEASE-02", "prompt": "上线后如何观测成功与异常，告警阈值和责任人是？", "recommended": "列 SLO/SLI、告警阈值、值班人与应急手册。", "rationale": "缺可观测性无法确认交付有效。", "roles": ["R8", "R9"], "phases": ["G7", "G8"] },
+        { "id": "Q-OPS-01", "prompt": "备份、恢复与数据迁移演练是否已通过？", "recommended": "给出演练记录、恢复时间目标（RTO/RPO）与回滚脚本结果。", "rationale": "未演练的恢复方案不可信。", "roles": ["R8", "R9"], "phases": ["G7"] }
+      ]
+    }
+  ]
+}

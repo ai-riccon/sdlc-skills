@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "kind": "execution-role-permissions",
+  "packVersion": "2.1.0",
+  "note": "R1-R10 是研发执行角色；业务角色词典见 contracts/roles/business-roles.json。本文件是角色启动/起草/评审/签发边界的唯一事实源，任何角色不得使用通配符授权。",
+  "roles": {
+    "R1": {
+      "name": "需求负责人",
+      "allowed_skills": ["sdlc-to-requirements", "sdlc-grilling", "sdlc-change-request"],
+      "allowed_doc_types": ["PRD", "MOD", "FEAT", "CR"],
+      "allowed_actions": ["skill_start", "draft", "review", "sign"],
+      "signer_for": ["PRD", "MOD", "FEAT", "UIUX"],
+      "review_scope": ["PRD", "MOD", "FEAT", "UIUX", "TASK", "TP", "TR"]
+    },
+    "R2": {
+      "name": "技术方案/架构负责人",
+      "allowed_skills": ["sdlc-to-tech-design", "sdlc-grilling", "sdlc-change-request"],
+      "allowed_doc_types": ["TD", "ADR", "CR"],
+      "allowed_actions": ["skill_start", "draft", "review", "sign"],
+      "signer_for": ["TD", "ADR", "API", "DB", "TASK"],
+      "review_scope": ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK", "TP", "TR", "RELEASE"]
+    },
+    "R3": {
+      "name": "API 契约负责人",
+      "allowed_skills": ["sdlc-to-api", "sdlc-grilling", "sdlc-change-request"],
+      "allowed_doc_types": ["API", "CR"],
+      "allowed_actions": ["skill_start", "draft", "review", "sign"],
+      "signer_for": ["API"],
+      "review_scope": ["TD", "ADR", "API", "DB"]
+    },
+    "R4": {
+      "name": "数据库设计负责人",
+      "allowed_skills": ["sdlc-to-database", "sdlc-grilling", "sdlc-change-request"],
+      "allowed_doc_types": ["DB", "CR"],
+      "allowed_actions": ["skill_start", "draft", "review", "sign"],
+      "signer_for": ["DB"],
+      "review_scope": ["TD", "ADR", "API", "DB"]
+    },
+    "R5": {
+      "name": "UI/UX 设计负责人",
+      "allowed_skills": ["sdlc-to-uiux", "sdlc-grilling", "sdlc-change-request"],
+      "allowed_doc_types": ["UIUX", "CR"],
+      "allowed_actions": ["skill_start", "draft", "review", "sign"],
+      "signer_for": ["UIUX"],
+      "review_scope": ["FEAT", "UIUX", "API", "TP"]
+    },
+    "R6": {
+      "name": "开发实现负责人",
+      "allowed_skills": ["sdlc-to-tasks", "sdlc-implement", "sdlc-test-driven-development", "sdlc-grilling", "sdlc-change-request"],
+      "allowed_doc_types": ["TASK", "DELIVERY", "CR"],
+      "allowed_actions": ["skill_start", "draft", "review", "sign"],
+      "signer_for": ["TASK"],
+      "review_scope": ["TD", "ADR", "API", "DB", "UIUX", "TASK", "DELIVERY", "TP", "TC", "TR", "BUG"]
+    },
+    "R7": {
+      "name": "测试设计与执行负责人",
+      "allowed_skills": ["sdlc-to-testing", "sdlc-test-execution", "sdlc-grilling", "sdlc-change-request"],
+      "allowed_doc_types": ["TP", "TC", "TR", "BUG", "CR"],
+      "allowed_actions": ["skill_start", "draft", "review", "sign"],
+      "signer_for": ["TP", "TR"],
+      "review_scope": ["PRD", "MOD", "FEAT", "TD", "API", "DB", "UIUX", "TASK", "TP", "TC", "TR", "BUG"]
+    },
+    "R8": {
+      "name": "发布负责人",
+      "allowed_skills": ["sdlc-to-release", "sdlc-grilling", "sdlc-change-request"],
+      "allowed_doc_types": ["RELEASE", "CR"],
+      "allowed_actions": ["skill_start", "draft", "review", "sign"],
+      "signer_for": ["RELEASE"],
+      "skill_output_overrides": { "sdlc-to-release": ["release"] },
+      "review_scope": ["TP", "TR", "RELEASE", "RUNBOOK", "ITER"]
+    },
+    "R9": {
+      "name": "运维与安全负责人",
+      "allowed_skills": ["sdlc-to-operations", "sdlc-grilling", "sdlc-change-request"],
+      "allowed_doc_types": ["RUNBOOK", "INCIDENT", "SECURITY", "CR"],
+      "allowed_actions": ["skill_start", "draft", "review", "sign"],
+      "signer_for": ["RUNBOOK", "INCIDENT", "SECURITY"],
+      "review_scope": ["TD", "ADR", "RELEASE", "RUNBOOK", "INCIDENT", "SECURITY"]
+    },
+    "R10": {
+      "name": "治理与流程负责人",
+      "allowed_skills": ["sdlc-install", "sdlc-governance", "sdlc-grilling", "sdlc-change-request", "sdlc-to-release"],
+      "allowed_doc_types": ["ITER", "CR"],
+      "allowed_actions": ["skill_start", "draft", "review", "sign", "govern"],
+      "signer_for": ["PRD", "MOD", "FEAT", "TD", "ADR", "TP", "TR", "ITER", "RELEASE", "RUNBOOK", "INCIDENT", "SECURITY"],
+      "skill_output_overrides": { "sdlc-to-release": ["iter"] },
+      "review_scope": ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK", "DELIVERY", "TP", "TC", "TR", "BUG", "ITER", "RELEASE", "RUNBOOK", "INCIDENT", "SECURITY", "CR"]
+    }
+  },
+  "skills": {
+    "sdlc-install": { "allowed_start_roles": ["R10"], "output_types": [], "review_roles": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9"] },
+    "sdlc-grilling": { "allowed_start_roles": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"], "output_types": [], "managed_output": false, "review_roles": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"] },
+    "sdlc-to-requirements": { "allowed_start_roles": ["R1"], "output_types": ["PRD", "MOD", "FEAT"], "review_roles": ["R2", "R6", "R7", "R10"] },
+    "sdlc-to-tech-design": { "allowed_start_roles": ["R2"], "output_types": ["TD", "ADR"], "review_roles": ["R3", "R4", "R5", "R6", "R7", "R10"] },
+    "sdlc-to-api": { "allowed_start_roles": ["R3"], "output_types": ["API"], "review_roles": ["R2", "R6", "R7", "R10"] },
+    "sdlc-to-database": { "allowed_start_roles": ["R4"], "output_types": ["DB"], "review_roles": ["R2", "R3", "R6", "R7", "R10"] },
+    "sdlc-to-uiux": { "allowed_start_roles": ["R5"], "output_types": ["UIUX"], "review_roles": ["R1", "R6", "R7", "R10"] },
+    "sdlc-to-tasks": { "allowed_start_roles": ["R6"], "output_types": ["TASK"], "review_roles": ["R2", "R7", "R10"] },
+    "sdlc-implement": { "allowed_start_roles": ["R6"], "output_types": ["DELIVERY"], "review_roles": ["R2", "R7", "R8", "R10"] },
+    "sdlc-test-driven-development": { "allowed_start_roles": ["R6"], "output_types": [], "review_roles": ["R7"] },
+    "sdlc-to-testing": { "allowed_start_roles": ["R7"], "output_types": ["TP", "TC"], "review_roles": ["R2", "R6", "R8", "R10"] },
+    "sdlc-test-execution": { "allowed_start_roles": ["R7"], "output_types": ["TR", "BUG"], "review_roles": ["R6", "R8", "R10"] },
+    "sdlc-to-release": { "allowed_start_roles": ["R8", "R10"], "output_types": ["RELEASE", "ITER"], "review_roles": ["R2", "R7", "R9", "R10"] },
+    "sdlc-to-operations": { "allowed_start_roles": ["R9"], "output_types": ["RUNBOOK", "INCIDENT", "SECURITY"], "review_roles": ["R8", "R10"] },
+    "sdlc-change-request": { "allowed_start_roles": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"], "output_types": ["CR"], "review_roles": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"] },
+    "sdlc-governance": { "allowed_start_roles": ["R10"], "output_types": [], "review_roles": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9"] }
+  },
+  "docTypes": {
+    "PRD": { "authorRoles": ["R1"], "signerRoles": ["R1", "R10"], "requiredUpstream": [], "maxReviewRounds": 3, "riskTier": "high" },
+    "MOD": { "authorRoles": ["R1"], "signerRoles": ["R1", "R10"], "requiredUpstream": ["PRD"], "maxReviewRounds": 3, "riskTier": "medium" },
+    "FEAT": { "authorRoles": ["R1"], "signerRoles": ["R1", "R10"], "requiredUpstream": ["MOD"], "maxReviewRounds": 3, "riskTier": "high" },
+    "TD": { "authorRoles": ["R2"], "signerRoles": ["R2", "R10"], "requiredUpstream": ["FEAT"], "maxReviewRounds": 3, "riskTier": "high" },
+    "ADR": { "authorRoles": ["R2"], "signerRoles": ["R2", "R10"], "requiredUpstream": ["FEAT"], "maxReviewRounds": 3, "riskTier": "medium" },
+    "API": { "authorRoles": ["R3"], "signerRoles": ["R3", "R2"], "requiredUpstream": ["TD", "FEAT"], "maxReviewRounds": 3, "riskTier": "high" },
+    "DB": { "authorRoles": ["R4"], "signerRoles": ["R4", "R2"], "requiredUpstream": ["TD", "FEAT"], "maxReviewRounds": 3, "riskTier": "high" },
+    "UIUX": { "authorRoles": ["R5"], "signerRoles": ["R5", "R1"], "requiredUpstream": ["FEAT"], "requiredWhen": "FEAT 涉及界面/交互", "maxReviewRounds": 3, "riskTier": "medium", "allowNotApplicable": true },
+    "TASK": { "authorRoles": ["R6"], "signerRoles": ["R6", "R2"], "requiredUpstream": ["FEAT", "TD"], "maxReviewRounds": 3, "riskTier": "high", "signerMustBeNonAuthor": true },
+    "DELIVERY": { "authorRoles": ["R6"], "signerRoles": [], "requiredUpstream": ["TASK"], "maxReviewRounds": 3, "riskTier": "high", "requiresMrReview": true },
+    "TP": { "authorRoles": ["R7"], "signerRoles": ["R7", "R10"], "requiredUpstream": ["FEAT", "TD", "API"], "maxReviewRounds": 3, "riskTier": "high" },
+    "TC": { "authorRoles": ["R7"], "signerRoles": [], "requiredUpstream": ["FEAT", "TP"], "maxReviewRounds": 3, "riskTier": "medium", "reviewedLock": true, "neverEffective": true },
+    "TR": { "authorRoles": ["R7"], "signerRoles": ["R7", "R10"], "requiredUpstream": ["TP", "TC"], "maxReviewRounds": 3, "riskTier": "high" },
+    "BUG": { "authorRoles": ["R7", "R6"], "signerRoles": [], "requiredUpstream": ["TR"], "maxReviewRounds": 3, "riskTier": "high", "rowCloseGate": true },
+    "ITER": { "authorRoles": ["R10"], "signerRoles": ["R10"], "requiredUpstream": [], "maxReviewRounds": 3, "riskTier": "medium" },
+    "RELEASE": { "authorRoles": ["R8"], "signerRoles": ["R8", "R10"], "requiredUpstream": ["TR", "ITER"], "maxReviewRounds": 3, "riskTier": "high", "dualSignRecommended": true },
+    "RUNBOOK": { "authorRoles": ["R9"], "signerRoles": ["R9", "R10"], "requiredUpstream": ["TD", "RELEASE"], "maxReviewRounds": 3, "riskTier": "high" },
+    "INCIDENT": { "authorRoles": ["R9"], "signerRoles": ["R9", "R10"], "requiredUpstream": [], "maxReviewRounds": 3, "riskTier": "high" },
+    "SECURITY": { "authorRoles": ["R9"], "signerRoles": ["R9", "R10"], "requiredUpstream": [], "maxReviewRounds": 3, "riskTier": "high", "dualSignRecommended": true },
+    "CR": { "authorRoles": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"], "signerRoles": [], "requiredUpstream": [], "maxReviewRounds": 3, "riskTier": "medium" },
+    "REVIEW": { "authorRoles": [], "signerRoles": [], "requiredUpstream": [], "toolGenerated": true, "maxReviewRounds": 0, "riskTier": "medium" }
+  },
+  "protectedPaths": [
+    ".sdlc/actors.yaml",
+    ".sdlc/runners.yaml",
+    ".sdlc/config.yaml",
+    ".sdlc/constitution.yaml",
+    ".sdlc/metrics-baseline.json",
+    "contracts/**",
+    "docs/standards/**",
+    "docs/00-governance/scripts/**",
+    "docs/00-governance/templates/**",
+    "docs/00-governance/kit-manifest.json",
+    "docs/00-governance/gate-policy.json"
+  ],
+  "agentForbidden": ["approve", "sign", "modify_effective", "delete_approval", "write_protected_paths"],
+  "signature": {
+    "defaultAlgorithm": "ssh-ed25519",
+    "supportedAlgorithms": ["ssh-ed25519", "openpgp"],
+    "detachedPayloadFields": ["doc_code", "content_sha256", "upstream_digest", "review_report_sha256", "policy_sha256", "signer_id", "signed_at"],
+    "agentEnvVar": "SDLC_AGENT_RUN",
+    "strictDefaultForNewProjects": true
+  }
+}

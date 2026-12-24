@@ -3,6 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import * as esbuild from 'esbuild';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -92,6 +93,14 @@ const external = [...new Set([...mainBundle.externalImports, ...ctxBundle.extern
 if (external.length) {
   console.error('[build] Unbundled external require detected via esbuild metafile:', external);
   process.exit(1);
+}
+
+// Source stamp so verify-kit / CI can detect dist-src drift without trusting file mtimes.
+{
+  const walkTs = (d, out = []) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walkTs(p, out); else if (e.name.endsWith('.ts')) out.push(p); } return out; };
+  const h = crypto.createHash('sha256');
+  for (const f of walkTs(path.join(gateDir, 'src')).sort()) { h.update(path.relative(gateDir, f).replaceAll('\\', '/')); h.update('\0'); h.update(fs.readFileSync(f)); }
+  fs.writeFileSync(path.join(distDir, 'src.sha256'), h.digest('hex') + '\n');
 }
 
 console.log(JSON.stringify({

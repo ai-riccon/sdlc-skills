@@ -132,11 +132,11 @@
 |---|---|---|
 | 上下文装配（起草前） | 按技能裁剪必读规范、上游契约切片、本技能规则卡与输入预算 | `node docs/00-governance/scripts/sdlc-context.cjs build --skill <技能名> --repo-root .`（或按技能指定 `--feature`/`--task`） |
 | 开工（写码前） | 任务包已生效（上游 `effective`）、`docpack verify` 哈希一致、`write_scope` 非空；分支符合 `branchPattern` 且含任务编号；范围内无未结清阻塞 CR | `scripts/docpack.ps1 -Action verify -Path <任务包>`；`node docs/00-governance/scripts/sdlc-gate.cjs exec preflight --repo-root . --task <TASK> --branch <分支> --base <基线分支>` |
-| 提交 / MR | 需求侧零技术内容、模板 H2 精确一致、frontmatter Schema 与正文摘要同步、零占位符、FR↔AC 覆盖、引用可追溯 | `scripts/check-req-layering.ps1`（需求分层专项）；`scripts/doc-lint.ps1 -Strict`（全量 lint 0 error 0 warn）；`scripts/check-traceability.ps1 -Strict`（trace 预检）；MR 人工评审 |
+| 提交 / MR | 需求侧零技术内容、模板 H2 精确一致、frontmatter Schema 与正文摘要同步、零占位符、FR↔AC 覆盖、引用可追溯 | `scripts/check-req-layering.ps1`（需求分层专项）；`scripts/sdlc-gate lint -Strict`（全量 lint 0 error 0 warn）；`scripts/check-traceability.ps1 -Strict`（trace 预检）；MR 人工评审 |
 | 独立评审与签发 | 6 个语义 Rubric 全覆盖 + 机器 lint 0 error；上游哈希未过期；签发人白名单且非作者本人 | `review-pack` → 独立 Critic 输出 JSON → `review-submit` → 真人 `approve`（详见主 README §8） |
 | 迭代收尾 | 追溯矩阵 17 项检查项逐字齐全且结论全为“是/不适用”、无孤儿节点、引用均为合法状态 | `scripts/check-traceability.ps1 -Strict`；R10 复核 `traceability-matrix.md` |
 | 发布前准出 | `lint` + `trace` 全族规则与 kit 版本锁全部 0 error（含 `TRACE-COVERAGE-ALL-ITEMS` 与 TR 准出结论一致性） | `node docs/00-governance/scripts/sdlc-gate.cjs pre-release --repo-root .`（**不使用** `check-traceability.ps1 -RequireComplete`，该参数在 v2 会返回 exit 2） |
-| 提测 | 测试用例绑定 `AC` 覆盖需求；缺陷记录逃逸归因字段齐全（禁保留模板斜杠占位） | 按《测试规范》第 8 章与 `sdlc-test` 技能门禁自检（`doc-lint.ps1`） |
+| 提测 | 测试用例绑定 `AC` 覆盖需求；缺陷记录逃逸归因字段齐全（禁保留模板斜杠占位） | 按《测试规范》第 8 章与 `sdlc-test` 技能门禁自检（`node docs/00-governance/scripts/sdlc-gate.cjs lint`） |
 | 上线 | 发布计划与手册就绪、回滚方案明确 | 《迭代管理与完成标准规范》第 5 章 + `pre-release` |
 
 ## 8. 归档

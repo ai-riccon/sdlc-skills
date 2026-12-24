@@ -5,6 +5,16 @@
     "envOrUsageError": 2,
     "upgradeCompletedNeedsMigration": 3
   },
+  "ruleAliases": [
+    {
+      "id": "CR-CLOSURE-EVIDENCE",
+      "canonicalRuleId": "EXEC-CR-GATE",
+      "tier": "P1",
+      "severity": "error",
+      "title": "CR 关闭必须有直接/间接受影响文档关联与可核对落地证据",
+      "note": "2.1.0 为不破坏既有 38 条机器规则计数与变异基线，行为保持在 EXEC-CR-GATE 中 emit，本 ID 作为可引用的独立契约别名；v3.0 拆分为独立规则。"
+    }
+  ],
   "rules": [
     {
       "id": "GATE-ENV-NO-DOCS",
@@ -329,6 +339,120 @@
         "发现依赖环或方向倒置判 fail；无法确认依赖上游业务先后关系时填 unknown。"
       ],
       "output_rule": "每个 subject 输出 { rule_id, subject_id, verdict(pass|fail|unknown), evidence:[{file,anchor}], reason, severity(P0|P1|P2), exception_id(可选) }；verdict_summary 不要自己决定结论优先级，由门禁脚本重算。"
+    }
+  ],
+  "e2eRules": [
+    {
+      "id": "ROLE-UNAUTHORIZED-SKILL",
+      "severity": "error",
+      "tier": "R7",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "ROLE-SIGNER-NOT-ALLOWED",
+      "severity": "error",
+      "tier": "R7",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "ROLE-ACTOR-NOT-REGISTERED",
+      "severity": "error",
+      "tier": "R7",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "EXEC-TASK-NOT-EFFECTIVE",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "EXEC-LEASE-REQUIRED",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "REVIEW-SELF-NOT-INDEPENDENT",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "REVIEW-DISPATCH-REQUIRED",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "REVIEWER-ISOLATION-UNVERIFIED",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "REVIEW-RESULT-STALE",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "REVIEW-ROUND-LIMIT",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "DOC-FILLER-ZERO",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "DOC-READABILITY",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "FLOW-PHASE-GATE",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
+    },
+    {
+      "id": "FLOW-HANDOFF-STALE",
+      "severity": "error",
+      "tier": "R6",
+      "exitCode": 1,
+      "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
+      "verification": "e2e"
     }
   ]
 }

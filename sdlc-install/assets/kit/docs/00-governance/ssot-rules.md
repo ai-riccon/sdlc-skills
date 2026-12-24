@@ -66,13 +66,13 @@
 
 | 引用的文档 | 来源 | 定位 | 版本 | 状态 | 需读章节 | 校验值 |
 |---|---|---|---|---|---|---|
-| PRD-001 | 仓库 | `docs/requirements/PRD-001-<项目>.md` | v1.0 | 已生效 | 2、5、6 | sha256 `a1b2c3d4e5f6` |
-| FEAT-CARD-01 | 仓库 | `docs/requirements/card/card-feat-01-<主题>.md` | v1.0 | 已生效 | 4、5、6 | sha256 `9a8b7c6d5e4f` |
-| MOD-CARD | 外部(MCP) | 飞书 token `wikcnXxxx…` | v1.2 | 已生效 | 7、11 | 修订 2026-12-19T10:31+08:00 |
-| API-CARD-001 | 仓库 | `docs/design/card/card-api-001-<主题>.md` | v1.1 | 已生效 | 2.1 | sha256 `1234abcd5678` |
-| DB-CARD-001 | 仓库 | `docs/design/card/card-db-001-<主题>.md` | v1.0 | 已生效 | 3.1、4 | sha256 `0f1e2d3c4b5a` |
+| PRD-001 | 仓库 | `docs/requirements/PRD-001-<项目>.md` | v1.0 | 已生效 | 2、5、6 | sha256 `a1b2c3d4e5f6...（完整 64 位）` |
+| FEAT-CARD-01 | 仓库 | `docs/requirements/card/card-feat-01-<主题>.md` | v1.0 | 已生效 | 4、5、6 | sha256 `9a8b7c6d5e4f...（完整 64 位）` |
+| MOD-CARD | 外部(MCP) | 飞书 token `wikcnXxxx…` | v1.2 | 已生效 | 7、11 | revision + content_sha256（TTL 内） |
+| API-CARD-001 | 仓库 | `docs/design/card/card-api-001-<主题>.md` | v1.1 | 已生效 | 2.1 | sha256 `1234abcd5678...（完整 64 位）` |
+| DB-CARD-001 | 仓库 | `docs/design/card/card-db-001-<主题>.md` | v1.0 | 已生效 | 3.1、4 | sha256 `0f1e2d3c4b5a...（完整 64 位）` |
 
-校验值只有两种：仓库文档用内容哈希（源文件全文 UTF-8 的 SHA-256 前 12 位），外部平台文档用 MCP 返回的最新修订时间（加 token）。两者都比对"记录值 vs 当前值"，不一致即视为引用过期。不涉及的引用行整行删除。
+校验值：仓库文档使用源文件正文的完整 64 位 SHA-256 内容哈希；外部平台文档使用缓存 metadata 中的 `revision + content_sha256` 并校验签名、归属、获取时间与 TTL，过期或 metadata 不合法即视为未验证并阻断构建。不得用 12 位短哈希或裸修订时间作为唯一校验依据。不涉及的引用行整行删除。
 
 ### 3.2 生成区格式
 
@@ -94,15 +94,15 @@
 
 ### 3.3 构建与校验
 
-脚本位于 `docs/00-governance/scripts/docpack.ps1`：
+统一入口为 `node docs/00-governance/scripts/sdlc-gate.cjs docpack <build|refresh|verify> --task <TASK编号>`：
 
 | 动作 | 命令 | 失败表现 |
 |---|---|---|
-| 生成任务包 | `pwsh docs/00-governance/scripts/docpack.ps1 build <任务包路径>` | 缺引用、哈希不符、源文档未生效 |
-| 开工前校验 | `pwsh docs/00-governance/scripts/docpack.ps1 verify <任务包路径>` | 任一引用状态非"已生效"或校验值不匹配即非零退出 |
-| 上游变更后 | `pwsh docs/00-governance/scripts/docpack.ps1 refresh <任务包路径>` | 生成区 diff 非空时需 R6 确认后再提交 |
+| 生成任务包 | `node docs/00-governance/scripts/sdlc-gate.cjs docpack build --task <TASK编号>` | 缺引用、哈希不符、源文档未生效 |
+| 开工前校验 | `node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task <TASK编号>` | 任一引用状态非"已生效"、TC reviewed 锁定不满足、外部 metadata/TTL 不合法或校验值不匹配即非零退出 |
+| 上游变更后 | `node docs/00-governance/scripts/sdlc-gate.cjs docpack refresh --task <TASK编号>` | 生成区 diff 非空时需 R6 确认后再提交 |
 
-外部平台文档：先通过 MCP 拉取并转 Markdown，写入 `docs/00-governance/.mcp-cache/<文档编号>.md`，同时写 `<文档编号>.meta.json`（含 token、rev），脚本再读取。`.mcp-cache/` 是构建缓存，不提交、不作为事实来源。
+外部平台文档：先通过 MCP 拉取并转 Markdown，连同 metadata 写入 `.sdlc/cache/mcp/<sha256(loc)前16位>.md|.meta.json`（含 token、rev、content_sha256、fetched_at、ttl_seconds、source_uri）；脚本校验 metadata 后才读正文。缓存是构建输入，不提交、不作为事实来源。
 
 校验不通过不得开工，这与《文档与知识管理规范》2.2 的门禁要求一致：没有生效文档不得进入下一步。
 
@@ -124,7 +124,7 @@
 |---|---|
 | 读写方式 | 一律通过 MCP（飞书文档 MCP、飞书多维表格 MCP 等）读取与写入；不得用浏览器抓取或手工导出，不得在仓库保存正文副本 |
 | 版本判定 | 以 MCP 返回的最新修订时间为准；修订时间与引用区记录不一致即需刷新 |
-| 状态与版本 | 缓存 Markdown 头部状态必须为"已生效"（ADR 为"已采纳"）、版本必须与引用区一致；不一致即构建失败 |
+| 状态与版本 | 缓存 Markdown 头部状态必须为"已生效"（ADR 为"已接受"）、版本必须与引用区一致；metadata 必须包含 source_uri、content_sha256、fetched_at、ttl_seconds，过期/不匹配即构建失败 |
 | 编号判定 | 外部文档头部的编号与版本必须与引用区一致；没有编号的视为未生效 |
 | 失效处理 | MCP 拉取失败、无权限、文档被删除时，构建直接失败并报告，不得使用上次缓存继续开工 |
 

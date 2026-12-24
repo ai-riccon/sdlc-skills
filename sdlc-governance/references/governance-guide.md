@@ -33,7 +33,7 @@
 
 ## 4. 评审/审计报告（`docs/00-governance/reviews/`）
 
-- 文件名 `<日期>-<主题>.md`，使用 `review-report-template.md`；头部含评审编号、日期、范围、依据、评审人、独立性声明、状态、版本、更新时间、模板版本；正文含评审结论、检查证据（命令/退出码/文件/证据等级）、发现与处置（accept/fix/reject/defer，reject 附证据）、未覆盖项与残余风险、完成门禁、待确认项；不编造未执行的检查。无独立评审必须标 `self-review（未独立评审）`。`doc-lint.ps1 -Strict` 会扫描 `reviews/`。
+- 文件名 `<日期>-<主题>.md`，使用 `review-report-template.md`；头部含评审编号、日期、范围、依据、评审人、独立性声明、状态、版本、更新时间、模板版本；正文含评审结论、检查证据（命令/退出码/文件/证据等级）、发现与处置（accept/fix/reject/defer，reject 附证据）、未覆盖项与残余风险、完成门禁、待确认项；不编造未执行的检查。自检只写 self-review.json 且不得进入独立评审包；评审报告必须是 independent。`node docs/00-governance/scripts/sdlc-gate.cjs lint --fail-on-warn` 会扫描 `reviews/`。
 
 ## 5. 外部平台登记（`docs/README.md` §3）
 

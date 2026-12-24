@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "runner-equivalence/v1",
+  "generatedAt": "2026-12-24T07:19:33.631Z",
+  "mode": "real-local-e2e-test-execution",
+  "runnerA": {
+    "mode": "prompt_only",
+    "path": "review-prepare -> review-prompt.md -> human-dispatched independent critic-result -> review-submit",
+    "verdict": "accept"
+  },
+  "runnerB": {
+    "mode": "auto_if_verified",
+    "adapter": "subprocess mock-critic (fresh_context/read_only_sandbox/separate_workspace/verifiable_session_id)",
+    "verdict": "accept"
+  },
+  "targetFixture": "同上 PRD 夹具（V21-REVIEW 与 V21-RUNNER 使用同一 strictRepo + F.writeDoc PRD 构造）",
+  "normalizedOutcomeEqual": true,
+  "command": "node --test --test-concurrency=1 --test-name-pattern \"V21-REVIEW|V21-RUNNER\" tools/gate/test/v21.test.mjs",
+  "exitCode": 0,
+  "testsPassed": 4,
+  "testsFailed": 0,
+  "note": "这是本地真实执行两条评审编排路径的 E2E 证据（mock 子 Agent 进程验证隔离字段校验与状态机）；不代表每个第三方 Agent 产品均已实机适配，第三方 adapter 仍需按其协议逐个验收。",
+  "ok": true
+}

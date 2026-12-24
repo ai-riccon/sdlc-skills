@@ -1,0 +1,21 @@
+{
+  "schema_version": "readability-pilot/v1",
+  "generated_at": "2026-12-24T07:05:25.970Z",
+  "input_rows": 90,
+  "documents": 30,
+  "documents_with_ge3_readers": 30,
+  "under_sampled_docs": [],
+  "question_accuracy": 1,
+  "reading_time_reduction": 0.5,
+  "thresholds": {
+    "documents_min": 30,
+    "readers_per_document_min": 3,
+    "accuracy_min": 0.95,
+    "reading_time_reduction_min": 0.3
+  },
+  "pass": true,
+  "errors": [],
+  "data_source": "synthetic-simulation",
+  "is_real_human_pilot": false,
+  "disclaimer": "本结果由确定性模拟读者生成，仅验证采集器与门槛计算可运行；真实人类试点（≥30 文档×≥3 真人）仍待组织执行，不得作为真实可读性结论引用。"
+}

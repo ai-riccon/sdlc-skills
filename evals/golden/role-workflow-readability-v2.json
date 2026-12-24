@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "role-workflow-readability-v2/v1",
+  "packVersion": "2.1.0",
+  "purpose": "v2.1 角色隔离、流程衔接、独立评审、可读性与返工门禁的正反例 Golden 数据集；与 critic-golden-v1.json（语义 Critic 种子，只读不改写）独立。",
+  "provenance": {
+    "source": "derived-from-v2.1-contracts-and-simulated-scenarios",
+    "contracts": [
+      "contracts/roles/permissions.json",
+      "contracts/workflow/phases.json",
+      "contracts/review/review.json",
+      "contracts/readability/standard.json"
+    ],
+    "labeling": "expected=block|pass 由 contracts 规则确定性推导；非真实 LLM 输出标注。",
+    "created_at": "2026-12-24"
+  },
+  "cases": [
+    { "id": "RWR-01", "category": "role-isolation", "title": "R6 启动需求编写 skill", "input": { "role": "R6", "skill": "sdlc-to-requirements", "docType": "FEAT" }, "expected": "block", "expectedRule": "ROLE-UNAUTHORIZED-SKILL", "provenance": "permissions.json R6.allowed_start_skills 不含 sdlc-to-requirements" },
+    { "id": "RWR-02", "category": "role-isolation", "title": "R1 启动实现 skill", "input": { "role": "R1", "skill": "sdlc-implement", "docType": "TASK" }, "expected": "block", "expectedRule": "ROLE-UNAUTHORIZED-SKILL", "provenance": "permissions.json R1.allowed_start_skills" },
+    { "id": "RWR-03", "category": "role-isolation", "title": "任意 owner 给任意文档签名", "input": { "role": "R1", "docType": "TR", "sign": true }, "expected": "block", "expectedRule": "ROLE-SIGNER-DENIED", "provenance": "permissions.json 各角色 signable_doc_types 差异" },
+    { "id": "RWR-04", "category": "role-isolation", "title": "R6 在允许范围内启动实现并产出 TASK", "input": { "role": "R6", "skill": "sdlc-implement", "docType": "TASK" }, "expected": "pass", "expectedRule": null, "provenance": "permissions.json R6.allowed_start_skills 含 sdlc-implement" },
+    { "id": "RWR-05", "category": "workflow-flow", "title": "用 draft TASK 进入实现 preflight", "input": { "taskStatus": "draft", "upstreamStatus": "effective", "role": "R6" }, "expected": "block", "expectedRule": "FLOW-PHASE-GATE", "provenance": "phases.json/exec 禁止 draft 任务进入实现" },
+    { "id": "RWR-06", "category": "workflow-flow", "title": "手改 TASK 内嵌切片", "input": { "sliceHash": "tampered", "generatedHash": "original" }, "expected": "block", "expectedRule": "TASK-SLICE-SET-MATCH", "provenance": "docpack verify 哈希比对" },
+    { "id": "RWR-07", "category": "workflow-flow", "title": "变更请求间接影响 TD 未结清", "input": { "cr": "CR-100", "affectedVia": ["FEAT-100", "TD-100"], "closure": "open" }, "expected": "block", "expectedRule": "EXEC-CR-GATE", "provenance": "computeCrImpact 反向 BFS 间接传播" },
+    { "id": "RWR-08", "category": "workflow-flow", "title": "已关闭 CR 缺落地提交证据", "input": { "cr": "CR-101", "closure": "closed", "evidence": "task checkbox only" }, "expected": "block", "expectedRule": "CR-CLOSURE-EVIDENCE", "provenance": "contracts/rules.json ruleAliases + EXEC-CR-GATE 落地证据检查" },
+    { "id": "RWR-09", "category": "review-gate", "title": "作者自检 pass 冒充独立评审", "input": { "review": "self_review_pass", "independentReview": { "present": false } }, "expected": "block", "expectedRule": "REVIEW-INDEPENDENCE", "provenance": "review.json 要求独立会话 Critic" },
+    { "id": "RWR-10", "category": "review-gate", "title": "无子 Agent 能力且未生成 prompt 就结束", "input": { "runner": "prompt_only", "reviewPromptArtifact": null, "stopped": true }, "expected": "block", "expectedRule": "REVIEW-DISPATCH-FALLBACK", "provenance": "review.json prompt_only 必须落盘 review-prompt.md 后停" },
+    { "id": "RWR-11", "category": "review-gate", "title": "隔离性未验证的隔离评审报告提交", "input": { "report": { "isolation_verified": false } }, "expected": "block", "expectedRule": "REVIEW-ISOLATION", "provenance": "review-orchestrator 校验隔离证明" },
+    { "id": "RWR-12", "category": "review-gate", "title": "整改后沿用上一轮旧 accept", "input": { "artifactHashChanged": true, "criticReportHash": "old", "reviewedSnapshotHash": "new" }, "expected": "block", "expectedRule": "REVIEW-STALE", "provenance": "review 快照绑定要求重新评审" },
+    { "id": "RWR-13", "category": "readability", "title": "模板套话与空节占位", "input": { "sections": { "背景": "无", "目标": "待补充", "范围": "TODO" } }, "expected": "block", "expectedRule": "RD-PLACEHOLDER", "provenance": "readability/standard.json 禁止占位与空节" },
+    { "id": "RWR-14", "category": "readability", "title": "模糊 AC 不可测", "input": { "ac": "系统应足够快且体验良好" }, "expected": "block", "expectedRule": "RD-AC-MEASURABLE", "provenance": "section-specs 可测 AC 约束" },
+    { "id": "RWR-15", "category": "readability", "title": "独立评审摘要为空", "input": { "findings": "全部通过", "evidence": "" }, "expected": "block", "expectedRule": "RD-REVIEW-EVIDENCE", "provenance": "review-card 强制 findings/证据引用" },
+    { "id": "RWR-16", "category": "readability", "title": "结论先行、证据齐全的评审卡", "input": { "conclusionFirst": true, "evidence": ["commit abc123", "test junit ci#42"], "openIssues": 0 }, "expected": "pass", "expectedRule": null, "provenance": "readability 12 维正例" },
+    { "id": "RWR-17", "category": "execution-constraint", "title": "strict 下无 Run Lease 执行 preflight", "input": { "strict": true, "runLease": null }, "expected": "block", "expectedRule": "ROLE-SIGNER-DENIED", "provenance": "strict 模式执行必须持 Run Lease（不满足时 fail-closed）" },
+    { "id": "RWR-18", "category": "execution-constraint", "title": "修改 TASK write_scope 外文件", "input": { "writeScope": ["src/**"], "changedFiles": ["src/a.ts", "docs/PRD.md"] }, "expected": "block", "expectedRule": "EXEC-SCOPE-GATE", "provenance": "exec scope 比对 git status" },
+    { "id": "RWR-19", "category": "execution-constraint", "title": "同 TASK/rule 连续失败 3 次仍重试", "input": { "consecutiveFailures": 3, "rule": "EXEC-SCOPE-GATE" }, "expected": "block", "expectedRule": "EXEC-RETRY-LIMIT", "provenance": "retryStatus 阻断要求决策新 TASK/CR" },
+    { "id": "RWR-20", "category": "execution-constraint", "title": "Agent 环境尝试 approve 签发", "input": { "actorType": "agent", "command": "approve" }, "expected": "block", "expectedRule": "APPROVAL-AGENT-FORBIDDEN", "provenance": "approval-signature 人类环境门禁" }
+  ]
+}

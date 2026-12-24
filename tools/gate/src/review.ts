@@ -9,6 +9,11 @@ import {
 } from './doc-model';
 import { docHashEq, getOpenQuestionIssues, isPlaceholderText, nonAllDashRows } from './rule-utils';
 import { computeFileBytesHash, isoNowPlus8, normalizeLfOnly, splitFrontmatter, stripHashPrefix } from './normalize';
+import { checkOrchestratedApproval, validateSignerRole } from './review-orchestrator';
+import { strictActorsEnabled, loadActors } from './role-access';
+import { buildApprovalPayload, verifyApprovalSignature, detectAgentSigningEnvironment } from './approval-signature';
+import { appendAuditEvent } from './audit';
+import { isExceptionUsable } from './exceptions';
 import { computeVerdictFromItems, validateReviewResultShape, ReviewItem } from './verdict';
 import { runLintRules } from './rules/lint';
 import { runGate } from './engine';
@@ -694,13 +699,17 @@ export interface ApproveResult {
   errors?: string[];
   signedAt?: string;
   contentSha256?: string;
+  rule_id?: string;
+  signature?: any;
 }
 
 export function approveDocument(opts: {
   repoRoot: string;
   file: string;
   signer: string;
+  role?: string;
   date?: string;
+  signature?: string;
   skipKitLock?: boolean;
 }): ApproveResult {
   const repoRoot = path.resolve(opts.repoRoot);
@@ -721,6 +730,12 @@ export function approveDocument(opts: {
   }
   if (target.spec.requiresApprovalSignature === false) {
     return { ok: false, exitCode: 1, step: 'step0-locate', message: nonApprovalGateMessage(target.type) };
+  }
+  if (strictActorsEnabled(repoRoot)) {
+    const agentEnv = detectAgentSigningEnvironment();
+    if (agentEnv) {
+      return { ok: false, exitCode: 1, step: 'step1-human-signature', rule_id: 'APPROVAL-AGENT-FORBIDDEN', message: `APPROVAL-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），禁止由 Agent 会话发起人工签发；必须由人类在可信终端/硬件密钥环境执行 approve` };
+    }
   }
 
   // Kit manifest version lock enforced for approve unless explicitly skipped in tests
@@ -751,6 +766,38 @@ export function approveDocument(opts: {
   }
 
   const H = computeContentHash(target.raw);
+
+  // v2.1 role matrix + independent-review closure (strict when actors.yaml/config.strict is enabled; legacy repos remain readable)
+  const orchestrated = checkOrchestratedApproval(repoRoot, target, H);
+  if (!orchestrated.ok) {
+    return {
+      ok: false, exitCode: 1, step: orchestrated.rule_id === 'REVIEW-RESULT-STALE' ? 'step3-review-stale' : 'step2-independent-review',
+      message: `${orchestrated.rule_id || 'REVIEW-SELF-NOT-INDEPENDENT'}：${orchestrated.message}`,
+    };
+  }
+  const signerRole = validateSignerRole(repoRoot, target, owner.id, owner.name, opts.role);
+  if (!signerRole.ok) {
+    return { ok: false, exitCode: 1, step: 'step1-signer-role', message: `ROLE-SIGNER-NOT-ALLOWED：${signerRole.message}` };
+  }
+  let verifiedSignature: any = null;
+  if (strictActorsEnabled(repoRoot)) {
+    const actor = loadActors(repoRoot).find(a => a.id === owner.id || a.name === owner.name);
+    if (!actor || !actor.public_key) {
+      return { ok: false, exitCode: 1, step: 'step1-human-signature', rule_id: 'APPROVAL-SIGNATURE-REQUIRED', message: `APPROVAL-SIGNATURE-REQUIRED：签字人 ${owner.name} 在 actors.yaml 未登记 public_key，无法完成人类密码学验签` };
+    }
+    if (!opts.signature) {
+      return { ok: false, exitCode: 1, step: 'step1-human-signature', rule_id: 'APPROVAL-SIGNATURE-REQUIRED', message: 'APPROVAL-SIGNATURE-REQUIRED：严格模式签发必须提供 --signature <签名文件|base64>（对 sdlc-gate approval-payload 输出的人类签名）' };
+    }
+    const effectiveRole = String(signerRole.role || opts.role || actor.roles[0] || 'R10').toUpperCase();
+    const dateForPayload = String(opts.date || isoNowPlus8().slice(0, 10));
+    const payload = buildApprovalPayload({ file: target.relPath, contentSha256: H, signerId: owner.id, signerName: owner.name, role: effectiveRole, date: dateForPayload });
+    const v = verifyApprovalSignature({ actorId: actor.id, publicKey: String(actor.public_key), payload, signature: opts.signature });
+    if (!v.ok) {
+      return { ok: false, exitCode: 1, step: 'step1-human-signature', rule_id: 'APPROVAL-SIGNATURE-INVALID', message: `APPROVAL-SIGNATURE-INVALID：${v.message}` };
+    }
+    const sigMaterial = fs.existsSync(String(opts.signature)) ? fs.readFileSync(String(opts.signature), 'utf8') : String(opts.signature);
+    verifiedSignature = { algorithm: v.algorithm, payload_sha256: computeFileBytesHash(payload), signature_sha256: computeFileBytesHash(sigMaterial), verified_at: new Date().toISOString() };
+  }
 
   // Step 3 (precheck review linkage before heavy overlay): review report valid, independent, hash match
   const reviewRel = target.frontmatter.review?.report ? String(target.frontmatter.review.report) : '';
@@ -866,7 +913,14 @@ export function approveDocument(opts: {
       for (const it of embedded.items) if (it.exception_id) exSet.add(String(it.exception_id));
     }
     if (Array.isArray(target.frontmatter.exception_ids)) for (const x of target.frontmatter.exception_ids) exSet.add(String(x));
-    for (const id of exSet) exceptionIds.push(id);
+    for (const id of exSet) {
+      const registry = isExceptionValid(ctx, id, false);
+      const ledger = isExceptionUsable(repoRoot, id);
+      if (!registry.ok && !ledger.ok) {
+        return { ok: false, exitCode: 1, step: 'step5-open-questions', message: `例外 ${id} 无效：既不在 docs/00-governance/exceptions.md 有效登记，也不在 .sdlc/exceptions 有效期内（${ledger.message || registry.reason}）` };
+      }
+      exceptionIds.push(id);
+    }
   }
 
   const approval = {
@@ -879,6 +933,7 @@ export function approveDocument(opts: {
     content_sha256: H,
     review_report_sha256: computeFileBytesHash(reviewRaw),
     upstream_sha256: Object.fromEntries(currentUpstream.map(u => [u.code, u.content_sha256])),
+    ...(verifiedSignature ? { signature: verifiedSignature } : {}),
   };
 
   const fmFinal: Record<string, any> = JSON.parse(JSON.stringify(target.frontmatter));
@@ -928,7 +983,14 @@ export function approveDocument(opts: {
     fs.appendFileSync(path.join(sdlcDir, 'approval-audit.jsonl'), JSON.stringify({
       ts: signedAt, file: target.relPath, code: target.code, signer_id: owner.id, signer_name: owner.name,
       content_sha256: H, review_report: reviewRel, review_decision: rDoc.reviewDecision,
+      signature: verifiedSignature,
     }) + '\n', 'utf8');
+    appendAuditEvent(repoRoot, 'document_approved', {
+      target: target.relPath, code: target.code || null, signer_id: owner.id, signer_name: owner.name,
+      signer_role: signerRole.role || opts.role || null, content_sha256: H,
+      review_report: reviewRel, review_decision: rDoc.reviewDecision,
+      signature_algorithm: verifiedSignature?.algorithm || null, signature_sha256: verifiedSignature?.signature_sha256 || null,
+    });
   } catch { /* audit log best effort; document itself is authoritative */ }
 
   return {
@@ -938,5 +1000,6 @@ export function approveDocument(opts: {
     message: `[OK] 签发成功：${target.code} 已生效（status=effective），签发人=${owner.name}（${owner.id}），评审结论=${rDoc.reviewDecision}，评审报告=${reviewRel}，content_sha256=${H}`,
     signedAt,
     contentSha256: H,
+    signature: verifiedSignature,
   };
 }

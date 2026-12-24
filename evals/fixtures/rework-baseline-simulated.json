@@ -1,0 +1,12 @@
+{
+  "schema_version": "rework-baseline/v2.1",
+  "baseline_id": "SIM-BASE-2026",
+  "r_baseline": 0.2,
+  "h_baseline": 100,
+  "w_baseline": 20,
+  "source": "simulated",
+  "frozen_at": "2026-12-24T07:05:26.048Z",
+  "frozen_commit": "287e04377d5812db06d198fdd9ba76b07850a69e",
+  "window_basis": "30d",
+  "integrity_sha256": "f40ff843ec1ec0020df957a7b90670fc2e3bca11aab54b5901debc06fb481261"
+}

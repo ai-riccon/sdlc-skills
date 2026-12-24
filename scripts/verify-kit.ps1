@@ -143,6 +143,54 @@ foreach ($lf in @($policy['livingFiles'])) {
     if (-not (Test-Path -LiteralPath (Join-Path $KitRoot ($lf -replace '/', '\')) -PathType Leaf)) { Fail "kit 缺少活文档种子：$lf" }
 }
 
+# v2.1: dist↔src stamp、dist↔kit bundle、codegen 零漂移、模板 section-spec 完整性
+$DistGate = Join-Path $PackRoot 'tools\gate\dist\sdlc-gate.cjs'
+$DistCtx = Join-Path $PackRoot 'tools\gate\dist\sdlc-context.cjs'
+$KitGate = Join-Path $KitRoot 'docs\00-governance\scripts\sdlc-gate.cjs'
+$KitCtx = Join-Path $KitRoot 'docs\00-governance\scripts\sdlc-context.cjs'
+foreach ($rel in @('tools\gate\dist\sdlc-gate.cjs', 'tools\gate\dist\sdlc-context.cjs', 'tools\gate\dist\src.sha256')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $PackRoot ($rel -replace '/', '\')) -PathType Leaf)) { Fail "缺少构建产物：$rel（请运行 node tools/gate/scripts/build.mjs）" }
+}
+if ((Test-Path -LiteralPath $DistGate -PathType Leaf) -and (Test-Path -LiteralPath $KitGate -PathType Leaf)) {
+    if ((Get-Sha256 $DistGate) -ne (Get-Sha256 $KitGate)) { Fail 'kit sdlc-gate.cjs 与 dist 不一致（dist↔kit 漂移，请重新 build）' }
+    else { Pass 'kit sdlc-gate.cjs 与 dist 哈希一致' }
+}
+if ((Test-Path -LiteralPath $DistCtx -PathType Leaf) -and (Test-Path -LiteralPath $KitCtx -PathType Leaf)) {
+    if ((Get-Sha256 $DistCtx) -ne (Get-Sha256 $KitCtx)) { Fail 'kit sdlc-context.cjs 与 dist 不一致（dist↔kit 漂移，请重新 build）' }
+    else { Pass 'kit sdlc-context.cjs 与 dist 哈希一致' }
+}
+$srcStamp = Join-Path $PackRoot 'tools\gate\dist\src.sha256'
+if (Test-Path -LiteralPath $srcStamp -PathType Leaf) {
+    $stampOut = (& node (Join-Path $PackRoot 'scripts\verify-dist-src.mjs') 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) { Fail "dist 与 src 不一致：$($stampOut.Trim())" }
+    else { Pass 'dist 与 src 内容戳一致（src.sha256 匹配）' }
+}
+else { Fail '缺少 tools/gate/dist/src.sha256（请运行 node tools/gate/scripts/build.mjs）' }
+$tplDir = Join-Path $KitRoot 'docs\00-governance\templates'
+$tplFiles = @(Get-ChildItem -LiteralPath $tplDir -File -Filter '*template.md' -ErrorAction SilentlyContinue)
+$badTplVer = @($tplFiles | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8) -notmatch '(?m)^template_version:\s*v2\.1\s*$' })
+if ($badTplVer.Count -gt 0) { Fail "以下模板缺少 template_version: v2.1：$((@($badTplVer | ForEach-Object Name)) -join ', ')" } else { Pass "21 份模板均标注 template_version: v2.1" }
+$specCheck = (& node -e "const fs=require('fs'),path=require('path');const root=process.argv[1];const t=JSON.parse(fs.readFileSync(path.join(root,'contracts/docs/types.json'),'utf8'));const s=JSON.parse(fs.readFileSync(path.join(root,'contracts/docs/section-specs.json'),'utf8'));const a=Object.keys(t.types).sort();const b=Object.keys(s.types).sort();const miss=a.filter(k=>!b.includes(k));const empty=a.filter(k=>!(s.types[k]&&s.types[k].sections&&Object.keys(s.types[k].sections).length));if(miss.length||empty.length||a.length!==21){console.error('types='+a.length+' missingSpec='+miss.join(',')+' emptySpec='+empty.join(','));process.exit(1)};process.stdout.write('ok');" $PackRoot 2>&1)
+if ($LASTEXITCODE -ne 0) { Fail "section-specs 与 types 不完整：$specCheck" } else { Pass 'types.json 21 类文档与 section-specs.json 逐节规范一一对应' }
+foreach ($rel in @('contracts/docs/types.json', 'contracts/conventions/status-machines.json')) {
+    $j = Get-Content -LiteralPath (Join-Path $PackRoot ($rel -replace '/', '\')) -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
+    if ($rel -like '*types.json') {
+        $missing = @($j['types'].Keys | Where-Object { -not $j['types'][$_].ContainsKey('authorRoles') -or -not $j['types'][$_].ContainsKey('signerRoles') -or -not $j['types'][$_].ContainsKey('requiredUpstream') -or -not $j['types'][$_].ContainsKey('requiredSections') -or -not $j['types'][$_].ContainsKey('readabilityRubric') -or -not $j['types'][$_].ContainsKey('allowSkipRule') })
+        if ($missing.Count -gt 0) { Fail "types.json 缺少 v2.1 权限/上游/可读性字段：$($missing -join ', ')" } else { Pass 'types.json 21 类均含 authorRoles/signerRoles/requiredUpstream/requiredSections/readabilityRubric/allowSkipRule' }
+    } else {
+        $missing = @('tc', 'actor', 'runLease', 'handoff', 'exception', 'bugClosure' | Where-Object { -not $j.ContainsKey($_) })
+        if ($missing.Count -gt 0) { Fail "status-machines.json 缺少 v2.1 状态：$($missing -join ', ')" } else { Pass 'status-machines.json 含 TC reviewed/actor/runLease/handoff/exception/bugClosure' }
+    }
+}
+$genCheck = (& node (Join-Path $PackRoot 'tools\codegen\generate.mjs') --check 2>&1 | Select-Object -Last 1)
+if ($LASTEXITCODE -ne 0) { Fail "codegen --check 失败：$genCheck" } else { Pass 'codegen 生成物与 contracts 零漂移' }
+$consCheck = (& node (Join-Path $PackRoot 'tools\codegen\check-consistency.mjs') 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or $consCheck -notmatch '"ok":\s*true') { Fail 'check-consistency 未通过' } else { Pass '契约/模板/技能引用一致性通过（check-consistency ok=true）' }
+$legacyPattern = 'doc-lint\.ps1|feature/TASK-|contracts/roles/roles\.json'
+$legacyHits = @(Get-ChildItem -Path (Join-Path $PackRoot 'sdlc-*') -Recurse -File -Include '*.md' -ErrorAction SilentlyContinue | Select-String -Pattern $legacyPattern -List)
+if ($legacyHits.Count -gt 0) { Fail "发现旧引用（$legacyPattern）：$((@($legacyHits | ForEach-Object Path) | Select-Object -First 5) -join ', ')" } else { Pass '技能与 references 未发现已废弃旧引用（doc-lint.ps1/feature\/TASK-/旧 roles.json）' }
+if (-not (Test-Path -LiteralPath (Join-Path $tplDir 'review-prompt.md') -PathType Leaf)) { Fail '缺少独立评审固定模板 templates/review-prompt.md' } else { Pass '独立评审固定模板 templates/review-prompt.md 存在' }
+
 if ($fail.Count -gt 0) { Write-Output "校验失败：$($fail.Count) 项"; exit 1 }
 Write-Output '校验通过'
 exit 0

@@ -1,12 +1,12 @@
 ---
 name: sdlc-test-driven-development
 description: 编码阶段按“先写失败测试(红)→最小实现(绿)→重构”推进，用例绑定 AC 并产出真实 JUnit XML 证据。当用户要求写代码、修 BUG、按任务包实现或 TDD 时触发；不写需求/设计文档。
-version: "2.0.0"
+version: "2.1.0"
 ---
 
 # 测试驱动开发（TDD）
 
-> 契约生成 pack 2.0.0/kit 2.0.0/模板 v2.0；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.0/kit 2.1.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
@@ -16,6 +16,7 @@ version: "2.0.0"
 ## 2. 角色与上下游职责边界
 
 - 主责：在 write_scope 内实现代码与测试，让每个 AC 有真实断言与运行证据
+- 启动授权：仅 R6 可在新会话执行本技能；角色权限唯一事实源为 `contracts/roles/permissions.json`，越权由 `context build` 拒绝并零写盘。
 - 上游：TASK 生成区切片 + 现有测试框架
 - 下游：sdlc-implement（交付说明）；sdlc-test-execution（执行报告）
 - 红线：禁改测试期望迎合错实现；禁删失败测试；禁越 write_scope 或改门禁脚本
@@ -26,7 +27,7 @@ version: "2.0.0"
 项目根目录执行：
 
 ```bash
-node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-test-driven-development --task <TASK编号>
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-test-driven-development --role R6 --task <TASK编号>
 ```
 
 - 先运行 `docpack verify` 确认任务包快照有效；编码切片已内嵌在 TASK 第 3 节，下方 `context build` 补充写路径与快照纪律。
@@ -66,3 +67,10 @@ node docs/00-governance/scripts/sdlc-gate.cjs trace --junit <JUnit XML路径>
 
 - 代码与测试经 MR + CI 门禁（`lint` / `trace --junit <JUnit XML>` / `exec preflight`）全绿后由人工评审合入，不走 `approve`。
 - `DELIVERY`（无 `code`/`status`/`version`）随代码同 MR 提交，靠上方 `lint --path` + MR 评审闭环；禁调 `review-pack`/`review-submit`/`approve`（工具拒绝）。
+
+## 6. 独立评审
+
+1. `review-self --file <路径> --role <角色>`：自检（不替代独立评审）。
+2. `review-prepare --file <路径> --skill <技能> --role <角色>`：runner 隔离可验证才自动派发新会话子 Agent，否则停下交人类按 `review-prompt.md` 派发。
+3. `review-submit --file <路径> --report <结果> --role <角色>`：不通过按 findings 整改重评，3 轮 `REVIEW-ROUND-LIMIT` 升级 R2/R10；目标变更 `REVIEW-RESULT-STALE`。
+4. accept 后 `review-card` 生成终审卡，非作者且具签发角色的人类 `approve`（高风险加核验/双签）。

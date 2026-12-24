@@ -1,0 +1,12 @@
+# 复制为项目根 .sdlc/config.yaml。
+# 新项目建议 strict: true；存在 .sdlc/actors.yaml 时天然进入严格模式。
+strict: true
+# 独立评审策略（默认值来自 contracts/review/review.json，可按组织风险调整并写理由）
+review:
+  mode: auto_if_verified
+  max_rounds: 3
+  human_final_approval: required
+# 高风险文档（P0/资金/安全/发布）要求人类独立核验；按需启用双评审/双签
+high_risk:
+  human_independent_verification: true
+  second_review_or_dual_sign: false
