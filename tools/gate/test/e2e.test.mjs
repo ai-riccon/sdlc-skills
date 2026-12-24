@@ -481,7 +481,15 @@ const preLint = runGateBundleIn(tmp, ['lint', base.rels.MOD]);
     const installOk = runPwshFile(path.join(REPO_ROOT, 'install.ps1'), ['-Target', target]);
     assert.equal(installOk.code, 0, `install.ps1 安装失败：${installOk.out.slice(-800)}`);
     const checkClean = runPwshFile(path.join(REPO_ROOT, 'install.ps1'), ['-Target', target, '-Check']);
-    assert.equal(checkClean.code, 0, `安装后 install.ps1 -Check 应 exit 0，实际=${checkClean.code}`);
+    assert.equal(checkClean.code, 0, `安装后 install.ps1 -Check 应 exit 0，实际=${checkClean.code}\n${checkClean.out.slice(-800)}`);
+    // Windows CI 的用户目录常含 8.3 短路径（如 RUNNER~1）；-Check 必须按真实相对路径比对而非按字符串长度截断
+    const escapedTarget = target.replace(/'/g, "''");
+    const shortOut = spawnSync('pwsh', ['-NoProfile', '-Command', `$fso=New-Object -ComObject Scripting.FileSystemObject; $fso.GetFolder('${escapedTarget}').ShortPath`], { encoding: 'utf8' });
+    const shortTarget = (shortOut.stdout || '').trim();
+    if (shortOut.status === 0 && shortTarget && shortTarget.toLowerCase() !== target.toLowerCase()) {
+      const checkShort = runPwshFile(path.join(REPO_ROOT, 'install.ps1'), ['-Target', shortTarget, '-Check']);
+      assert.equal(checkShort.code, 0, `8.3 短路径安装后 -Check 应 exit 0，实际=${checkShort.code}\n${checkShort.out.slice(-800)}`);
+    }
   });
 
   await t.test('L3-EXEC-02 exec scope 路径归一化、缺 --task 拒绝、仓库外路径拒绝与规范目录禁改', () => {

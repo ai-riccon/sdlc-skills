@@ -279,8 +279,9 @@ try {
 
         $digestOf = {
             param([string]$dir)
-            $entries = @(Get-ChildItem -LiteralPath $dir -Recurse -File | ForEach-Object {
-                $rel = $_.FullName.Substring($dir.Length).TrimStart('\', '/').Replace('\', '/')
+            $root = (Get-Item -LiteralPath $dir).FullName
+            $entries = @(Get-ChildItem -LiteralPath $root -Recurse -File | ForEach-Object {
+                $rel = [System.IO.Path]::GetRelativePath($root, $_.FullName).Replace('\', '/')
                 $fh = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
                 $rel + '=' + $fh
             } | Sort-Object)

@@ -21,7 +21,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$PackRoot = $PSScriptRoot
+$PackRoot = (Get-Item -LiteralPath $PSScriptRoot).FullName
 $manifestPath = Join-Path $PackRoot 'manifest.yaml'
 
 if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
@@ -69,8 +69,9 @@ foreach ($s in $skills) {
 function Get-TreeHashes([string]$dir) {
     $h = @{}
     if (-not (Test-Path -LiteralPath $dir)) { return $h }
-    Get-ChildItem -LiteralPath $dir -Recurse -File -Force | ForEach-Object {
-        $rel = $_.FullName.Substring($dir.Length).TrimStart('\', '/').Replace('\', '/')
+    $root = (Get-Item -LiteralPath $dir).FullName
+    Get-ChildItem -LiteralPath $root -Recurse -File -Force | ForEach-Object {
+        $rel = [System.IO.Path]::GetRelativePath($root, $_.FullName).Replace('\', '/')
         $h[$rel] = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     }
     return $h
@@ -116,6 +117,7 @@ function Test-OwnLegacyTree([string]$dir, [string]$name, $prevRecord) {
 
 $TargetResolved = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Target)
 New-Item -ItemType Directory -Force -Path $TargetResolved | Out-Null
+$TargetResolved = (Get-Item -LiteralPath $TargetResolved).FullName
 $stamp = Get-Date -Format 'yyyyMMddHHmmss'
 
 $recordPath = Join-Path $TargetResolved '.sdlc-skills-install.json'
@@ -218,7 +220,7 @@ foreach ($legacyName in @('grilling', 'test-driven-development')) {
         if (Test-Path -LiteralPath $dstRetired) { $dstRetired = Join-Path $retireDir ("{0}-{1}" -f $legacyName, (Get-Date -Format 'fff')) }
         Move-Item -LiteralPath $legacyPath -Destination $dstRetired
         $retiredLegacy.Add($legacyName)
-        $relBackup = $dstRetired.Substring($TargetResolved.Length).TrimStart('\', '/').Replace('\', '/')
+        $relBackup = [System.IO.Path]::GetRelativePath($TargetResolved, $dstRetired).Replace('\', '/')
         Write-Host ("  [RETIRED->BACKUP] {0} -> {1}" -f $legacyName, $relBackup) -ForegroundColor Cyan
     }
     else {
