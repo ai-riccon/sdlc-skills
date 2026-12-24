@@ -7,7 +7,7 @@
 | 你的身份 / 目标 | 入口 | 说明 |
 |---|---|---|
 | 第一次安装或升级 kit | [README.md](../README.md) · [quickstart.md](user-guide/quickstart.md) · [CONTRIBUTING.md](../CONTRIBUTING.md) | 5 分钟安装、配置 actors/runners、最小 0→1 闭环 |
-| 查全部命令/参数/退出码 | [cli-reference.md](user-guide/cli-reference.md) | `sdlc-gate` v2.1.1 命令、选项、规则与退出码 |
+| 查全部命令/参数/退出码 | [cli-reference.md](user-guide/cli-reference.md) | `sdlc-gate` v2.1.2 命令、选项、规则与退出码 |
 | 按角色照着手册执行 | [role-playbooks/](user-guide/role-playbooks/) | R1 需求、R6 实现、R7 测试、R10 治理手册 |
 | 从 v2.0 升级 / 了解 v3.0 | [v2-to-v2.1.md](migration/v2-to-v2.1.md) · [v2.1-to-v3.0.md](migration/v2.1-to-v3.0.md) | 备份、升级、新增失败处理、回滚与 v3 就绪预演 |
 | 技术部门负责人 / 流程设计者 | [详细设计与全流程使用说明](design/sdlc-skills-detailed-design-and-usage-guide.md) · [v2.1 角色与评审指南](user-guide/roles-and-review-v2.1.md) | 完整设计、16 技能逐项规格、脚本、G0–G8 操作、权限边界、示例 prompt 与假设清单 |

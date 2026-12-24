@@ -101,10 +101,10 @@
 | v2.3 | 2026-12-23 | — | §七改文档级 Agent 标注，移除逐节补签；新增上下游单向变更与验证证据/完成门禁；补 §八禁止事项 | — |
 | v2.4 | 2026-12-24 | R10 项目负责人 | 移除不存在的任务包 §1.5 与 `gate check --stage` 命令引用；明确 `context build`、`exec preflight`、`docpack build/verify` 真实行为与切片组哈希算法；修正 MCP 缓存真实路径 `.sdlc/mcp-cache/` 与 CR/TC/BUG/DELIVERY 不走 approve 的边界 | R10 项目负责人 |
 
-<!-- SDLC-KIT:MANAGED:BEGIN version="2.1.1" -->
+<!-- SDLC-KIT:MANAGED:BEGIN version="2.1.2" -->
 ## SDLC 门禁托管区（由 sdlc-kit 自动维护，禁止手改）
 
-- 套件版本：pack 2.1.1 / kit 2.1.1 / 模板 v2.1
+- 套件版本：pack 2.1.2 / kit 2.1.2 / 模板 v2.1
 - 优先级声明（P0 不可覆盖）：
   - 1. P0 安全合规红线（三级等保、预付卡/支付牌照、资金安全、数据安全、凭据保护；overridable=false，任何文档/任务说明/ADR 均不得覆盖）
   - 2. 项目显式签署的非 P0 ADR 覆盖（ADR 已生效且明确引用被覆盖的非 P0 规范条款，且理由与影响范围完整）

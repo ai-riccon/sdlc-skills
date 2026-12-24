@@ -1,7 +1,7 @@
 {
   "schema_version": "v21-eval/v1",
-  "pack_version": "2.1.1",
-  "generated_at": "2026-12-24T15:24:01.475Z",
+  "pack_version": "2.1.2",
+  "generated_at": "2026-12-24T16:09:38.926Z",
   "evalMode": "deterministic-offline",
   "toolBinding": "none",
   "summary": {
@@ -44,7 +44,7 @@
       "id": "CONVERGE-SEMANTIC",
       "name": "converge 识别 missing/partial 并产出 append-only 修复任务",
       "pass": true,
-      "detail": "gap_count=3; classes=missing,partial; repair=.sdlc/converge/repair-task-20261224152354-bb0cb4d6.md",
+      "detail": "gap_count=3; classes=missing,partial; repair=.sdlc/converge/repair-task-20261224160931-bb0cb4d6.md",
       "evidence": {
         "gaps": [
           {
@@ -123,7 +123,7 @@
         "claim_blockers": [
           "基线未冻结/缺失完整性校验（baseline_id/r_baseline/source/frozen_at/frozen_commit/integrity_sha256）",
           "基线来源必须是 measured（当前=缺失）；模拟/估算基线不得用于 100× 宣称",
-          "基线文件不存在：C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-v21-eval-eln5pY\\.sdlc\\metrics\\rework-baseline.json",
+          "基线文件不存在：C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-v21-eval-zJOmjS\\.sdlc\\metrics\\rework-baseline.json",
           "缺少基线 R_baseline",
           "样本量不足：零事件双侧 95% Wilson 至少需 H>null",
           "Wilson 95% 上限 0.905469 未低于目标 null",
@@ -299,7 +299,7 @@
             "partial"
           ],
           "repair_tasks": [
-            ".sdlc/converge/repair-task-20261224151815-c162510d.md"
+            ".sdlc/converge/repair-task-20261224160014-c162510d.md"
           ]
         },
         "second": {
@@ -405,7 +405,7 @@
           "minValidRule": "LINT-TEMPLATE-VERSION",
           "p0RulesBelow100": []
         },
-        "generated_at": "2026-12-24T15:23:46.370Z"
+        "generated_at": "2026-12-24T16:09:27.186Z"
       }
     }
   ],

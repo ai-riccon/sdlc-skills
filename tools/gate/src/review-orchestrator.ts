@@ -152,10 +152,13 @@ function normalizeReadability(report: any): { ok: boolean; passed: number; error
   return { ok: errors.length === 0, passed, errors };
 }
 
-function reviewerPolicyCheck(repoRoot: string, report: any, req: any, opts: { role?: string; actor?: string }): { ok: boolean; rule_id?: string; message?: string } {
+function reviewerPolicyCheck(repoRoot: string, report: any, req: any, opts: { role?: string; actor?: string; receiptVerified?: boolean }): { ok: boolean; rule_id?: string; message?: string } {
   if (!strictActorsEnabled(repoRoot)) return { ok: true };
-  // 自动派发路径由 adapter 回传并经 dispatch receipt 强绑定（见 submitInternal），无需人工 --role。
-  if (String(req.dispatch_mode || '') === 'auto_if_verified' && String(report.reviewer_kind || '') === 'subagent') return { ok: true };
+  // 自动派发路径仅在 gate 侧 dispatch receipt 已校验通过时放行，无需人工 --role；无 receipt 不得以 subagent 自证。
+  if (String(req.dispatch_mode || '') === 'auto_if_verified' && String(report.reviewer_kind || '') === 'subagent') {
+    if (opts.receiptVerified === true) return { ok: true };
+    return { ok: false, rule_id: 'REVIEWER-ISOLATION-UNVERIFIED', message: 'REVIEWER-ISOLATION-UNVERIFIED：auto_if_verified 自动派发结果缺少已校验的 gate 侧 dispatch receipt，禁止以 reviewer_kind=subagent 提交' };
+  }
   const skill = String(req.skill || '').trim();
   const skillPerm = (PERMISSIONS as any).skills?.[skill];
   const reviewRoles: string[] = Array.isArray(skillPerm?.review_roles) ? skillPerm.review_roles.map((r: any) => String(r).toUpperCase()) : [];
@@ -258,9 +261,15 @@ function submitInternal(opts: { repoRoot: string; target: string; reportPath: st
   if (!['accept', 'needs_revision', 'reject'].includes(String(report.verdict))) return { ok: false, exitCode: 1, message: `verdict 非法：${report.verdict}` };
   const isoErr = validateIsolation(report, req);
   if (isoErr) return { ok: false, exitCode: 1, rule_id: 'REVIEWER-ISOLATION-UNVERIFIED', message: `REVIEWER-ISOLATION-UNVERIFIED：${isoErr}` };
-  // 自动派发 receipt（若存在则强绑定 reviewer_run_id/session_id/prompt_sha256；2.1.x receipt 可选，prompt_only 无 receipt）
+  // 自动派发 receipt：auto_if_verified 路径必须存在并匹配 gate 侧 dispatch receipt；
+  // prompt_only（含自动派发失败降级）不要求 receipt，但禁止 reviewer_kind=subagent（由 validateIsolation + reviewerPolicyCheck 拒绝）。
   const receiptPath = path.join(stateDir(repoRoot, t.key), `dispatch-receipt-r${req.round}.json`);
-  if (fs.existsSync(receiptPath)) {
+  let receiptVerified = false;
+  const autoMode = String(req.dispatch_mode || '') === 'auto_if_verified';
+  if (autoMode && !fs.existsSync(receiptPath)) {
+    return { ok: false, exitCode: 1, rule_id: 'REVIEWER-ISOLATION-UNVERIFIED', message: 'REVIEWER-ISOLATION-UNVERIFIED：请求为 auto_if_verified 但缺少 gate 侧 dispatch receipt（自动派发未成功或无机器凭证），拒绝采信任何评审结果；请重新 review-prepare 或由人类走 --role 提交 external_agent 报告' };
+  }
+  if (autoMode || fs.existsSync(receiptPath)) {
     let receipt: any = null;
     try { receipt = JSON.parse(fs.readFileSync(receiptPath, 'utf8')); } catch { receipt = null; }
     if (!receipt) return { ok: false, exitCode: 1, rule_id: 'REVIEWER-ISOLATION-UNVERIFIED', message: 'REVIEWER-ISOLATION-UNVERIFIED：dispatch receipt 无法解析，拒绝采信自动派发结果' };
@@ -268,8 +277,9 @@ function submitInternal(opts: { repoRoot: string; target: string; reportPath: st
         String(receipt.reviewer_run_id) !== String(report.reviewer_run_id) || String(receipt.session_id) !== String(report.session_id)) {
       return { ok: false, exitCode: 1, rule_id: 'REVIEWER-ISOLATION-UNVERIFIED', message: 'REVIEWER-ISOLATION-UNVERIFIED：评审结果与 gate 侧 dispatch receipt（request_id/prompt_sha256/reviewer_run_id/session_id）不一致' };
     }
+    receiptVerified = true;
   }
-  const reviewerAuth = reviewerPolicyCheck(repoRoot, report, req, { role: opts.role, actor: opts.actor });
+  const reviewerAuth = reviewerPolicyCheck(repoRoot, report, req, { role: opts.role, actor: opts.actor, receiptVerified });
   if (!reviewerAuth.ok) return { ok: false, exitCode: 1, rule_id: reviewerAuth.rule_id, message: reviewerAuth.message };
 
   const readScore = normalizeReadability(report);
@@ -500,12 +510,16 @@ export function prepareReview(opts: { repoRoot: string; target: string; skill?: 
       const sub = submitInternal({ repoRoot, target: t.relPath, reportPath: resultPath });
       return { ...sub, receipt_path: path.relative(repoRoot, receiptPath).replace(/\\/g, '/'), dispatch: { attempted: true, mode: 'auto_if_verified', adapter: caps.adapter_id, ok: true } };
     }
+    // 自动派发失败/无凭证：请求降级为 prompt_only 并落盘，禁止后续以 auto_if_verified+subagent 自证提交。
     req.dispatch_error = dispatch.message;
+    req.dispatch_mode = 'prompt_only';
+    req.dispatch_fallback_from = 'auto_if_verified';
+    req.dispatch_fallback_reason = dispatch.message;
     state.status = 'awaiting_independent_review';
     state.dispatch_error = dispatch.message;
     saveState(repoRoot, t.key, state);
     atomicWrite(path.join(dir, `request-r${round}.json`), JSON.stringify(req, null, 2) + '\n');
-    return { ok: true, exitCode: 3, status: 'awaiting_independent_review', rule_id: 'REVIEW-DISPATCH-REQUIRED', message: `自动派发失败或验证未通过（${dispatch.message}）：已停下，请人类在新会话按 ${req.prompt_path} 派发独立 Critic`, request: req, state };
+    return { ok: true, exitCode: 3, status: 'awaiting_independent_review', rule_id: 'REVIEW-DISPATCH-REQUIRED', message: `自动派发失败或验证未通过（${dispatch.message}）：请求已降级为 prompt_only 并落盘，请人类在新会话按 ${req.prompt_path} 派发独立 Critic 并用 review-submit --role 提交`, request: req, state };
   }
   return { ok: true, exitCode: 3, status: 'awaiting_independent_review', rule_id: 'REVIEW-DISPATCH-REQUIRED', message: `当前 Runner 能力为 prompt_only（${caps.reason}）：请停下并由人类在新会话中把 ${req.prompt_path} 交给独立 Critic；回传结果后用 review-submit 提交`, request: req, state };
 }

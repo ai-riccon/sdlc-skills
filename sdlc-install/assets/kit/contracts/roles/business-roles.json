@@ -1,5 +1,5 @@
 {
-  "version": "2.1.1",
+  "version": "2.1.2",
   "kind": "business-role-dictionary",
   "note": "这里只承载需求文档里的用户/岗位业务角色（如超级管理员、安全管理员），仅用于语义与权限矩阵校验，绝不用于研发执行授权。研发执行角色 R1-R10 的授权唯一事实源是 contracts/roles/permissions.json。",
   "projectOwnersFile": ".sdlc/owners.yaml",

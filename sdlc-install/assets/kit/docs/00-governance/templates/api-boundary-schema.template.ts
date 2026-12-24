@@ -1,5 +1,5 @@
 /**
- * API 边界 Schema 模板（由 Codegen 从 contracts/api/contract.json 生成，版本 2.1.1）
+ * API 边界 Schema 模板（由 Codegen 从 contracts/api/contract.json 生成，版本 2.1.2）
  *
  * 设计铁律：
  *  1. 类型从 OpenAPI 用 `npx openapi-typescript <api.openapi.yaml> -o src/api/__types__/<域>.ts` 生成（纯类型零运行时）。

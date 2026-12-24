@@ -1,4 +1,5 @@
 import test from 'node:test';
+import YAML from 'yaml';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -903,4 +904,158 @@ test('V21-F19-BUILD-EVIDENCE: 受控 src.sha256 可离线校验且 dist 与 kit 
   assert.equal(j.ok, true);
   assert.ok(Array.isArray(j.bundles) && j.bundles.length === 2);
   for (const b of j.bundles) { assert.equal(b.equal, true); assert.equal(b.dist_sha256, b.kit_sha256); }
+});
+
+
+test('V21-R01-AUDIT-CHAIN: 伪造租约+伪造签发审计事件被 hash-chain 校验拦截；.sdlc/audit|metrics|converge 纳入受保护路径', () => {
+  const root = strictRepo();
+  let r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-implement', '--role', 'R6', '--actor', 'zhaomin', '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  const leaseId = r.json.lease.run_id;
+  const leaseAbs = path.join(root, '.sdlc/runs', `${leaseId}.yaml`);
+  const raw = fs.readFileSync(leaseAbs, 'utf8');
+  const auditFile = path.join(root, '.sdlc/audit/events.jsonl');
+  const auditEvents = fs.readFileSync(auditFile, 'utf8').split(/\r?\n/).filter(Boolean).map(JSON.parse);
+  const issuedEvent = auditEvents.find(e => e.type === 'run_lease_issued' && e.run_id === leaseId);
+  assert.ok(issuedEvent, '存在合法 run_lease_issued 事件');
+  assert.equal(LIB.leaseFingerprint(YAML.parse(raw)), issuedEvent.lease_fingerprint, 'YAML 解析后的租约指纹与签发事件一致');
+  // 伪造租约（复制改 run_id）+ 伪造单行审计事件（指纹按同算法计算，但无 seq/prev_hash/event_hash 链）
+  const forgedId = 'run-forged-audit-001';
+  const forgedRaw = raw.replace(/^run_id:.*$/m, `run_id: ${forgedId}`).replace(/^nonce:.*$/m, 'nonce: forgedauditnonce001');
+  fs.writeFileSync(path.join(root, '.sdlc/runs', `${forgedId}.yaml`), forgedRaw);
+  const forgedFp = LIB.leaseFingerprint(YAML.parse(forgedRaw));
+  fs.writeFileSync(auditFile, JSON.stringify({ type: 'run_lease_issued', run_id: forgedId, lease_fingerprint: forgedFp }) + '\n', 'utf8');
+  r = F.runCli(root, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', forgedId, '--json']);
+  assert.notEqual(r.code, 0);
+  assert.ok(r.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /审计|AUDIT|hash-chain|完整性/.test(String(f.message))), JSON.stringify(r.json.findings).slice(0, 900));
+  const av = F.runCli(root, ['audit', 'verify', '--json']);
+  assert.equal(av.code, 1);
+  // 受保护路径包含 audit/metrics/converge
+  const perms = JSON.parse(fs.readFileSync(path.join(F.REPO_ROOT, 'contracts/roles/permissions.json'), 'utf8'));
+  for (const p of ['.sdlc/audit/**', '.sdlc/metrics/**', '.sdlc/converge/**']) assert.ok(perms.protectedPaths.includes(p), `protectedPaths 缺少 ${p}`);
+  // 显式改动 .sdlc/audit/events.jsonl 被 EXEC-SCOPE-GATE 判为受保护治理路径
+  const taskRaw = ['---', 'code: TASK-AUDIT-01', 'status: effective', 'template_version: v2.1', 'title: 审计保护', 'write_scope:', '  - "src/**"', '---', '', '# 审计保护', '', '## 完成判据', '', '- [ ] x', ''].join('\n');
+  const abs = path.join(root, 'docs/tasks/TASK-AUDIT-01-demo.md');
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, taskRaw);
+  const doc = LIB.parseDocFromRaw(abs, taskRaw, root);
+  const findings = LIB.runScopeGateRules({ repoRoot: root, docs: [doc], docsByCode: new Map([[doc.code, [doc]]]) }, { taskCode: doc.code, changedFiles: ['.sdlc/audit/events.jsonl'] });
+  assert.ok(findings.some(f => f.rule_id === 'EXEC-SCOPE-GATE' && /\.sdlc\/audit\/events\.jsonl/.test(f.message) && /禁改区/.test(f.message)), JSON.stringify(findings));
+});
+
+test('V21-R02-G4G5-AUDIT: stage-check G4/G5 复用租约审计指纹校验，伪造/篡改租约不再被阶段门接受', () => {
+  const root = strictRepo();
+  const r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-implement', '--role', 'R6', '--actor', 'zhaomin', '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  const leaseId = r.json.lease.run_id;
+  const leaseAbs = path.join(root, '.sdlc/runs', `${leaseId}.yaml`);
+  const raw = fs.readFileSync(leaseAbs, 'utf8');
+  // 伪造活跃租约：复制改 run_id（无签发审计）
+  const forgedId = 'run-forged-g4-001';
+  fs.writeFileSync(path.join(root, '.sdlc/runs', `${forgedId}.yaml`), raw.replace(/^run_id:.*$/m, `run_id: ${forgedId}`));
+  fs.rmSync(leaseAbs, { force: true });
+  let sc = LIB.stageCheck({ repoRoot: root, phase: 'G4', task: 'TASK-AUTH-02-01' });
+  assert.equal(sc.ok, false);
+  assert.ok(sc.findings.some(f => f.rule_id === 'FLOW-PHASE-GATE' && /Run Lease/.test(f.message) && /审计|无效/.test(f.message)), JSON.stringify(sc.findings).slice(0, 800));
+  assert.ok(!(sc.evidence || []).some(e => String(e).includes(forgedId)), '伪造租约不得出现在有效证据');
+  // 伪造已完成租约：把租约改 completed 但不写状态审计（原事件指纹不匹配）
+  const forgedDone = raw.replace(/^status:\s*active\s*$/m, 'status: completed') + `completed_at: ${new Date().toISOString()}\n`;
+  fs.writeFileSync(path.join(root, '.sdlc/runs', 'run-forged-g5-001.yaml'), forgedDone.replace(/^run_id:.*$/m, 'run_id: run-forged-g5-001'));
+  sc = LIB.stageCheck({ repoRoot: root, phase: 'G5', task: 'TASK-AUTH-02-01' });
+  assert.equal(sc.ok, false);
+  assert.ok(sc.findings.some(f => f.rule_id === 'FLOW-PHASE-GATE' && /已完成.*Run Lease|Run Lease/.test(f.message) && /审计|篡改|无效/.test(f.message)), JSON.stringify(sc.findings).slice(0, 800));
+});
+
+test('V21-R03-SCOPE-ARTIFACTS: 默认 exec scope 忽略工具产物/未改动 kit 基线，显式受保护文件仍拦截，gate-failures 不计入', () => {
+  const root = F.initKitSandbox({ prefix: 'sdlc-r03-' });
+  const taskRel = 'docs/tasks/TASK-AUTH-03-01-demo.md';
+  const taskRaw = ['---', 'code: TASK-AUTH-03-01', 'status: effective', 'template_version: v2.1', 'title: scope 产物过滤', 'write_scope:', '  - "src/**"', '---', '', '# scope 产物过滤', '', '## 完成判据', '', '- [ ] x', ''].join('\n');
+  F.writeFileEnsured(path.join(root, taskRel), taskRaw);
+  const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  git(['init', '-q']); git(['config', 'user.email', 't@local']); git(['config', 'user.name', 't']);
+  // 只提交任务与基础治理，故意不提交 kit contracts（模拟 kit 安装产物未提交）
+  git(['add', taskRel, '.sdlc/owners.yaml', '.sdlc/roles.yaml', 'docs/00-governance/kit-manifest.json']);
+  git(['commit', '-q', '-m', 'base']);
+  // 未跟踪的工具产物与 kit 契约（内容未改）不得触发 EXEC-SCOPE-GATE
+  F.writeFileEnsured(path.join(root, 'src/a.ts'), 'export const a = 1;\n');
+  F.writeFileEnsured(path.join(root, '.sdlc/runs/run-x.yaml'), 'run_id: run-x\n');
+  F.writeFileEnsured(path.join(root, '.sdlc/reviews/k/state.json'), '{"status":"draft"}\n');
+  F.writeFileEnsured(path.join(root, '.sdlc/handoffs/HO-1.json'), '{"handoff_id":"HO-1"}\n');
+  F.writeFileEnsured(path.join(root, '.sdlc/evidence/e.xml'), '<testsuite/>\n');
+  F.writeFileEnsured(path.join(root, '.sdlc/metrics/gate-failures.jsonl'), '{"rule_id":"X"}\n');
+  F.writeFileEnsured(path.join(root, '.sdlc/audit/events.jsonl'), '{"seq":1}\n');
+  F.writeFileEnsured(path.join(root, '.sdlc/converge/repair-task-1.md'), '# repair\n');
+  const ctx = LIB.buildRepoContext({ repoRoot: root });
+  let findings = LIB.runScopeGateRules(ctx, { taskCode: 'TASK-AUTH-03-01' });
+  const msgs = findings.map(f => f.message).join('\n');
+  assert.ok(!/\.sdlc\/(runs|reviews|handoffs|evidence|metrics|audit|converge)\//.test(msgs), `默认变更集不应把工具产物判越界：\n${msgs}`);
+  assert.ok(!msgs.includes('改动文件【contracts/'), `未改动 kit 基线契约不应判越界：\n${msgs}`);
+  // 显式 --files：受保护治理文件仍被拦截；gate-failures 账本自身不计入
+  findings = LIB.runScopeGateRules(ctx, { taskCode: 'TASK-AUTH-03-01', changedFiles: ['.sdlc/audit/events.jsonl'] });
+  assert.ok(findings.some(f => f.rule_id === 'EXEC-SCOPE-GATE' && /禁改区/.test(f.message)), JSON.stringify(findings));
+  findings = LIB.runScopeGateRules(ctx, { taskCode: 'TASK-AUTH-03-01', changedFiles: ['.sdlc/metrics/gate-failures.jsonl', 'src/a.ts'] });
+  assert.ok(!findings.some(f => /gate-failures\.jsonl/.test(f.message)), JSON.stringify(findings));
+});
+
+test('V21-R04-RECEIPT: 自动派发失败降级 prompt_only；auto_if_verified 缺少 receipt 时拒绝 subagent 报告', () => {
+  const root = strictRepo();
+  fs.writeFileSync(path.join(root, '.sdlc/runners.yaml'), [
+    'active_adapter: bad', 'adapters:', '  bad:', '    type: subprocess', '    command: [node, -e, "process.exit(1)"]',
+    '    verified: true', '    capabilities:', '      subagent_dispatch: true', '      fresh_context: true', '      read_only_sandbox: true', '      separate_workspace: true', '      verifiable_session_id: true', '',
+  ].join('\n'));
+  const doc = F.writeDoc(root, 'PRD');
+  let r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  const lease = r.json.lease.run_id;
+  assert.equal(F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']).code, 0);
+  r = F.runCli(root, ['review-prepare', '--file', doc.rel, '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--run', lease, '--json']);
+  assert.equal(r.code, 3, r.json?.message);
+  assert.equal(r.json.rule_id, 'REVIEW-DISPATCH-REQUIRED');
+  const reqPath = path.join(root, '.sdlc/reviews/PRD-100/request-r1.json');
+  const request = JSON.parse(fs.readFileSync(reqPath, 'utf8'));
+  assert.equal(request.dispatch_mode, 'prompt_only', '自动派发失败必须降级为 prompt_only 并落盘');
+  assert.equal(request.dispatch_fallback_from, 'auto_if_verified');
+  const sub = criticPayload(request, doc.rel, { reviewer_kind: 'subagent' });
+  delete sub.human_attestation;
+  fs.writeFileSync(path.join(root, 'sub.json'), JSON.stringify(sub));
+  r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'sub.json'), '--json']);
+  assert.equal(r.code, 1);
+  assert.equal(r.json.rule_id, 'REVIEWER-ISOLATION-UNVERIFIED');
+
+  // 即使请求文件被改成 auto_if_verified，缺少 receipt 也必须拒绝 subagent 报告
+  const root2 = strictRepo();
+  const doc2 = F.writeDoc(root2, 'PRD');
+  const started = startPromptOnlyReview(root2, doc2);
+  const req2Path = started.reqPath;
+  const req2 = JSON.parse(fs.readFileSync(req2Path, 'utf8'));
+  req2.dispatch_mode = 'auto_if_verified';
+  fs.writeFileSync(req2Path, JSON.stringify(req2, null, 2));
+  const sub2 = criticPayload(req2, doc2.rel, { reviewer_kind: 'subagent' });
+  delete sub2.human_attestation;
+  fs.writeFileSync(path.join(root2, 'sub2.json'), JSON.stringify(sub2));
+  r = F.runCli(root2, ['review-submit', '--file', doc2.rel, '--report', path.join(root2, 'sub2.json'), '--json']);
+  assert.equal(r.code, 1);
+  assert.equal(r.json.rule_id, 'REVIEWER-ISOLATION-UNVERIFIED');
+  assert.match(String(r.json.message), /receipt/);
+});
+
+test('V21-R05-LEASE-STATUS: completed 租约改回 active 被审计指纹拦截；状态迁移写审计链', () => {
+  const root = strictRepo();
+  let r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-implement', '--role', 'R6', '--actor', 'zhaomin', '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  const leaseId = r.json.lease.run_id;
+  const leaseAbs = path.join(root, '.sdlc/runs', `${leaseId}.yaml`);
+  r = F.runCli(root, ['context', 'complete', '--run', leaseId, '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  assert.equal(r.json.lease.status, 'completed');
+  let events = fs.readFileSync(path.join(root, '.sdlc/audit/events.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).map(JSON.parse);
+  assert.ok(events.some(e => e.type === 'run_lease_updated' && e.run_id === leaseId && e.status === 'completed'), 'completed 状态迁移必须写审计事件');
+  assert.equal(F.runCli(root, ['audit', 'verify', '--json']).code, 0);
+  // 回改为 active 并去掉 completed_at，使租约字段回到签发时形态（旧实现会因指纹不变而放行）
+  let raw = fs.readFileSync(leaseAbs, 'utf8');
+  raw = raw.replace(/^status:\s*completed\s*$/m, 'status: active').replace(/^completed_at:.*$/m, '');
+  fs.writeFileSync(leaseAbs, raw);
+  r = F.runCli(root, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', leaseId, '--json']);
+  assert.notEqual(r.code, 0);
+  assert.ok(r.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /篡改|不一致|审计|状态/.test(f.message)), JSON.stringify(r.json.findings).slice(0, 900));
 });

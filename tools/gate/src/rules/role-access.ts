@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import YAML from 'yaml';
 import { PERMISSIONS, META } from '../contracts';
 import { sha256Hex } from '../normalize';
-import { appendAuditEvent } from '../audit';
+import { appendAuditEvent, verifyAuditLog } from '../audit';
 
 export interface ActorRecord {
   id: string;
@@ -261,7 +261,7 @@ function signLeaseIfConfigured(data: any): string | undefined {
 
 export function leaseFingerprint(lease: any): string {
   const stable: any = {};
-  for (const k of ['schema_version', 'run_id', 'actor_id', 'actor_name', 'actor_kind', 'role', 'skill', 'output_type', 'output_types', 'base_commit', 'policy_sha256', 'skill_sha256', 'issued_at', 'expires_at', 'nonce','feature','task']) {
+  for (const k of ['schema_version', 'run_id', 'actor_id', 'actor_name', 'actor_kind', 'role', 'skill', 'output_type', 'output_types', 'base_commit', 'policy_sha256', 'skill_sha256', 'issued_at', 'expires_at', 'nonce', 'feature', 'task', 'status', 'completed_at', 'completion_artifact']) {
     if (lease && lease[k] !== undefined) stable[k] = lease[k];
   }
   return sha256Hex(JSON.stringify(stable));
@@ -322,7 +322,7 @@ export function findLeaseIssuanceAudit(repoRoot: string, runId: string): any | n
     if (!line.trim()) continue;
     try {
       const e = JSON.parse(line);
-      if (e && e.type === 'run_lease_issued' && String(e.run_id || '') === String(runId)) hit = e;
+      if (e && ['run_lease_issued', 'run_lease_updated'].includes(String(e.type || '')) && String(e.run_id || '') === String(runId)) hit = e;
     } catch { /* malformed line handled by audit verify */ }
   }
   return hit;
@@ -360,6 +360,11 @@ export function completeRunLease(opts: { repoRoot: string; run: string; status?:
     if (sig) data.lease_signature = sig;
   }
   fs.writeFileSync(abs, YAML.stringify(data, { lineWidth: 0 }), 'utf8');
+  const audit = appendAuditEvent(repoRoot, 'run_lease_updated', {
+    run_id: data.run_id, status: data.status, completed_at: data.completed_at,
+    completion_artifact: data.completion_artifact || null, lease_fingerprint: leaseFingerprint(data),
+  });
+  if (!audit.ok) return { ok: false, exitCode: 1, message: `Run Lease ${run} 状态=${status} 已写入但审计事件追加失败（fail-closed）：${audit.message}` };
   lease.lease_path = path.relative(repoRoot, abs).replace(/\\/g, '/');
   return { ok: true, exitCode: 0, message: `Run Lease ${run} 已标记 ${status}`, lease };
 }
@@ -369,15 +374,17 @@ export function checkLeaseForExec(repoRoot: string, opts: { run?: string; role?:
   if (!opts.run) return { ok: false, message: '严格模式要求 --run <Run Lease ID>（由 context build --role ... --actor ... 生成），无租约不得执行' };
   const lease = loadLease(repoRoot, opts.run);
   if (!lease) return { ok: false, message: `Run Lease 不存在：${opts.run}` };
-  // 防篡改：租约关键授权字段必须与签发时写入的 hash-chain 审计事件一致；无签发记录视为来源不明（fail-closed）。
+  // 防篡改：先校验审计日志 hash-chain 连续且自洽（拒绝伪造/截断/重排审计事件），再比对租约指纹。
+  const audit = verifyAuditLog(repoRoot);
+  if (!audit.ok) return { ok: false, message: `Run Lease ${opts.run} 无法验证审计链完整性（${audit.rule_id || 'AUDIT-CHAIN-BROKEN'}）：${audit.message}` };
   const issuance = findLeaseIssuanceAudit(repoRoot, opts.run);
-  if (!issuance) return { ok: false, message: `Run Lease ${opts.run} 缺少签发审计记录（run_lease_issued），来源不明或审计日志被删除，不得执行` };
+  if (!issuance) return { ok: false, message: `Run Lease ${opts.run} 缺少签发审计记录（run_lease_issued / run_lease_updated），来源不明或审计日志被删除，不得执行` };
   if (String(issuance.lease_fingerprint || '') !== leaseFingerprint(lease)) {
-    return { ok: false, message: `Run Lease ${opts.run} 内容与签发审计记录不一致（role/skill/actor/policy/expires 等授权字段被篡改），拒绝执行` };
+    return { ok: false, message: `Run Lease ${opts.run} 内容与审计记录不一致（role/skill/actor/policy/expires/status 等字段被篡改或状态被回改），拒绝执行` };
   }
   if (!opts.allowCompleted && lease.status !== 'active') return { ok: false, message: `Run Lease ${opts.run} 非 active 状态：${lease.status}` };
   if (opts.allowCompleted && !['active', 'completed'].includes(String(lease.status))) return { ok: false, message: `Run Lease ${opts.run} 状态非法：${lease.status}` };
-  if (Date.parse(String(lease.expires_at)) < Date.now()) return { ok: false, message: `Run Lease ${opts.run} 已过期（expires_at=${lease.expires_at}），请重新 context build` };
+  if (!(opts.allowCompleted && lease.status === 'completed') && Date.parse(String(lease.expires_at)) < Date.now()) return { ok: false, message: `Run Lease ${opts.run} 已过期（expires_at=${lease.expires_at}），请重新 context build` };
   if (lease.policy_sha256 !== permissionPolicySha256()) return { ok: false, message: `Run Lease ${opts.run} 的 policy_sha256 已过期（权限策略变更），请重新签署/生成租约` };
   for (const field of ['base_commit', 'skill_sha256', 'issued_at', 'nonce', 'output_type']) {
     if (lease[field] === undefined) return { ok: false, message: `Run Lease ${opts.run} 缺少 v2.1 必填字段 ${field}，请重新 context build 生成合规租约` };

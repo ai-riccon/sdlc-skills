@@ -1,6 +1,6 @@
 {
   "schema_version": "rework-simulation/v1",
-  "generated_at": "2026-12-24T15:18:15.243Z",
+  "generated_at": "2026-12-24T16:00:13.678Z",
   "data_source": "synthetic-simulation",
   "is_real_org_baseline": false,
   "disclaimer": "基线 source=simulated 且事件为模拟交接；仅验证 1/100 目标的统计检验、样本功效与诚实宣称门可以运行，不代表真实组织已达成。",

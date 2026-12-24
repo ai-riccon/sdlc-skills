@@ -6,10 +6,10 @@ import { buildRepoContext, computeContentHash, type RepoContext, type Doc } from
 import { computeFileBytesHash } from '../normalize';
 import { PHASES, PERMISSIONS } from '../contracts';
 import { finding } from '../finding';
-import { strictActorsEnabled, loadActors, readSimpleYaml, isPlaceholderActor, configOptOutReason } from './role-access';
+import { strictActorsEnabled, loadActors, readSimpleYaml, isPlaceholderActor, configOptOutReason, checkLeaseForExec, loadLease } from './role-access';
 import { appendReworkEvent } from '../metrics/rework';
 import { inspectJunitEvidence } from './evidence';
-import { isProtectedGovernancePath } from './exec';
+import { isProtectedGovernancePath, isToolArtifactPath } from './exec';
 
 export const PHASE_IDS = (PHASES.phases || []).map((p: any) => p.id);
 const DOC_TYPES = new Set(['PRD', 'MOD', 'FEAT', 'TD', 'ADR', 'API', 'DB', 'UIUX', 'TP', 'TC', 'TASK', 'TR', 'RELEASE', 'ITER', 'RUNBOOK', 'DELIVERY', 'SECURITY', 'INCIDENT', 'CR', 'BUG']);
@@ -38,14 +38,6 @@ function resolveHeadCommit(repoRoot: string): string | null {
   try {
     return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null;
   } catch { return null; }
-}
-
-const TOOL_ARTIFACT_RE = /^\.sdlc\/(?:runs|reviews|handoffs|evidence|metrics|audit|converge|exceptions|review-packs)\//;
-
-/** 工具产物目录（gate 自身写入的租约/评审/交接/证据/指标/审计/收敛产物）不计入业务变更范围。 */
-export function isToolArtifactPath(relPath: string): boolean {
-  const f = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
-  return TOOL_ARTIFACT_RE.test(f) || f === '.sdlc/approval-audit.jsonl';
 }
 
 /**
@@ -414,10 +406,21 @@ export function stageCheck(opts: { repoRoot: string; phase: string; task?: strin
   if (phaseId === 'G4') {
     const runsDir = path.join(repoRoot, '.sdlc', 'runs');
     const leases = fs.existsSync(runsDir) ? fs.readdirSync(runsDir).filter(f => f.endsWith('.yaml')) : [];
-    const parsed = leases.map(f => ({ file: f, obj: readSimpleYaml(path.join(runsDir, f)) })).filter(x => x.obj);
-    const valid = parsed.filter(x => x.obj.status === 'active' && ['R6'].includes(String(x.obj.role || '').toUpperCase()) && ['sdlc-implement', 'sdlc-test-driven-development'].includes(String(x.obj.skill)) && Date.parse(String(x.obj.expires_at || 0)) >= Date.now() && (!opts.task || !x.obj.task || String(x.obj.task) === opts.task));
-    if (!valid.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G4', 1, `G4 开工要求有效的 R6 实现 Run Lease（active、未过期、skill=sdlc-implement、绑定当前 TASK）：发现 ${leases.length} 份租约但均无效；先执行 context build --skill sdlc-implement --role R6 --actor <id> --task <TASK> --output delivery`));
-    else evidence.push(`有效 R6 Run Lease: ${valid.map(x => x.file).join(', ')}`);
+    // 与 exec preflight 同一判定：租约必须通过审计 hash-chain + 指纹校验（checkLeaseForExec），不得仅凭 YAML 字段信任。
+    const leaseCheck = (id: string, extra: any) => {
+      const res = checkLeaseForExec(repoRoot, { run: id, ...extra });
+      return res.lease ? res : { ...res, lease: loadLease(repoRoot, id) || undefined };
+    };
+    const checked = leases.map(f => ({ file: f, id: f.replace(/\.yaml$/, ''), res: leaseCheck(f.replace(/\.yaml$/, ''), { role: 'R6', task: opts.task }) }));
+    const valid = checked.filter(x => x.res.ok && x.res.lease
+      && x.res.lease.status === 'active'
+      && ['R6'].includes(String(x.res.lease.role || '').toUpperCase())
+      && ['sdlc-implement', 'sdlc-test-driven-development'].includes(String(x.res.lease.skill))
+      && (!opts.task || !x.res.lease.task || String(x.res.lease.task) === opts.task));
+    if (!valid.length) {
+      const invalidReasons = checked.filter(x => !x.res.ok).map(x => `${x.id}: ${x.res.message}`).slice(0, 3).join('；');
+      findings.push(finding('FLOW-PHASE-GATE', 'stage:G4', 1, `G4 开工要求有效的 R6 实现 Run Lease（active、未过期、skill=sdlc-implement、绑定当前 TASK、审计指纹一致）：发现 ${leases.length} 份租约但均无效${invalidReasons ? `（${invalidReasons}）` : ''}；先执行 context build --skill sdlc-implement --role R6 --actor <id> --task <TASK> --output delivery`));
+    } else evidence.push(`有效 R6 Run Lease: ${valid.map(x => x.file).join(', ')}`);
     const tasks = opts.task ? activeDocs(ctx, 'TASK').filter(d => d.code === opts.task) : activeDocs(ctx, 'TASK');
     if (!tasks.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G4', 1, `G4 未找到 TASK${opts.task ? ` ${opts.task}` : ''}`));
     for (const tk of tasks) {
@@ -450,9 +453,16 @@ export function stageCheck(opts: { repoRoot: string; phase: string; task?: strin
     }
     const runsDir = path.join(repoRoot, '.sdlc', 'runs');
     const leases = fs.existsSync(runsDir) ? fs.readdirSync(runsDir).filter(f => f.endsWith('.yaml')) : [];
-    const completedLeases = leases.map(f => readSimpleYaml(path.join(runsDir, f))).filter(x => x && x.status === 'completed' && String(x.role || '').toUpperCase() === 'R6' && ['sdlc-implement', 'sdlc-test-driven-development'].includes(String(x.skill)) && (!opts.task || String(x.task || '') === opts.task));
-    if (!completedLeases.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G5', 1, 'G5 要求至少一个已完成的 R6 实现 Run Lease（context complete --run ... 成功）'));
-    else evidence.push(`已完成 R6 Run Lease: ${completedLeases.map(x => x.run_id).join(', ')}`);
+    const checkedCompleted = leases.map(f => ({ id: f.replace(/\.yaml$/, ''), res: (() => { const id = f.replace(/\.yaml$/, ''); const res = checkLeaseForExec(repoRoot, { run: id, allowCompleted: true, task: opts.task }); return res.lease ? res : { ...res, lease: loadLease(repoRoot, id) || undefined }; })() }));
+    const completedLeases = checkedCompleted.filter(x => x.res.ok && x.res.lease
+      && x.res.lease.status === 'completed'
+      && String(x.res.lease.role || '').toUpperCase() === 'R6'
+      && ['sdlc-implement', 'sdlc-test-driven-development'].includes(String(x.res.lease.skill))
+      && (!opts.task || String(x.res.lease.task || '') === opts.task)).map(x => x.res.lease);
+    if (!completedLeases.length) {
+      const invalidReasons = checkedCompleted.filter(x => !x.res.ok).map(x => `${x.id}: ${x.res.message}`).slice(0, 3).join('；');
+      findings.push(finding('FLOW-PHASE-GATE', 'stage:G5', 1, `G5 要求至少一个已完成的 R6 实现 Run Lease（context complete --run ... 成功且审计指纹一致）${invalidReasons ? `：${invalidReasons}` : ''}`));
+    } else evidence.push(`已完成 R6 Run Lease: ${completedLeases.map(x => x.run_id).join(', ')}`);
     // CI/JUnit 证据：必须包含 testsuite/testcase、无 failure/error/skipped，且带 commit + ci=true provenance 并匹配当前 HEAD。
     const headCommit = resolveHeadCommit(repoRoot);
     const junit = inspectJunitEvidence(repoRoot, '.sdlc/evidence', { requireProvenance: true, expectedCommit: headCommit, requireCi: true });

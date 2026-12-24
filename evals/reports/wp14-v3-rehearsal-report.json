@@ -1,6 +1,6 @@
 {
   "schemaVersion": "wp14-v3-rehearsal/v1",
-  "generatedAt": "2026-12-24T15:18:11.590Z",
+  "generatedAt": "2026-12-24T16:00:09.939Z",
   "mode": "sandbox-simulation-no-repo-mutation",
   "steps": [
     {
@@ -55,7 +55,7 @@
       "ok": true,
       "initExit": 0,
       "checkExit": 0,
-      "checkTail": "[CHECK] 项目 kit=2.1.1 期望=2.1.1 一致文件=102 漂移=0\r |   版本：一致"
+      "checkTail": "[CHECK] 项目 kit=2.1.2 期望=2.1.2 一致文件=102 漂移=0\r |   版本：一致"
     }
   ],
   "ok": true

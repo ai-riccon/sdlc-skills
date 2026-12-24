@@ -3,6 +3,19 @@
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
 
+## v2.1.2（2026-12-24）
+
+第二轮复审（针对 v2.1.1 的 F-02/F-07 残留与回归）整改补丁；不改变 38 条机器规则计数、6 个语义 Rubric 或模板契约 v2.1。
+
+### 整改项（R-01 ~ R-05）
+
+- **R-01 租约审计链防伪**：`protectedPaths` 增加 `.sdlc/audit/**`、`.sdlc/metrics/**`、`.sdlc/converge/**`、`.sdlc/approval-audit.jsonl`；`checkLeaseForExec` 先调用 `verifyAuditLog` 校验审计 hash-chain 连续且自洽，拒绝单行伪造/截断/重排审计事件，再比对租约指纹。
+- **R-02 stage-check G4/G5 租约口径统一**：G4/G5 复用 `checkLeaseForExec`（审计链 + 指纹 + policy/expiry 校验），伪造或篡改租约不得被阶段门接受；legacy 显式逃生口保持兼容；已完成租约不再因事后过期被误拒。
+- **R-03 exec scope 默认路径工具产物过滤**：`runScopeGateRules` 默认 `git status` 与 `--base` 变更集过滤 `.sdlc/{runs,reviews,handoffs,evidence,metrics,audit,converge,exceptions,review-packs}/**`、`.sdlc/approval-audit.jsonl` 与未改动的 kit 基线文件（按 kit-manifest 哈希识别）；`.sdlc/metrics/gate-failures.jsonl` 不计入 scope 违规；显式 `--files` 与已跟踪文件改动仍按受保护路径严格拦截。
+- **R-04 自动派发 receipt 强制绑定**：`auto_if_verified` 请求必须存在且匹配 `dispatch-receipt-rN.json`（缺失/不匹配报 `REVIEWER-ISOLATION-UNVERIFIED`），`reviewerPolicyCheck` 的 subagent 快路径仅在 receipt 校验通过后生效；自动派发失败/输出无效时请求降级为 `prompt_only` 并落盘，禁止以 subagent 自证回传。
+- **R-05 租约状态迁移纳入审计指纹**：`leaseFingerprint` 纳入 `status`、`completed_at`、`completion_artifact`；`context complete` 写 `run_lease_updated` 审计事件；completed 租约改回 active 被拒绝。
+- **测试与文档**：新增 `V21-R01…R05` 回归测试；同步更新 `review.json` 隔离说明、`adapters/README.md`、`docs/user-guide/roles-and-review-v2.1.md` 与版本号/评测报告。
+
 ## v2.1.1（2026-12-24）
 
 治理基线补丁：逐项整改独立评审报告（F-01～F-19）确认属实的问题，保持 v2.1 文档/契约兼容，不改变 38 条机器规则计数与模板契约 v2.1。

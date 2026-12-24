@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-testing
 description: 编写测试计划（TP）与测试用例（TC），把用例精确绑定 FR/AC/接口项编号，覆盖正向、边界、异常与权限场景。当用户要求写测试计划或用例时触发。
-version: "2.1.1"
+version: "2.1.2"
 ---
 
 # 测试计划与用例设计（TP / TC）
 
-> 契约生成 pack 2.1.1/kit 2.1.1/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.2/kit 2.1.2/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 

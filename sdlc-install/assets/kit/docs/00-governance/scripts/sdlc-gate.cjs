@@ -14539,8 +14539,8 @@ var import_node_path24 = __toESM(require("node:path"));
 var meta_default = {
   schemaVersion: 1,
   packName: "sdlc-skills",
-  packVersion: "2.1.1",
-  kitVersion: "2.1.1",
+  packVersion: "2.1.2",
+  kitVersion: "2.1.2",
   templateVersion: "v2.1",
   minNodeMajor: 20,
   bundlePath: "docs/00-governance/scripts/sdlc-gate.cjs"
@@ -14658,7 +14658,7 @@ var status_machines_default = {
   branchPattern: "^(feat|fix)\\/[a-z][a-z0-9-]*\\/(TASK-[A-Z][A-Z0-9]{1,15}-\\d{2}-\\d{2})(?:-[a-z0-9-]+)?$",
   branchExample: "feat/auth/TASK-AUTH-02-01",
   schemaVersion: "2.1",
-  version: "2.1.1",
+  version: "2.1.2",
   tc: {
     status: "reviewed",
     note: "TC 的 reviewed 表示评审锁定，不等同 effective；仅 TP/TR 需 effective 准入，TC 不再被要求 effective。"
@@ -14993,7 +14993,7 @@ var secrets_default = {
 
 // contracts/roles/business-roles.json
 var business_roles_default = {
-  version: "2.1.1",
+  version: "2.1.2",
   kind: "business-role-dictionary",
   note: "这里只承载需求文档里的用户/岗位业务角色（如超级管理员、安全管理员），仅用于语义与权限矩阵校验，绝不用于研发执行授权。研发执行角色 R1-R10 的授权唯一事实源是 contracts/roles/permissions.json。",
   projectOwnersFile: ".sdlc/owners.yaml",
@@ -15010,7 +15010,7 @@ var business_roles_default = {
 var permissions_default = {
   schemaVersion: 1,
   kind: "execution-role-permissions",
-  packVersion: "2.1.1",
+  packVersion: "2.1.2",
   note: "R1-R10 是研发执行角色；业务角色词典见 contracts/roles/business-roles.json。本文件是角色启动/起草/评审/签发边界的唯一事实源，任何角色不得使用通配符授权。",
   roles: {
     R1: {
@@ -15959,6 +15959,10 @@ var permissions_default = {
     ".sdlc/reviews/**",
     ".sdlc/handoffs/**",
     ".sdlc/evidence/**",
+    ".sdlc/audit/**",
+    ".sdlc/metrics/**",
+    ".sdlc/converge/**",
+    ".sdlc/approval-audit.jsonl",
     "contracts/**",
     "docs/standards/**",
     "docs/00-governance/scripts/**",
@@ -16064,7 +16068,7 @@ var permissions_default = {
 var phases_default = {
   schemaVersion: 1,
   kind: "workflow-phases",
-  version: "2.1.1",
+  version: "2.1.2",
   phases: [
     {
       id: "G0",
@@ -16366,7 +16370,7 @@ var phases_default = {
 var standard_default = {
   schemaVersion: 1,
   kind: "readability-standard",
-  version: "2.1.1",
+  version: "2.1.2",
   structuralChecks: [
     "RD-02",
     "RD-03",
@@ -16516,7 +16520,7 @@ var review_default = {
   kind: "review-orchestration",
   defaultMaxRounds: 3,
   reviewCardMaxLines: 120,
-  promptOnlyIsolationNote: "prompt_only 路径依赖人类在全新独立会话派发 Critic；gate 仅校验 review 结果字段自相矛盾/哈希/角色与派发人注册，不构成机器隔离证明。机器凭证仅由 auto_if_verified 自动派发路径的 dispatch-receipt（写入 .sdlc/reviews/<key>/dispatch-receipt-rN.json 并进入审计链）提供。",
+  promptOnlyIsolationNote: "prompt_only 路径（含 runners.yaml 声明了已验证 adapter 但自动派发失败/无凭证而降级的请求）依赖人类在全新独立会话派发 Critic；gate 仅校验 review 结果字段自相矛盾/哈希/角色与派发人注册，不构成机器隔离证明。机器凭证仅由 auto_if_verified 自动派发路径成功时写入的 dispatch-receipt（.sdlc/reviews/<key>/dispatch-receipt-rN.json，并进入审计链）提供；auto_if_verified 请求缺失或指纹不匹配 receipt 一律 REVIEWER-ISOLATION-UNVERIFIED。",
   roundTimeoutSeconds: 900,
   roundTokenBudget: 12e4,
   maxRoundsByRiskTier: {
@@ -33306,7 +33310,7 @@ function signLeaseIfConfigured(data) {
 }
 function leaseFingerprint(lease) {
   const stable = {};
-  for (const k of ["schema_version", "run_id", "actor_id", "actor_name", "actor_kind", "role", "skill", "output_type", "output_types", "base_commit", "policy_sha256", "skill_sha256", "issued_at", "expires_at", "nonce", "feature", "task"]) {
+  for (const k of ["schema_version", "run_id", "actor_id", "actor_name", "actor_kind", "role", "skill", "output_type", "output_types", "base_commit", "policy_sha256", "skill_sha256", "issued_at", "expires_at", "nonce", "feature", "task", "status", "completed_at", "completion_artifact"]) {
     if (lease && lease[k] !== void 0) stable[k] = lease[k];
   }
   return sha256Hex(JSON.stringify(stable));
@@ -33386,7 +33390,7 @@ function findLeaseIssuanceAudit(repoRoot, runId) {
     if (!line.trim()) continue;
     try {
       const e = JSON.parse(line);
-      if (e && e.type === "run_lease_issued" && String(e.run_id || "") === String(runId)) hit = e;
+      if (e && ["run_lease_issued", "run_lease_updated"].includes(String(e.type || "")) && String(e.run_id || "") === String(runId)) hit = e;
     } catch {
     }
   }
@@ -33423,6 +33427,14 @@ function completeRunLease(opts) {
     if (sig) data.lease_signature = sig;
   }
   import_node_fs4.default.writeFileSync(abs, import_yaml3.default.stringify(data, { lineWidth: 0 }), "utf8");
+  const audit = appendAuditEvent(repoRoot, "run_lease_updated", {
+    run_id: data.run_id,
+    status: data.status,
+    completed_at: data.completed_at,
+    completion_artifact: data.completion_artifact || null,
+    lease_fingerprint: leaseFingerprint(data)
+  });
+  if (!audit.ok) return { ok: false, exitCode: 1, message: `Run Lease ${run} 状态=${status} 已写入但审计事件追加失败（fail-closed）：${audit.message}` };
   lease.lease_path = import_node_path5.default.relative(repoRoot, abs).replace(/\\/g, "/");
   return { ok: true, exitCode: 0, message: `Run Lease ${run} 已标记 ${status}`, lease };
 }
@@ -33431,14 +33443,16 @@ function checkLeaseForExec(repoRoot, opts) {
   if (!opts.run) return { ok: false, message: "严格模式要求 --run <Run Lease ID>（由 context build --role ... --actor ... 生成），无租约不得执行" };
   const lease = loadLease(repoRoot, opts.run);
   if (!lease) return { ok: false, message: `Run Lease 不存在：${opts.run}` };
+  const audit = verifyAuditLog(repoRoot);
+  if (!audit.ok) return { ok: false, message: `Run Lease ${opts.run} 无法验证审计链完整性（${audit.rule_id || "AUDIT-CHAIN-BROKEN"}）：${audit.message}` };
   const issuance = findLeaseIssuanceAudit(repoRoot, opts.run);
-  if (!issuance) return { ok: false, message: `Run Lease ${opts.run} 缺少签发审计记录（run_lease_issued），来源不明或审计日志被删除，不得执行` };
+  if (!issuance) return { ok: false, message: `Run Lease ${opts.run} 缺少签发审计记录（run_lease_issued / run_lease_updated），来源不明或审计日志被删除，不得执行` };
   if (String(issuance.lease_fingerprint || "") !== leaseFingerprint(lease)) {
-    return { ok: false, message: `Run Lease ${opts.run} 内容与签发审计记录不一致（role/skill/actor/policy/expires 等授权字段被篡改），拒绝执行` };
+    return { ok: false, message: `Run Lease ${opts.run} 内容与审计记录不一致（role/skill/actor/policy/expires/status 等字段被篡改或状态被回改），拒绝执行` };
   }
   if (!opts.allowCompleted && lease.status !== "active") return { ok: false, message: `Run Lease ${opts.run} 非 active 状态：${lease.status}` };
   if (opts.allowCompleted && !["active", "completed"].includes(String(lease.status))) return { ok: false, message: `Run Lease ${opts.run} 状态非法：${lease.status}` };
-  if (Date.parse(String(lease.expires_at)) < Date.now()) return { ok: false, message: `Run Lease ${opts.run} 已过期（expires_at=${lease.expires_at}），请重新 context build` };
+  if (!(opts.allowCompleted && lease.status === "completed") && Date.parse(String(lease.expires_at)) < Date.now()) return { ok: false, message: `Run Lease ${opts.run} 已过期（expires_at=${lease.expires_at}），请重新 context build` };
   if (lease.policy_sha256 !== permissionPolicySha256()) return { ok: false, message: `Run Lease ${opts.run} 的 policy_sha256 已过期（权限策略变更），请重新签署/生成租约` };
   for (const field of ["base_commit", "skill_sha256", "issued_at", "nonce", "output_type"]) {
     if (lease[field] === void 0) return { ok: false, message: `Run Lease ${opts.run} 缺少 v2.1 必填字段 ${field}，请重新 context build 生成合规租约` };
@@ -33846,6 +33860,7 @@ function computeVerdictFromItems(items, isExceptionApproved) {
 
 // tools/gate/src/rules/exec.ts
 var import_node_fs6 = __toESM(require("node:fs"));
+var import_node_crypto6 = __toESM(require("node:crypto"));
 var import_node_child_process4 = require("node:child_process");
 var import_node_path7 = __toESM(require("node:path"));
 function globToRegex(glob) {
@@ -33892,6 +33907,47 @@ function isProtectedGovernancePath(fileRel) {
   if (EXTRA_PROTECTED_RE.some((re) => re.test(f))) return true;
   return protectedPathGlobs().some((g) => globToRegex(g).test(f));
 }
+var TOOL_ARTIFACT_RE = /^\.sdlc\/(?:runs|reviews|handoffs|evidence|metrics|audit|converge|exceptions|review-packs)\//;
+function isToolArtifactPath(relPath) {
+  const f = String(relPath || "").replace(/\\/g, "/").replace(/^\.\//, "");
+  return TOOL_ARTIFACT_RE.test(f) || f === ".sdlc/approval-audit.jsonl";
+}
+function isGateInternalLedgerPath(relPath) {
+  const f = String(relPath || "").replace(/\\/g, "/").replace(/^\.\//, "");
+  return f === ".sdlc/metrics/gate-failures.jsonl";
+}
+function isUnchangedKitBaselineFile(repoRoot, relPath, cache) {
+  const f = String(relPath || "").replace(/\\/g, "/");
+  let files;
+  const cached = cache.get(repoRoot);
+  if (cached !== void 0) {
+    files = cached;
+  } else {
+    files = null;
+    try {
+      const manifestAbs = import_node_path7.default.join(repoRoot, "docs/00-governance/kit-manifest.json");
+      if (import_node_fs6.default.existsSync(manifestAbs)) {
+        const parsed = JSON.parse(import_node_fs6.default.readFileSync(manifestAbs, "utf8"));
+        if (parsed && parsed.files && typeof parsed.files === "object") files = parsed.files;
+      }
+    } catch {
+      files = null;
+    }
+    cache.set(repoRoot, files);
+  }
+  if (!files) return false;
+  const entry = files[f];
+  if (!entry || !entry.kitSha256) return false;
+  try {
+    const abs = import_node_path7.default.join(repoRoot, f);
+    if (!import_node_fs6.default.existsSync(abs) || !import_node_fs6.default.statSync(abs).isFile()) return false;
+    const sha = import_node_crypto6.default.createHash("sha256").update(import_node_fs6.default.readFileSync(abs)).digest("hex");
+    return String(entry.kitSha256).toLowerCase() === sha;
+  } catch {
+    return false;
+  }
+}
+var KIT_BASELINE_CACHE = /* @__PURE__ */ new Map();
 function escapeAttributionIssues(d, kind) {
   const msgs = [];
   const fm = d.frontmatter || {};
@@ -34208,7 +34264,12 @@ function runScopeGateRules(ctx, opts = {}) {
   if (opts.base && changedSet.size === 0) {
     try {
       const outTxt = (0, import_node_child_process4.execFileSync)("git", ["diff", "--name-only", opts.base], { cwd: ctx.repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-      for (const l of outTxt.split(/\r?\n/)) if (l.trim()) changedSet.add(l.trim().replace(/\\/g, "/"));
+      for (const l of outTxt.split(/\r?\n/)) {
+        if (!l.trim()) continue;
+        const f = l.trim().replace(/\\/g, "/");
+        if (isToolArtifactPath(f) || isGateInternalLedgerPath(f)) continue;
+        changedSet.add(f);
+      }
     } catch (e) {
       push2(taskDoc, 1, `git diff --name-only ${opts.base} 执行失败：${e.message}`);
     }
@@ -34218,6 +34279,7 @@ function runScopeGateRules(ctx, opts = {}) {
       const outTxt = (0, import_node_child_process4.execFileSync)("git", ["status", "--porcelain=v1", "--untracked-files=all"], { cwd: ctx.repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
       for (const l of outTxt.split(/\r?\n/)) {
         if (!l.trim()) continue;
+        const statusCode = l.slice(0, 2);
         let f = l.slice(3).trim();
         if (f.includes(" -> ")) f = f.split(" -> ").pop().trim();
         if (f.startsWith('"') && f.endsWith('"') || f.includes("\\")) {
@@ -34226,7 +34288,11 @@ function runScopeGateRules(ctx, opts = {}) {
           } catch {
           }
         }
-        if (f) changedSet.add(f.replace(/\\/g, "/"));
+        if (!f) continue;
+        const rel2 = f.replace(/\\/g, "/");
+        if (isToolArtifactPath(rel2) || isGateInternalLedgerPath(rel2)) continue;
+        if (statusCode === "??" && isUnchangedKitBaselineFile(ctx.repoRoot, rel2, KIT_BASELINE_CACHE)) continue;
+        changedSet.add(rel2);
       }
     } catch {
       push2(taskDoc, 1, "无法读取 git status 工作区改动；fail-closed 拒绝在无法确认改动范围时放行 preflight（请提供基线或修复 Git 元数据）");
@@ -34244,6 +34310,7 @@ function runScopeGateRules(ctx, opts = {}) {
     }
   }
   for (const f of Array.from(changedSet).sort()) {
+    if (isGateInternalLedgerPath(f)) continue;
     if (isProtectedGovernancePath(f)) {
       push2(taskDoc, 1, `改动文件【${f}】属于门禁/身份/治理契约托管禁改区（AGENTS.md、contracts/**、.sdlc 治理与工具产物目录、脚本、模板、规范、kit-manifest 等），任何任务包均不得写入`);
       continue;
@@ -36814,7 +36881,7 @@ function splitRoleNames(s) {
 // tools/gate/src/docpack.ts
 var import_node_fs11 = __toESM(require("node:fs"));
 var import_node_path13 = __toESM(require("node:path"));
-var import_node_crypto6 = __toESM(require("node:crypto"));
+var import_node_crypto7 = __toESM(require("node:crypto"));
 init_normalize();
 var GEN_BEGIN = "<!-- SDLC:GENERATED:BEGIN -->";
 var GEN_END = "<!-- SDLC:GENERATED:END -->";
@@ -37025,7 +37092,7 @@ function verifyExternalCacheMeta(repoRoot, loc, cacheAbs, content3) {
     const payload = Buffer.from(stableJson(signedPayload), "utf8");
     const sig = Buffer.from(String(meta.signature), "base64");
     const alg = key.algorithm === "rsa-sha256" ? "sha256" : null;
-    const ok3 = alg ? import_node_crypto6.default.verify(alg, payload, key.publicKeyPem, sig) : import_node_crypto6.default.verify(null, payload, key.publicKeyPem, sig);
+    const ok3 = alg ? import_node_crypto7.default.verify(alg, payload, key.publicKeyPem, sig) : import_node_crypto7.default.verify(null, payload, key.publicKeyPem, sig);
     if (!ok3) return `外部来源 ${loc} metadata 签名验证失败（key_id=${meta.key_id}）`;
   } catch (e) {
     return `外部来源 ${loc} metadata 签名验证异常：${e.message}`;
@@ -37834,7 +37901,7 @@ init_normalize();
 // tools/gate/src/review-orchestrator.ts
 var import_node_fs14 = __toESM(require("node:fs"));
 var import_node_path16 = __toESM(require("node:path"));
-var import_node_crypto7 = __toESM(require("node:crypto"));
+var import_node_crypto8 = __toESM(require("node:crypto"));
 var import_ajv = __toESM(require_ajv());
 init_normalize();
 
@@ -37934,7 +38001,7 @@ function nowIso2() {
   return (/* @__PURE__ */ new Date()).toISOString();
 }
 function sha256File(p) {
-  return import_node_crypto7.default.createHash("sha256").update(import_node_fs14.default.readFileSync(p)).digest("hex");
+  return import_node_crypto8.default.createHash("sha256").update(import_node_fs14.default.readFileSync(p)).digest("hex");
 }
 function atomicWrite(p, content3) {
   import_node_fs14.default.mkdirSync(import_node_path16.default.dirname(p), { recursive: true });
@@ -38078,7 +38145,10 @@ function normalizeReadability(report) {
 }
 function reviewerPolicyCheck(repoRoot, report, req, opts) {
   if (!strictActorsEnabled(repoRoot)) return { ok: true };
-  if (String(req.dispatch_mode || "") === "auto_if_verified" && String(report.reviewer_kind || "") === "subagent") return { ok: true };
+  if (String(req.dispatch_mode || "") === "auto_if_verified" && String(report.reviewer_kind || "") === "subagent") {
+    if (opts.receiptVerified === true) return { ok: true };
+    return { ok: false, rule_id: "REVIEWER-ISOLATION-UNVERIFIED", message: "REVIEWER-ISOLATION-UNVERIFIED：auto_if_verified 自动派发结果缺少已校验的 gate 侧 dispatch receipt，禁止以 reviewer_kind=subagent 提交" };
+  }
   const skill = String(req.skill || "").trim();
   const skillPerm = PERMISSIONS.skills?.[skill];
   const reviewRoles = Array.isArray(skillPerm?.review_roles) ? skillPerm.review_roles.map((r) => String(r).toUpperCase()) : [];
@@ -38185,7 +38255,12 @@ function submitInternal(opts) {
   const isoErr = validateIsolation(report, req);
   if (isoErr) return { ok: false, exitCode: 1, rule_id: "REVIEWER-ISOLATION-UNVERIFIED", message: `REVIEWER-ISOLATION-UNVERIFIED：${isoErr}` };
   const receiptPath = import_node_path16.default.join(stateDir(repoRoot, t.key), `dispatch-receipt-r${req.round}.json`);
-  if (import_node_fs14.default.existsSync(receiptPath)) {
+  let receiptVerified = false;
+  const autoMode = String(req.dispatch_mode || "") === "auto_if_verified";
+  if (autoMode && !import_node_fs14.default.existsSync(receiptPath)) {
+    return { ok: false, exitCode: 1, rule_id: "REVIEWER-ISOLATION-UNVERIFIED", message: "REVIEWER-ISOLATION-UNVERIFIED：请求为 auto_if_verified 但缺少 gate 侧 dispatch receipt（自动派发未成功或无机器凭证），拒绝采信任何评审结果；请重新 review-prepare 或由人类走 --role 提交 external_agent 报告" };
+  }
+  if (autoMode || import_node_fs14.default.existsSync(receiptPath)) {
     let receipt = null;
     try {
       receipt = JSON.parse(import_node_fs14.default.readFileSync(receiptPath, "utf8"));
@@ -38196,8 +38271,9 @@ function submitInternal(opts) {
     if (String(receipt.request_id) !== String(req.request_id) || String(receipt.prompt_sha256) !== String(req.prompt_sha256) || String(receipt.reviewer_run_id) !== String(report.reviewer_run_id) || String(receipt.session_id) !== String(report.session_id)) {
       return { ok: false, exitCode: 1, rule_id: "REVIEWER-ISOLATION-UNVERIFIED", message: "REVIEWER-ISOLATION-UNVERIFIED：评审结果与 gate 侧 dispatch receipt（request_id/prompt_sha256/reviewer_run_id/session_id）不一致" };
     }
+    receiptVerified = true;
   }
-  const reviewerAuth = reviewerPolicyCheck(repoRoot, report, req, { role: opts.role, actor: opts.actor });
+  const reviewerAuth = reviewerPolicyCheck(repoRoot, report, req, { role: opts.role, actor: opts.actor, receiptVerified });
   if (!reviewerAuth.ok) return { ok: false, exitCode: 1, rule_id: reviewerAuth.rule_id, message: reviewerAuth.message };
   const readScore = normalizeReadability(report);
   const axes = report.axes || {};
@@ -38386,7 +38462,7 @@ function prepareReview(opts) {
   const snapshotPath = import_node_path16.default.join(dir, `snapshot-r${round}.md`);
   atomicWrite(snapshotPath, snapshotRaw);
   const targetHash = legacyHash;
-  const requestId = `REQ-${t.key}-r${round}-${import_node_crypto7.default.randomBytes(3).toString("hex")}`;
+  const requestId = `REQ-${t.key}-r${round}-${import_node_crypto8.default.randomBytes(3).toString("hex")}`;
   const authorActor = String(opts.actor || (authorRun ? loadLease(repoRoot, authorRun)?.actor_name : "") || `${role || "legacy"}`);
   const req = {
     schema_version: "review-request/v2.1",
@@ -38451,11 +38527,14 @@ function prepareReview(opts) {
       return { ...sub, receipt_path: import_node_path16.default.relative(repoRoot, receiptPath).replace(/\\/g, "/"), dispatch: { attempted: true, mode: "auto_if_verified", adapter: caps.adapter_id, ok: true } };
     }
     req.dispatch_error = dispatch.message;
+    req.dispatch_mode = "prompt_only";
+    req.dispatch_fallback_from = "auto_if_verified";
+    req.dispatch_fallback_reason = dispatch.message;
     state.status = "awaiting_independent_review";
     state.dispatch_error = dispatch.message;
     saveState(repoRoot, t.key, state);
     atomicWrite(import_node_path16.default.join(dir, `request-r${round}.json`), JSON.stringify(req, null, 2) + "\n");
-    return { ok: true, exitCode: 3, status: "awaiting_independent_review", rule_id: "REVIEW-DISPATCH-REQUIRED", message: `自动派发失败或验证未通过（${dispatch.message}）：已停下，请人类在新会话按 ${req.prompt_path} 派发独立 Critic`, request: req, state };
+    return { ok: true, exitCode: 3, status: "awaiting_independent_review", rule_id: "REVIEW-DISPATCH-REQUIRED", message: `自动派发失败或验证未通过（${dispatch.message}）：请求已降级为 prompt_only 并落盘，请人类在新会话按 ${req.prompt_path} 派发独立 Critic 并用 review-submit --role 提交`, request: req, state };
   }
   return { ok: true, exitCode: 3, status: "awaiting_independent_review", rule_id: "REVIEW-DISPATCH-REQUIRED", message: `当前 Runner 能力为 prompt_only（${caps.reason}）：请停下并由人类在新会话中把 ${req.prompt_path} 交给独立 Critic；回传结果后用 review-submit 提交`, request: req, state };
 }
@@ -41085,7 +41164,7 @@ var import_node_path19 = __toESM(require("node:path"));
 
 // contracts/cards.generated.json
 var cards_generated_default = {
-  version: "2.1.1",
+  version: "2.1.2",
   templateVersion: "v2.1",
   generatedBy: "tools/codegen/generate.mjs",
   counts: {
@@ -43473,16 +43552,16 @@ ${clipped}`);
 var import_node_fs18 = __toESM(require("node:fs"));
 var import_node_path21 = __toESM(require("node:path"));
 var import_node_child_process7 = require("node:child_process");
-var import_node_crypto9 = __toESM(require("node:crypto"));
+var import_node_crypto10 = __toESM(require("node:crypto"));
 
 // tools/gate/src/metrics/rework.ts
 var import_node_fs17 = __toESM(require("node:fs"));
 var import_node_path20 = __toESM(require("node:path"));
-var import_node_crypto8 = __toESM(require("node:crypto"));
+var import_node_crypto9 = __toESM(require("node:crypto"));
 var REWORK_FORMULA = "R_rework = W / H（W=观察窗内经确认的返工交接事件数；H=同一观察窗内完成并进入独立评审/人工评审的交接事件总数）";
 var Z_95 = 1.959963984540054;
 function sha2562(s) {
-  return import_node_crypto8.default.createHash("sha256").update(s).digest("hex");
+  return import_node_crypto9.default.createHash("sha256").update(s).digest("hex");
 }
 function canonical2(v) {
   if (v === null || typeof v !== "object") return JSON.stringify(v);
@@ -43987,7 +44066,7 @@ function wilsonInterval(k, n, z = 1.96) {
 function computeBaselineSha(obj) {
   const clone = JSON.parse(JSON.stringify(obj));
   delete clone.sha256;
-  return "sha256:" + import_node_crypto9.default.createHash("sha256").update(JSON.stringify(clone)).digest("hex");
+  return "sha256:" + import_node_crypto10.default.createHash("sha256").update(JSON.stringify(clone)).digest("hex");
 }
 function computeMetrics(opts) {
   const repoRoot = import_node_path21.default.resolve(opts.repoRoot);
@@ -44209,7 +44288,7 @@ function computeMetrics(opts) {
 // tools/gate/src/rules/workflow.ts
 var import_node_fs20 = __toESM(require("node:fs"));
 var import_node_path23 = __toESM(require("node:path"));
-var import_node_crypto10 = __toESM(require("node:crypto"));
+var import_node_crypto11 = __toESM(require("node:crypto"));
 var import_node_child_process8 = require("node:child_process");
 init_normalize();
 
@@ -44244,7 +44323,7 @@ function inspectJunitEvidence(repoRoot, relDir = ".sdlc/evidence", opts) {
 var PHASE_IDS = (PHASES.phases || []).map((p) => p.id);
 var DOC_TYPES3 = /* @__PURE__ */ new Set(["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TP", "TC", "TASK", "TR", "RELEASE", "ITER", "RUNBOOK", "DELIVERY", "SECURITY", "INCIDENT", "CR", "BUG"]);
 function sha2563(s) {
-  return import_node_crypto10.default.createHash("sha256").update(s).digest("hex");
+  return import_node_crypto11.default.createHash("sha256").update(s).digest("hex");
 }
 function nowIso3() {
   return (/* @__PURE__ */ new Date()).toISOString();
@@ -44256,7 +44335,7 @@ function handoffDir(repoRoot) {
   return import_node_path23.default.join(repoRoot, ".sdlc", "handoffs");
 }
 function policySha(repoRoot) {
-  const h = import_node_crypto10.default.createHash("sha256");
+  const h = import_node_crypto11.default.createHash("sha256");
   for (const r of ["contracts/roles/permissions.json", "contracts/workflow/phases.json"]) {
     const p = import_node_path23.default.join(repoRoot, r);
     h.update(import_node_fs20.default.existsSync(p) ? import_node_fs20.default.readFileSync(p) : "");
@@ -44278,11 +44357,6 @@ function resolveHeadCommit(repoRoot) {
   } catch {
     return null;
   }
-}
-var TOOL_ARTIFACT_RE = /^\.sdlc\/(?:runs|reviews|handoffs|evidence|metrics|audit|converge|exceptions|review-packs)\//;
-function isToolArtifactPath(relPath) {
-  const f = String(relPath || "").replace(/\\/g, "/").replace(/^\.\//, "");
-  return TOOL_ARTIFACT_RE.test(f) || f === ".sdlc/approval-audit.jsonl";
 }
 function evaluateExitCriteria(phaseId, phaseKey, criteria, phaseGate) {
   const ev = Array.isArray(phaseGate?.evidence) ? phaseGate.evidence.map(String) : [];
@@ -44445,7 +44519,7 @@ function createHandoff(opts) {
   const dir = handoffDir(repoRoot);
   import_node_fs20.default.mkdirSync(dir, { recursive: true });
   const stamp = nowIso3().replace(/[-:.TZ]/g, "").slice(0, 14);
-  const handoffId = `HO-${phaseId}-${fromRole}-${toRole}-${stamp}-${import_node_crypto10.default.randomBytes(2).toString("hex")}`;
+  const handoffId = `HO-${phaseId}-${fromRole}-${toRole}-${stamp}-${import_node_crypto11.default.randomBytes(2).toString("hex")}`;
   const inputs = [
     ...docs.map((d) => ({ code: d.code || null, type: d.type, path: d.relPath, content_sha256: computeContentHash(d.raw) })),
     ...inputsExtra
@@ -44534,7 +44608,7 @@ function recordGateOutcome(opts) {
   if (opts.outcome === "decision" && !String(opts.decisionRef || "").trim()) return { ok: false, path: gateFailuresPath(opts.repoRoot), message: "重试上限升级决策必须提供 decisionRef（新 TASK 或 CR 编号）" };
   const abs = gateFailuresPath(opts.repoRoot);
   import_node_fs20.default.mkdirSync(import_node_path23.default.dirname(abs), { recursive: true });
-  const ev = { schema_version: "gate-retry/v2.1", task: opts.task, rule_id: opts.ruleId, outcome: opts.outcome, evidence_hash: opts.evidence ? import_node_crypto10.default.createHash("sha256").update(String(opts.evidence)).digest("hex").slice(0, 16) : null, decision_ref: opts.decisionRef || null, note: opts.note || null, created_at: nowIso3() };
+  const ev = { schema_version: "gate-retry/v2.1", task: opts.task, rule_id: opts.ruleId, outcome: opts.outcome, evidence_hash: opts.evidence ? import_node_crypto11.default.createHash("sha256").update(String(opts.evidence)).digest("hex").slice(0, 16) : null, decision_ref: opts.decisionRef || null, note: opts.note || null, created_at: nowIso3() };
   import_node_fs20.default.appendFileSync(abs, JSON.stringify(ev) + "\n", "utf8");
   return { ok: true, path: abs, message: `已记录 ${opts.task}/${opts.ruleId} ${opts.outcome}` };
 }
@@ -44673,10 +44747,16 @@ function stageCheck(opts) {
   if (phaseId === "G4") {
     const runsDir = import_node_path23.default.join(repoRoot, ".sdlc", "runs");
     const leases = import_node_fs20.default.existsSync(runsDir) ? import_node_fs20.default.readdirSync(runsDir).filter((f) => f.endsWith(".yaml")) : [];
-    const parsed = leases.map((f) => ({ file: f, obj: readSimpleYaml(import_node_path23.default.join(runsDir, f)) })).filter((x) => x.obj);
-    const valid = parsed.filter((x) => x.obj.status === "active" && ["R6"].includes(String(x.obj.role || "").toUpperCase()) && ["sdlc-implement", "sdlc-test-driven-development"].includes(String(x.obj.skill)) && Date.parse(String(x.obj.expires_at || 0)) >= Date.now() && (!opts.task || !x.obj.task || String(x.obj.task) === opts.task));
-    if (!valid.length) findings.push(finding("FLOW-PHASE-GATE", "stage:G4", 1, `G4 开工要求有效的 R6 实现 Run Lease（active、未过期、skill=sdlc-implement、绑定当前 TASK）：发现 ${leases.length} 份租约但均无效；先执行 context build --skill sdlc-implement --role R6 --actor <id> --task <TASK> --output delivery`));
-    else evidence.push(`有效 R6 Run Lease: ${valid.map((x) => x.file).join(", ")}`);
+    const leaseCheck = (id, extra) => {
+      const res = checkLeaseForExec(repoRoot, { run: id, ...extra });
+      return res.lease ? res : { ...res, lease: loadLease(repoRoot, id) || void 0 };
+    };
+    const checked = leases.map((f) => ({ file: f, id: f.replace(/\.yaml$/, ""), res: leaseCheck(f.replace(/\.yaml$/, ""), { role: "R6", task: opts.task }) }));
+    const valid = checked.filter((x) => x.res.ok && x.res.lease && x.res.lease.status === "active" && ["R6"].includes(String(x.res.lease.role || "").toUpperCase()) && ["sdlc-implement", "sdlc-test-driven-development"].includes(String(x.res.lease.skill)) && (!opts.task || !x.res.lease.task || String(x.res.lease.task) === opts.task));
+    if (!valid.length) {
+      const invalidReasons = checked.filter((x) => !x.res.ok).map((x) => `${x.id}: ${x.res.message}`).slice(0, 3).join("；");
+      findings.push(finding("FLOW-PHASE-GATE", "stage:G4", 1, `G4 开工要求有效的 R6 实现 Run Lease（active、未过期、skill=sdlc-implement、绑定当前 TASK、审计指纹一致）：发现 ${leases.length} 份租约但均无效${invalidReasons ? `（${invalidReasons}）` : ""}；先执行 context build --skill sdlc-implement --role R6 --actor <id> --task <TASK> --output delivery`));
+    } else evidence.push(`有效 R6 Run Lease: ${valid.map((x) => x.file).join(", ")}`);
     const tasks = opts.task ? activeDocs(ctx, "TASK").filter((d) => d.code === opts.task) : activeDocs(ctx, "TASK");
     if (!tasks.length) findings.push(finding("FLOW-PHASE-GATE", "stage:G4", 1, `G4 未找到 TASK${opts.task ? ` ${opts.task}` : ""}`));
     for (const tk of tasks) {
@@ -44709,9 +44789,16 @@ function stageCheck(opts) {
     }
     const runsDir = import_node_path23.default.join(repoRoot, ".sdlc", "runs");
     const leases = import_node_fs20.default.existsSync(runsDir) ? import_node_fs20.default.readdirSync(runsDir).filter((f) => f.endsWith(".yaml")) : [];
-    const completedLeases = leases.map((f) => readSimpleYaml(import_node_path23.default.join(runsDir, f))).filter((x) => x && x.status === "completed" && String(x.role || "").toUpperCase() === "R6" && ["sdlc-implement", "sdlc-test-driven-development"].includes(String(x.skill)) && (!opts.task || String(x.task || "") === opts.task));
-    if (!completedLeases.length) findings.push(finding("FLOW-PHASE-GATE", "stage:G5", 1, "G5 要求至少一个已完成的 R6 实现 Run Lease（context complete --run ... 成功）"));
-    else evidence.push(`已完成 R6 Run Lease: ${completedLeases.map((x) => x.run_id).join(", ")}`);
+    const checkedCompleted = leases.map((f) => ({ id: f.replace(/\.yaml$/, ""), res: (() => {
+      const id = f.replace(/\.yaml$/, "");
+      const res = checkLeaseForExec(repoRoot, { run: id, allowCompleted: true, task: opts.task });
+      return res.lease ? res : { ...res, lease: loadLease(repoRoot, id) || void 0 };
+    })() }));
+    const completedLeases = checkedCompleted.filter((x) => x.res.ok && x.res.lease && x.res.lease.status === "completed" && String(x.res.lease.role || "").toUpperCase() === "R6" && ["sdlc-implement", "sdlc-test-driven-development"].includes(String(x.res.lease.skill)) && (!opts.task || String(x.res.lease.task || "") === opts.task)).map((x) => x.res.lease);
+    if (!completedLeases.length) {
+      const invalidReasons = checkedCompleted.filter((x) => !x.res.ok).map((x) => `${x.id}: ${x.res.message}`).slice(0, 3).join("；");
+      findings.push(finding("FLOW-PHASE-GATE", "stage:G5", 1, `G5 要求至少一个已完成的 R6 实现 Run Lease（context complete --run ... 成功且审计指纹一致）${invalidReasons ? `：${invalidReasons}` : ""}`));
+    } else evidence.push(`已完成 R6 Run Lease: ${completedLeases.map((x) => x.run_id).join(", ")}`);
     const headCommit = resolveHeadCommit(repoRoot);
     const junit = inspectJunitEvidence(repoRoot, ".sdlc/evidence", { requireProvenance: true, expectedCommit: headCommit, requireCi: true });
     if (!junit.valid.length) {

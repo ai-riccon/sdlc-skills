@@ -58,6 +58,7 @@ adapters:
 
 - 本地 CLI 不是密码学沙箱；隔离依赖 Runner 能力验证与人类在远端/本地独立会话执行。
 - 作者会话与 Critic 会话的 `reviewer_run_id`/`session_id` 相同、标记为 `self`、或声明不完整，都会被 `REVIEWER-ISOLATION-UNVERIFIED` 拒绝。
-- 自动派发成功时 gate 落盘 dispatch receipt 并写 `review_dispatched` 审计事件；`review-submit` 若发现 receipt 则强制比对 `request_id/prompt_sha256/reviewer_run_id/session_id`，不一致拒绝采信。
+- 自动派发成功时 gate 落盘 dispatch receipt 并写 `review_dispatched` 审计事件；`auto_if_verified` 请求提交评审结果时**必须**存在且匹配 `request_id/prompt_sha256/reviewer_run_id/session_id` 的 receipt，缺失或不匹配一律 `REVIEWER-ISOLATION-UNVERIFIED`。
+- 声明了已验证 adapter 但自动派发失败/输出不可解析时，`review-prepare` 将请求降级为 `prompt_only` 并落盘（保留 `dispatch_fallback_from`/`dispatch_error`），此后禁止以 `reviewer_kind=subagent` 自证回传，须由人类新会话评审并以 `--role` 提交。
 - 严格模式（默认）下 `approve` 仅接受 `.sdlc/actors.yaml` 中 `kind: human`、带真实 `public_key`、非占位且非作者的签发人；`.sdlc/owners.yaml` 仅作显式 legacy 逃生口的兼容读取。
 - `review-card` 绑定当前目标哈希；通过后任何内容变化使旧评审失效（`REVIEW-RESULT-STALE`），必须重新评审。

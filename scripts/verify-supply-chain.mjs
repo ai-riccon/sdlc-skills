@@ -41,7 +41,7 @@ try {
   const ver = meta.packVersion;
   const verMismatches = [];
   const expectEq = (label, actual, expected) => { if (actual !== expected) verMismatches.push(`${label}=${actual} ≠ ${expected}`); };
-  expectEq('contracts/meta.json packVersion', meta.packVersion, '2.1.1');
+  expectEq('contracts/meta.json packVersion', meta.packVersion, '2.1.2');
   expectEq('contracts/meta.json kitVersion', meta.kitVersion, meta.packVersion);
   expectEq('manifest.yaml version', manifest.version, meta.packVersion);
   expectEq('manifest.yaml kitVersion', manifest.kitVersion, meta.kitVersion);

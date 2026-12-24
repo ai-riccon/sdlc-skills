@@ -79,7 +79,7 @@
   "branchPattern": "^(feat|fix)\\/[a-z][a-z0-9-]*\\/(TASK-[A-Z][A-Z0-9]{1,15}-\\d{2}-\\d{2})(?:-[a-z0-9-]+)?$",
   "branchExample": "feat/auth/TASK-AUTH-02-01",
   "schemaVersion": "2.1",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "tc": {
     "status": "reviewed",
     "note": "TC 的 reviewed 表示评审锁定，不等同 effective；仅 TP/TR 需 effective 准入，TC 不再被要求 effective。"

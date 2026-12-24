@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "packName": "sdlc-skills",
-  "packVersion": "2.1.1",
-  "kitVersion": "2.1.1",
+  "packVersion": "2.1.2",
+  "kitVersion": "2.1.2",
   "templateVersion": "v2.1",
   "minNodeMajor": 20,
   "bundlePath": "docs/00-governance/scripts/sdlc-gate.cjs"

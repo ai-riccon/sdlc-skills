@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "readability-standard",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "structuralChecks": [
     "RD-02",
     "RD-03",

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { colIndex, ID_PATTERNS, matchesIdKind, STATUS, asStringList, PERMISSIONS } from '../contracts';
@@ -55,6 +56,50 @@ export function isProtectedGovernancePath(fileRel: string): boolean {
   if (EXTRA_PROTECTED_RE.some(re => re.test(f))) return true;
   return protectedPathGlobs().some(g => globToRegex(g).test(f));
 }
+
+// gate 自身工具产物目录（租约/评审/交接/证据/指标/审计/收敛/例外/评审包）：默认变更集与 converge 均视为合法产物
+const TOOL_ARTIFACT_RE = /^\.sdlc\/(?:runs|reviews|handoffs|evidence|metrics|audit|converge|exceptions|review-packs)\//;
+
+export function isToolArtifactPath(relPath: string): boolean {
+  const f = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  return TOOL_ARTIFACT_RE.test(f) || f === '.sdlc/approval-audit.jsonl';
+}
+
+/** gate 连续失败重试账本：自身写入不得计入 scope 违规与重试计数。 */
+export function isGateInternalLedgerPath(relPath: string): boolean {
+  const f = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  return f === '.sdlc/metrics/gate-failures.jsonl';
+}
+
+function isUnchangedKitBaselineFile(repoRoot: string, relPath: string, cache: Map<string, Record<string, any> | null>): boolean {
+  const f = String(relPath || '').replace(/\\/g, '/');
+  let files: Record<string, any> | null;
+  const cached = cache.get(repoRoot);
+  if (cached !== undefined) {
+    files = cached;
+  } else {
+    files = null;
+    try {
+      const manifestAbs = path.join(repoRoot, 'docs/00-governance/kit-manifest.json');
+      if (fs.existsSync(manifestAbs)) {
+        const parsed = JSON.parse(fs.readFileSync(manifestAbs, 'utf8'));
+        if (parsed && parsed.files && typeof parsed.files === 'object') files = parsed.files;
+      }
+    } catch { files = null; }
+    cache.set(repoRoot, files);
+  }
+  if (!files) return false;
+  const entry = files[f];
+  if (!entry || !entry.kitSha256) return false;
+  try {
+    const abs = path.join(repoRoot, f);
+    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) return false;
+    const sha = crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+    return String(entry.kitSha256).toLowerCase() === sha;
+  } catch { return false; }
+}
+
+const KIT_BASELINE_CACHE = new Map<string, Record<string, any> | null>();
 
 export function escapeAttributionIssues(d: Doc, kind: 'cr' | 'bug'): string[] {
   const msgs: string[] = [];
@@ -396,7 +441,12 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
   if (opts.base && changedSet.size === 0) {
     try {
       const outTxt = execFileSync('git', ['diff', '--name-only', opts.base], { cwd: ctx.repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      for (const l of outTxt.split(/\r?\n/)) if (l.trim()) changedSet.add(l.trim().replace(/\\/g, '/'));
+      for (const l of outTxt.split(/\r?\n/)) {
+        if (!l.trim()) continue;
+        const f = l.trim().replace(/\\/g, '/');
+        if (isToolArtifactPath(f) || isGateInternalLedgerPath(f)) continue;
+        changedSet.add(f);
+      }
     } catch (e: any) {
       push(taskDoc, 1, `git diff --name-only ${opts.base} 执行失败：${e.message}`);
     }
@@ -408,10 +458,17 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
       const outTxt = execFileSync('git', ['status', '--porcelain=v1', '--untracked-files=all'], { cwd: ctx.repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
       for (const l of outTxt.split(/\r?\n/)) {
         if (!l.trim()) continue;
+        const statusCode = l.slice(0, 2);
         let f = l.slice(3).trim();
         if (f.includes(' -> ')) f = f.split(' -> ').pop()!.trim();
         if ((f.startsWith('"') && f.endsWith('"')) || f.includes('\\')) { try { f = JSON.parse('"' + f.replace(/^"|"$/g, '').replace(/\\/g, '\\\\') + '"'); } catch { /* keep raw */ } }
-        if (f) changedSet.add(f.replace(/\\/g, '/'));
+        if (!f) continue;
+        const rel = f.replace(/\\/g, '/');
+        // 默认变更集忽略 gate 自身工具产物与未改动的 kit 基线安装文件（避免默认 preflight 被治理/工具产物噪声淹没）；
+        // 显式 --files 或已跟踪文件改动仍按受保护路径严格校验。
+        if (isToolArtifactPath(rel) || isGateInternalLedgerPath(rel)) continue;
+        if (statusCode === '??' && isUnchangedKitBaselineFile(ctx.repoRoot, rel, KIT_BASELINE_CACHE)) continue;
+        changedSet.add(rel);
       }
     } catch {
       push(taskDoc, 1, '无法读取 git status 工作区改动；fail-closed 拒绝在无法确认改动范围时放行 preflight（请提供基线或修复 Git 元数据）');
@@ -434,6 +491,7 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
   }
 
   for (const f of Array.from(changedSet).sort()) {
+    if (isGateInternalLedgerPath(f)) continue;
     if (isProtectedGovernancePath(f)) {
       push(taskDoc, 1, `改动文件【${f}】属于门禁/身份/治理契约托管禁改区（AGENTS.md、contracts/**、.sdlc 治理与工具产物目录、脚本、模板、规范、kit-manifest 等），任何任务包均不得写入`);
       continue;

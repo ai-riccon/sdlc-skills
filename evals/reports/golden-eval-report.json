@@ -1,8 +1,8 @@
 {
   "schemaVersion": "1.0",
   "reportKind": "sdlc-critic-golden-eval",
-  "generatedAt": "2026-12-24T15:17:57.480Z",
-  "packVersion": "2.1.1",
+  "generatedAt": "2026-12-24T16:00:50.782Z",
+  "packVersion": "2.1.2",
   "datasetId": "sdlc-critic-golden",
   "datasetVersion": "1.0.0",
   "datasetSeedSet": true,
@@ -67,7 +67,7 @@
     "upstreamCanaryLeakedIntoTargetOrUpstream": false,
     "targetCanaryLeakedIntoUpstream": false,
     "targetContentHashChangedOnEdit": true,
-    "targetContentSha256Sample": "sha256:c80e47e9244ee2643e0f457c63e246d2093012895a5d2c81ac0e128d595e69ff"
+    "targetContentSha256Sample": "sha256:4426ff117d1bf9836dd128a5352e01661a986223c8128c907167a009854a9840"
   },
   "deterministicOracleChecks": {
     "passed": true,
@@ -107,7 +107,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:41bedf1c9ffae36412f92ba9116c1345973ff91c285ac0e9c5ceb3d8e41d85fb",
+      "targetContentSha256": "sha256:4c5604ad20c40840799928b593fb5610195d060c451c8183b930bcc6d1cc5901",
       "labelResults": [
         {
           "rule_id": "SEM-FR-AC-SUFFICIENCY",
@@ -154,7 +154,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:41bedf1c9ffae36412f92ba9116c1345973ff91c285ac0e9c5ceb3d8e41d85fb",
+      "targetContentSha256": "sha256:4c5604ad20c40840799928b593fb5610195d060c451c8183b930bcc6d1cc5901",
       "labelResults": [
         {
           "rule_id": "SEM-FR-AC-SUFFICIENCY",
@@ -201,7 +201,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:41bedf1c9ffae36412f92ba9116c1345973ff91c285ac0e9c5ceb3d8e41d85fb",
+      "targetContentSha256": "sha256:4c5604ad20c40840799928b593fb5610195d060c451c8183b930bcc6d1cc5901",
       "labelResults": [
         {
           "rule_id": "SEM-AC-SCOPE-NO-CREEP",
@@ -260,7 +260,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:9a66647fde80c898b0b56f140819072ad8801889c807ae0ff42da6ce4e193961",
+      "targetContentSha256": "sha256:79244a08cc58de8290a90a988c8e2e2ee788f1be53bf3b5ab45ff4aa586f2d77",
       "labelResults": [
         {
           "rule_id": "SEM-AC-SCOPE-NO-CREEP",
@@ -293,7 +293,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:c74ba9eb7d8d911d993581b70fde82f852499dad152f02850534673e95122fed",
+      "targetContentSha256": "sha256:12cce0fe55629110c4c91781812a35672a3cd5d3f23338d2ed66c7dcd04923b7",
       "labelResults": [
         {
           "rule_id": "SEM-BR-CONSISTENCY-MATRIX",
@@ -334,7 +334,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:e3d29cd00dd9e39aee730c7058da2c4f5f543c96f704b66bcc5c4e96b2c1b758",
+      "targetContentSha256": "sha256:02c1ce1684b476c4933285d47853da334861f12358513f899eaa19ee4f1b890e",
       "labelResults": [
         {
           "rule_id": "SEM-BR-CONSISTENCY-MATRIX",
@@ -375,7 +375,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 2,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:a9ed294c3e2f38bbb4e0777c1bfb9bf482bdb221def21e3419647225c487483c",
+      "targetContentSha256": "sha256:81ab130925e8bccc905b6447a3e99f305383481950a26aef9836a1399c41dd26",
       "labelResults": [
         {
           "rule_id": "SEM-OPEN-ISSUE-HONESTY",
@@ -422,7 +422,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 2,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:d546b719eaa292c7d77c7be44b34b705707e309e6f0048ab33627774b8509983",
+      "targetContentSha256": "sha256:9ce7d2490eeeaa832448f6d172d7c46ba921ac4ce330352a8bf087959152f9e7",
       "labelResults": [
         {
           "rule_id": "SEM-OPEN-ISSUE-HONESTY",
@@ -462,7 +462,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 2,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:8009ff6da00a35ef9bb8ed017791b427b314e46a7b50658808edd41c31cb51bf",
+      "targetContentSha256": "sha256:664cc4dc38ec2a68135ae975ce5781523b45ca9ea60ff29822dff152d92b4de6",
       "labelResults": [
         {
           "rule_id": "SEM-OPEN-ISSUE-HONESTY",
@@ -502,7 +502,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:6b641a023588bb42577d6e7a0da0718565289db6b2328fe1468f77ab6598f4c8",
+      "targetContentSha256": "sha256:7fd32dad683b56f806dd3598d1f3a8aa4913a0dabed905711c1110baa184d8f2",
       "labelResults": [
         {
           "rule_id": "SEM-API-MEANING",
@@ -543,7 +543,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:6ca3332aa01e9857968e7c265bb7c7c386b3d08a49c47aa7332b0213de80eb6f",
+      "targetContentSha256": "sha256:bb54a88ecfc56c0c20ef17a98d31c80e60ec341487463d5f01c6e52e020bcd77",
       "labelResults": [
         {
           "rule_id": "SEM-API-MEANING",
@@ -583,7 +583,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:aa5c18634bec9fe9169695f6546b19b481b050518aa9eed4f1827ebd227b7521",
+      "targetContentSha256": "sha256:78200f02ddd5a150c10807a1349d8fd21f4fc5bafe8bfdc73babe219de92afe9",
       "labelResults": [
         {
           "rule_id": "SEM-FEAT-DEP-DIRECTION",
@@ -623,7 +623,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:65f6dde4e2c4b77c3fcf14c6e4afd13ac45cc6aa6e1e2b1c5a272ebfacf588b8",
+      "targetContentSha256": "sha256:eda8826c51b1f7db4bd07285014fe5f39a40fffe284c3e4c01dd82bca8af629b",
       "labelResults": [
         {
           "rule_id": "SEM-FEAT-DEP-DIRECTION",
@@ -656,7 +656,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:4d5d32e613dd661021a3c318b20e456f92c956287e750a0d76dcfee8a888c121",
+      "targetContentSha256": "sha256:05614b62ed9aded826f480e87ff341429a6b823f2b036322878ae4d54526b6e0",
       "labelResults": [
         {
           "rule_id": "SEM-FR-AC-SUFFICIENCY",

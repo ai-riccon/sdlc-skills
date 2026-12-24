@@ -1,12 +1,12 @@
 ---
 name: sdlc-test-driven-development
 description: 编码阶段按“先写失败测试(红)→最小实现(绿)→重构”推进，用例绑定 AC 并产出真实 JUnit XML 证据。当用户要求写代码、修 BUG、按任务包实现或 TDD 时触发；不写需求/设计文档。
-version: "2.1.1"
+version: "2.1.2"
 ---
 
 # 测试驱动开发（TDD）
 
-> 契约生成 pack 2.1.1/kit 2.1.1/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.2/kit 2.1.2/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
