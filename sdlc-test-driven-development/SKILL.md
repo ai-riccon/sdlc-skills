@@ -1,5 +1,5 @@
 ---
-name: test-driven-development
+name: sdlc-test-driven-development
 description: 编码阶段按“先写失败测试(红)→最小实现(绿)→重构”推进，用例绑定 AC 并产出真实 JUnit XML 证据。当用户要求写代码、修 BUG、按任务包实现或 TDD 时触发；不写需求/设计文档。
 version: "2.0.0"
 ---
@@ -26,20 +26,20 @@ version: "2.0.0"
 | 上游（只读） | TASK 生成区切片 + 现有测试框架 |
 | 下游接收 | sdlc-implement（交付说明）；sdlc-test-execution（执行报告） |
 | 权限红线 | 禁改测试期望迎合错实现；禁删失败测试；禁越 write_scope 或改门禁脚本 |
-| 状态纪律 | 只写 `draft`/`in_review`；禁手写 `effective`，禁代填评审或签发人。 |
+| 状态纪律 | 起草阶段只写 `draft`（`in_review` 由 `review-submit` 或评审流程写入）；禁手写 `effective`，禁代填评审或签发人，禁手改头部粗体摘要行。 |
 
 ## 3. 上下文装配（唯一入口）
 
 在目标项目根目录执行：
 
 ```bash
-node docs/00-governance/scripts/sdlc-gate.cjs context build --skill test-driven-development --task <TASK编号>
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-test-driven-development --task <TASK编号>
 ```
 
 - 先运行 `docpack verify` 确认任务包快照有效；编码切片已内嵌在 TASK 第 3 节。
 - 下方 `context build` 补充写路径边界、真实断言与快照纪律规则。
-- 执行前门禁：先读 `docs/standards/AGENTS.md` 与 `agent-collaboration-guideline.md` 明确适用规范；意图、上下文边界或规则冲突不清时停止并上报，不自行豁免。
-- P0 上下文覆盖 100%（P0 语义卡全注入，机器 P0 给索引由门禁拦截）；非 P0 按技能相关性打分与预算（默认 1200 token，`--max-tokens` 可调）裁剪，省略 ID 见 `omittedNonP0Ids`。
+- 执行前先读 `docs/standards/AGENTS.md` 明确适用规范；意图或边界不清时停手上报，不自行豁免。
+- P0 卡片 100% 覆盖注入；非 P0 按相关性在默认 1200 token（`--max-tokens` 可调）预算内裁剪，省略项见 `omittedNonP0Ids`。
 
 ## 4. 产出契约与模板入口
 
@@ -60,11 +60,10 @@ node docs/00-governance/scripts/sdlc-gate.cjs exec --branch <当前分支名> --
 node docs/00-governance/scripts/sdlc-gate.cjs trace --junit <JUnit XML路径>
 ```
 
-- **退出码**：0=通过；1=违规（按 `rule_id` 修复）；2=环境/参数错（0 文档、未初始化 kit、未知参数、Node<20）；3=需后续动作（升级未迁移、基线被篡改）。
-- **版本锁**：`lint` 校验 `kit-manifest.json` 与门禁版本一致，不一致报 `INSTALL-VERSION-LOCK`（exit 2），须先升级 kit。
-- **规范符合性 review（必须执行）**：逐项核对适用规范，证据等级：实测/推断/猜测（未执行不得写通过）。
-- **改动清单与漂移检查（必须执行）**：输出与交接须列出新增/修改/删除文件清单，核对改动落实且无漂移、引用与 Git 状态一致。
+- **退出码与版本锁**：0=通过；1=规则违规（按 rule_id 修复）；2=环境/参数/版本锁（`INSTALL-VERSION-LOCK` 须先升级 kit）或未知参数；3=需后续动作（迁移确认等）。
+- **必做自检与披露**：逐项核对规范符合性（证据分实测/推断/猜测，未执行禁写通过）；交接列出全部改动文件清单并确认无漂移。
 
 代码与证据闭环：
 
-- 代码经 MR/PR + CI 门禁全绿（lint / trace --junit / exec）合入；若交付 `DELIVERY` 文档，按 review-pack → review-submit → 真人 approve 签发。
+- 代码与测试经 MR + CI 门禁（`lint` / `trace --junit <JUnit XML>` / `exec preflight`）全绿后由人工评审合入，不走 `approve`。
+- `DELIVERY`（无 `code`/`status`/`version`）随代码同 MR 提交，靠上方 `lint --path` + MR 评审闭环；禁调 `review-pack`/`review-submit`/`approve`（工具拒绝）。

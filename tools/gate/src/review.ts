@@ -138,13 +138,32 @@ export function applyPreReviewState(d: Doc, ctx: RepoContext, opts: { reviewMode
   const upstream = currentUpstreamSnapshot(d, ctx);
   fm.upstream = upstream;
 
-  // Append deterministic 变更记录 row (independent of verdict so hash stable across outcomes)
+  // Append deterministic 变更记录 row (independent of verdict so hash stable across outcomes).
+  // Locate table on d.body by line scan: doc-model analyzeBody runs on §3-blanked ownBodyForAst, so its
+  // startOffset/endOffset belong to a different coordinate space for TASK with non-empty generated slices.
   let body = normalizeLfOnly(d.body);
-  const changeTable = d.tables.filter(t => /变更记录|修订记录/.test(t.section)).slice(-1)[0];
   const today = todayPlus8();
-  if (changeTable) {
-    const headers = changeTable.headers;
-    const verCol = headers.findIndex(h => /版本/.test(h));
+  const linesArr = body.split('\n');
+  let secStartLine = -1;
+  for (let i = linesArr.length - 1; i >= 0; i--) {
+    if (/^##\s*(?:\d+[.、]\s*)?(?:变更记录|修订记录)\s*$/.test(linesArr[i])) { secStartLine = i; break; }
+  }
+  let tblStartLine = -1, tblEndLine = -1;
+  if (secStartLine >= 0) {
+    let secEndLine = linesArr.length;
+    for (let i = secStartLine + 1; i < linesArr.length; i++) { if (/^##\s/.test(linesArr[i])) { secEndLine = i; break; } }
+    for (let i = secStartLine + 1; i < secEndLine - 1; i++) {
+      if (linesArr[i].trim().startsWith('|') && /^\s*\|(?:\s*:?-{2,}:?\s*\|)+\s*$/.test(linesArr[i + 1])) {
+        tblStartLine = i;
+        let j = i + 2;
+        while (j < secEndLine && linesArr[j].trim().startsWith('|')) j++;
+        tblEndLine = j;
+        break;
+      }
+    }
+  }
+  if (tblStartLine >= 0 && tblEndLine > tblStartLine + 1) {
+    const headers = linesArr[tblStartLine].split('|').slice(1, -1).map(c => c.trim());
     const cells = headers.map(h => {
       if (/版本/.test(h)) return signingVersion;
       if (/日期|时间/.test(h)) return today;
@@ -152,11 +171,9 @@ export function applyPreReviewState(d: Doc, ctx: RepoContext, opts: { reviewMode
       if (/人|作者|修改者/.test(h)) return d.author || 'agent:author';
       return '评审基线同步：冻结送审版本与上游快照';
     });
-    if (verCol < 0 && cells.length > 0) cells[0] = signingVersion;
     const newRow = '| ' + cells.map(cleanTableCell).join(' | ') + ' |';
-    const seg = body.slice(changeTable.startOffset, changeTable.endOffset);
-    const newSeg = seg.trimEnd() + '\n' + newRow;
-    body = body.slice(0, changeTable.startOffset) + newSeg + body.slice(changeTable.endOffset);
+    linesArr.splice(tblEndLine, 0, newRow);
+    body = linesArr.join('\n');
   } else {
     body = body.trimEnd() + `\n\n## 变更记录\n\n| 版本 | 日期 | 修改人 | 变更说明 | 批准人 |\n| --- | --- | --- | --- | --- |\n| ${signingVersion} | ${today} | ${cleanTableCell(d.author || 'agent:author')} | 评审基线同步：冻结送审版本与上游快照 | 待签发 |\n`;
   }
@@ -184,6 +201,17 @@ function findTargetDoc(ctx: RepoContext, targetArg: string): { doc?: Doc; absPat
   return { absPath, raw: '' };
 }
 
+export function nonApprovalGateMessage(type: string): string {
+  const map: Record<string, string> = {
+    CR: 'CR（变更请求）不走 review-pack / review-submit / approve 生效链（requiresApprovalSignature=false，无 version/status）。请按结论（待评审/处理中/已接受待迁移/已完成/已拒绝）与提出方确认（待确认/已确认）状态机处置，并用 lint 与 exec（EXEC-CR-GATE）校验结清；上游修订后由上游重新 approve 并刷新下游 docpack。',
+    DELIVERY: 'DELIVERY（交付说明）不走 review-pack / review-submit / approve（requiresApprovalSignature=false，无 code/status/version）。请随代码提交 MR，通过 lint / trace --junit / exec 机器门禁与 MR 人工评审闭环。',
+    TC: 'TC（测试用例集）为多行登记表（noCode=true，无文档级 code），不走 review-pack / review-submit / approve。请保持 draft/in_review 起草，经 MR 人工评审（需要时评审人核验头部评审/确认字段）并通过 lint / trace 门禁闭环。',
+    BUG: 'BUG（缺陷登记）为多行登记表（noCode=true，无文档级 code），不走 review-pack / review-submit / approve。请通过 lint / trace 与缺陷行逃逸归因门禁（关闭行禁待归因并须关联 gate_improvement_ref）及 MR 评审闭环。',
+    REVIEW: 'REVIEW（评审报告）由 review-submit 机器生成并自动写入状态与哈希绑定（requiresApprovalSignature=false），禁止再对其执行 review-pack / review-submit / approve。',
+  };
+  return map[type] || `该文档类型 ${type} 的 requiresApprovalSignature=false，不走 review-pack / review-submit / approve 生效链，请按对应规范流程与 lint 门禁闭环。`;
+}
+
 export function buildReviewPack(opts: {
   repoRoot: string;
   target: string;
@@ -198,6 +226,9 @@ export function buildReviewPack(opts: {
   const { doc, absPath } = findTargetDoc(ctx, opts.target);
   if (!doc || !doc.type || doc.unrecognized) {
     return { ok: false, exitCode: 1, message: `无法识别的目标文档：${opts.target}（须属于 21 类受治理模板文档）` };
+  }
+  if (!doc.spec || doc.spec.requiresApprovalSignature === false) {
+    return { ok: false, exitCode: 1, message: nonApprovalGateMessage(doc.type) };
   }
   const reviewMode = opts.mode || 'independent';
   const pre = applyPreReviewState(doc, ctx, { reviewMode, bump: opts.bump });
@@ -392,6 +423,9 @@ export function submitReview(opts: {
   const ctx = buildRepoContext({ repoRoot });
   const { doc: target, absPath: targetAbs } = findTargetDoc(ctx, targetAbsResolved);
   if (!target || !target.type) return { ok: false, exitCode: 1, message: `目标文档类型无法识别：${opts.target}` };
+  if (!target.spec || target.spec.requiresApprovalSignature === false) {
+    return { ok: false, exitCode: 1, message: nonApprovalGateMessage(target.type || '') };
+  }
   if (!target.code || target.code !== result.target_code) {
     return { ok: false, exitCode: 1, message: `评审结果 target_code=${result.target_code} 与目标文档编号 ${target.code || '(空)'} 不一致` };
   }
@@ -633,6 +667,9 @@ export function approveDocument(opts: {
   if (!target || !target.type || !target.spec) {
     return { ok: false, exitCode: 1, step: 'step0-locate', message: '目标不是可识别的受治理模板文档，拒绝签发' };
   }
+  if (target.spec.requiresApprovalSignature === false) {
+    return { ok: false, exitCode: 1, step: 'step0-locate', message: nonApprovalGateMessage(target.type) };
+  }
 
   // Kit manifest version lock enforced for approve unless explicitly skipped in tests
   if (!opts.skipKitLock) {
@@ -728,7 +765,7 @@ export function approveDocument(opts: {
   }
 
   // Step 6: SemVer & 变更记录 consistency
-  const ver = String(target.version || '').trim();
+  const ver = String(target.version || target.frontmatter?.version || '').trim();
   const verOk = target.spec.requiresEffectiveVersion ? /^v[1-9]\d*\.(\d+)(\.\d+)?$/.test(ver) : /^v\d+\.\d+(\.\d+)?$/.test(ver);
   if (!verOk) {
     return { ok: false, exitCode: 1, step: 'step6-semver-changelog', message: `版本号不符合签发要求（当前=${ver || '(空)'}，${target.spec.requiresEffectiveVersion ? '已生效正式文档须为 v1.0 及以上' : '须为 vX.Y'}）` };

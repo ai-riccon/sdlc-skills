@@ -78,6 +78,35 @@ test('L1-02 21 类模板全类型组合链：docpack build + lint + 图引用 tr
     rules: ['TRACE-GRAPH-FIELDS-ONLY', 'TRACE-ORPHAN-MATRIX', 'TRACE-TR-RELEASE-STATE', 'TRACE-COVERAGE-ALL-ITEMS'],
   });
   assert.equal(traceGraph.findings.filter((f) => f.severity === 'error').length, 0, `组合链 trace 图/矩阵/检查项应 0 error:\n${traceGraph.findings.map((f) => `${f.rule_id} ${f.file}: ${f.message}`).join('\n')}`);
+
+  // 签发边界与 TASK 签发防回归：requiresApprovalSignature=true 恰好 16 类，TASK 可全链 approve；其余 5 类入口拒绝且目标字节零变化
+  const signableTypes = Object.keys(c.types).filter((t) => c.types[t].requiresApprovalSignature !== false).sort();
+  assert.deepEqual(signableTypes, ['ADR', 'API', 'DB', 'FEAT', 'INCIDENT', 'ITER', 'MOD', 'PRD', 'RELEASE', 'RUNBOOK', 'SECURITY', 'TASK', 'TD', 'TP', 'TR', 'UIUX'], 'requiresApprovalSignature=true 必须恰好为 16 类文档');
+  const taskSign = runReviewAndApprove(sb, SAMPLE_PLACEMENT.TASK.relPath);
+  assert.ok(taskSign.ok, `TASK 必须能通过 review-pack -> review-submit -> approve 生效：${JSON.stringify(taskSign.appRes || taskSign.subRes || taskSign).slice(0, 500)}`);
+  assert.match(readText(path.join(sb, SAMPLE_PLACEMENT.TASK.relPath)), /^status:\s*effective\s*$/m, 'TASK 签发后 frontmatter status 必须为 effective');
+  const reviewsDir = path.join(sb, 'docs', '00-governance', 'reviews');
+  const reviewFiles = fs.readdirSync(reviewsDir).filter((f) => f.endsWith('.md'));
+  assert.ok(reviewFiles.length > 0, '前置评审应已生成至少一份 REVIEW 报告');
+  const nonSigDocs = [
+    { type: 'CR', rel: SAMPLE_PLACEMENT.CR.relPath },
+    { type: 'DELIVERY', rel: SAMPLE_PLACEMENT.DELIVERY.relPath },
+    { type: 'TC', rel: SAMPLE_PLACEMENT.TC.relPath },
+    { type: 'BUG', rel: SAMPLE_PLACEMENT.BUG.relPath },
+    { type: 'REVIEW', rel: path.posix.join('docs', '00-governance', 'reviews', reviewFiles[0]) },
+  ];
+  for (const item of nonSigDocs) {
+    const abs = path.join(sb, item.rel);
+    const before = fs.readFileSync(abs);
+    const rp = runCli(sb, ['review-pack', '--file', item.rel]);
+    assert.equal(rp.code, 1, `${item.type} review-pack 必须 exit 1 拒绝`);
+    assert.match(String(rp.stdout) + String(rp.stderr), /不走 review-pack|requiresApprovalSignature=false/, `${item.type} review-pack 拒绝原因须明确说明不走 approve 链`);
+    const sub = runCli(sb, ['review-submit', '--file', item.rel, '--report', 'nonexistent-critic.json']);
+    assert.equal(sub.code, 1, `${item.type} review-submit 必须 exit 1 拒绝`);
+    const ap = runCli(sb, ['approve', '--file', item.rel, '--signer', '王芳']);
+    assert.equal(ap.code, 1, `${item.type} approve 必须 exit 1 拒绝`);
+    assert.ok(fs.readFileSync(abs).equals(before), `${item.type} 被拒后目标文件字节必须完全未变（禁止污染 frontmatter）`);
+  }
   void c;
 });
 
@@ -227,7 +256,7 @@ test('L1-06 Codegen --check 零漂移；临时副本篡改被检出；契约一�
   }
   const manifest = readText(path.join(REPO_ROOT, 'manifest.yaml'));
   let skillCount = 0;
-  for (const m of manifest.matchAll(/-\s+(sdlc-[a-z0-9-]+|grilling|test-driven-development)\s*$/gm)) {
+  for (const m of manifest.matchAll(/-\s+(sdlc-[a-z0-9-]+)\s*$/gm)) {
     fs.cpSync(path.join(REPO_ROOT, m[1]), path.join(mirror, m[1]), { recursive: true });
     skillCount++;
   }
@@ -269,23 +298,31 @@ test('L1-07 16 技能上下文装配：P0 覆盖 100%，13 个规则加载型 SD
     const r = LIB.buildContext({
       repoRoot: base.root,
       skill,
-      feature: skill === 'grilling' || skill === 'test-driven-development' ? undefined : 'FEAT-AUTH-01',
+      feature: skill === 'sdlc-grilling' || skill === 'sdlc-test-driven-development' ? undefined : 'FEAT-AUTH-01',
       task: ['sdlc-implement', 'sdlc-test-execution'].includes(skill) ? 'TASK-AUTH-02-01' : undefined,
     });
     assert.ok(r.ok, `${skill} context build 应成功`);
+    assert.ok(fs.statSync(path.join(REPO_ROOT, skill, 'SKILL.md')).size < 6144, `${skill}/SKILL.md 磁盘字节必须 <6144`);
     assert.equal(r.cards.p0Coverage, 1, `${skill} P0 规则卡片覆盖率必须 100%`);
     assert.equal(r.cards.p0Injected, r.cards.p0Total, `${skill} P0 注入数须等于 P0 总数`);
     ratios[skill] = r.tokens.vsPreRefactorRuleContextReductionPct;
     p0s[skill] = `${r.cards.p0Injected}/${r.cards.p0Total}`;
+    if (skill === 'sdlc-grilling' || skill === 'sdlc-test-driven-development') {
+      const legacyName = skill === 'sdlc-grilling' ? 'grilling' : 'test-driven-development';
+      const legacyRun = LIB.buildContext({ repoRoot: base.root, skill: legacyName });
+      assert.equal(legacyRun.ok, true);
+      assert.equal(legacyRun.skill, skill);
+      assert.equal(legacyRun.markdown, r.markdown, '旧技能别名 ' + legacyName + ' 装配上下文应与规范名完全一致');
+    }
   }
-  // grilling 是非规格规则加载型访谈技能（旧基线仅 414 token 纯访谈提示词），单独披露不混入规格技能压降均值
-  const ruleConsumingSdls = skills.filter((s) => !['grilling', 'test-driven-development', 'sdlc-install'].includes(s));
+  // sdlc-grilling 是非规格规则加载型访谈技能（旧基线仅 414 token 纯访谈提示词，原名 grilling），单独披露不混入规格技能压降均值
+  const ruleConsumingSdls = skills.filter((s) => !['sdlc-grilling', 'sdlc-test-driven-development', 'sdlc-install'].includes(s));
   assert.equal(ruleConsumingSdls.length, 13);
   for (const s of ruleConsumingSdls) {
     assert.ok(ratios[s] >= 60, `${s} 规则上下文压降 ${ratios[s]}% 应 ≥60%`);
   }
   assert.ok(ratios['sdlc-install'] >= 60, `sdlc-install 规则上下文压降 ${ratios['sdlc-install']}% 应 ≥60%`);
-  process.stdout.write(`\n[context-metrics] 13个SDLC规格技能规则压降范围=${Math.min(...ruleConsumingSdls.map((s) => ratios[s]))}%..${Math.max(...ruleConsumingSdls.map((s) => ratios[s]))}%；TDD=${ratios['test-driven-development']}%；grilling（非规格规则技能，旧基线414 token）=${ratios['grilling']}%；16/16 P0覆盖=100%\n`);
+  process.stdout.write(`\n[context-metrics] 13个SDLC规格技能规则压降范围=${Math.min(...ruleConsumingSdls.map((s) => ratios[s]))}%..${Math.max(...ruleConsumingSdls.map((s) => ratios[s]))}%；TDD=${ratios['sdlc-test-driven-development']}%；sdlc-grilling（非规格规则技能，旧基线414 token）=${ratios['sdlc-grilling']}%；16/16 P0覆盖=100%\n`);
   void runOnBase;
   void trackDir;
 });

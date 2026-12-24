@@ -1,159 +1,135 @@
 # <项目> 研发仓库
 
 **负责人**：___（代码所有者，见 `docs/00-governance/ownership-matrix.md`）
-**仓库用途**：承载项目代码与研发文档（需求 → 任务包 → 代码 → 测试 → 发布），文档默认放在 `docs/`。
+**仓库用途**：承载项目代码与研发文档（需求 → 技术设计 → 契约 → 任务包 → 代码 → 测试 → 发布 → 运维），文档默认放在 `docs/`。
 **本地启动**：___（环境依赖、构建、启动、测试命令；代码入库后补充）
 
-本仓库同时承载代码与研发文档。文档默认放在 `docs/` 内，与代码同版本管理；确需放到飞书等外部平台的文档，在 `docs/README.md` §3 登记，通过 MCP 读写，仓库不保存正文副本。
+本仓库使用 **sdlc-skills kit v2.0.0**（模板契约 `v2.0`）管理研发文档与门禁：所有检查逻辑集中在自包含门禁引擎 `docs/00-governance/scripts/sdlc-gate.cjs`（同文件另存为入口别名 `sdlc-context.cjs`），7 个 `.ps1` 只是转发参数的薄包装。
 
 ## 先读什么
 
 | 你是 | 从哪里开始 |
 |---|---|
-| Agent | `AGENTS.md` → `docs/standards/AGENTS.md` → 任务包 §2 引用区 |
-| 研发 | `docs/README.md`（文档索引与目录结构） |
-| 需求负责人 | `docs/requirements/`：L1 需求总纲 → L2 模块需求文档 → L3 特性卡 |
-| 项目负责人 | `docs/00-governance/`（所有权矩阵、单一事实源规则、追溯矩阵、模板） |
+| Agent | 项目根 `AGENTS.md`（托管块 + 自定义块）→ `docs/standards/AGENTS.md` → `context build` 装配结果 → 任务包 §2 引用区与 §3 生成区切片 |
+| 项目负责人 / R10 | `docs/README.md`（文档索引、编号、状态与门禁）、`ownership-matrix.md`（角色分工）、`ssot-rules.md`（单一事实源与变更纪律） |
+| 需求负责人 R1 | `docs/requirements/`：PRD 需求总纲 → MOD 模块需求 → FEAT 特性卡（上游必须先 `effective` 才进入下游设计） |
+| 开发与测试 R6 / R7 | `docs/tasks/`（TASK 与 DELIVERY）、`docs/testing/`（TP / TC / TR / BUG）与下方命令速查 |
 
-文档层级：**L1 需求总纲 → L2 模块需求文档 → L3 特性卡 → L4 任务包**。任务包是最小开发单位，也是 Agent 的唯一上下文入口。
+文档层级：**PRD（需求总纲）→ MOD（模块需求）→ FEAT（特性卡）→ TASK（任务包）**；任务包是最小开发单位，编码前必须满足上游已生效、切片快照一致并通过执行门禁。
 
 ## 目录
 
 | 路径 | 内容 |
 |---|---|
-| `AGENTS.md` | Agent 入口（读取顺序、上下文边界、禁止事项） |
-| `docs/README.md` | 文档索引、编号规则、状态、门禁 |
-| `docs/standards/` | 规范副本（17 份规范 + AGENTS.md 索引，整体替换升级） |
-| `docs/00-governance/` | 治理文件、21 份模板、7 个脚本、变更请求、审计/评审 |
-| `docs/requirements/` | 需求总纲、模块需求文档、特性卡 |
-| `docs/design/<域>/` | 技术方案、ADR、接口与契约、数据库设计、UI/UX |
-| `docs/tasks/<域>/<特性>/` | 任务包、交付说明 |
-| `docs/testing/<域>/` | 测试计划、用例集、测试报告、缺陷登记 |
-| `docs/project/` | 迭代计划、发布计划与记录 |
-| `docs/operations/` | 值班手册、故障复盘、安全事件 |
-| `docs/examples/` | 任务包填写示例 |
-| `sdlc-skills/` | 团队角色技能包（安装、完整手册见 `sdlc-skills/README.md`） |
+| `AGENTS.md` | Agent 入口与项目规约；`SDLC-KIT:MANAGED` 托管块由 kit 维护，项目自定义写入 `PROJECT:CUSTOM` 或块外 |
+| `docs/README.md` | 文档索引、目录结构、外部平台登记（§3）、21 类清单（§4）、编号规则（§5）、状态与版本（§6）、门禁（§7）、维护（§9） |
+| `docs/00-governance/` | 所有权矩阵、单一事实源规则、设计决策、追溯矩阵、错误码表、模板（`templates/`）与门禁脚本（`scripts/`）、CR 目录（`changes/`）与评审报告目录（`reviews/`） |
+| `docs/standards/` | 随 kit 分发的研发规范（`replace` 类文件，升级时随官方版本替换，不要手改；项目自有约定写到项目自有文档） |
+| `.sdlc/` | 项目本地配置与机器状态：`owners.yaml`（真人签发白名单，项目负责人手工维护）、`roles.yaml`（额外业务角色词典）、`approval-audit.jsonl`、`review-packs/`、`mcp-cache/`、`metrics-baseline.json`（不提交敏感缓存） |
 
-## 校验脚本
+## 21 类文档与生效路径（最重要的边界）
 
-```powershell
-# 文档模板、头部字段、状态、评审/确认格式、模板章节、占位符、FEAT FR↔AC、API 关联接口项与契约配套检查（扫描含 reviews/）
-pwsh docs/00-governance/scripts/doc-lint.ps1
+文档 frontmatter 的 `status` 只有 `draft` / `in_review` / `effective` / `deprecated` 四种合法值（CR、DELIVERY 模板无 `status` 字段）。**Agent 起草只写 `draft`，绝不手写 `status: effective`、绝不代填 `approval`、绝不手改正文头部 `**状态**`/`**评审/确认**` 粗体摘要行。**
 
-# 需求侧零技术内容检查（PRD / MOD / FEAT）
-pwsh docs/00-governance/scripts/check-req-layering.ps1
+- **16 类走「隔离 Critic 评审 + 真人 approve」生效**（`requiresApprovalSignature: true`，均具文档级编码）：
+  `PRD`、`MOD`、`FEAT`、`TD`、`ADR`、`API`、`DB`、`UIUX`、`TASK`、`TP`、`TR`、`ITER`、`RELEASE`、`RUNBOOK`、`INCIDENT`、`SECURITY`。
+  其中 `RUNBOOK` 的文档编码由契约固定为 `RUNBOOK-OPS`（模板 frontmatter 不写 `code` 属正常）；`RELEASE` 的 `code`/`版本号` 是发布版本（如 `v1.0.0`），文档自身版本在 `version`（如 `v1.0`）；`TASK` 初始 frontmatter 无 `version`，由 `review-submit` 注入送审版本后供 `approve` 校验。
+  标准链路（由 **`.sdlc/owners.yaml` 登记的非起草人**执行 `approve`，Agent 不得自行执行）：
 
-# 任务包引用区校验 / 生成区构建 / 上游变更后刷新
-pwsh docs/00-governance/scripts/docpack.ps1 verify  docs/tasks/<域>/<特性>/<任务包>.md
-pwsh docs/00-governance/scripts/docpack.ps1 build   docs/tasks/<域>/<特性>/<任务包>.md
-pwsh docs/00-governance/scripts/docpack.ps1 refresh docs/tasks/<域>/<特性>/<任务包>.md
+  ```bash
+  node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档路径> --mode independent --reviewer <独立模型标识>
+  # 未参与本文档起草的独立 Critic 只读 .sdlc/review-packs/ 下的评审包，输出 critic-result.json（覆盖全部 6 个语义 Rubric）
+  node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档路径> --report <critic-result.json>
+  # 以下命令由真人本人审阅后执行（Agent 禁止自行签发）：
+  node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档路径> --signer <owners.yaml 登记的非作者姓名>
+  ```
 
-# 双向追溯预检（需求→设计→任务→测试→发布→事件；反向可回查；输出结构与 §2 覆盖完成度）
-pwsh docs/00-governance/scripts/check-traceability.ps1 -Strict
-pwsh docs/00-governance/scripts/check-traceability.ps1 -Strict -RequireComplete
+- **5 类不走 `approve`**（`requiresApprovalSignature: false`；对这 5 类执行 `review-pack` / `review-submit` / `approve` 会被工具入口拒绝（exit 1）且**零写盘**，切勿强试）：
+  - **CR（变更请求）**：无 `status`/`version`，用 `结论`（`待评审`/`处理中`/`已接受待迁移`/`已完成`/`已拒绝`）与 `提出方确认`（`待确认`/`已确认`）状态机闭环。`exec` 门禁的未结清判定：`结论` 为 `待评审`/`处理中`/`已接受待迁移`，或 `结论` 为 `已完成` 但 `提出方确认` 非 `已确认` 时触发 `EXEC-CR-GATE` 阻塞编码。CR 落实在上游源文档修改后由上游写者重走 `approve`，下游重跑 `docpack build`/`refresh` 并重评重签。
+  - **DELIVERY（交付说明）**：无 `code`/`status`/`version`，随代码同 MR 提交，靠 `lint --path <DELIVERY路径> --junit <JUnit XML>` 0 error 与 MR 人工评审合入。
+  - **TC（测试用例集）与 BUG（缺陷登记）**：多行登记表、无文档级 `code`（`noCode: true`）；TC 用 `用例编号` 列（如 `TC-AUTH-01-001`）绑定 AC，BUG 用缺陷表编号列（如 `BUG-AUTH-001`）登记缺陷。由 R7 以 `draft` 起草，经 MR 人工评审与 `lint` / `trace` 0 error 闭环；Agent 不把文档标为 `effective`（若团队约定由真人评审确认后写 `effective`，`lint` 仍会强制头部评审签字为 `owners.yaml` 登记的非作者真人及真实日期）。BUG 缺陷行关闭时必须完成逃逸归因：`root_cause_stage`、`escaped_upstream_doc`、`should_gate_have_caught`（未关闭行可填 `待归因`），关闭时 `should_gate_have_caught` 为 `yes` 须关联新规则+变异测试改进项（`gate_improvement_ref`），为 `semantic` 须关联新 Rubric+Golden Eval 改进项，目标 48 小时内回流。
+  - **REVIEW（评审报告）**：只能由 `review-submit` 机器生成（`code` 格式 `REVIEW-YYYYMMDD-NNN`），不要手工复制模板冒充评审报告，也不要对 REVIEW 报告再跑评审或 `approve`。
 
-# 从特性卡 §7 单边“依赖特性”生成反向依赖索引
-pwsh docs/00-governance/scripts/build-dependency-index.ps1
+## 全流程与 16 个技能分工（全部 `sdlc-` 前缀）
 
-# 规范库与规范源目录比对（-Apply 整体覆盖）
-pwsh docs/00-governance/scripts/sync-standards.ps1 -Source <规范源目录>
-pwsh docs/00-governance/scripts/sync-standards.ps1 -Source <规范源目录> -Apply
-```
+16 个技能名称统一带 `sdlc-` 前缀，避免与外部第三方同名技能冲突；所有技能写作前用 `context build` 装配本技能规则卡片与上游切片。完整的阶段优先级、逐脚本参数说明与每个技能的标准六要素 Prompt 见上游技能包根 `README.md` 的「软件研发全流程使用指南」章节。
 
-## 规范升级
-
-`docs/standards/` 是技能包 kit 快照的整体副本（17 份规范 + AGENTS.md 索引）。升级时用 `install-kit.ps1 -Action upgrade` 整体替换，不零散改正文；替换后检查 `AGENTS.md`、模板中的章节引用是否仍成立。
-
-## SDLC 全流程与 sdlc-skills 技能使用
-
-`sdlc-skills/` 是团队各角色使用的技能包（当前技能包 v1.3.1、kit 1.2.1）：14 个 `sdlc-*` 技能 + 预装 `grilling`、`test-driven-development`，共 16 个。安装、完整逐技能说明、常见场景与 kit 维护见 `sdlc-skills/README.md`。**Agent 自动起草并填齐可推导内容与执行证据，成员只做关键判断、评审签字与本人状态变更；代码与文档均遵守“变更自上而下、下游不反改上游”，Agent 不替成员评审，不把文档状态改为“已生效/已废弃”。**
-
-```powershell
-# 安装 / 升级 / 检查
-pwsh sdlc-skills/install.ps1
-pwsh sdlc-skills/install.ps1 -Force
-pwsh sdlc-skills/install.ps1 -Check
-
-# 项目 kit 初始化 / 检查 / 升级
-pwsh sdlc-skills/sdlc-install/scripts/install-kit.ps1 -Action init    -ProjectRoot <项目根>
-pwsh sdlc-skills/sdlc-install/scripts/install-kit.ps1 -Action check   -ProjectRoot <项目根>
-pwsh sdlc-skills/sdlc-install/scripts/install-kit.ps1 -Action upgrade -ProjectRoot <项目根>
-```
-
-### 全流程速查：阶段、角色、技能、输入、输出
-
-| 阶段 | 执行角色 | 技能 | 主要输入 | 主要输出 | 关键门禁 |
+| 顺序 / 阶段 | 技能 | 主责角色（Agent 起草） | 前置输入 | 主要输出 | 闭环方式 |
 |---|---|---|---|---|---|
-| 0 初始化/升级 | R10 项目负责人 | `sdlc-install` | 项目根、kit 策略、升级决定 | `AGENTS.md`、`README.md`、docs 骨架、规范/模板/脚本、`kit-manifest.json` | `install-kit check`；`seed` 冲突由 Agent 生成差异与建议合并稿、R10 确认签字 |
-| 1 需求 | R1 需求负责人 | `sdlc-to-requirements`（强制 `grilling`） | 用户意图、现有 PRD/MOD/FEAT、状态/审批证据 | PRD、MOD、FEAT 草稿；拆分粒度与阶段结论；评审清单 | `check-req-layering`、`doc-lint`；人工评审后生效 |
-| 2 技术方案/架构 | R2 技术负责人 | `sdlc-to-tech-design`（强制 `grilling`） | 已生效 MOD、FEAT、AC、约束 | TD（16 节，含 §6 表清单、§7 接口清单）、ADR 提议、评审清单 | 澄清摘要确认；Agent 起草对比/建议与 ADR，架构决策由决策人确认签字；`doc-lint` |
-| 3 接口设计 | R3 接口提供方 | `sdlc-to-api`（强制 `grilling`） | 已生效 TD §7、FEAT/AC、兼容要求 | 接口文档（头部关联 `IF-`，§1 建 `IF → API + operationId` 映射）+ `.openapi.yaml` 契约、评审清单 | 接口项属于 TD §7；文档与契约同 MR；`doc-lint -Strict` |
-| 4 数据库设计 | R4 数据设计负责人 | `sdlc-to-database`（强制 `grilling`） | 已生效 TD §6 基线、数据与迁移/回滚要求 | DB 设计（§1 引用 TD §6 基线并记录逐表五项细化/差异；字段/类型/索引/迁移/回滚）、评审清单 | 表范围与数据主权属于 TD §6，越界须先 CR 修订 TD/ADR；表结构变更按第 15 章评审；不执行生产库 |
-| 5 UI/UX 设计 | R5 设计人员 | `sdlc-to-uiux`（强制 `grilling`） | 已生效 MOD、FEAT/AC、TD 约束 | UIUX 设计稿与标注、评审清单 | 头部含 MOD+FEAT；共享页面列全 FEAT；`doc-lint` |
-| 6 任务包 | R6 开发负责人 | `sdlc-to-tasks`（强制 `grilling`） | 已生效 PRD/MOD/FEAT/TD/API/DB/UIUX、R10 迭代计划 | L4 任务包（A 编写区 / B 引用区 / C 生成区；Agent 起草、R6 确认）、评审清单 | 引用全部生效；`docpack build` 后 `verify`；无阻塞 CR |
-| 7 实现与自检 | R6 / 开发者 | `sdlc-implement` + `test-driven-development` | 明确指定的已生效任务包、`docpack verify`、代码库、编码规范 | 测试与代码（RED→GREEN→REFACTOR）、自检报告、交付说明、MR | 先 verify，范围确定后加载 TDD；交付说明过 `doc-lint`；人工评审 |
-| 8 测试设计 | R7 测试人员 | `sdlc-to-testing`（强制 `grilling`） | 已生效 FEAT（全部 AC）、设计、任务包 | TP 测试计划、TC 测试用例集、评审清单 | `doc-lint`；只做设计，不写 TR/BUG |
-| 9 测试执行 | R7 测试人员 | `sdlc-test-execution` | 明确测试范围/结果任务、已生效 TP/TC、版本/环境/准入、真实执行记录 | 执行记录、TR 测试报告、BUG 登记与回归记录 | Agent 自动归集真实事实、统计与字段并预填准出建议草稿；不关闭缺陷、不定级/改级、不做准入准出决定；R7 复核签字、R10 决定 |
-| 10 发布 | R8 发布负责人 | `sdlc-to-release` | 版本号、发布范围、已生效 TR、交付说明、DB 迁移/回滚 | 发布计划与记录（§1–§10） | 发布前六项逐项给证据；§1/§7 引用 TR；不执行发布 |
-| 11 运维与事件 | R9 运维与安全 | `sdlc-to-operations` | 事实/日志/时间线、关联发布版本、涉及 FEAT/TASK | 值班手册、故障复盘 INC、安全事件 SEC | 时间线带来源、脱敏、不追责；改进项交 R10 入矩阵 §4 |
-| 持续治理 | R10 项目负责人 | `sdlc-governance` | 各角色事实、追溯矩阵、评审记录、排期决定 | 追溯矩阵、设计决策记录、评审报告（`reviews/`）、迭代计划、外部平台登记 | 事实归集不改状态列；`check-traceability -Strict`（发布前 `-RequireComplete`）；`doc-lint -Strict`；变更自上而下 |
-| 横切变更 | 任一角色 | `sdlc-change-request` | 目标文档、变更内容/理由/影响 | CR 记录、处置结论 | 不直接改目标文档；未结清阻塞下游；争议升级 R10 |
+| S0 环境与治理基座（全程最先） | `sdlc-install` | R10 项目负责人 + 维护者 | 技能包目录、目标项目根、真人白名单 | kit 安装/升级/迁移、`.sdlc/owners.yaml` 与 `roles.yaml` 检查 | `install-kit.ps1 -Action check` exit 0、版本锁一致 |
+| S1 需求澄清（按需） | `sdlc-grilling` | R1（业务/产品） | 模糊想法、草稿或上游冲突描述 | 访谈纪要与问题清单（不产受管规格文档） | 结论移交 `sdlc-to-requirements` 落 PRD/MOD/FEAT |
+| S1 需求规格 | `sdlc-to-requirements` | R1 | 业务目标、用户场景、访谈结论 | `PRD` / `MOD` / `FEAT` | `review-pack → review-submit → approve` |
+| S2 技术方案 | `sdlc-to-tech-design` | R2 | 已生效 PRD/MOD/FEAT | `TD`（§7 登记 IF 接口项）/ `ADR` | 上述 `approve` 生效链 |
+| S3 接口契约 | `sdlc-to-api` | R3 | 已生效 FEAT 与 TD（§7 `IF` 项） | `API` + 同目录 `*.openapi.yaml` 并绑定 | `approve` + `API-CONTRACT-MATCH` |
+| S3 数据库设计 | `sdlc-to-database` | R4 | 已生效 TD、FEAT 数据需求 | `DB`（DDL/字段/索引/逻辑删除唯一键） | `approve` |
+| S3 界面交互 | `sdlc-to-uiux` | R5 | 已生效 FEAT、API 错误码语义 | `UIUX`（10 种强制状态） | `approve`（纯后端等不涉及界面时可不做） |
+| S4 任务拆解 | `sdlc-to-tasks` | R6 | 已生效 FEAT/TD/API/DB 等上游 | `TASK`（§2 引用区、§3 生成区、`write_scope`） | `docpack build` → 上述 `approve` 生效链 |
+| S4 测试设计（可与 S4/S5 并行） | `sdlc-to-testing` | R7 | 已生效 FEAT（AC）、TD/API | `TP` + `TC`（绑定 `FR`/`AC`/`IF` 编号） | `TP` 走 `approve`；`TC` 走 MR + `lint`/`trace` |
+| S5 编码实现 | `sdlc-implement` | R6 | 已生效 TASK（`docpack verify` 通过）、`write_scope`、分支规范 | 业务代码 + `DELIVERY` 交付说明 | 代码 MR + CI 门禁；`DELIVERY` 走 `lint` + MR，不走 `approve` |
+| S5 测试驱动开发 | `sdlc-test-driven-development` | R6（配合 R7 用例） | TASK、AC 与接口契约 | 红-绿-重构测试代码与真实 JUnit XML | 测试证据经 `trace --junit` 与 MR/CI 核验 |
+| S6 测试执行 | `sdlc-test-execution` | R7 | 已生效/评审通过的 TP、TC、可测构建与 JUnit | `TR` 测试报告 + `BUG` 缺陷登记与逃逸归因 | `TR` 走 `approve`（发布要求结论为「通过」）；`BUG` 走 MR + 行级归因门禁 |
+| 全程（变更触发，优先于编码） | `sdlc-change-request` | 提出方 / R10 协调 | 上游矛盾、需求/设计变更诉求 | `CR` 记录与修订、结清跟踪 | CR 状态机 + `lint` / `exec`；禁走 `approve` |
+| S7 发布准出 | `sdlc-to-release` | R8（`ITER` 由 R10 滚动制定） | 已生效 TR（结论「通过」）、无未结 CR、包版本 | `RELEASE`（版本号如 `v1.0.0`）/ `ITER`、回滚预案 | `approve` + `sdlc-gate.cjs pre-release` 0 error |
+| S7 运维与安全 | `sdlc-to-operations` | R9 | 部署架构、监控告警、故障/安全事件 | `RUNBOOK`（首次上线前备好）/ `INCIDENT` / `SECURITY` | `approve` + MCP 隔离/凭据扫描门禁 |
+| 全程治理（贯穿各阶段） | `sdlc-governance` | R10 | 各阶段文档、评审记录、实测指标输入 | 追溯矩阵 17 项检查（结论「是/不适用」）、独立评审组织、例外登记、`metrics` 度量 | `trace` 0 error、`metrics` 基线未篡改（exit 0/3） |
 
-**多迭代口径**：需求侧不写迭代编号/版本/排期，迭代归属只由 R10 迭代计划维护；可独立验收的迭代能力拆多个 FEAT；内部里程碑保持一个 FEAT、拆多个任务包跨迭代；任务包完成不等于 FEAT 验收，全部 AC 完成且 R1 验收后才将矩阵状态改为“已验收”；同一 FEAT 分批验收暂不支持，先拆 FEAT，确无法拆分需 R10 批准的受控例外。
+## 任务包（TASK）工作法
 
-**双向追溯链**：`PRD → MOD → FEAT → TD/UIUX/ADR → API/DB → TASK → 代码提交 → TC → TR → BUG → RELEASE → INC/SEC（矩阵 §4）`，由 `traceability-matrix.md` 与 `check-traceability.ps1` 维护。
+1. §2 引用区（`<!-- table:task-refs -->`）7 列：`引用的文档 | 来源 | 定位 | 版本 | 状态 | 需读章节 | 校验值`。R6 或 Agent 起草 `引用的文档`（上游编号如 `MOD-AUTH`）、`来源`（`仓库`）、`定位`（仓库相对路径，如 `docs/requirements/auth/auth-mod.md`）与 `需读章节`。
+2. `需读章节` **只写章节号选择器**（如 `§7`、`§4, §6`、`7-9`、`全文` 或 `*`，区间跨度 ≤50），**不要写中文标题文字**（解析报 `TASK-SLICE-SET-MATCH`）。
+3. `版本`、`状态`（中文，如 `已生效`）、`校验值`（该行所选切片 `slice_sha256` 排序拼接后的 sha256 前 12 位，**不是全文哈希**）以及 §3 `<!-- SDLC:GENERATED:BEGIN -->` 生成区都由 `docpack build`（`refresh` 为同一代码路径）自动写入；`write_scope` 若填写了 `<!-- table:write-scope -->` 表第一列，也会同步回 frontmatter `write_scope` 数组。禁止手改生成区。
+4. 前置与门禁顺序：
+   - 默认要求 §2 引用的上游全部 `status: effective`，否则 `docpack build` 拒绝并 exit 1（`--allow-draft-upstream` 仅限草稿拼装测试）；
+   - 外部引用（`定位` 以 `mcp:` / `http(s)://` / `external:` 开头）须先通过 MCP 拉取正文写入 `.sdlc/mcp-cache/<sha256(loc)前16位>.md`（缺缓存报 `TASK-SLICE-SET-MATCH`），生成区中外部内容会被 `<untrusted_external_source>` 标签隔离；
+   - 修改 §2 引用或上游文档后，重新执行 `docpack build`（或 `refresh`），再执行只读 `docpack verify`（同时核验切片一致与上游 `effective`）；
+   - 写码前执行 `exec preflight`（一次核验分支规范 `^(feat|fix)\/[a-z][a-z0-9-]*\/(TASK-...)$`、未结清 CR、`write_scope` 与上游生效）。
 
-### 各技能使用说明与示例
+## 脚本与命令速查
 
-- **`sdlc-install`**（R10）：输入项目根与操作类型；输出项目 kit 与 `kit-manifest.json`。
-  示例：`用 sdlc-install 对 C:\work\prepaid-card 执行初始化；若存在同名不同内容文件先列冲突清单并停止，完成后运行 install-kit.ps1 -Action check。`
-- **`sdlc-governance`**（R10）：输入各角色事实、矩阵与迭代决定；输出矩阵事实更新、评审报告、设计决策记录、迭代计划、外部平台登记。
-  示例：`用 sdlc-governance 归集 TASK-CARD-01-01、TR-CARD-v1.1 与 v1.0 发布事实，更新追溯矩阵并运行 check-traceability -Strict；状态列只给建议，由我确认。`
-- **`sdlc-to-requirements`**（R1）：输入需求/变更、现有 PRD/MOD/FEAT 与阶段证据；输出 L1/L2/L3 草稿、拆分与阶段结论、评审清单，并运行 `check-req-layering`、`doc-lint`。
-  示例：`用 sdlc-to-requirements 为 MOD-CARD 新增“退款申请”；FEAT-CARD-01 开发中未验收，先判定拆新 FEAT 还是变更，加载 grilling 澄清规则与 AC，再生成草稿，不写迭代号或技术实现。`
-- **`sdlc-to-tech-design`**（R2）：输入已生效 MOD/FEAT/AC 与约束；输出 TD、ADR 提议、评审清单。
-  示例：`用 sdlc-to-tech-design 为 FEAT-CARD-01 编写 TD-CARD-001，先加载 grilling 澄清事务边界与幂等；架构决策另起草 ADR（保持“提议”），等我确认后再落正文。`
-- **`sdlc-to-api`**（R3）：输入已生效 TD §7 与接口项、FEAT/AC；输出接口文档（头部关联 `IF-`，§1 建 `IF → API + operationId` 映射）与同名 OpenAPI 契约、评审清单。
-  示例：`用 sdlc-to-api 根据 TD-CARD-001 §7 的 IF-CARD-01 编写 POST /v1/cards/orders 的 API-CARD-001 与 OpenAPI 契约；先澄清错误码、幂等与兼容策略，若 TD §7 未列该接口项则停止走 CR。`
-- **`sdlc-to-database`**（R4）：输入已生效 TD §6 基线、数据与迁移/回滚要求；输出 DB 设计（§1 引用基线并记录逐表五项细化/差异）、迁移与回滚说明、评审清单。
-  示例：`用 sdlc-to-database 根据 TD-CARD-001 §6 基线为 t_card_order 编写 DB-CARD-001，在已批准表内细化字段/索引并记录差异；新增/删除表或突破基线先走 CR，不要连接或执行生产数据库。`
-- **`sdlc-to-uiux`**（R5）：输入已生效 MOD/FEAT/AC、TD 约束；输出 UIUX 设计稿与标注、评审清单。
-  示例：`用 sdlc-to-uiux 为 FEAT-CARD-01 购卡确认页编写 UIUX-CARD-001，头部写明 MOD-CARD 与 FEAT-CARD-01；先澄清状态、异常文案与令牌，共享页面在 §1 列全覆盖 FEAT。`
-- **`sdlc-to-tasks`**（R6）：输入已生效上游文档与 R10 迭代计划；输出 L4 任务包（A 编写区 / B 引用区 / C 生成区，Agent 起草、R6 确认）与评审清单。
-  示例：`用 sdlc-to-tasks 为 FEAT-CARD-01 拆分 TASK-CARD-01-01，只含下单校验、幂等与持久化；先加载 grilling 澄清边界，起草 A 编写区并自动填写 B 引用区，运行 docpack build 与 verify，待确认项汇总给我签字确认；不要写交付说明。`
-- **`sdlc-implement`**（R6/开发者）：输入明确指定的已生效任务包与通过 verify 的上下文；输出测试与代码、自检报告、交付说明、MR。
-  示例：`用 sdlc-implement 按 TASK-CARD-01-01 实现并修复 BUG-CARD-001；先确认任务包生效并 docpack verify，范围确定后加载 test-driven-development，按 RED→GREEN→REFACTOR 实现，自检后生成交付说明并运行 doc-lint。`
-- **`sdlc-to-testing`**（R7）：输入已生效 FEAT（全部 AC）与设计/任务包；输出 TP 测试计划、TC 用例集、评审清单。
-  示例：`用 sdlc-to-testing 为 FEAT-CARD-01 编写 TP-CARD-001 与 TC-CARD-01-001，先加载 grilling 澄清环境、数据与边界，确保 AC-CARD-01-01/02 全覆盖；只做测试设计，不执行、不写 TR/BUG。`
-- **`sdlc-test-execution`**（R7）：输入明确测试范围或结果任务、已生效 TP/TC、版本/环境/准入、真实执行记录；输出执行记录、TR、BUG 登记与回归记录。
-  示例：`用 sdlc-test-execution 对 FEAT-CARD-01 v1.1 回归执行 TP-CARD-001/TC-CARD-01-001；先核对版本、环境与准入，记录真实结果，失败登记 BUG 并更新回归记录，出 TR-CARD-v1.1；不要关闭缺陷、改级别或做准出决定。`
-- **`sdlc-to-release`**（R8）：输入版本号、发布范围、已生效 TR、交付与迁移/回滚证据；输出发布计划与记录（§1–§10）。
-  示例：`用 sdlc-to-release 为 v1.0 编写发布计划与记录，范围 FEAT-CARD-01，引用 TR-CARD-v1.1、TASK-CARD-01-01 交付说明与 DB-CARD-001 迁移/回滚；发布前六项逐项给证据，不要执行发布。`
-- **`sdlc-to-operations`**（R9）：输入真实事实、日志/时间线、关联发布版本与 FEAT/TASK；输出值班手册、INC 复盘或 SEC 事件。
-  示例：`用 sdlc-to-operations 根据日志和时间线编写 INC-20261222-01，关联 v1.0、FEAT-CARD-01、TASK-CARD-01-01；时间线标来源、脱敏、不追责，改进项列明交 R10 入矩阵 §4。`
-- **`sdlc-change-request`**（任一角色）：输入目标文档、变更内容/理由/影响；输出 CR 记录与处置结论。
-  示例：`用 sdlc-change-request 由 R3 向 TD-CARD-001 §7 提出新增“取消下单”接口，写清理由与影响；不要直接改 TD，等 R2 给处置结论。`
-- **`grilling`**（预装）：设计类技能强制加载的澄清方法；输入已有文档与待澄清问题，输出基于项目事实的问题与确认摘要。
-  示例：`先用 grilling 澄清哪些是硬约束、哪些可从项目文件推断、哪些必须由我确认；给出推理依据，等我确认摘要后再写文档。`
-- **`test-driven-development`**（预装）：`sdlc-implement` 在范围确定后强制加载；输入任务包 AC 与实现范围，输出 RED→GREEN→REFACTOR 的测试、代码与运行证据。
-  示例：`范围已确定，加载 test-driven-development：先为 AC-CARD-01-02 写失败测试并确认 RED，再最小实现到 GREEN，最后重构并跑全量测试；不要先写实现再补测试。`
+统一引擎：`node docs/00-governance/scripts/sdlc-gate.cjs <子命令>`（或 `pwsh` 调薄包装；退出码统一：`0` 通过、`1` 规则/评审违规、`2` 环境/参数/版本锁错误（含 `INSTALL-VERSION-LOCK` 和 0 文档 `GATE-ENV-NO-DOCS`）、`3` 需人工后续动作）。
 
-### 共同门禁（所有技能）
+- `lint` / `trace` / `check`（lint+trace）/ `matrix` / `pre-release`：静态规则与追溯检查（`--path`、`--rules`、`--exclude-rules`、`--fail-on-warn`、`--junit`、`--junit-out`、`--json`）。**不存在 `gate` 子命令和 `--stage` 参数**，不要传 `check-traceability.ps1 -RequireComplete`。
+- `docpack [build|refresh|verify] --path <任务包路径>`（或 `--task <TASK编号>`）：只支持 `build`/`refresh`/`verify`，其它动作 exit 2。
+- `exec [cr|branch|scope|upstream|preflight|all]`：编码执行门禁，典型 `--task <TASK编号> --branch <分支名> --base main`。
+- `context build --skill <sdlc-技能名> [--feature <FEAT编号> | --task <TASK编号>] [--tags security] [--max-tokens 1200]`：上下文装配（也可用 `node docs/00-governance/scripts/sdlc-context.cjs build --skill ...`）。
+- `review-pack` / `review-submit` / `approve` / `migrate` / `inventory` / `dependency-index`（默认 dry-run，`--write` 落盘）/ `sync-standards`（默认 dry-run，`--write` 落盘，缩减超 50% 须加 `--force-shrink`）/ `check-diff` / `metrics`（默认 dry-run，`--write` 写报告，`--freeze-baseline` 冻结基线后不可篡改，篡改 exit 3）。
 
-1. **意图与范围**：不明确先只读项目，能唯一推断则给出依据并请用户确认；无法推断或冲突立即停止，不带着不明确执行。
-2. **冲突检查**：核对目标存在性、状态、上游生效情况、角色归属与内容矛盾；冲突停止说明。
-3. **上下文充分**：不足先读项目文件；仍不足或上游未生效立即停止澄清，不编造。
-4. **单一事实源**：只写本角色文档；他人文档走 CR；任务包 §2/§3 只由 `docpack.ps1` 维护。
-5. **先澄清后写**：设计类技能加载 `grilling`，确认摘要后才写正文。
-6. **评审与分工**：Agent 自动起草并预填可推导内容、自检与评审要点；成员只做关键判断、复核确认、签字（本人填写“评审/确认”，格式为 `待评审` 或 `<姓名> <YYYY-MM-DD> <通过|有条件通过|不通过>`）并改状态，Agent 不代签、不代改状态；评审报告用 `review-report-template.md`，无独立评审须标 `self-review（未独立评审）`。
-7. **实现与测试执行专项**：`sdlc-implement` 必须明确已生效任务包且 verify 通过；`sdlc-test-execution` 必须明确范围/结果任务且 TP/TC 已生效，不关闭缺陷、不改级别优先级、不做准入准出决定。
-8. **外部平台**：默认仓库 `docs/`；外部平台先在 `docs/README.md` §3 登记，经 MCP 读写，仓库不保存正文副本；MCP 在首次登记外部文档时接入。
-9. **改动清单与漂移检查**：每次任务完成列出全部新增/修改/删除文件，核对文档、脚本、版本号、测试、引用与 Git 工作区/远端一致；存在漂移须如实说明并处理（《Agent 协作与使用规约》5.5）。
-10. **上下游单向变更**：下游不得反向修改所依赖的上游；上游缺口/越界走变更请求，上游修订并生效后再刷新下游；上游不提前绑定下游编号、路径或待补链接（5.6）。
-11. **验证证据与完成门禁**：结论必须附实际命令/检查项、退出码或结果、文件/章节与证据等级（实测/推断/猜测）；未执行/未覆盖不得写成通过；新增校验须配可失败的负向用例（5.7）。
+7 个薄包装（位于 `docs/00-governance/scripts/`）正确用法：
 
-### 演练结论与过度设计提示（2026-12-22，历史记录）
+| 薄包装 | 作用 | 典型调用示例（在项目根执行） |
+|---|---|---|
+| `doc-lint.ps1` | 转发 `lint` | `pwsh docs/00-governance/scripts/doc-lint.ps1 -Path docs/requirements/auth/auth-mod.md -Strict`（`-RequireComplete` 仅是 `--fail-on-warn` 别名，不是覆盖度开关） |
+| `check-req-layering.ps1` | 只跑需求侧 `REQ-LAYERING-AST`（禁 SQL/路径/类名/字段类型等技术泄漏） | `pwsh docs/00-governance/scripts/check-req-layering.ps1 -Path docs/requirements/auth` |
+| `check-traceability.ps1` | 转发 `trace`（支持 `-Strict`） | `pwsh docs/00-governance/scripts/check-traceability.ps1 -Strict`（**不支持 `-RequireComplete`**） |
+| `docpack.ps1` | 转发 `docpack` | `pwsh docs/00-governance/scripts/docpack.ps1 -Action build -Path docs/tasks/auth-task-02-01-freeze.md`；只读核验 `-Action verify -Path <路径>`（`-Force` 被忽略） |
+| `doc-inventory.ps1` | 转发 `inventory` | `pwsh docs/00-governance/scripts/doc-inventory.ps1`（输出文档清单 Markdown 到 stdout） |
+| `build-dependency-index.ps1` | 转发 `dependency-index`（默认 dry-run） | `pwsh docs/00-governance/scripts/build-dependency-index.ps1`（预演）→ 加 `-Write`（落盘，路径参数用 `-Out` 或 `-OutPath`，**不用 `-OutputPath`**） |
+| `sync-standards.ps1` | 转发 `sync-standards`（默认 dry-run） | `pwsh docs/00-governance/scripts/sync-standards.ps1`（预演）→ 加 `-Write` 或 `-Apply`（正式写入） |
 
-- 演练性质说明：该次为**文档与脚本级模拟演练**，没有逐个真实调用 16 个 Agent skill，验证的是模板产物、脚本门禁与流程数据能否跑通；各 skill 的真实触发、澄清问答、停止条件与输入输出按需另行逐项实测。
-- 临时项目完整的流程级数据演练覆盖：kit 初始化、PRD/MOD/两 FEAT、TD/ADR/API/DB/UIUX、任务包与 `docpack`、TDD 实现（先 RED 后 GREEN）、TP/TC、首轮 TR + BUG、回归 TR、发布、事件复盘、CR 与双向追溯；该次历史结果不代替升级后在当前 kit 上重新运行 `doc-lint -Strict`（必要时加 `-RequireComplete`）与 `check-traceability -Strict` 的实测结论。
-- **过度设计提示**：单个小特性全流程约产生 19 份文档 + 1 份契约，设计类环节均要求澄清，流程偏重。建议按需裁剪：纯后端不做 UIUX、不改表不做 DB、不改接口不做 API、无架构决策不做 ADR；不涉及的领域不建空文档，但已触发领域的评审、自检与追溯不能跳过。完整手册见 `sdlc-skills/README.md`。
+## 升级与文件保护
+
+kit 文件按四类策略管理（见 `docs/00-governance/kit-manifest.json` 与上游 `kit-policy.json`）：
+
+| 类别 | 范围 | 升级行为 |
+|---|---|---|
+| `replace` | `docs/00-governance/templates/`、`docs/00-governance/scripts/`、`docs/standards/` | 随 kit 替换，覆盖前自动备份；不要在这些目录里写项目私有修改 |
+| `managed` | `AGENTS.md` 的 `SDLC-KIT:MANAGED` 块 | 只合并托管块，保留 `PROJECT:CUSTOM` 与托管块外内容 |
+| `living` | `traceability-matrix.md`、`design-decisions.md`、`error-codes.yaml` | **永不覆盖**，完整保留项目自身的追溯矩阵、设计决策与已登记错误码 |
+| `seed` | 项目根 `README.md`、`docs/README.md`、`ssot-rules.md`、`ownership-matrix.md` 等 | 本地未改动才更新；本地改过的保留并记录冲突 |
+
+升级命令（先用上游 `install.ps1 -Target <技能目录> -Force` 升级技能包本身）：
+
+```powershell
+$installer = "<技能目录>/sdlc-install/scripts/install-kit.ps1"
+pwsh -NoProfile -File $installer -Action check -ProjectRoot .                              # 只读漂移检查
+pwsh -NoProfile -File $installer -Action upgrade -ProjectRoot .                             # 预检：破坏性变更未确认时 exit 3 零写盘
+pwsh -NoProfile -File $installer -Action upgrade -ProjectRoot . -ApplyMigration -Json      # 确认备份后执行迁移（自动备份到 .sdlc-backup/）
+```
+
+迁移诚实性：旧版“已生效”但缺 v2 哈希绑定签发的文档会被退回 `in_review`（原签字存入 `legacy_review.legacy_unverified=true`，绝不伪造签发人）。升级后需 `review-pack → review-submit → approve` 的**仅限上述 16 类需 `approve` 的文档**；CR/DELIVERY/TC/BUG 按各自闭环处理；上游变更后受影响 TASK 须重跑 `docpack build`/`refresh` 和 `docpack verify`，必要时就任务包变更重走评审签发。
+
+## 避免过度设计提示
+
+- 纯后端或命令行/批处理任务**不做 UIUX**，不建空 UIUX 文档；不改表结构/字段/索引**不做 DB**；不新增/变更接口契约**不做 API**；无架构级取舍决策**不写 ADR**。
+- 不涉及的领域不建空规格文档、不堆无意义全 `—` 表格；但**但凡创建了就须满足模板章节精确匹配与零占位符**，且“跳过可选设计文档”不能跳过真实上游依赖的 `effective` 与 `docpack` 一致性门禁。
+- `sdlc-grilling` 是需求/约束含糊时的澄清工具，**不是每次写文档的强制前置**；输入充分、边界清晰时直接按阶段用对应 `sdlc-to-*` 技能起草。

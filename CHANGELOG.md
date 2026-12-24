@@ -16,7 +16,7 @@
   - 原 7 个 PowerShell 门禁脚本改为**兼容薄包装**（`#requires -Version 5.1`），只做旧参数名映射、透传退出码；kit `scripts/` 目录合计为 **7 个 `.ps1` 薄包装 + 2 个 `.cjs` bundle**。
   - 统一退出码契约：`0` 通过；`1` 规则/门禁违规；`2` 环境/参数/版本锁错误（未知 flag、缺参、Node<20、`INSTALL-VERSION-LOCK`、`GATE-ENV-NO-DOCS`、`GATE-ENV-UNRECOGNIZED`）；`3` 需人工后续动作（如升级未迁移、metrics 基线哈希校验失败）。开启 `noImplicitAny` 严格类型检查。
 - **角色词典契约收紧（含评审更正）**：角色词典 = `.sdlc/roles.yaml` ∪ MOD §5 用户角色表 ∪ MOD §11 权限矩阵「角色」列（`builtinRoles` 默认为空，**绝不预置“超级管理员”**）。复核更正：早期只读评审方案中的 `SEM-3`（称样本 AC 出现未注册的“超级管理员”）经核对源仓 `auth-mod.md` 第 78 行角色表与第 189–190 行权限矩阵后确认**指控不成立、正式撤销**；`SEM-ROLE-REGISTRY` 只拦截真正未登记的角色引用。同时明确 BR 6 列 `编号|条件|结果|公式/精度/时区|正例|反例` 中**第 6 列为「反例」列**。
-- **16 技能瘦身与上下文装配（`context build`）**：全部 16 个技能目录（含 `grilling`、`test-driven-development`）的 `SKILL.md` 统一改为 CodeGen 生成的 5 节契约卡片，**每个 < 6 KB**，版本号统一为 `2.0.0`；`test-driven-development/writing-good-tests.md` 作为参考保留。执行前通过 `context build --skill ... [--task ...|--feature ...] [--tags ...] [--max-tokens N]` 装配 P0 语义规则卡（范围内 100% 覆盖）与上游切片，非 P0 卡按相关性在默认 1200 token 预算内裁剪并输出 `omittedNonP0Ids`。
+- **16 技能瘦身与上下文装配（`context build`）**：全部 16 个技能目录（本阶段初建时名为 `grilling`、`test-driven-development` 等，收口时已统一更名为 `sdlc-grilling`、`sdlc-test-driven-development`，见下节）的 `SKILL.md` 统一改为 CodeGen 生成的 5 节契约卡片，**每个 < 6 KB**，版本号统一为 `2.0.0`；`writing-good-tests.md` 作为参考保留在 `sdlc-test-driven-development/` 下。执行前通过 `context build --skill ... [--task ...|--feature ...] [--tags ...] [--max-tokens N]` 装配 P0 语义规则卡（范围内 100% 覆盖）与上游切片，非 P0 卡按相关性在默认 1200 token 预算内裁剪并输出 `omittedNonP0Ids`。
 - **隔离 Critic 评审与真人签发（review-pack → review-submit → approve）**：
   - `review-pack` 生成隔离评审包（剥离自辩/自评节与 `critic-exclude` 块），输出绑定模拟送审状态的 `target_content_sha256`，默认落盘 `.sdlc/review-packs/`。
   - `review-submit` 校验 AJV Schema（`additionalProperties: false`）、评审人非角色代号/独立评审非作者、哈希新鲜度与 6 个 Rubric 覆盖，**由脚本从原子 items 重算结论**（任一 P0 fail、任一 unknown 或无有效已批准例外的 P1 fail → `不通过`；仅带有效已批准例外的 P1 fail → `有条件通过`；全 pass → `通过`），自动生成结构化 REVIEW 报告并绑定哈希。
@@ -47,6 +47,24 @@
 - `LINT-AC-TESTABLE`（`lint.ts`）中文定语搭配消歧：修复下游 `riccon-rbac` 迁移实测中把“正确密码/正确口令/正确密钥/正确验证码”的“正确”与 SLA“正常运行时间/正常运行时长/非正常运行”的“正常”误判为模糊词的误报；先剥离这些确定搭配再扫描 `fuzzyWords`，同时严格保留对“操作正确/处理正常/符合预期”的拦截（L2 电池正反例与 L4 变异测试双重锁定）。
 - `install-kit.ps1` `Merge-ManagedBlockContent`：修复本地 `AGENTS.md` 无托管块标记的首次合并分支漏补 `PROJECT:CUSTOM` 块的问题（与脚本声明的“确保 PROJECT:CUSTOM 块存在”一致，两分支共享同一补齐收尾逻辑）；`test-pack.ps1` `KIT-04` 增加无标记旧 `AGENTS.md` 场景断言。
 
+### 收口增强：技能全前缀改名、签发边界修复与全流程使用指南
+
+- **两个内置工作法技能统一加 `sdlc-` 前缀**：
+  - `grilling` → `sdlc-grilling`、`test-driven-development` → `sdlc-test-driven-development`（含目录名、frontmatter `name`、`manifest.yaml` 16 项技能全 `sdlc-` 前缀、`context-baselines.json` `skillBaselines` 键、CodeGen 生成器与全部 references 文案同步）。参考文件名 `grilling-questions.md` 保持不变。
+  - `tools/gate/src/context.ts` 导出 `LEGACY_SKILL_ALIASES`：`context build --skill grilling` 或 `--skill test-driven-development` 自动归一映射到新技能名，产出的 Markdown / JSON 基线与正式新名一致。
+  - `install.ps1` 重写旧目录退休逻辑：**不依赖 `-Force`**，仅对“本包安装记录中有登记且磁盘哈希与记录完全一致（未被本地修改）”的旧无前缀目录按哈希移入 `<Target>/.sdlc-backup/<时间戳>/retired/`；第三方同名技能或本地改过的目录一律不动；退休结果记入 `<Target>/.sdlc-skills-install.json` 的 `retiredLegacySkills`。`install.ps1 -Check` 对尚未退休的本包旧目录输出 `[LEGACY]` 并返回退出码 `1`（提示运行一次 `install.ps1 -Target ... -Force` 完成退休）。
+- **文档签发边界（`requiresApprovalSignature`）精确校准**：
+  - `contracts/docs/types.json` 中 `TC` 与 `BUG` 的 `requiresApprovalSignature` 由 `true` 修正为 `false`（此前 `TC`/`BUG` 无 `code` 字段却标 `requiresApprovalSignature: true`，会导致误用签发链或 Schema 冲突）。现全契约精确为 **16 类 `true`**（PRD、MOD、FEAT、TD、ADR、API、DB、UIUX、TASK、TP、TR、ITER、RELEASE、RUNBOOK、INCIDENT、SECURITY）与 **5 类 `false`**（CR、DELIVERY、TC、BUG、REVIEW）。
+  - `review.ts`：非签发 5 类在 `review-pack`、`review-submit`、`approve` 入口直接拒绝（exit 1 且零写盘，并给出各自的正确闭环指引）；`approve` step6 版本读取增加回退 `target.version || target.frontmatter?.version`，使 `versionLabel: null`（FM 无 `version` 键）的 `TASK` 也能正常走完签发。
+  - `review.ts` `applyPreReviewState` 变更记录插入坐标修复：改为对规范化 LF 后的正文按行定位最后一个 `## ...变更记录 / 修订记录` H2 并用 `splice` 插入行，替换此前用 `ownBodyForAst` 相对偏移去切 `d.body` 导致坐标系错位、可能串改开放问题表的缺陷；兼容 4 列与 5 列变更记录表。
+- **CodeGen 与 `AGENTS.md` 托管块去除误导命令**：
+  - `skills-md.mjs`：`sdlc-grilling` 的门禁说明移出 bash 代码块改为散文说明（避免把中文说明当命令执行）；`plain` 模式基础 `context` 命令不再误带 `--feature`；`sdlc-implement` review 方式改为 `code`（代码与 `DELIVERY` 走 MR/CI，`DELIVERY` 禁止 `approve`）；`independent`/`governance` 模式的 bash 注释标明适用 `approve` 的 16 类，对 TC/BUG 加非签发说明；CR 未结清口径与状态机字段对齐。全部 16 个 `SKILL.md` 由 CodeGen 重新生成且保持 `< 6144` 字节（最大 5784B）。
+  - `generate.mjs` `upsertManagedAgentsBlock`：移除不存在的 `gate check --stage ...` 命令，替换为真实子命令（`lint`、`trace [--junit]`、`exec preflight --task ... --branch ... --base ...`、`pre-release`、`context build --skill <技能名>`），重跑生成器更新 kit `AGENTS.md` 托管块；`install-kit.ps1` 提示语同步区分 16 类 `approve` 与 5 类非签发对象。`sdlc-gate.cjs` / `sdlc-context.cjs` bundle 已由 `build.mjs` 重建同步。
+- **kit 种子文档与仓库主 README 对齐真实契约**：
+  - 校准 kit 种子 `docs/00-governance/ownership-matrix.md`（v0.7）、`design-decisions.md`（v1.5）、`ssot-rules.md`（头部 v0.6 不变）、`docs/README.md` 以及 kit 根 `README.md` 与 `AGENTS.md` 正文，统一使用 16 个 `sdlc-` 新技能名、真实的门禁/上下文命令与 16 类/5 类签发边界。
+  - 主 `README.md` 新增 **§4 软件研发全流程使用指南**：S0–S7 阶段地图与准出、五层规则优先级与六条动作时序优先级、21 类文档落位/FM/精确 H2/表锚点/生效闭环速查双表、16 个 Skill 分工总表、全部脚本说明（安装器、`install-kit.ps1`、`sdlc-gate.cjs` 全部 17 个合法子命令、7 个 `.ps1` 薄包装映射）、**16 份六要素最佳实践 Prompt**（每份给出执行阶段、角色、优先级、输入、输出、真实命令与禁止事项）与 12 条易踩坑硬规则。原 §4–§12 顺延为 §5–§13，并同步修正 §3 旧技能名、`--feature` 示例（`FEAT-AUTH-01`）、`critic-exclude:begin` 标记、`review-submit` 真实参数（`--file` 与 `--report`）、`owners.yaml` `owners` 键说明与交叉引用；`CONTRIBUTING.md` 中指向 README §10 的引用同步改为 §11。
+- **防回归测试补强（测试总数与分组不变）**：断言写入 `tools/gate/test/contract.test.mjs`——`L1-02` 校验 `requiresApprovalSignature` 精确 16/5 分类集合、沙箱内 `TASK` 可经 `approve` 成功签发、`CR`/`DELIVERY`/`TC`/`BUG`/`REVIEW` 三个评审/签发命令全部返回退出码 1 且目标文件字节零变化；`L1-07` 校验 16 个磁盘 `SKILL.md` 均 `< 6144` 字节。`scripts/test-pack.ps1` 覆盖旧前缀目录安装即退休、`-Check [LEGACY]` 与第三方同名目录保护场景。L1+L2+L3 仍为 58 个测试，`test-pack.ps1` 仍为 18 组。
+
 ### 兼容性变化（Breaking Changes）
 
 1. **门禁运行环境**：消费方项目门禁需要 **Node.js >= 20**；`install.ps1`、`install-kit.ps1`、`verify-kit.ps1` 要求 **PowerShell 7+**（kit 内 7 个 `.ps1` 薄包装兼容 Windows PowerShell 5.1）。
@@ -54,13 +72,14 @@
 3. **模板与章节契约收紧**：模板版本锁定为 `v2.0`（`LINT-TEMPLATE-VERSION`）；H2 顺序/名称须精确匹配 v2（`LINT-SECTIONS-EXACT`）；FEAT §7 不再允许手写“被依赖”反向边；`GATE-ENV-NO-DOCS` 拒绝 0 受检文档假绿。
 4. **薄包装参数口径变化**：`check-traceability.ps1` 不支持 `-RequireComplete`（改用 `-Strict` 或 CLI `--fail-on-warn`）；`build-dependency-index.ps1` 用 `-OutPath`/`-Out`（不支持 `-OutputPath`）；`docpack.ps1` 忽略 `-Force`；CLI 遇到任何未知 flag 退出 `2`。
 5. **评审报告不再允许手拼**：“独立评审”结论必须来自 `review-pack` + `review-submit` 生成并绑定哈希的 REVIEW 报告；`approve` 要求 `independent` 且非 `self-review`。
-6. **预装技能 SKILL.md 纳入契约生成**：`grilling` 与 `test-driven-development` 的 `SKILL.md` 升级为 CodeGen 契约卡片（v2.0.0），`writing-good-tests.md` 保留。
+6. **预装技能纳入契约生成并统一 `sdlc-` 前缀**：原 `grilling` 与 `test-driven-development` 更名为 `sdlc-grilling` 与 `sdlc-test-driven-development`（`SKILL.md` 为 CodeGen 契约卡片 v2.0.0，`writing-good-tests.md` 保留于新目录）。`install.ps1` 会自动安全退休本包未改动的旧无前缀目录；第三方同名或本地改过的目录保留不动，下游脚本/技能引用请改用新名（`context --skill` 旧名仅作兼容别名）。
+7. **`TC` / `BUG` 明确不走 `approve` 签发链**：`TC`、`BUG` 的 `requiresApprovalSignature` 修正为 `false`，调 `review-pack`/`review-submit`/`approve` 会被入口拒绝（exit 1 零写盘）；二者保持 `status: draft` 经 MR 评审与 `lint`/`trace` 更新（`TC` 执行结果与自动化标识、`BUG` 行状态与 FM 逃逸归因三字段）。`TASK` 本身属于 16 类可签发类型，编码前须 `effective`。
 
 ### 升级步骤（从 1.x / kit 1.x 升级）
 
-1. **升级技能包并自检**（旧目录自动备份到 `<Target>/.sdlc-backup/`）：
+1. **升级技能包并自检**（被覆盖的旧技能备份到 `<Target>/.sdlc-backup/`；本包未改动的旧无前缀 `grilling`/`test-driven-development` 目录自动退休到 `<Target>/.sdlc-backup/<时间戳>/retired/`）：
    `pwsh -NoProfile -File ./install.ps1 -Target <技能目录> -Force`
-   `pwsh -NoProfile -File ./install.ps1 -Target <技能目录> -Check`（须 exit 0）。
+   `pwsh -NoProfile -File ./install.ps1 -Target <技能目录> -Check`（须 exit 0；若报 `[LEGACY]` 说明存在未退休的本包旧目录，重跑上一条 `-Force` 命令即可）。
 2. **kit 升级预检（零写盘验证）**：
    `pwsh -NoProfile -File <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action upgrade -ProjectRoot <项目根>`（预期 exit 3，确认未写盘）。
 3. **正式执行 kit 升级与迁移**（先确保项目 Git 工作区已提交或备份）：

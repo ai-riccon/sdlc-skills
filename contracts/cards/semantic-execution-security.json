@@ -125,7 +125,7 @@
       "execution"
     ],
     "skills": [
-      "test-driven-development",
+      "sdlc-test-driven-development",
       "sdlc-implement",
       "sdlc-to-tasks"
     ],
@@ -175,7 +175,7 @@
       "execution"
     ],
     "skills": [
-      "test-driven-development",
+      "sdlc-test-driven-development",
       "sdlc-to-tasks",
       "sdlc-implement"
     ],
@@ -200,7 +200,7 @@
       "snapshot"
     ],
     "skills": [
-      "test-driven-development",
+      "sdlc-test-driven-development",
       "sdlc-to-tasks",
       "sdlc-implement"
     ],
@@ -224,7 +224,7 @@
       "quality"
     ],
     "skills": [
-      "test-driven-development",
+      "sdlc-test-driven-development",
       "sdlc-to-testing",
       "sdlc-implement",
       "sdlc-test-execution"

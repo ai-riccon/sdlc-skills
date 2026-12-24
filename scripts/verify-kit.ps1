@@ -65,11 +65,17 @@ foreach ($s in $skills) {
 }
 $actualSkillDirs = @(Get-ChildItem -LiteralPath $PackRoot -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf } | ForEach-Object { $_.Name })
 foreach ($d in $actualSkillDirs) { if ($skills -notcontains $d) { Fail "技能目录未在 manifest.yaml 登记：$d" } }
-foreach ($req in @('grilling', 'test-driven-development')) {
-    if ($skills -notcontains $req) { Fail "manifest 缺少预装依赖技能：$req" }
+foreach ($s in $skills) {
+    if ($s -notmatch '^sdlc-[a-z0-9-]+$') { Fail "技能名必须带 sdlc- 前缀（防同名冲突）：$s" }
 }
-if (-not (Test-Path -LiteralPath (Join-Path $PackRoot 'test-driven-development\writing-good-tests.md') -PathType Leaf)) { Fail 'test-driven-development 缺少 writing-good-tests.md' }
-if ($skills.Count -gt 0) { Pass "技能目录与 manifest 对应：$($skills.Count) 个（含预装 grilling、test-driven-development）" }
+foreach ($req in @('sdlc-grilling', 'sdlc-test-driven-development')) {
+    if ($skills -notcontains $req) { Fail "manifest 缺少内置技能：$req" }
+}
+if (-not (Test-Path -LiteralPath (Join-Path $PackRoot 'sdlc-test-driven-development\writing-good-tests.md') -PathType Leaf)) { Fail 'sdlc-test-driven-development 缺少 writing-good-tests.md' }
+foreach ($legacyDir in @('grilling', 'test-driven-development')) {
+    if (Test-Path -LiteralPath (Join-Path $PackRoot $legacyDir)) { Fail "仓库根目录不应再存在未加前缀的旧技能目录：$legacyDir" }
+}
+if ($skills.Count -gt 0) { Pass "技能目录与 manifest 对应：$($skills.Count) 个（全部 sdlc- 前缀，含内置 sdlc-grilling、sdlc-test-driven-development）" }
 
 # kit counts
 $stdCount = @(Get-ChildItem -LiteralPath (Join-Path $KitRoot 'docs\standards') -File -Filter '*.md' -ErrorAction SilentlyContinue).Count

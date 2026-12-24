@@ -10,7 +10,7 @@
     "machineP0": 30
   },
   "skillBaselines": {
-    "grilling": {
+    "sdlc-grilling": {
       "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
       "skillMdBytes": 1899,
       "skillMdTokens": 414,
@@ -20,7 +20,7 @@
       "referencesTokens": 0,
       "totalRuleBaselineTokens": 414
     },
-    "test-driven-development": {
+    "sdlc-test-driven-development": {
       "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
       "skillMdBytes": 9578,
       "skillMdTokens": 2063,
@@ -450,7 +450,7 @@
         "execution"
       ],
       "skills": [
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-implement",
         "sdlc-to-tasks"
       ],
@@ -500,7 +500,7 @@
         "execution"
       ],
       "skills": [
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks",
         "sdlc-implement"
       ],
@@ -525,7 +525,7 @@
         "snapshot"
       ],
       "skills": [
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks",
         "sdlc-implement"
       ],
@@ -623,7 +623,7 @@
         "scope"
       ],
       "skills": [
-        "grilling",
+        "sdlc-grilling",
         "sdlc-to-requirements"
       ],
       "types": [
@@ -651,7 +651,7 @@
         "global"
       ],
       "skills": [
-        "grilling",
+        "sdlc-grilling",
         "sdlc-to-requirements",
         "sdlc-governance"
       ],
@@ -774,7 +774,7 @@
       "kind": "semantic",
       "severity": "P1",
       "p0": false,
-      "statement": "grilling 澄清必须优先追问资金口径、状态机分支、异常补偿、并发冲突与权限归属五类高熵问题；禁止用泛泛“还有其他需求吗”代替针对具体未决点的结构化提问。",
+      "statement": "sdlc-grilling 澄清必须优先追问资金口径、状态机分支、异常补偿、并发冲突与权限归属五类高熵问题；禁止用泛泛“还有其他需求吗”代替针对具体未决点的结构化提问。",
       "why": "泛泛提问得到的回答模糊且不可追溯，定向问题才能转化为可测试的 BR/AC。",
       "bad": "一次抛出 20 个开放题或只问“您觉得这样行吗”。",
       "good": "每轮聚焦 1 组关联未决点，给出 A/B 备选方案及各自业务后果，明确默认建议但由用户拍板后写入结论列。",
@@ -782,11 +782,11 @@
         "SEM-OPEN-ISSUE-HONESTY"
       ],
       "tags": [
-        "grilling",
+        "sdlc-grilling",
         "requirement"
       ],
       "skills": [
-        "grilling",
+        "sdlc-grilling",
         "sdlc-to-requirements"
       ],
       "types": [
@@ -985,7 +985,7 @@
         "quality"
       ],
       "skills": [
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-testing",
         "sdlc-implement",
         "sdlc-test-execution"
@@ -1167,7 +1167,7 @@
       ],
       "skills": [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks",
         "sdlc-change-request"
       ]
@@ -1193,7 +1193,7 @@
       ],
       "skills": [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks",
         "sdlc-change-request"
       ]
@@ -1219,7 +1219,7 @@
       ],
       "skills": [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks",
         "sdlc-change-request"
       ]
@@ -1369,7 +1369,7 @@
       "skills": [
         "sdlc-to-requirements",
         "sdlc-to-testing",
-        "test-driven-development"
+        "sdlc-test-driven-development"
       ]
     },
     {
@@ -1859,7 +1859,7 @@
       ],
       "skills": [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks"
       ]
     },
@@ -1884,7 +1884,7 @@
       ],
       "skills": [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks"
       ]
     },
@@ -2039,7 +2039,7 @@
       ],
       "skills": [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks"
       ]
     }

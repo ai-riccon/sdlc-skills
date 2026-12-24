@@ -16162,7 +16162,7 @@ var types_default = {
         }
       ],
       requiresEffectiveVersion: true,
-      requiresApprovalSignature: true
+      requiresApprovalSignature: false
     },
     TR: {
       template: "test-report-template.md",
@@ -16254,7 +16254,7 @@ var types_default = {
         }
       ],
       requiresEffectiveVersion: true,
-      requiresApprovalSignature: true
+      requiresApprovalSignature: false
     },
     ITER: {
       template: "iteration-plan-template.md",
@@ -33677,11 +33677,36 @@ function applyPreReviewState(d, ctx, opts) {
   const upstream = currentUpstreamSnapshot(d, ctx);
   fm.upstream = upstream;
   let body = normalizeLfOnly(d.body);
-  const changeTable = d.tables.filter((t) => /变更记录|修订记录/.test(t.section)).slice(-1)[0];
   const today = todayPlus8();
-  if (changeTable) {
-    const headers = changeTable.headers;
-    const verCol = headers.findIndex((h) => /版本/.test(h));
+  const linesArr = body.split("\n");
+  let secStartLine = -1;
+  for (let i = linesArr.length - 1; i >= 0; i--) {
+    if (/^##\s*(?:\d+[.、]\s*)?(?:变更记录|修订记录)\s*$/.test(linesArr[i])) {
+      secStartLine = i;
+      break;
+    }
+  }
+  let tblStartLine = -1, tblEndLine = -1;
+  if (secStartLine >= 0) {
+    let secEndLine = linesArr.length;
+    for (let i = secStartLine + 1; i < linesArr.length; i++) {
+      if (/^##\s/.test(linesArr[i])) {
+        secEndLine = i;
+        break;
+      }
+    }
+    for (let i = secStartLine + 1; i < secEndLine - 1; i++) {
+      if (linesArr[i].trim().startsWith("|") && /^\s*\|(?:\s*:?-{2,}:?\s*\|)+\s*$/.test(linesArr[i + 1])) {
+        tblStartLine = i;
+        let j = i + 2;
+        while (j < secEndLine && linesArr[j].trim().startsWith("|")) j++;
+        tblEndLine = j;
+        break;
+      }
+    }
+  }
+  if (tblStartLine >= 0 && tblEndLine > tblStartLine + 1) {
+    const headers = linesArr[tblStartLine].split("|").slice(1, -1).map((c) => c.trim());
     const cells = headers.map((h) => {
       if (/版本/.test(h)) return signingVersion;
       if (/日期|时间/.test(h)) return today;
@@ -33689,11 +33714,9 @@ function applyPreReviewState(d, ctx, opts) {
       if (/人|作者|修改者/.test(h)) return d.author || "agent:author";
       return "评审基线同步：冻结送审版本与上游快照";
     });
-    if (verCol < 0 && cells.length > 0) cells[0] = signingVersion;
     const newRow = "| " + cells.map(cleanTableCell).join(" | ") + " |";
-    const seg = body.slice(changeTable.startOffset, changeTable.endOffset);
-    const newSeg = seg.trimEnd() + "\n" + newRow;
-    body = body.slice(0, changeTable.startOffset) + newSeg + body.slice(changeTable.endOffset);
+    linesArr.splice(tblEndLine, 0, newRow);
+    body = linesArr.join("\n");
   } else {
     body = body.trimEnd() + `
 
@@ -33725,12 +33748,25 @@ function findTargetDoc(ctx, targetArg) {
   }
   return { absPath, raw: "" };
 }
+function nonApprovalGateMessage(type) {
+  const map3 = {
+    CR: "CR（变更请求）不走 review-pack / review-submit / approve 生效链（requiresApprovalSignature=false，无 version/status）。请按结论（待评审/处理中/已接受待迁移/已完成/已拒绝）与提出方确认（待确认/已确认）状态机处置，并用 lint 与 exec（EXEC-CR-GATE）校验结清；上游修订后由上游重新 approve 并刷新下游 docpack。",
+    DELIVERY: "DELIVERY（交付说明）不走 review-pack / review-submit / approve（requiresApprovalSignature=false，无 code/status/version）。请随代码提交 MR，通过 lint / trace --junit / exec 机器门禁与 MR 人工评审闭环。",
+    TC: "TC（测试用例集）为多行登记表（noCode=true，无文档级 code），不走 review-pack / review-submit / approve。请保持 draft/in_review 起草，经 MR 人工评审（需要时评审人核验头部评审/确认字段）并通过 lint / trace 门禁闭环。",
+    BUG: "BUG（缺陷登记）为多行登记表（noCode=true，无文档级 code），不走 review-pack / review-submit / approve。请通过 lint / trace 与缺陷行逃逸归因门禁（关闭行禁待归因并须关联 gate_improvement_ref）及 MR 评审闭环。",
+    REVIEW: "REVIEW（评审报告）由 review-submit 机器生成并自动写入状态与哈希绑定（requiresApprovalSignature=false），禁止再对其执行 review-pack / review-submit / approve。"
+  };
+  return map3[type] || `该文档类型 ${type} 的 requiresApprovalSignature=false，不走 review-pack / review-submit / approve 生效链，请按对应规范流程与 lint 门禁闭环。`;
+}
 function buildReviewPack(opts) {
   const repoRoot = import_node_path11.default.resolve(opts.repoRoot);
   const ctx = buildRepoContext({ repoRoot });
   const { doc, absPath } = findTargetDoc(ctx, opts.target);
   if (!doc || !doc.type || doc.unrecognized) {
     return { ok: false, exitCode: 1, message: `无法识别的目标文档：${opts.target}（须属于 21 类受治理模板文档）` };
+  }
+  if (!doc.spec || doc.spec.requiresApprovalSignature === false) {
+    return { ok: false, exitCode: 1, message: nonApprovalGateMessage(doc.type) };
   }
   const reviewMode = opts.mode || "independent";
   const pre = applyPreReviewState(doc, ctx, { reviewMode, bump: opts.bump });
@@ -33910,6 +33946,9 @@ function submitReview(opts) {
   const ctx = buildRepoContext({ repoRoot });
   const { doc: target, absPath: targetAbs } = findTargetDoc(ctx, targetAbsResolved);
   if (!target || !target.type) return { ok: false, exitCode: 1, message: `目标文档类型无法识别：${opts.target}` };
+  if (!target.spec || target.spec.requiresApprovalSignature === false) {
+    return { ok: false, exitCode: 1, message: nonApprovalGateMessage(target.type || "") };
+  }
   if (!target.code || target.code !== result.target_code) {
     return { ok: false, exitCode: 1, message: `评审结果 target_code=${result.target_code} 与目标文档编号 ${target.code || "(空)"} 不一致` };
   }
@@ -34108,6 +34147,9 @@ function approveDocument(opts) {
   if (!target || !target.type || !target.spec) {
     return { ok: false, exitCode: 1, step: "step0-locate", message: "目标不是可识别的受治理模板文档，拒绝签发" };
   }
+  if (target.spec.requiresApprovalSignature === false) {
+    return { ok: false, exitCode: 1, step: "step0-locate", message: nonApprovalGateMessage(target.type) };
+  }
   if (!opts.skipKitLock) {
     if (!ctx.kitManifest || ctx.kitManifest.__parseError) {
       return { ok: false, exitCode: 2, step: "kit-lock", message: "签发器要求项目存在合法 docs/00-governance/kit-manifest.json（请先安装/升级 kit）" };
@@ -34194,7 +34236,7 @@ function approveDocument(opts) {
   if (openIssues.length > 0) {
     return { ok: false, exitCode: 1, step: "step5-open-questions", message: "开放问题未闭环且无 allow_effective 有效例外，拒绝签发：\n" + openIssues.map((s) => "  - " + s).join("\n") };
   }
-  const ver = String(target.version || "").trim();
+  const ver = String(target.version || target.frontmatter?.version || "").trim();
   const verOk = target.spec.requiresEffectiveVersion ? /^v[1-9]\d*\.(\d+)(\.\d+)?$/.test(ver) : /^v\d+\.\d+(\.\d+)?$/.test(ver);
   if (!verOk) {
     return { ok: false, exitCode: 1, step: "step6-semver-changelog", message: `版本号不符合签发要求（当前=${ver || "(空)"}，${target.spec.requiresEffectiveVersion ? "已生效正式文档须为 v1.0 及以上" : "须为 vX.Y"}）` };
@@ -35726,7 +35768,7 @@ var cards_generated_default = {
     machineP0: 30
   },
   skillBaselines: {
-    grilling: {
+    "sdlc-grilling": {
       preRefactorCommit: "3ac21c2431d30eee6e2f7291731239836da79b56",
       skillMdBytes: 1899,
       skillMdTokens: 414,
@@ -35736,7 +35778,7 @@ var cards_generated_default = {
       referencesTokens: 0,
       totalRuleBaselineTokens: 414
     },
-    "test-driven-development": {
+    "sdlc-test-driven-development": {
       preRefactorCommit: "3ac21c2431d30eee6e2f7291731239836da79b56",
       skillMdBytes: 9578,
       skillMdTokens: 2063,
@@ -36166,7 +36208,7 @@ var cards_generated_default = {
         "execution"
       ],
       skills: [
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-implement",
         "sdlc-to-tasks"
       ],
@@ -36216,7 +36258,7 @@ var cards_generated_default = {
         "execution"
       ],
       skills: [
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks",
         "sdlc-implement"
       ],
@@ -36241,7 +36283,7 @@ var cards_generated_default = {
         "snapshot"
       ],
       skills: [
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks",
         "sdlc-implement"
       ],
@@ -36339,7 +36381,7 @@ var cards_generated_default = {
         "scope"
       ],
       skills: [
-        "grilling",
+        "sdlc-grilling",
         "sdlc-to-requirements"
       ],
       types: [
@@ -36367,7 +36409,7 @@ var cards_generated_default = {
         "global"
       ],
       skills: [
-        "grilling",
+        "sdlc-grilling",
         "sdlc-to-requirements",
         "sdlc-governance"
       ],
@@ -36490,7 +36532,7 @@ var cards_generated_default = {
       kind: "semantic",
       severity: "P1",
       p0: false,
-      statement: "grilling 澄清必须优先追问资金口径、状态机分支、异常补偿、并发冲突与权限归属五类高熵问题；禁止用泛泛“还有其他需求吗”代替针对具体未决点的结构化提问。",
+      statement: "sdlc-grilling 澄清必须优先追问资金口径、状态机分支、异常补偿、并发冲突与权限归属五类高熵问题；禁止用泛泛“还有其他需求吗”代替针对具体未决点的结构化提问。",
       why: "泛泛提问得到的回答模糊且不可追溯，定向问题才能转化为可测试的 BR/AC。",
       bad: "一次抛出 20 个开放题或只问“您觉得这样行吗”。",
       good: "每轮聚焦 1 组关联未决点，给出 A/B 备选方案及各自业务后果，明确默认建议但由用户拍板后写入结论列。",
@@ -36498,11 +36540,11 @@ var cards_generated_default = {
         "SEM-OPEN-ISSUE-HONESTY"
       ],
       tags: [
-        "grilling",
+        "sdlc-grilling",
         "requirement"
       ],
       skills: [
-        "grilling",
+        "sdlc-grilling",
         "sdlc-to-requirements"
       ],
       types: [
@@ -36701,7 +36743,7 @@ var cards_generated_default = {
         "quality"
       ],
       skills: [
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-testing",
         "sdlc-implement",
         "sdlc-test-execution"
@@ -36883,7 +36925,7 @@ var cards_generated_default = {
       ],
       skills: [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks",
         "sdlc-change-request"
       ]
@@ -36909,7 +36951,7 @@ var cards_generated_default = {
       ],
       skills: [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks",
         "sdlc-change-request"
       ]
@@ -36935,7 +36977,7 @@ var cards_generated_default = {
       ],
       skills: [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks",
         "sdlc-change-request"
       ]
@@ -37085,7 +37127,7 @@ var cards_generated_default = {
       skills: [
         "sdlc-to-requirements",
         "sdlc-to-testing",
-        "test-driven-development"
+        "sdlc-test-driven-development"
       ]
     },
     {
@@ -37575,7 +37617,7 @@ var cards_generated_default = {
       ],
       skills: [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks"
       ]
     },
@@ -37600,7 +37642,7 @@ var cards_generated_default = {
       ],
       skills: [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks"
       ]
     },
@@ -37755,7 +37797,7 @@ var cards_generated_default = {
       ],
       skills: [
         "sdlc-implement",
-        "test-driven-development",
+        "sdlc-test-driven-development",
         "sdlc-to-tasks"
       ]
     }
@@ -37793,6 +37835,10 @@ function skillMatches(card, skill) {
   const short = skill.replace(/^sdlc-/, "");
   return sk.some((s) => s === short || s.replace(/^sdlc-/, "") === short);
 }
+var LEGACY_SKILL_ALIASES = {
+  grilling: "sdlc-grilling",
+  "test-driven-development": "sdlc-test-driven-development"
+};
 function cardTagsMatch(card, tags) {
   if (!tags.length) return true;
   const ct = card.tags || [];
@@ -37800,7 +37846,7 @@ function cardTagsMatch(card, tags) {
 }
 function buildContext(opts) {
   const repoRoot = import_node_path13.default.resolve(opts.repoRoot);
-  const skill = opts.skill || "sdlc-coding";
+  const skill = LEGACY_SKILL_ALIASES[opts.skill || "sdlc-coding"] || opts.skill || "sdlc-coding";
   const tags = (opts.tags || []).map((t) => t.trim()).filter(Boolean);
   const allCards = loadCards();
   const machineRuleMap = /* @__PURE__ */ new Map();

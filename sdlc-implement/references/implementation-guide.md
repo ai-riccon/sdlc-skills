@@ -35,7 +35,7 @@ git status --short
 
 ## 3. TDD 调用
 
-- 预装位置：`../test-driven-development/SKILL.md`（安装后在 `~/.agents/skills/test-driven-development/`）；写/改测试前读 `../test-driven-development/writing-good-tests.md`。
+- 预装位置：`../sdlc-test-driven-development/SKILL.md`（安装后在 `~/.agents/skills/sdlc-test-driven-development/`）；写/改测试前读 `../sdlc-test-driven-development/writing-good-tests.md`。
 - 核心：先写失败测试并确认失败原因 → 最小实现让测试通过 → 跑完整套件保持全绿（含输出无错误/告警）→ 重构；例外仅限 TDD 技能列出的原型/生成代码/配置文件且须先征得人类同意。
 - 缺陷修复：先写能复现缺陷的测试并确认 RED，再改生产代码。
 - 测试变红时区分“本次实现缺陷”与“测试/需求过时”；禁止弱化/删除断言、跳过/禁用测试、改生产代码迁就错误预期。

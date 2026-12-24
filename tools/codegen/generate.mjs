@@ -104,11 +104,11 @@ function machineCardScope(ruleId) {
   if (ruleId.startsWith('API-')) return ['sdlc-to-api', 'sdlc-to-tech-design', 'sdlc-implement'];
   if (ruleId.startsWith('DB-')) return ['sdlc-to-database', 'sdlc-to-tech-design', 'sdlc-implement'];
   if (ruleId.startsWith('TRACE-')) return ['sdlc-to-tasks', 'sdlc-to-testing', 'sdlc-test-execution', 'sdlc-to-release'];
-  if (ruleId.startsWith('EXEC-')) return ['sdlc-implement', 'test-driven-development', 'sdlc-to-tasks', 'sdlc-change-request'];
-  if (ruleId.startsWith('TASK-') || ruleId === 'UPSTREAM-STALE') return ['sdlc-implement', 'test-driven-development', 'sdlc-to-tasks'];
+  if (ruleId.startsWith('EXEC-')) return ['sdlc-implement', 'sdlc-test-driven-development', 'sdlc-to-tasks', 'sdlc-change-request'];
+  if (ruleId.startsWith('TASK-') || ruleId === 'UPSTREAM-STALE') return ['sdlc-implement', 'sdlc-test-driven-development', 'sdlc-to-tasks'];
   if (ruleId === 'REQ-LAYERING-AST') return ['sdlc-to-requirements'];
   if (ruleId === 'SEM-ROLE-REGISTRY') return ['sdlc-to-requirements', 'sdlc-to-uiux'];
-  if (ruleId === 'LINT-AC-TESTABLE') return ['sdlc-to-requirements', 'sdlc-to-testing', 'test-driven-development'];
+  if (ruleId === 'LINT-AC-TESTABLE') return ['sdlc-to-requirements', 'sdlc-to-testing', 'sdlc-test-driven-development'];
   if (ruleId === 'LINT-REVIEW-INDEPENDENCE' || ruleId === 'LINT-REVIEW-REPORT' || ruleId === 'LINT-APPROVAL-STATE' || ruleId === 'LINT-SIGNER-HUMAN') return ['sdlc-governance', 'sdlc-implement'];
   if (ruleId === 'LINT-GOV-LIVING') return ['sdlc-governance', 'sdlc-install'];
   // Generic authoring LINT-* (schema, id, sections, placeholder, table)
@@ -232,11 +232,12 @@ function upsertManagedAgentsBlock(content, contracts) {
     `- P0 安全合规红线（三级等保、预付卡/支付牌照、资金安全、数据安全、凭据保护）不可被 ADR、任务说明或用户临时要求覆盖。`,
     `- 门禁规则：${rulesDoc.rules.length} 条机器规则由 sdlc-gate 确定性执行；${rulesDoc.semanticRubrics.length} 条语义 Rubric 由隔离 Critic 评审并由脚本重算结论。`,
     '- 统一门禁命令（在仓库根目录执行）：',
-    '  - 写前/提交前静态检查：`' + gate + ' lint --all`',
-    '  - 追溯与覆盖校验：`' + gate + ' trace`',
-    '  - 阶段门禁：`' + gate + ' gate check --stage requirements|design|tasks|code|release`',
+    '  - 提交前静态检查（受管文档格式/契约/安全/需求分层/切片一致性）：`' + gate + ' lint`（只读全仓默认扫描；`--path <文件>` 指定单文档；未知参数如 `--stage` 返回 exit 2）',
+    '  - 追溯与矩阵 17 项覆盖校验：`' + gate + ' trace`（可加 `--junit <真实JUnit XML路径>` 核验测试证据）',
+    '  - 开工/编码执行门禁（上游生效 + 写域 write_scope + 分支规范 + 未结清 CR）：`' + gate + ' exec preflight --task <TASK编号> --branch <当前分支名> --base <基线分支>`',
+    '  - 发布准出总门禁（lint + trace 全族与 kit 版本锁，0 error 通过）：`' + gate + ' pre-release`（注意：不存在 `gate` 子命令，不得使用 `check-traceability.ps1 -RequireComplete`）',
     '  - 评审签发链（真人签发，禁止自签）：`' + gate + ' review-pack --file <文档>` → 隔离 Critic → `' + gate + ' review-submit --file <文档> --report <rubric.json>` → `' + gate + ' approve --file <文档> --signer <owners.yaml登记姓名>`',
-    '  - 上下文装配（唯一入口）：`' + gate.replace('sdlc-gate.cjs', 'sdlc-context.cjs') + ' build --skill <技能名> --feature <特性编号>`',
+    '  - 上下文装配（唯一入口）：`' + gate + ' context build --skill <技能名> [--feature <特性编号>|--task <任务编号>]`（等价 `sdlc-context.cjs build ...`）',
     `- API 契约：OpenAPI ${api.openApiVersion}，字段 ${api.namingConvention}，外层固定 ${api.envelope.fields.map(f => f.name).join('/')}，幂等头 ${api.idempotency.headerName}。`,
   ];
   const block = `${begin}\n${lines.join('\n')}\n${end}`;
@@ -526,7 +527,7 @@ export function buildArtifacts(rootDir = REPO_ROOT) {
   // 8. Full contract-driven SKILL.md generation (16 skills, 5 sections, <=6KB, zero self-review prose)
   let manifestSkills = (manifestText.match(/skills:\s*\n([\s\S]*?)(?=\n\S|$)/)?.[1] || '').match(/-\s*([a-z0-9-]+)/g)?.map(s => s.replace(/^-\s*/, '')) || [];
   if (!manifestSkills.length) {
-    manifestSkills = Array.from(new Set(manifestText.match(/^\s*-\s+(sdlc-[a-z0-9-]+|grilling|test-driven-development)\s*$/gm)?.map(s => s.trim().replace(/^-\s*/, '')) || []));
+    manifestSkills = Array.from(new Set(manifestText.match(/^\s*-\s+(sdlc-[a-z0-9-]+)\s*$/gm)?.map(s => s.trim().replace(/^-\s*/, '')) || []));
   }
   if (manifestSkills.length !== 16) throw new Error(`期望 manifest.yaml 声明 16 个技能，实际解析到 ${manifestSkills.length} 个：${manifestSkills.join(',')}`);
   for (const sk of manifestSkills) {

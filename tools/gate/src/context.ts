@@ -116,6 +116,12 @@ function skillMatches(card: CardItem, skill: string): boolean {
   return sk.some((s) => s === short || s.replace(/^sdlc-/, '') === short);
 }
 
+/** Backward-compatible CLI aliases for skills renamed to carry the sdlc- prefix. */
+export const LEGACY_SKILL_ALIASES: Record<string, string> = {
+  grilling: 'sdlc-grilling',
+  'test-driven-development': 'sdlc-test-driven-development',
+};
+
 function cardTagsMatch(card: CardItem, tags: string[]): boolean {
   if (!tags.length) return true;
   const ct = card.tags || [];
@@ -124,7 +130,7 @@ function cardTagsMatch(card: CardItem, tags: string[]): boolean {
 
 export function buildContext(opts: ContextBuildOptions): ContextBuildResult {
   const repoRoot = path.resolve(opts.repoRoot);
-  const skill = opts.skill || 'sdlc-coding';
+  const skill = LEGACY_SKILL_ALIASES[opts.skill || 'sdlc-coding'] || opts.skill || 'sdlc-coding';
   const tags = (opts.tags || []).map((t) => t.trim()).filter(Boolean);
   const allCards = loadCards();
 

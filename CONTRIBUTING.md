@@ -30,11 +30,11 @@ Set-Location ../..
 | 编号正则、状态机、分支命名、CR 状态 | `contracts/conventions/*.json` | 在 `src/` 里硬编码新分支前缀/状态枚举 |
 | API 信封/幂等/错误码、DB 表名/逻辑删除、UIUX 10 状态、角色/安全契约 | `contracts/api/`、`contracts/db/`、`contracts/uiux/`、`contracts/roles/`、`contracts/security/` | 在文档模板中写死与契约冲突的口径 |
 | 生成的 21 份模板、OpenAPI 骨架、模板 README、traceability 种子、规范受管块、`error-codes.yaml`、`api-boundary-schema.template.ts`、`AGENTS.md` 生成块、**16 份 `SKILL.md`** | 改 `contracts/` 或 `tools/codegen/lib/*.mjs`（技能文案在 `lib/skills-md.mjs`），然后跑 `node tools/codegen/generate.mjs` | **手工编辑 16 个技能的 `SKILL.md`**（会被下次生成覆盖，且 CI `--check` 报漂移） |
-| 非生成参考文件（如 `test-driven-development/writing-good-tests.md`、`sdlc-to-uiux/references/*`） | 直接编辑对应文件 | 破坏其 SKILL.md 中引用它的路径 |
+| 非生成参考文件（如 `sdlc-test-driven-development/writing-good-tests.md`、`sdlc-to-uiux/references/*`） | 直接编辑对应文件 | 破坏其 SKILL.md 中引用它的路径 |
 | 门禁检查逻辑、评审/签发/迁移/docpack/上下文逻辑 | `tools/gate/src/*.ts`、`src/rules/*.ts`，然后跑 `node tools/gate/scripts/build.mjs` | 只改 `.cjs` bundle 不改 TS 源码；在 `.ps1` 薄包装里重新实现检查逻辑 |
 | kit 的非生成治理种子文件（如 `design-decisions.md`、`ssot-rules.md`） | 在 `sdlc-install/assets/kit/docs/...` 内直接维护 | 修改 `verify-kit.ps1` 期望的目录数量口径而不同步文档（规范库 18 个 `.md`、模板 21 份 `*template.md`、`.ps1` 薄包装 7 个） |
 
-> 关于预装依赖技能：v2.0.0 起 `grilling` 与 `test-driven-development` 也在 `manifest.yaml` 的 16 个技能内，它们的 `SKILL.md` 同样由 `tools/codegen/lib/skills-md.mjs` 经 CodeGen 生成（历史版本“按来源原样拷贝不改”的说法已不适用于 v2.0.0）；`test-driven-development/writing-good-tests.md` 作为配套参考保留，并由 `verify-kit.ps1` 检查存在性。设计指南第三方来源与 MIT 许可记录见 `THIRD-PARTY-NOTICES.md`。
+> 关于内置工作法技能：自 v2.0.0 起 16 个技能统一带 `sdlc-` 前缀，`sdlc-grilling`（原名 `grilling`）与 `sdlc-test-driven-development`（原名 `test-driven-development`）也在 `manifest.yaml` 的 16 个技能内，它们的 `SKILL.md` 同样由 `tools/codegen/lib/skills-md.mjs` 经 CodeGen 生成（历史版本“按来源原样拷贝不改”的说法已不适用于 v2.0.0）；`sdlc-test-driven-development/writing-good-tests.md` 作为配套参考保留，并由 `verify-kit.ps1` 检查存在性。设计指南第三方来源与 MIT 许可记录见 `THIRD-PARTY-NOTICES.md`。
 
 版本号升级时必须同步以下全部位置（`verify-supply-chain.mjs` 的 `VER-CONSISTENCY` 会强制核对）：
 1. `contracts/meta.json`：`packVersion`、`kitVersion`、`templateVersion`、`minNodeMajor`；
@@ -99,7 +99,7 @@ Pop-Location
 - 数据集 `evals/golden/critic-golden-v1.json` 自包含 14 例精标种子样本（含 5 条 `reviewerNote` 更正与边界说明，**修改标签前必读**——其中正式撤销了早期评审方案对“超级管理员”的错误 SEM-3 指控）。
 - **离线默认模式**（`node evals/run-golden-eval.mjs`）：验证评审包隔离（金丝雀零泄露）、哈希绑定、Rubric 覆盖、上游切片与证据可观测性。**它不是 LLM 召回率评测，绝不输出也不解读为模型 TP/FP/FN/TN。**
 - **真实 LLM 模式**：通过 `node evals/run-golden-eval.mjs --critic-command "<外部桥接命令>" --out <独立报告路径> [--min-recall 0..1]` 调用隔离的独立 Critic。评测产生的 JSON 报告须如实写明 `evalMode`、`criticCommand` 与 `isRealLlmRecall`；**严禁伪造模型名、用全 pass 脚本冒充真实 Critic 跑分入库，或用硬编码关键词脚本冒充独立 LLM 宣称“准确率达标”**。
-- 不得用 14 例小样本 Golden 或 149/149 变异击杀率宣称“线上质量/准确率已提升 100 倍”；100 倍 EDD 压降须由 `sdlc-gate metrics` 按冻结基线 + `measured`/`pilot` 数据 + `frTotal >= 200` + Wilson 95% 上限统计规则判定（见 README §10）。
+- 不得用 14 例小样本 Golden 或 149/149 变异击杀率宣称“线上质量/准确率已提升 100 倍”；100 倍 EDD 压降须由 `sdlc-gate metrics` 按冻结基线 + `measured`/`pilot` 数据 + `frTotal >= 200` + Wilson 95% 上限统计规则判定（见 README §11）。
 
 ## 6. 版本、评审与签发纪律（对开发者同样生效）
 

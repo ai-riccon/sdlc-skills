@@ -1,7 +1,7 @@
 # 文档所有权矩阵
 
 **状态**：已生效
-**版本**：v0.6
+**版本**：v0.7
 **责任人**：R10 项目负责人
 **更新时间**：2026-12-23
 
@@ -35,36 +35,36 @@
 | Agent 入口 | R10 | `AGENTS.md`（项目根） |
 | 仓库说明 | R10（代码所有者） | `README.md`（项目根） |
 | 文档索引与外部平台登记 | R10 | `docs/README.md` |
-| 需求总纲（L1） | R1 | `docs/requirements/PRD-<NNN>-<项目>.md` |
-| 模块需求文档（L2） | R1 | `docs/requirements/<域>/<域>-mod.md` |
-| 特性卡（L3） | R1 | `docs/requirements/<域>/<域>-feat-<NN>-<主题>.md` |
-| 技术方案 | R2 | `docs/design/<域>/` |
-| 架构决策记录 | R2 | `docs/design/<域>/` |
-| 接口文档与契约文件 | R3 | `docs/design/<域>/` |
-| 数据库设计文档 | R4 | `docs/design/<域>/` |
-| 设计稿与标注 | R5 | `docs/design/<域>/` |
-| 开发任务包 | R6 | `docs/tasks/<域>/<特性>/` |
-| 交付说明 | R6 | 同任务包目录 |
-| 测试计划 | R7 | `docs/testing/<域>/` |
-| 测试用例集 | R7 | `docs/testing/<域>/` |
-| 测试报告 | R7 | `docs/testing/<域>/` |
-| 缺陷登记（BUG-） | R7 | `docs/testing/<域>/<域>-bugs.md`（模板 `bug-registry-template.md`；使用缺陷系统时以系统为准，在 `docs/README.md` §3 登记） |
-| 迭代计划 | R10 | `docs/project/<版本>-iteration-plan.md` |
-| 发布计划与记录 | R8 | `docs/project/<版本>-release-plan.md` |
-| 值班手册 | R9 | `docs/operations/ops-runbook.md` |
-| 故障复盘 | R9 | `docs/operations/<域>-inc-<YYYYMMDD>-<NN>-<主题>.md` |
-| 安全事件记录 | R9 | `docs/operations/<域>-sec-<YYYYMMDD>-<NN>-<主题>.md` |
-| 追溯矩阵 | R10 | `docs/00-governance/traceability-matrix.md` |
+| 需求总纲（L1） | R1 | `docs/requirements/prd-NNN-<slug>.md`（如 `prd-100-card.md` ↔ `PRD-100`） |
+| 模块需求文档（L2） | R1 | `docs/requirements/<域>/<域>-mod.md`（如 `card-mod.md` ↔ `MOD-CARD`） |
+| 特性卡（L3） | R1 | `docs/requirements/<域>/<域>-feat-NN-<slug>.md`（如 `card-feat-01-freeze.md` ↔ `FEAT-CARD-01`） |
+| 技术方案 | R2 | `docs/design/<域>/<域>-td-NNN-<slug>.md`（如 `card-td-001-freeze.md` ↔ `TD-CARD-001`） |
+| 架构决策记录 | R2 | `docs/design/<域>/<域>-adr-NNNN-<slug>.md`（如 `card-adr-0001-idempotency.md` ↔ `ADR-0001`） |
+| 接口文档与契约文件 | R3 | `docs/design/<域>/<域>-api-NNN-<slug>.md`（如 `card-api-001-freeze.md` ↔ `API-CARD-001`）+ 同目录 `.openapi.yaml` 契约（如 `card-api-001-card.openapi.yaml`） |
+| 数据库设计文档 | R4 | `docs/design/<域>/<域>-db-NNN-<slug>.md`（如 `card-db-001-ledger.md` ↔ `DB-CARD-001`） |
+| 设计稿与标注（UIUX） | R5 | `docs/design/<域>/<域>-uiux-NNN-<slug>.md`（如 `card-uiux-001-freeze-page.md` ↔ `UIUX-CARD-001`；外部设计稿仅登记链接） |
+| 开发任务包 | R6 | `docs/tasks/<域>/<特性>/<域>-task-NN-NN-<slug>.md`（编号 `TASK-<DOM>-NN-NN`，如 `card-task-01-01-freeze.md` ↔ `TASK-CARD-01-01`） |
+| 交付说明 | R6 | 同任务包目录（如 `card-task-01-01-delivery.md`；`任务包` 字段填任务包编号） |
+| 测试计划 | R7 | `docs/testing/<域>/<域>-tp-NNN-<slug>.md`（如 `card-tp-001-freeze.md` ↔ `TP-CARD-001`） |
+| 测试用例集 | R7 | `docs/testing/<域>/<域>-test-cases.md`（如 `card-test-cases.md`；用例编号 `TC-CARD-01-001` 写在用例表） |
+| 测试报告 | R7 | `docs/testing/<域>/<域>-tr-vX.Y-<slug>.md`（如 `card-tr-v1.0-round1.md` ↔ `TR-CARD-v1.0`） |
+| 缺陷登记（BUG） | R7 | `docs/testing/<域>/<域>-bugs.md`（如 `card-bugs.md`；BUG 编号 `BUG-CARD-001` 写在缺陷表；外部缺陷系统登记于 `docs/README.md` §3） |
+| 迭代计划 | R10 | `docs/project/v1.0-iteration-plan.md`（`迭代编号` 字段填 `ITER-2026W52` 或 `v1.0`） |
+| 发布计划与记录 | R8 | `docs/project/v1.0-release-plan.md`（`版本号` 字段填版本号） |
+| 值班手册 | R9 | `docs/operations/ops-runbook.md`（固定文件名） |
+| 故障复盘 | R9 | `docs/operations/<域>-inc-YYYYMMDD-NN-<slug>.md`（如 `auth-inc-20261223-01.md`；`故障编号` 字段填 `INC-20261223-01`） |
+| 安全事件记录 | R9 | `docs/operations/<域>-sec-YYYYMMDD-NN-<slug>.md`（如 `auth-sec-20261223-01.md`；`事件编号` 字段填 `SEC-20261223-01`） |
+| 追溯矩阵 | R10 | `docs/00-governance/traceability-matrix.md`（主表 16 列 + 锚点 `traceability-main` + 17 项检查） |
 | 设计决策记录 | R10 | `docs/00-governance/design-decisions.md` |
-| 项目 kit 版本清单 | R10 | `docs/00-governance/kit-manifest.json`（由 `sdlc-install` 维护） |
-| 审计/评审报告 | R10 | `docs/00-governance/reviews/` |
-| 变更请求 | 提出方 | `docs/00-governance/changes/` |
+| 项目 kit 版本清单 | R10 | `docs/00-governance/kit-manifest.json`（由 `install-kit.ps1` 维护，禁止手改） |
+| 评审报告（REVIEW） | 由 `review-submit` 写入（R10 监督） | `docs/00-governance/reviews/review-YYYYMMDD-NNN-<slug>.md`（编号 `REVIEW-YYYYMMDD-NNN`；禁止手工伪造） |
+| 变更请求 | 提出方（`sdlc-change-request` 起草） | `docs/00-governance/changes/cr-YYYYMMDD-NNN-<slug>.md`（编号 `CR-YYYYMMDD-NNN`） |
 
 存放规则：文档默认进仓库 `docs/`，随代码版本管理；只有"多方协作、需要外部评审流转"的文档才登记到外部平台，经 MCP 读写，仓库不保留正文副本（见 `ssot-rules.md` §3.5）。
 
 ## 3. 交接信号
 
-下游角色不催人，只看状态位。上游把文档状态改为"已生效"即为交付完成；未生效的文档不得作为下游输入。生效前须有评审或确认记录（模板头部"评审/确认"字段，《文档与知识管理规范》5.4）。
+下游角色不催人，只看状态位。上游 frontmatter `status: effective`（正文摘要行“状态/文档状态”对应为“已生效”）且带有完整 `approval` 签发块、与独立 `REVIEW` 报告哈希绑定、上游切片新鲜（未触发 `UPSTREAM-STALE`）才视为交付完成；未生效文档不得作为下游实施输入。`status: effective` 与 `approval` 只能由 `.sdlc/owners.yaml` 登记的自然人签发人执行 `sdlc-gate approve` 七步校验通过后原子写入（禁止自签、禁止角色代号签字、禁止手改头部“评审/确认”或状态字段）。
 
 | 上游产出 | 生效后解锁的下游动作 | 接收方 |
 |---|---|---|
@@ -75,20 +75,20 @@
 | 接口文档与契约 | 接口实现、契约测试 | R3 → R6、R7 |
 | 数据库设计 | 迁移脚本实现 | R4 → R6 |
 | 设计稿与标注 | 前端实现 | R5 → R6 |
-| 任务包（引用区校验通过） | 开工 | R6 → R6 |
-| 交付说明 + MR | 评审 | R6 → R2/R3 |
+| 任务包（`status: effective` 生效、`docpack verify` 通过、`write_scope` 非空、无未结清阻塞 CR） | 开工（`exec preflight` 通过 + 切合规分支） | R6 → R6 |
+| 交付说明 + MR（lint/trace 0 error，真实 JUnit 证据可追溯） | 评审 | R6 → R2/R3 |
 | 测试报告（准出达成） | 发布计划执行 | R7 → R8 |
 | 发布记录 | 迭代收尾、矩阵归档 | R8 → R10 |
 
 ## 4. 变更请求
 
-下游发现上游文档有问题时使用，不直接改。模板见 `templates/change-request-template.md`。
+下游发现上游文档有问题时使用 `sdlc-change-request` 起草 CR，不直接改上游文档。模板见 `templates/change-request-template.md`，落位 `docs/00-governance/changes/cr-YYYYMMDD-NNN-<slug>.md`。CR 不使用 `status` 字段，而是用 `结论`（`待评审/处理中/已接受待迁移/已完成/已拒绝`）与 `提出方确认`（`待确认/已确认`）表达状态机；`结论` 为 `待评审/处理中/已接受待迁移`，或 `结论: 已完成` 但 `提出方确认` 未变为 `已确认` 时均属于**未结清 CR**，会触发 `EXEC-CR-GATE` 阻断范围内开工。
 
 | 提出方 | 目标文档 | 问题 | 影响 | 处置结果 |
 |---|---|---|---|---|
 | | | | | |
 
-处置规则：被请求方接受后自行修改并升版本；不接受则写明理由。提出方在引用区刷新前不得按新假设开发。
+处置规则：被请求方接受后自行修改源文档、运行 `docpack refresh`（或 `docpack build`）刷新下游任务包生成区、走独立评审与 `approve` 重新签发，并将 CR `结论` 与 `提出方确认` 按状态机闭环；不接受（`结论: 已拒绝`）须写明理由。提出方在 CR 结清且下游引用区刷新前不得按新假设开发。
 
 时限：阻塞开工的变更请求 1 个工作日内答复，非阻塞的 3 个工作日内答复；逾期由 R10 升级到项目负责人协调。
 
@@ -112,5 +112,6 @@
 | v0.2 | 2026-12-21 | — | 默认存放改为仓库 docs/，外部平台经 MCP 登记；补缺陷、设计决策、评审报告所有权与 CR 时限 | — |
 | v0.3 | 2026-12-21 | — | 补项目 kit 版本清单归属；故障复盘路径与 docs/README §4 对齐为 `auth-inc-20261223-01.md` | — |
 | v0.4 | 2026-12-22 | — | 明确 Agent 不是写者，可在授权技能范围内起草与自动填充，写者只做关键判断、评审确认并签字，文档状态变更由已登记自然人签发器 approve 执行 | — |
-| v0.5 | 2026-12-22 | — | 统一故障复盘与安全事件文件命名为小写域前缀：`auth-inc-20261223-01.md` 与 `auth-sec-20261223-01.md
-| v0.6 | 2026-12-23 | 项目负责人 | 对齐头部版本并明确状态变更由 approve 签发器执行 | 项目负责人 |` | — |
+| v0.5 | 2026-12-22 | — | 统一故障复盘与安全事件文件命名为小写域前缀：`auth-inc-20261223-01.md` 与 `auth-sec-20261223-01.md` | — |
+| v0.6 | 2026-12-23 | 项目负责人 | 对齐头部版本并明确状态变更由 approve 签发器执行 | 项目负责人 |
+| v0.7 | 2026-12-24 | R10 项目负责人 | 修正 §2 存放路径与文件名示例符合 v2 filePattern/idFromFile；§3 交接信号明确 approve 唯一签发链；§4 明确 CR 状态机与未结清判定；修复 v0.5/v0.6 表格行格式 | R10 项目负责人 |

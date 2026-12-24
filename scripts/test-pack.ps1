@@ -228,7 +228,7 @@ try {
         $rClean = Invoke-PwshScript $InstallSkills @('-Target', $target, '-Check')
         Assert-Equal $rClean.Code 0 "-Check 干净态应返回 0：$($rClean.Output)"
 
-        $victim = Join-Path $target 'grilling\SKILL.md'
+        $victim = Join-Path $target 'sdlc-grilling\SKILL.md'
         Write-Utf8NoBom $victim ("本地篡改测试标记`n" + (Read-Utf8 $victim))
         $tamperedSha = Get-FileSha $victim
 
@@ -242,12 +242,78 @@ try {
 
         $rForce = Invoke-PwshScript $InstallSkills @('-Target', $target, '-Force')
         Assert-Equal $rForce.Code 0 "-Force 安装失败：`n$($rForce.Output)"
-        $srcVic = Join-Path $PackRoot 'grilling\SKILL.md'
+        $srcVic = Join-Path $PackRoot 'sdlc-grilling\SKILL.md'
         Assert-Equal (Get-FileSha $victim) (Get-FileSha $srcVic) '-Force 后 SKILL.md 未恢复为源版本'
         $backupRoot = Join-Path $target '.sdlc-backup'
         Assert-True (Test-Path -LiteralPath $backupRoot -PathType Container) '-Force 未创建 .sdlc-backup 目录'
         $backups = @(Get-ChildItem -LiteralPath $backupRoot -Recurse -File -Filter 'SKILL.md')
         Assert-True (@($backups | Where-Object { (Get-FileSha $_.FullName) -eq $tamperedSha }).Count -ge 1) '备份目录中未找到篡改前（含篡改标记）的文件副本'
+        Assert-True (-not (Test-Path (Join-Path $target 'grilling'))) '本包安装后不应在技能目录留下未加前缀的 grilling'
+        Assert-True (-not (Test-Path (Join-Path $target 'test-driven-development'))) '本包安装后不应在技能目录留下未加前缀的 test-driven-development'
+
+        # 第三方同名技能零干扰：未在本包安装记录登记且哈希不匹配时，-Force 也不覆盖/移动/删除，-Check 也不报错
+        $tpGrillDir = Join-Path $target 'grilling'
+        $tpTddDir = Join-Path $target 'test-driven-development'
+        New-Item -ItemType Directory -Force -Path $tpGrillDir, $tpTddDir | Out-Null
+        Write-Utf8NoBom (Join-Path $tpGrillDir 'SKILL.md') 'third-party grilling skill (not from sdlc-skills)'
+        Write-Utf8NoBom (Join-Path $tpTddDir 'SKILL.md') 'third-party tdd skill (not from sdlc-skills)'
+        $tpGHash = Get-FileSha (Join-Path $tpGrillDir 'SKILL.md')
+        $tpTHash = Get-FileSha (Join-Path $tpTddDir 'SKILL.md')
+        $rTpForce = Invoke-PwshScript $InstallSkills @('-Target', $target, '-Force')
+        Assert-Equal $rTpForce.Code 0 "第三方同名目录并存时 -Force 安装应成功：$($rTpForce.Output)"
+        Assert-Equal (Get-FileSha (Join-Path $tpGrillDir 'SKILL.md')) $tpGHash '第三方 grilling 被误改'
+        Assert-Equal (Get-FileSha (Join-Path $tpTddDir 'SKILL.md')) $tpTHash '第三方 test-driven-development 被误改'
+        $rTpCheck = Invoke-PwshScript $InstallSkills @('-Target', $target, '-Check')
+        Assert-Equal $rTpCheck.Code 0 "存在第三方同名目录时 -Check 应通过：$($rTpCheck.Output)"
+
+        # 本包旧版遗留目录：未改动的按记录退休进 .sdlc-backup；本地改过的保留不动
+        $legacyTarget = Join-Path (New-Sandbox 'inst-02-legacy') 'skills'
+        $legGrill = Join-Path $legacyTarget 'grilling'
+        $legTdd = Join-Path $legacyTarget 'test-driven-development'
+        New-Item -ItemType Directory -Force -Path $legGrill, $legTdd | Out-Null
+        $legacyGrillText = 'name: grilling' + [char]10 + 'version: 2.0.0' + [char]10 + 'legacy body clean'
+        $legacyTddText = 'name: test-driven-development' + [char]10 + 'version: 2.0.0' + [char]10 + 'legacy body clean'
+        Write-Utf8NoBom (Join-Path $legGrill 'SKILL.md') $legacyGrillText
+        Write-Utf8NoBom (Join-Path $legTdd 'SKILL.md') $legacyTddText
+        $legGrillShaBefore = Get-FileSha (Join-Path $legGrill 'SKILL.md')
+
+        $digestOf = {
+            param([string]$dir)
+            $entries = @(Get-ChildItem -LiteralPath $dir -Recurse -File | ForEach-Object {
+                $rel = $_.FullName.Substring($dir.Length).TrimStart('\', '/').Replace('\', '/')
+                $fh = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                $rel + '=' + $fh
+            } | Sort-Object)
+            $txt = if ($entries.Count -eq 0) { '' } else { $entries -join ([string][char]10) }
+            $sha = [System.Security.Cryptography.SHA256]::Create()
+            try { return ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($txt)))).Replace('-', '').ToLowerInvariant() } finally { $sha.Dispose() }
+        }
+        $recObj = [ordered]@{
+            packVersion = '2.0.0'
+            skills = @{}
+            skillTreeDigests = @{
+                grilling = (& $digestOf $legGrill)
+                'test-driven-development' = (& $digestOf $legTdd)
+            }
+        }
+        [IO.File]::WriteAllText((Join-Path $legacyTarget '.sdlc-skills-install.json'), ($recObj | ConvertTo-Json -Depth 5), [Text.UTF8Encoding]::new($false))
+        [IO.File]::AppendAllText((Join-Path $legTdd 'SKILL.md'), [char]10 + 'local user edit', [Text.UTF8Encoding]::new($false))
+        $legTddDirtySha = Get-FileSha (Join-Path $legTdd 'SKILL.md')
+
+        $rLeg = Invoke-PwshScript $InstallSkills @('-Target', $legacyTarget)
+        Assert-Equal $rLeg.Code 0 "旧版遗留目录退休安装应 exit 0：$($rLeg.Output)"
+        Assert-True (-not (Test-Path -LiteralPath $legGrill)) '未改动的旧版 grilling 应已退休移出技能目录'
+        Assert-True (Test-Path -LiteralPath (Join-Path $legacyTarget 'sdlc-grilling\SKILL.md')) '新版 sdlc-grilling 未安装'
+        $retiredGrill = @(Get-ChildItem -LiteralPath (Join-Path $legacyTarget '.sdlc-backup') -Recurse -Filter 'SKILL.md' -File | Where-Object { $_.FullName -like '*retired*grilling*SKILL.md' })
+        Assert-True ($retiredGrill.Count -eq 1) '退休的 grilling 未在 .sdlc-backup/*/retired 中备份'
+        Assert-Equal (Get-FileSha $retiredGrill[0].FullName) $legGrillShaBefore '退休备份文件哈希与原文件不一致'
+        Assert-Equal (Get-FileSha (Join-Path $legTdd 'SKILL.md')) $legTddDirtySha '本地改动过的旧目录被误移动'
+        $newRec = Read-Utf8 (Join-Path $legacyTarget '.sdlc-skills-install.json') | ConvertFrom-Json
+        Assert-True (@($newRec.retiredLegacySkills) -contains 'grilling') '新安装记录未记录 retiredLegacySkills'
+
+        Remove-Item -LiteralPath $legTdd -Recurse -Force
+        $rLegCheck = Invoke-PwshScript $InstallSkills @('-Target', $legacyTarget, '-Check')
+        Assert-Equal $rLegCheck.Code 0 "旧版退休完成后 -Check 应通过：$($rLegCheck.Output)"
     }
 
     # ---------------- 3. install-kit.ps1 init / check / upgrade 策略 ----------------

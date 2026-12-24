@@ -376,7 +376,7 @@ if ($isBreaking -and -not $ApplyMigration) {
         Write-Output "  新门禁规则下当前文档已有 error 级问题 $($preErrors.Count) 条（预检不修改任何文件）。"
         Write-Output "  迁移机制说明：migrate 保留正文内容，将未经 v2 签发链验证的旧‘已生效/已签署’文档退回 in_review 并归档到 legacy_review(legacy_unverified=true)，绝不伪造评审人或签字。"
         $preErrors | Select-Object -First 15 | ForEach-Object { Write-Output ("  - " + $_['file'] + " [" + $_['rule_id'] + "] " + $_['message']) }
-        Write-Output "  下一步：重新执行本命令并加 -ApplyMigration（所有改动自动备份到 .sdlc-backup/<时间戳>/），随后逐份走 review-pack -> review-submit -> 真人 approve。"
+        Write-Output "  下一步：重新执行本命令并加 -ApplyMigration（所有改动自动备份到 .sdlc-backup/<时间戳>/），随后处理退回项：16 类需 approve 文档走 review-pack -> review-submit -> 真人 approve；CR/DELIVERY/TC/BUG 不走 approve（CR 按结论与提出方确认闭环，DELIVERY/TC/BUG 走 MR 评审与 lint/trace 门禁）。"
     }
     exit 3
 }
@@ -497,7 +497,7 @@ if ($Json) {
     $postErrors | Select-Object -First 20 | ForEach-Object { Write-Output ("  - " + $_['file'] + " [" + $_['rule_id'] + "] " + $_['message']) }
     if ($needAction) {
         Write-Output "  [ACTION REQUIRED, exit 3] kit 文件已就位，但上述文档违规或迁移后退回评审项需处理后重新评审与真人 approve。"
-        Write-Output "  签发流程：node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档> --reviewer <模型或评审人标识> -> Critic 独立评审 -> review-submit --file <文档> --report <critic.json> -> approve --file <文档> --signer <owners.yaml 登记真人姓名>"
+        Write-Output "  签发流程（仅限 requiresApprovalSignature=true 的 16 类文档）：node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档> --reviewer <模型或评审人标识> -> Critic 独立评审 -> review-submit --file <文档> --report <critic.json> -> approve --file <文档> --signer <owners.yaml 登记真人姓名>（CR/DELIVERY/TC/BUG 走各自非 approve 闭环，REVIEW 由 review-submit 自动生成）"
     } else {
         Write-Output '  [OK] 升级完成且 v2.0 门禁无 error（exit 0）。'
     }

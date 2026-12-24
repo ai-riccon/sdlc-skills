@@ -1,8 +1,8 @@
 {
-  "note": "审计基线清单：从钉死提交 3ac21c2431d30eee6e2f7291731239836da79b56（整改前）的真实 SKILL.md、自身 references/*.md 及显式引用的 docs/standards/*.md git blob 计算（与方案 4.6 节口径一致，未计跨技能引用文档，属保守口径）。token 估算公式与 context.ts estimateTokens 完全一致。",
+  "note": "审计基线清单：从钉死提交 3ac21c2431d30eee6e2f7291731239836da79b56（整改前）的真实 SKILL.md、自身 references/*.md 及显式引用的 docs/standards/*.md git blob 计算（与方案 4.6 节口径一致，未计跨技能引用文档，属保守口径）。token 估算公式与 context.ts estimateTokens 完全一致。更名说明：sdlc-grilling 与 sdlc-test-driven-development 分别对应钉死基线提交时的 grilling 与 test-driven-development 技能，测量口径与数值保持原样。",
   "tokenFormula": "ceil(cjkCount * 1.0 + nonWhitespaceNonCjkCount / 3.8)",
   "skills": {
-    "grilling": {
+    "sdlc-grilling": {
       "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
       "skillMdBytes": 1899,
       "skillMdTokens": 414,
@@ -12,7 +12,7 @@
       "referencesTokens": 0,
       "totalRuleBaselineTokens": 414
     },
-    "test-driven-development": {
+    "sdlc-test-driven-development": {
       "preRefactorCommit": "3ac21c2431d30eee6e2f7291731239836da79b56",
       "skillMdBytes": 9578,
       "skillMdTokens": 2063,

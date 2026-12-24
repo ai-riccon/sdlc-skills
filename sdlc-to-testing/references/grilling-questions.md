@@ -1,6 +1,6 @@
-# 测试设计澄清提问清单（配合 grilling 使用）
+# 测试设计澄清提问清单（配合 sdlc-grilling 技能使用）
 
-用法：TP / TC 设计前按 grilling 决策树分轮提问并附推荐答案；先读 FEAT（FR/BR/AC）、TD、API、DB、UIUX 等已生效文档，事实不要问用户；TR/BUG 及测试执行使用 `sdlc-test-execution`，不在此澄清。
+用法：TP / TC 设计前按 sdlc-grilling 决策树分轮提问并附推荐答案；先读 FEAT（FR/BR/AC）、TD、API、DB、UIUX 等已生效文档，事实不要问用户；TR/BUG 及测试执行使用 `sdlc-test-execution`，不在此澄清。
 
 ## 通用先问
 

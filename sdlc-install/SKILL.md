@@ -26,7 +26,7 @@ version: "2.0.0"
 | 上游（只读） | 仓库 contracts/ 与 sdlc-install/assets/kit（kit 唯一事实源） |
 | 下游接收 | 全部 SDLC 技能（依赖安装后的版本锁与 bundle） |
 | 权限红线 | 绝不伪造 owners.yaml 姓名或代跑 approve；未确认迁移的破坏性升级不写盘（exit 3） |
-| 状态纪律 | 只写 `draft`/`in_review`；禁手写 `effective`，禁代填评审或签发人。 |
+| 状态纪律 | 起草阶段只写 `draft`（`in_review` 由 `review-submit` 或评审流程写入）；禁手写 `effective`，禁代填评审或签发人，禁手改头部粗体摘要行。 |
 
 ## 3. 上下文装配（唯一入口）
 
@@ -38,8 +38,8 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-install
 
 - 安装升级以文件哈希、manifest 与脚本退出码为准，无需注入业务规则卡片。
 - 规范同步用 `sync-standards`（默认 dry-run，`--write` 才落盘且防缩水）。
-- 执行前门禁：先读 `docs/standards/AGENTS.md` 与 `agent-collaboration-guideline.md` 明确适用规范；意图、上下文边界或规则冲突不清时停止并上报，不自行豁免。
-- P0 上下文覆盖 100%（P0 语义卡全注入，机器 P0 给索引由门禁拦截）；非 P0 按技能相关性打分与预算（默认 1200 token，`--max-tokens` 可调）裁剪，省略 ID 见 `omittedNonP0Ids`。
+- 执行前先读 `docs/standards/AGENTS.md` 明确适用规范；意图或边界不清时停手上报，不自行豁免。
+- P0 卡片 100% 覆盖注入；非 P0 按相关性在默认 1200 token（`--max-tokens` 可调）预算内裁剪，省略项见 `omittedNonP0Ids`。
 
 ## 4. 产出契约与模板入口
 
@@ -63,10 +63,8 @@ pwsh <skills目录>/sdlc-install/scripts/install-kit.ps1 -Action check -ProjectR
 node docs/00-governance/scripts/sdlc-gate.cjs lint --repo-root <项目根>
 ```
 
-- **退出码**：0=通过；1=违规（按 `rule_id` 修复）；2=环境/参数错（0 文档、未初始化 kit、未知参数、Node<20）；3=需后续动作（升级未迁移、基线被篡改）。
-- **版本锁**：`lint` 校验 `kit-manifest.json` 与门禁版本一致，不一致报 `INSTALL-VERSION-LOCK`（exit 2），须先升级 kit。
-- **规范符合性 review（必须执行）**：逐项核对适用规范，证据等级：实测/推断/猜测（未执行不得写通过）。
-- **改动清单与漂移检查（必须执行）**：输出与交接须列出新增/修改/删除文件清单，核对改动落实且无漂移、引用与 Git 状态一致。
+- **退出码与版本锁**：0=通过；1=规则违规（按 rule_id 修复）；2=环境/参数/版本锁（`INSTALL-VERSION-LOCK` 须先升级 kit）或未知参数；3=需后续动作（迁移确认等）。
+- **必做自检与披露**：逐项核对规范符合性（证据分实测/推断/猜测，未执行禁写通过）；交接列出全部改动文件清单并确认无漂移。
 
 交付边界：
 

@@ -897,7 +897,7 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": false
     },
     "TR": {
       "template": "test-report-template.md",
@@ -989,7 +989,7 @@
         }
       ],
       "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true
+      "requiresApprovalSignature": false
     },
     "ITER": {
       "template": "iteration-plan-template.md",
