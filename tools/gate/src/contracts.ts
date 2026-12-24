@@ -158,7 +158,7 @@ export function expandRangeTokens(cell: string, expectedKind?: string): string[]
   }
 
   // Remaining explicit tokens: match prefix-like chunks and strip trailing range markers
-  const loose = /(?<![A-Za-z0-9-])([A-Z]{2,6}-[A-Za-z0-9-]+)(?![A-Za-z0-9-])/g;
+  const loose = /(?<![A-Za-z0-9-])([A-Z]{2,6}-[A-Za-z0-9-]+)(?![A-Za-z0-9-]|\.\d)/g;
   for (const m of s.matchAll(loose)) {
     const raw = m[1].replace(/[-~]+$/, '');
     if (kindByPrefix(raw)) out.push(raw);

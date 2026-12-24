@@ -39,7 +39,7 @@ export function isoNowPlus8(): string {
 const RESERVED_ORDER = [
   'schema_version', 'doc_type', 'code', 'template_version', 'status', 'version', 'author', 'updated_at',
   'review_mode', 'review_decision', 'review', 'target_code', 'reviewed_target_sha256', 'exception_ids',
-  'write_scope', 'upstream', 'legacy_review', 'approval'
+  'write_scope', 'doc_scope', 'allowed_commands', 'denied_actions', 'environment', 'skill_run_id', 'upstream', 'legacy_review', 'approval'
 ];
 
 export function orderedFrontmatter(obj: Record<string, any>): Record<string, any> {
@@ -106,6 +106,8 @@ export function canonicalHashPayload(raw: string): string {
     const clone: Record<string, any> = JSON.parse(JSON.stringify(sp.frontmatter || {}));
     clone.approval = null;
     delete clone.status;
+    // Gate-injected provenance, not agent-authored content: never allowed to invalidate review hash.
+    delete clone.skill_run_id;
     // Derived upstream snapshot hashes are checked explicitly (approve step4 / UPSTREAM-STALE),
     // never folded into own content hash (avoids mutual-upstream hash feedback cycles).
     delete clone.upstream;

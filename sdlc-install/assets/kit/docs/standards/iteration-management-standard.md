@@ -6,7 +6,7 @@
 ### 迭代与任务状态硬约束
 
 - 分支命名正则：`^(feat|fix)\/[a-z][a-z0-9-]*\/(TASK-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{2})(?:-[a-z0-9-]+)?$`，示例 feat/auth/TASK-AUTH-02-01。
-- 文档状态机枚举：draft、in_review、effective、deprecated（中文映射：草稿=draft，评审中=in_review，提议=in_review，已生效=effective，已采纳=effective，已废弃=deprecated）。
+- 文档状态机枚举：draft、in_review、reviewed、effective、deprecated（中文映射：草稿=draft，评审中=in_review，已评审锁定=reviewed，提议=in_review，已生效=effective，已采纳=effective，已废弃=deprecated）。
 - 追溯矩阵交付状态枚举：待评审、待开发、开发中、待测试、已验收、已上线、已废弃。任务包不写交付状态；状态流转由签发器或治理工具按有效证据更新。
 <!-- codegen:end -->
 

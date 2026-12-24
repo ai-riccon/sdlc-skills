@@ -57,6 +57,7 @@ export function computeExpectedSummary(spec, typeKey, fm, statusToZh) {
   if (typeKey === 'REVIEW') out.push({ key: '评审结论', value: String(fm.review_decision || '待评审') });
   if (fm.updated_at != null && typeKey !== 'CR' && typeKey !== 'DELIVERY') out.push({ key: '更新时间', value: String(fm.updated_at) });
   if (fm.template_version != null) out.push({ key: '模板版本', value: String(fm.template_version) });
+  if (typeKey === 'TR') out.push({ key: '准出结论', value: '待评审' });
   return out;
 }
 
@@ -157,10 +158,10 @@ const SECTION_PROSE = {
     '例外登记': '无生效中的例外登记。',
   },
   TASK: {
-    '1. 任务说明（A 编写）': '本任务包交付卡片冻结能力的实现与自测，严格按第 2 节声明的上游切片开展工作，超出写域或范围须先提 CR。',
+    '1. 任务说明（A 编写）': '本任务包交付卡片冻结能力的实现与自测，严格按第 2 节声明的上游切片开展工作；执行约束以 frontmatter 的 write_scope/doc_scope/allowed_commands/denied_actions/environment 为准，超出范围须先提 CR。',
     '2. 引用区（B，Agent 起草、机器校验，R6 确认）': '引用区由起草人声明上游文档与需读章节，初始状态可处于 draft；提交实现前须确认上游切片有效并完成生成区刷新。',
     '4. 开发任务清单（A 编写）': '1. 阅读生成区上游切片并核对验收标准。\n2. 在 write-scope 允许路径内实现冻结校验与状态迁移。\n3. 补充正向、越权与重复提交自测用例并保留执行证据。',
-    '6. 自测要求（A 编写）': '覆盖正常冻结、无权限冻结、重复冻结三种场景；每条断言给出具体状态值或结果码，禁止仅断言不抛错。\n- 模块依赖规则自动化测试（ArchUnit / Spring Modulith 等）须实际执行并在本节记录执行命令、退出码与报告路径，未执行不得写通过（模块依赖规则自动化测试通过是完成门禁的必要证据）。',
+    '6. 自测要求（A 编写）': '覆盖合法持卡人冻结、无权限冻结、重复冻结三种场景；每条断言给出具体状态值或结果码，禁止仅断言不抛错。\n- 模块依赖规则自动化测试（ArchUnit / Spring Modulith 等）须实际执行并在本节记录执行命令、退出码与报告路径，未执行不得写通过（模块依赖规则自动化测试通过是完成门禁的必要证据）。',
     '7. 依赖与风险': '依赖上游规则切片哈希保持一致；上游切片更新后必须先执行 docpack refresh 再继续开发。',
     '8. 完成判据（只读，不写结论）': '写域内编译与自测通过、全部 AC 有用例映射、sdlc-gate 门禁零 error，由评审与门禁判定是否达标（本节不手写通过结论）。',
     '9. 开放问题（A 编写）': '当前无未闭环开放问题。',
@@ -286,6 +287,15 @@ function buildFrontmatter(typeKey, spec, placement, ctx, fmOverrides) {
   }
   if (spec.requireWriteScope) {
     fm.write_scope = ['src/main/java/auth/**', 'src/test/java/auth/**'];
+  }
+  if (typeKey === 'TASK') {
+    // 执行约束：写域边界、文档写域、允许命令、禁止动作、执行环境（由 exec preflight / exec command 强制）。
+    fm.doc_scope = ['docs/tasks/**'];
+    fm.allowed_commands = ['npm test', 'node --test', 'mvn -q test', 'gradle test'];
+    fm.denied_actions = ['production-deploy', 'credential-access', 'force-push', 'protected-path', 'db-destructive'];
+    fm.environment = 'local-dev-container';
+    // 垂直切片依赖边：blocked_by 列出必须先完成实现的兄弟 TASK 编号；空数组表示可立即开工。
+    fm.blocked_by = [];
   }
   if (typeKey === 'REVIEW') {
     fm.review_mode = 'independent';

@@ -6,8 +6,9 @@ import { buildRepoContext, computeContentHash, Doc } from './doc-model';
 import { buildApprovalPayload } from './approval-signature';
 import { verifyAuditLog, exportAuditLog, pushAuditLog } from './audit';
 import { createException, listExceptions, verifyExceptions, buildExceptionPayload } from './exceptions';
-import { loadActors } from './role-access';
+import { loadActors, completeRunLease } from './rules/role-access';
 import { EngineOptions, resolveRepoRoot, runGate } from './engine';
+import { checkCommandPolicy } from './rules/exec';
 import { runTaskSliceRule, runUpstreamEffectiveRule, refreshOrBuildTask, atomicWriteText, normalizeSliceFilter } from './docpack';
 import { finding } from './finding';
 import { Finding, GateResult } from './types';
@@ -17,7 +18,7 @@ import { buildContext } from './context';
 import { buildInventory, buildDependencyIndex, syncStandards, runCheckDiff, computeMetrics } from './gov-tools';
 import { runReviewSelf, prepareReview, submitOrchestratedReview, generateReviewCard, getReviewStatus } from './review-orchestrator';
 import { getRunnerCapability } from './runners';
-import { stageCheck, createHandoff, verifyHandoffs, convergeCheck, recordGateOutcome, retryStatus, reflowSlaReport } from './workflow';
+import { stageCheck, createHandoff, verifyHandoffs, convergeCheck, recordGateOutcome, retryStatus, reflowSlaReport } from './rules/workflow';
 import { computeReworkMetrics, freezeBaseline } from './metrics/rework';
 
 export const EXIT_OK = 0;
@@ -35,7 +36,7 @@ interface ParsedArgs {
 }
 
 const CANON_VALUE_KEYS = [
-  'repo-root', 'project-root', 'path', 'paths', 'rules', 'exclude-rules', 'junit', 'junit-out', 'openapi', 'branch', 'task', 'base', 'files', 'bump', 'mode', 'signer', 'date', 'reviewer', 'out', 'out-dir', 'caller-pack-version', 'skill', 'feature', 'max-tokens', 'tags', 'source-dir', 'target-dir', 'input', 'report', 'filter-fr', 'filter-ac', 'filter-module', 'target', 'file', 'rubric-file', 'role', 'actor', 'output', 'session', 'run', 'request', 'runner', 'round', 'adapter', 'decision', 'phase', 'from', 'to', 'signature', 'expires', 'compensating-review', 'task-code', 'type', 'url', 'token', 'reason', 'commit', 'id', 'r-baseline', 'h', 'w', 'source', 'window-days', 'baseline', 'events',
+  'repo-root', 'project-root', 'path', 'paths', 'rules', 'exclude-rules', 'junit', 'junit-out', 'openapi', 'branch', 'task', 'base', 'files', 'bump', 'mode', 'signer', 'date', 'reviewer', 'out', 'out-dir', 'caller-pack-version', 'skill', 'feature', 'max-tokens', 'tags', 'source-dir', 'target-dir', 'input', 'report', 'filter-fr', 'filter-ac', 'filter-module', 'target', 'file', 'rubric-file', 'role', 'actor', 'output', 'session', 'run', 'request', 'runner', 'round', 'adapter', 'decision', 'phase', 'from', 'to', 'signature', 'expires', 'compensating-review', 'task-code', 'type', 'url', 'token', 'reason', 'commit', 'id', 'to-skill', 'r-baseline', 'h', 'w', 'source', 'window-days', 'baseline', 'events', 'command', 'status', 'artifact',
 ];
 
 const CANON_BOOL_KEYS = [
@@ -72,7 +73,7 @@ function parseArgs(argv: string[], invokedAsContext: boolean): ParsedArgs {
       sub = tok;
       return true;
     }
-    if (!subAction && (sub === 'context' || sub === 'docpack' || sub === 'exec' || sub === 'audit' || sub === 'exception' || sub === 'retry')) {
+    if (!subAction && (sub === 'context' || sub === 'docpack' || sub === 'exec' || sub === 'audit' || sub === 'exception' || sub === 'retry' || sub === 'handoff')) {
       subAction = tok;
       return true;
     }
@@ -411,6 +412,15 @@ export function main(rawArgv?: string[]): number {
         eo.command = 'exec';
         eo.families = ['exec'];
         const action = (p.subAction || 'all').toLowerCase();
+        if (action === 'command') {
+          const taskCode = h.firstVal(['task']) || '';
+          const command = h.firstVal(['command']) || '';
+          const ctx = buildRepoContext({ repoRoot });
+          const findings = checkCommandPolicy(ctx, { taskCode, command });
+          const ok = findings.filter(f => f.severity === 'error').length === 0;
+          const out = { ok, exitCode: ok ? 0 : 1, command: 'exec-command', task: taskCode, checked_command: command, rule_id: ok ? undefined : 'EXEC-CMD-DENIED', message: ok ? `命令策略通过：${command}` : findings.map(f => f.message).join('；'), findings };
+          return emitResult(out, out.exitCode, `[sdlc-gate] exec command: ok=${ok} ${out.message}\n`);
+        }
         eo.execAction = action;
         eo.branch = h.firstVal(['branch']);
         eo.task = h.firstVal(['task']);
@@ -455,7 +465,7 @@ export function main(rawArgv?: string[]): number {
           const rule = h.firstVal(['rule']) || '';
           const decision = h.firstVal(['decision']) || '';
           const r = recordGateOutcome({ repoRoot, task, ruleId: rule, outcome: 'decision', decisionRef: decision, note: h.firstVal(['note']) || undefined });
-          return emitResult({ ok: r.ok, ...r, action }, r.ok ? 0 : 2, `[sdlc-gate] retry resolve: ${r.message}\n`);
+          return emitResult({ ...r, action }, r.ok ? 0 : 2, `[sdlc-gate] retry resolve: ${r.message}\n`);
         }
         const st = retryStatus({ repoRoot, task: h.firstVal(['task']) || undefined, ruleId: h.firstVal(['rule']) || undefined, threshold: Number(h.firstVal(['limit']) || 3) });
         return emitResult({ ok: !st.blocked, exitCode: st.blocked ? 1 : 0, ...st }, st.blocked ? 1 : 0, `[sdlc-gate] retry: ${st.message}\n`);
@@ -595,7 +605,7 @@ export function main(rawArgv?: string[]): number {
           const res = createHandoff({
             repoRoot, phase: h.firstVal(['phase']) || '', fromRole: h.firstVal(['from']) || '', toRole: h.firstVal(['to']) || '',
             toSkill: h.firstVal(['to-skill']) || h.firstVal(['skill']) || undefined,
-            docs: h.listVals(['doc']), task: h.firstVal(['task']) || undefined,
+            docs: h.listVals(['doc']), task: h.firstVal(['task']) || undefined, run: h.firstVal(['run']) || undefined,
             unresolved: h.listVals(['unresolved']), exitCriteria: h.listVals(['exit']), actor: h.firstVal(['actor']) || undefined,
           });
           return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] handoff create: ok=${res.ok}\n${res.message}\n`);
@@ -828,6 +838,10 @@ export function main(rawArgv?: string[]): number {
       }
 
       case 'context': {
+        if (String(p.subAction || '').toLowerCase() === 'complete') {
+          const res = completeRunLease({ repoRoot, run: h.firstVal(['run']) || '', status: (h.firstVal(['status']) || 'completed') === 'revoked' ? 'revoked' : 'completed', artifact: h.firstVal(['artifact']) || h.firstVal(['junit']) || undefined });
+          return emitResult(res, res.exitCode, `[sdlc-gate] context complete: ok=${res.ok} ${res.message}\n`);
+        }
         const skill = h.firstVal(['skill']) || '';
         const maxTokensRaw = h.firstVal(['max-tokens']);
         const res = buildContext({

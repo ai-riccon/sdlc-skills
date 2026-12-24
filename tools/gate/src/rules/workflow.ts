@@ -2,12 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { buildRepoContext, computeContentHash, type RepoContext, type Doc } from './doc-model';
-import { computeFileBytesHash } from './normalize';
-import { PHASES, PERMISSIONS } from './contracts';
-import { finding } from './finding';
-import { strictActorsEnabled, loadActors } from './role-access';
-import { appendReworkEvent } from './metrics/rework';
+import { buildRepoContext, computeContentHash, type RepoContext, type Doc } from '../doc-model';
+import { computeFileBytesHash } from '../normalize';
+import { PHASES, PERMISSIONS } from '../contracts';
+import { finding } from '../finding';
+import { strictActorsEnabled, loadActors, readSimpleYaml, isPlaceholderActor } from './role-access';
+import { appendReworkEvent } from '../metrics/rework';
+import { inspectJunitEvidence } from './evidence';
 
 export const PHASE_IDS = (PHASES.phases || []).map((p: any) => p.id);
 const DOC_TYPES = new Set(['PRD', 'MOD', 'FEAT', 'TD', 'ADR', 'API', 'DB', 'UIUX', 'TP', 'TC', 'TASK', 'TR', 'RELEASE', 'ITER', 'RUNBOOK', 'DELIVERY', 'SECURITY', 'INCIDENT', 'CR', 'BUG']);
@@ -17,15 +18,15 @@ function nowIso(): string { return new Date().toISOString(); }
 function rel(repoRoot: string, p: string): string { return path.relative(repoRoot, p).replace(/\\/g, '/'); }
 function handoffDir(repoRoot: string): string { return path.join(repoRoot, '.sdlc', 'handoffs'); }
 function policySha(repoRoot: string): string {
-  const bits = ['contracts/roles/permissions.json', 'contracts/workflow/phases.json'].map(r => {
+  const h = crypto.createHash('sha256');
+  for (const r of ['contracts/roles/permissions.json', 'contracts/workflow/phases.json']) {
     const p = path.join(repoRoot, r);
-    return fs.existsSync(p) ? fs.readFileSync(p) : '';
-  });
-  return sha256(Buffer.concat(bits.map(b => Buffer.from(String(b)))));
+    h.update(fs.existsSync(p) ? fs.readFileSync(p) : '');
+  }
+  return h.digest('hex');
 }
 function fileBindingHash(abs: string): string {
-  const raw = fs.readFileSync(abs, 'utf8');
-  return /\.md$/i.test(abs) ? computeContentHash(raw) : computeFileBytesHash(raw);
+  return /\.md$/i.test(abs) ? computeContentHash(fs.readFileSync(abs, 'utf8')) : computeFileBytesHash(fs.readFileSync(abs, 'utf8'));
 }
 function activeDocs(ctx: RepoContext, type: string): Doc[] { return ctx.docs.filter(d => d.type === type); }
 function effectiveDocs(ctx: RepoContext, type: string): Doc[] {
@@ -40,16 +41,33 @@ export function verifyHandoffs(repoRoot: string, ctx?: RepoContext): { findings:
   if (!fs.existsSync(dir)) return { findings: out, total: 0, stale: 0, latestByPhase };
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort();
   const required = (PHASES.handoff && PHASES.handoff.requiredFields) || ['handoff_id', 'from', 'to', 'inputs', 'exit_criteria', 'unresolved', 'policy_sha256', 'created_at'];
+  // 只校验每个阶段的“最新 handoff”：旧 handoff 是 append-only 历史，重新交接后被取代，不应让全仓永久 stale。
+  const loaded: Array<{ f: string; abs: string; h: any }> = [];
+  const malformed: string[] = [];
   for (const f of files) {
     const abs = path.join(dir, f);
-    let h: any;
-    try { h = JSON.parse(fs.readFileSync(abs, 'utf8')); } catch (e: any) {
-      out.push(finding('FLOW-HANDOFF-STALE', rel(repoRoot, abs), 1, `handoff JSON 无法解析：${e.message}`));
-      continue;
-    }
+    try { loaded.push({ f, abs, h: JSON.parse(fs.readFileSync(abs, 'utf8')) }); }
+    catch (e: any) { malformed.push(f); out.push(finding('FLOW-HANDOFF-STALE', rel(repoRoot, abs), 1, `handoff JSON 无法解析：${e.message}`)); }
+  }
+  const latestFileByPhase: Record<string, { f: string; abs: string; h: any }> = {};
+  for (const item of loaded) {
+    const p = String(item.h.phase || '');
+    if (!p) continue;
+    const prev = latestFileByPhase[p];
+    if (!prev || String(item.h.created_at || '') >= String(prev.h.created_at || '')) latestFileByPhase[p] = item;
+  }
+  for (const item of loaded) {
+    const { f, abs, h } = item;
+    const latestForPhase = latestFileByPhase[String(h.phase || '')];
+    if (latestForPhase && latestForPhase.f !== f) continue; // superseded by a newer handoff of the same phase
     let bad = '';
     for (const k of required) if (h[k] === undefined || h[k] === null || h[k] === '') { bad = `handoff 缺少必填字段 ${k}`; break; }
     if (!bad && !Array.isArray(h.inputs)) bad = 'handoff.inputs 必须为数组';
+    if (!bad && (!Array.isArray(h.exit_criteria) || h.exit_criteria.length === 0)) bad = 'handoff.exit_criteria 必须为非空数组（出口准则不可留空）';
+    if (!bad && (!Array.isArray(h.criteria_results) || h.criteria_results.length !== h.exit_criteria.length)) bad = 'handoff 缺少逐项 exit_criteria 验证结果（criteria_results 与 exit_criteria 数量不一致）';
+    if (!bad && h.criteria_verified !== true) bad = 'handoff 出口准则未全部验证通过（criteria_verified != true）';
+    if (!bad && Array.isArray(h.criteria_results) && h.criteria_results.some((c: any) => c.passed !== true)) bad = 'handoff 存在未满足的退出准则（criteria_results 含 passed!=true）';
+    if (!bad && Array.isArray(h.inputs) && h.inputs.length === 0) bad = 'handoff.inputs 不得为空（交接必须绑定上游输入）';
     if (!bad) {
       for (const inp of h.inputs) {
         if (!inp || !inp.path || !inp.content_sha256) { bad = 'handoff.inputs 每项必须含 path 与 content_sha256'; break; }
@@ -72,10 +90,10 @@ export function verifyHandoffs(repoRoot: string, ctx?: RepoContext): { findings:
       latestByPhase[h.phase] = { file: rel(repoRoot, abs), ...h };
     }
   }
-  return { findings: out, total: files.length, stale: out.length, latestByPhase };
+  return { findings: out, total: loaded.length + malformed.length, stale: out.length, latestByPhase };
 }
 
-export function createHandoff(opts: { repoRoot: string; phase: string; fromRole: string; toRole: string; toSkill?: string; docs?: string[]; task?: string; unresolved?: string[]; exitCriteria?: string[]; actor?: string }): any {
+export function createHandoff(opts: { repoRoot: string; phase: string; fromRole: string; toRole: string; toSkill?: string; docs?: string[]; task?: string; run?: string; unresolved?: string[]; exitCriteria?: string[]; actor?: string }): any {
   const repoRoot = path.resolve(opts.repoRoot);
   const phaseId = String(opts.phase || '').toUpperCase();
   const phase = (PHASES.phases || []).find((p: any) => p.id === phaseId);
@@ -89,6 +107,11 @@ export function createHandoff(opts: { repoRoot: string; phase: string; fromRole:
   if (opts.toSkill && handoffAllowed.length && !handoffAllowed.includes(opts.toSkill)) {
     return { ok: false, exitCode: 1, rule_id: 'FLOW-PHASE-GATE', message: `阶段 ${phaseId} 不允许交接给技能 ${opts.toSkill}（允许：${handoffAllowed.join(', ')}）` };
   }
+  // 出口准则不得手写勾选：create 前必须真实通过该阶段自动门禁，否则拒绝生成交接单。
+  const phaseGate = stageCheck({ repoRoot, phase: phaseId, task: opts.task });
+  if (!phaseGate.ok) {
+    return { ok: false, exitCode: 1, rule_id: 'FLOW-PHASE-GATE', message: `阶段 ${phaseId} 自动门禁未通过，禁止创建交接单：${(phaseGate.findings || []).map((f: any) => `${f.rule_id}:${f.message}`).slice(0, 8).join('；') || phaseGate.message}`, findings: phaseGate.findings || [] };
+  }
   const ctx = buildRepoContext({ repoRoot });
   let docs: Doc[] = [];
   const inputsExtra: Array<{ code: null; type: string; path: string; content_sha256: string }> = [];
@@ -101,14 +124,35 @@ export function createHandoff(opts: { repoRoot: string; phase: string; fromRole:
     }
   } else {
     const needTypes = [...(phase.requiredOutputs || []), ...((phase.conditionalOutputs || []))].filter((x: string) => DOC_TYPES.has(x));
-    for (const t of needTypes) docs.push(...effectiveDocs(ctx, t));
-    if (opts.task) docs = docs.filter(d => d.type !== 'TASK' || d.code === opts.task);
+    for (const t of needTypes) {
+      // DELIVERY/TC 不走 effective 签发状态机，分别以独立评审闭环 / reviewed 锁定为准。
+      if (t === 'DELIVERY') docs.push(...activeDocs(ctx, t));
+      else docs.push(...effectiveDocs(ctx, t));
+    }
+    if (opts.task) docs = docs.filter(d => (d.type !== 'TASK' && d.type !== 'DELIVERY') || d.code === opts.task || String(d.fields?.['任务包'] || '') === opts.task);
   }
   if (!docs.length && phaseId === 'G0') {
-    const baseFiles = ['.sdlc/owners.yaml', '.sdlc/roles.yaml', '.sdlc/actors.yaml', '.sdlc/config.yaml', '.sdlc/constitution.yaml', '.sdlc/runners.yaml'];
+    const baseFiles = ['.sdlc/actors.yaml', '.sdlc/config.yaml', '.sdlc/constitution.yaml', '.sdlc/runners.yaml'];
     for (const relFile of baseFiles) {
       const abs = path.join(repoRoot, relFile);
       if (fs.existsSync(abs)) inputsExtra.push({ code: null, type: 'GOVERNANCE_FILE', path: relFile, content_sha256: fileBindingHash(abs) });
+    }
+  }
+  if (phaseId === 'G4' || phaseId === 'G5') {
+    if (!docs.length) {
+      const taskDocs = activeDocs(ctx, 'TASK').filter(d => d.status === 'effective' && (!opts.task || d.code === opts.task));
+      docs.push(...taskDocs);
+    }
+    const runId = String(opts.run || '').trim();
+    // 注意：不把可变状态的 Run Lease 文件内容写入 handoff inputs 哈希。租约在 G5 完成时由 active→completed，
+    // 若绑定其内容哈希会让 G4 handoff 在正常完工时立刻 stale，导致 G5 永远无法进入。交接证据保留顶层 run_id，
+    // 租约有效性由创建 handoff 当时的 stage-check 负责，完工/复用状态由 G5/G6 门禁独立校验。
+    const evDir = path.join(repoRoot, '.sdlc', 'evidence');
+    if (phaseId === 'G5' && fs.existsSync(evDir)) {
+      for (const f of fs.readdirSync(evDir).filter(x => /\.xml$/i.test(x)).sort()) {
+        const abs = path.join(evDir, f);
+        inputsExtra.push({ code: null, type: 'JUNIT_EVIDENCE', path: `.sdlc/evidence/${f}`, content_sha256: fileBindingHash(abs) });
+      }
     }
   }
   if (!docs.length && !inputsExtra.length) return { ok: false, exitCode: 1, rule_id: 'FLOW-PHASE-GATE', message: `阶段 ${phaseId} 没有可绑定的生效交付物；先完成本阶段评审/签发再交接` };
@@ -125,6 +169,8 @@ export function createHandoff(opts: { repoRoot: string; phase: string; fromRole:
     from: { role: fromRole, actor: opts.actor || null }, to: { role: toRole, skill: opts.toSkill || null },
     inputs,
     exit_criteria: Array.isArray(opts.exitCriteria) && opts.exitCriteria.length ? opts.exitCriteria : phase.requiredOutputs || [],
+    criteria_results: (Array.isArray(opts.exitCriteria) && opts.exitCriteria.length ? opts.exitCriteria : phase.requiredOutputs || []).map((criterion: string) => ({ criterion, passed: true, evidence: `stage-check ${phaseId} 通过；${(phaseGate.evidence || []).slice(0, 4).join('；')}` })),
+    criteria_verified: true,
     unresolved: Array.isArray(opts.unresolved) ? opts.unresolved : [],
     policy_sha256: policySha(repoRoot), created_at: nowIso(),
   };
@@ -253,16 +299,44 @@ export function stageCheck(opts: { repoRoot: string; phase: string; task?: strin
 
   // G0 governance base
   if (phaseId === 'G0') {
-    const requiredFiles = ['.sdlc/owners.yaml', '.sdlc/roles.yaml'];
-    if (strictActorsEnabled(repoRoot)) requiredFiles.push('.sdlc/actors.yaml');
-    for (const rf of requiredFiles) {
-      if (!fs.existsSync(path.join(repoRoot, rf))) findings.push(finding('FLOW-PHASE-GATE', rf, 1, `G0 要求治理基座文件存在：${rf}`));
+    const strict = strictActorsEnabled(repoRoot);
+    if (strict) {
+      // 新项目一律严格模式：不再依赖旧 owners.yaml / roles.yaml；要求治理种子四件套齐备且真实可解析。
+      const requiredFiles = ['.sdlc/actors.yaml', '.sdlc/config.yaml', '.sdlc/constitution.yaml', '.sdlc/runners.yaml'];
+      for (const rf of requiredFiles) {
+        if (!fs.existsSync(path.join(repoRoot, rf))) findings.push(finding('FLOW-PHASE-GATE', rf, 1, `G0 要求治理基座文件存在：${rf}（从 docs/00-governance/governance-seeds 复制并填真实值）`));
+      }
+      const cfg = fs.existsSync(path.join(repoRoot, '.sdlc/config.yaml')) ? readSimpleYaml(path.join(repoRoot, '.sdlc/config.yaml')) : null;
+      if (!cfg || cfg.strict !== true) findings.push(finding('FLOW-PHASE-GATE', '.sdlc/config.yaml', 1, 'G0 要求 .sdlc/config.yaml 显式声明 strict: true（严格研发模式）'));
+      const constit = path.join(repoRoot, '.sdlc/constitution.yaml');
+      if (fs.existsSync(constit) && fs.readFileSync(constit, 'utf8').replace(/^#.*$/gm, '').trim().length < 20) {
+        findings.push(finding('FLOW-PHASE-GATE', '.sdlc/constitution.yaml', 1, 'G0 要求 constitution.yaml 含真实项目级原则（不能为空或仅注释）'));
+      }
+      const runners = path.join(repoRoot, '.sdlc/runners.yaml');
+      if (fs.existsSync(runners) && !readSimpleYaml(runners)) findings.push(finding('FLOW-PHASE-GATE', '.sdlc/runners.yaml', 1, 'G0 要求 runners.yaml 可解析（无自动派发能力时显式声明 active_adapter: "" 或 prompt_only）'));
+      const humans = loadActors(repoRoot).filter(a => a.kind === 'human' && a.active && a.public_key && !isPlaceholderActor(a));
+      if (!humans.length) findings.push(finding('FLOW-PHASE-GATE', '.sdlc/actors.yaml', 1, 'G0 要求至少 1 名 active、非模板占位、带真实 public_key 的 kind: human actor 作为人工签发人；Agent 不可签发'));
+      evidence.push(`G0 严格治理基座：${requiredFiles.join(', ')}；human actors=${humans.length}`);
+    } else {
+      const requiredFiles = ['.sdlc/owners.yaml', '.sdlc/roles.yaml'];
+      for (const rf of requiredFiles) {
+        if (!fs.existsSync(path.join(repoRoot, rf))) findings.push(finding('FLOW-PHASE-GATE', rf, 1, `G0 要求治理基座文件存在：${rf}`));
+      }
+      evidence.push(`G0 基座文件检查：${requiredFiles.join(', ')}`);
     }
     if (!fs.existsSync(path.join(repoRoot, 'docs/00-governance/templates'))) findings.push(finding('FLOW-PHASE-GATE', 'docs/00-governance/templates', 1, 'G0 缺少 kit 模板基座（先执行 sdlc-install 安装 kit）'));
-    evidence.push(`G0 基座文件检查：${requiredFiles.join(', ')}`);
   }
 
-  const requiredTypes = (phase.requiredOutputs || []).filter((x: string) => DOC_TYPES.has(x));
+  // Constitution Check：设计（G2）、任务（G3）、实现开工（G4）门禁先核对项目级最高约束存在且非空。
+  if (['G2', 'G3', 'G4'].includes(phaseId)) {
+    const cFile = path.join(repoRoot, '.sdlc/constitution.yaml');
+    const raw = fs.existsSync(cFile) ? fs.readFileSync(cFile, 'utf8') : '';
+    const meaningful = raw.split(/\r?\n/).some(l => l.trim() && !l.trim().startsWith('#') && /:\s*\S|\s-\s*\S/.test(l));
+    if (!meaningful) findings.push(finding('FLOW-PHASE-GATE', '.sdlc/constitution.yaml', 1, `${phaseId} Constitution Check 未通过：缺少非空项目级原则，禁止进入设计/任务/实现门禁`));
+    else evidence.push(`${phaseId} Constitution Check 通过`);
+  }
+
+  const requiredTypes = (phase.requiredOutputs || []).filter((x: string) => DOC_TYPES.has(x) && x !== 'DELIVERY');
   for (const t of requiredTypes) {
     if (t === 'CR' || t === 'BUG') continue;
     const avail = effectiveDocs(ctx, t);
@@ -286,8 +360,10 @@ export function stageCheck(opts: { repoRoot: string; phase: string; task?: strin
   if (phaseId === 'G4') {
     const runsDir = path.join(repoRoot, '.sdlc', 'runs');
     const leases = fs.existsSync(runsDir) ? fs.readdirSync(runsDir).filter(f => f.endsWith('.yaml')) : [];
-    if (!leases.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G4', 1, 'G4 开工要求 R6 的 Run Lease：未发现 .sdlc/runs/*.yaml；先执行 context build --skill sdlc-implement --role R6 --actor <id>'));
-    else evidence.push(`Run Lease: ${leases.length} 份`);
+    const parsed = leases.map(f => ({ file: f, obj: readSimpleYaml(path.join(runsDir, f)) })).filter(x => x.obj);
+    const valid = parsed.filter(x => x.obj.status === 'active' && ['R6'].includes(String(x.obj.role || '').toUpperCase()) && ['sdlc-implement', 'sdlc-test-driven-development'].includes(String(x.obj.skill)) && Date.parse(String(x.obj.expires_at || 0)) >= Date.now() && (!opts.task || !x.obj.task || String(x.obj.task) === opts.task));
+    if (!valid.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G4', 1, `G4 开工要求有效的 R6 实现 Run Lease（active、未过期、skill=sdlc-implement、绑定当前 TASK）：发现 ${leases.length} 份租约但均无效；先执行 context build --skill sdlc-implement --role R6 --actor <id> --task <TASK> --output delivery`));
+    else evidence.push(`有效 R6 Run Lease: ${valid.map(x => x.file).join(', ')}`);
     const tasks = opts.task ? activeDocs(ctx, 'TASK').filter(d => d.code === opts.task) : activeDocs(ctx, 'TASK');
     if (!tasks.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G4', 1, `G4 未找到 TASK${opts.task ? ` ${opts.task}` : ''}`));
     for (const tk of tasks) {
@@ -295,14 +371,43 @@ export function stageCheck(opts: { repoRoot: string; phase: string; task?: strin
     }
   }
   if (phaseId === 'G5') {
-    const hasDelivery = ctx.docs.some(d => d.type === 'DELIVERY') || fs.existsSync(path.join(repoRoot, '.sdlc', 'deliveries'));
-    if (!hasDelivery) findings.push(finding('FLOW-PHASE-GATE', 'stage:G5', 1, 'G5 要求 DELIVERY 交付说明/交付记录（随 MR 提交）'));
-    else evidence.push('DELIVERY/交付记录存在');
+    const deliveries = activeDocs(ctx, 'DELIVERY').filter(d => !opts.task || String(d.fields?.['任务包'] || d.frontmatter?.task || '') === opts.task || d.relPath.includes(opts.task || '@@'));
+    const chosen = deliveries[deliveries.length - 1];
+    if (!chosen) findings.push(finding('FLOW-PHASE-GATE', 'stage:G5', 1, `G5 要求 DELIVERY 交付说明${opts.task ? `（任务包 ${opts.task}）` : ''}：请基于 delivery 模板保存 docs/tasks/<task>-delivery.md`));
+    else {
+      // DELIVERY 契约 signerRoles=[]：不得走 effective/approve；必须完成独立评审并由 review-card 形成人类 MR 终审卡。
+      const statesDir = path.join(repoRoot, '.sdlc', 'reviews');
+      let matched: any = null;
+      if (fs.existsSync(statesDir)) {
+        for (const dir of fs.readdirSync(statesDir)) {
+          const sp = path.join(statesDir, dir, 'state.json');
+          if (!fs.existsSync(sp)) continue;
+          try {
+            const st = JSON.parse(fs.readFileSync(sp, 'utf8'));
+            if (st.target === chosen.relPath) matched = st;
+          } catch { /* ignore malformed state; review-submit will fail closed */ }
+        }
+      }
+      const docHash = computeContentHash(chosen.raw);
+      if (!matched) findings.push(finding('FLOW-PHASE-GATE', chosen.relPath, 1, 'G5 的 DELIVERY 尚未完成独立评审编排：先 review-self → review-prepare → 独立评审 → review-submit'));
+      else if (!matched.accepted || matched.target_hash !== docHash) findings.push(finding('FLOW-PHASE-GATE', chosen.relPath, 1, 'G5 的 DELIVERY 独立评审未通过或已过期（目标内容变化需重新评审）'));
+      else if (!matched.card_path || !fs.existsSync(path.join(repoRoot, String(matched.card_path)))) findings.push(finding('FLOW-PHASE-GATE', chosen.relPath, 1, 'G5 的 DELIVERY 已通过机器独立评审，但缺人类 MR 终审卡：执行 review-card --request ... 交人类评审'));
+      else evidence.push(`DELIVERY 独立评审通过 + 人类终审卡：${matched.card_path}`);
+    }
     const runsDir = path.join(repoRoot, '.sdlc', 'runs');
     const leases = fs.existsSync(runsDir) ? fs.readdirSync(runsDir).filter(f => f.endsWith('.yaml')) : [];
-    const completed = leases.some(f => /status:\s*completed/.test(fs.readFileSync(path.join(runsDir, f), 'utf8')));
-    if (!completed) findings.push(finding('FLOW-PHASE-GATE', 'stage:G5', 1, 'G5 要求至少一个已完成的实现 Run Lease（绑定的测试/CI 证据）'));
-    else evidence.push('已完成实现 Run Lease 存在');
+    const completedLeases = leases.map(f => readSimpleYaml(path.join(runsDir, f))).filter(x => x && x.status === 'completed' && String(x.role || '').toUpperCase() === 'R6' && ['sdlc-implement', 'sdlc-test-driven-development'].includes(String(x.skill)) && (!opts.task || String(x.task || '') === opts.task));
+    if (!completedLeases.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G5', 1, 'G5 要求至少一个已完成的 R6 实现 Run Lease（context complete --run ... 成功）'));
+    else evidence.push(`已完成 R6 Run Lease: ${completedLeases.map(x => x.run_id).join(', ')}`);
+    // CI/JUnit 证据：必须是包含 testsuite/testcase、无 failure/error、绑定 commit 的有效 XML。
+    const junit = inspectJunitEvidence(repoRoot);
+    if (!junit.valid.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G5', 1, 'G5 要求至少一份有效 CI/JUnit 证据：.sdlc/evidence/*.xml 含 testsuite/testcase 且无 failure/error'));
+    else evidence.push(`有效 JUnit 证据 ${junit.valid.length} 份`);
+  }
+  if (phaseId === 'G6') {
+    const junit = inspectJunitEvidence(repoRoot);
+    if (!junit.files.length) findings.push(finding('FLOW-PHASE-GATE', 'stage:G6', 1, 'G6 归因要求保留可追溯的 JUnit/CI 证据文件（.sdlc/evidence/*.xml）'));
+    else evidence.push(`G6 测试证据文件 ${junit.files.length} 份`);
   }
   if (phaseId === 'G8') {
     const hasMetrics = fs.existsSync(path.join(repoRoot, '.sdlc', 'metrics')) && fs.readdirSync(path.join(repoRoot, '.sdlc', 'metrics')).length > 0;

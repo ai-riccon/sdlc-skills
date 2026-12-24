@@ -112,6 +112,7 @@ const M = {
       'AC 可测（`LINT-AC-TESTABLE`）：前提/操作非空；预期禁模糊词（{fuzzy}），写可观察状态/返回值；`对应 FR` 引用已定义 FR，每条 FR 至少 1 条 AC。',
       'H2 标题/顺序与模板一致；禁全 `—` 假行、`<...>` 与占位符。',
       'MOD `所属总纲` 指向有效 PRD；FEAT `所属模块` 指向域一致的 MOD（`MOD-AUTH` ↔ `FEAT-AUTH-...`）。',
+      '需求故事化与可度量：PRD 写可度量目标与用户故事，FEAT §1 写“作为某角色，我希望某能力，以便某价值”及成功标准（指标=阈值）；每条 AC 独立可验收。',
     ],
     gates: [
       'node docs/00-governance/scripts/sdlc-gate.cjs lint --path <PRD/MOD/FEAT 路径>',
@@ -221,7 +222,8 @@ const M = {
     owned: ['TASK'],
     rules: [
       '固定 10 H2（无「例外登记」）：任务说明、引用区、生成区（工具写入禁手改）、开发任务清单、实现约束、自测要求、依赖与风险、完成判据、开放问题、变更记录；无版本摘要行。',
-      '`write_scope` 双声明一致非空（frontmatter 数组 + `write-scope` 表）；`exec` 按它拦截越界写（`EXEC-SCOPE-GATE`）。',
+      '`write_scope` 双声明一致非空；`exec` 按它拦截越界写（`EXEC-SCOPE-GATE`）。',
+      '按可独立验证的垂直闭环切片（前后端/DB 同场景贯通）；`blocked_by` 声明须先完成实现的 TASK 编号（空 `[]` 可开工），未满足由 `exec preflight` 报 `EXEC-TASK-BLOCKED`。',
       '§2 `task-refs`「需读章节」只写选择器（`§7`、`§4, §6`、`7-9`、`全文`），勿写中文标题；强制 **ctx 行声明 == §2 声明 == 生成快照章节集合**（`TASK-SLICE-SET-MATCH`）。',
       '切片哈希只校验被引用 `slice_sha256`：未引用章节改动或 CRLF 差异不误报，被引切片改动须 `docpack refresh`。',
     ],

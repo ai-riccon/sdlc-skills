@@ -351,6 +351,7 @@ export interface MetricsComputeResult {
   claimed100xSupported: boolean;
   baselineData: any | null;
   metrics: Record<string, any>;
+  rework?: any;
   honestyNotes: string[];
   markdown: string;
   writtenPath: string | null;
@@ -578,7 +579,6 @@ export function computeMetrics(opts: { repoRoot: string; input?: any; inputPath?
     baselineFrozen,
     baselineUntouched,
     claimed100xSupported: claimed100x,
-    claimedRework100xSupported: rw.claimedRework100xSupported,
     baselineData,
     metrics,
     rework: rw,

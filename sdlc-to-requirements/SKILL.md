@@ -53,6 +53,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-requ
 - AC 可测（`LINT-AC-TESTABLE`）：前提/操作非空；预期禁模糊词（“正常”、“正确”、“符合预期”、“无异常”、“运行良好”、“友好提示”），写可观察状态/返回值；`对应 FR` 引用已定义 FR，每条 FR 至少 1 条 AC。
 - H2 标题/顺序与模板一致；禁全 `—` 假行、`<...>` 与占位符。
 - MOD `所属总纲` 指向有效 PRD；FEAT `所属模块` 指向域一致的 MOD（`MOD-AUTH` ↔ `FEAT-AUTH-...`）。
+- 需求故事化与可度量：PRD 写可度量目标与用户故事，FEAT §1 写“作为某角色，我希望某能力，以便某价值”及成功标准（指标=阈值）；每条 AC 独立可验收。
 
 ## 5. 门禁、隔离评审与真人签发
 

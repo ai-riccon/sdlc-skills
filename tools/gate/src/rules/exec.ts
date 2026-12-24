@@ -1,6 +1,8 @@
+import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { colIndex, ID_PATTERNS, matchesIdKind, STATUS } from '../contracts';
+import { colIndex, ID_PATTERNS, matchesIdKind, STATUS, asStringList } from '../contracts';
+import { readSimpleYaml } from './role-access';
 import { Doc, RepoContext, isExceptionValid } from '../doc-model';
 import { finding } from '../finding';
 import type { Finding } from '../types';
@@ -185,7 +187,7 @@ export function runCrGateRules(ctx: RepoContext, opts: { taskCode?: string; only
 
     // Closure evidence: a closed CR must contain verifiable landing evidence (or rejection rationale), not just a status flip.
     if ((conclRaw === '已完成' || conclRaw === '已拒绝') && confirmRaw === '已确认') {
-      const dispositionSec = d.sections?.find((s: any) => /处置/.test(s.title || s.heading || ''));
+      const dispositionSec = (d as any).sections?.find((s: any) => /处置/.test(s.title || s.heading || ''));
       const evidenceText = `${String(d.fields['结清证据'] || '')}\n${String(d.fields['验证结果'] || '')}\n${dispositionSec?.body || dispositionSec?.content || ''}\n${d.body || ''}`;
       if (conclRaw === '已完成') {
         if (!/(commit\s*[:：]?\s*[0-9a-f]{7,40}|(PR|MR)\s*[#!]?\d+|https?:\/\/\S+|\bJUnit\b|测试报告\s*[:：]?\s*TR-|证据\s*[:：])/i.test(evidenceText)) {
@@ -340,6 +342,24 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
   }
 
   const allowedGlobs = fmN.length > 0 ? fmN : tbN;
+  const docScopesRaw = taskDoc.frontmatter.doc_scope;
+  const docScopes: string[] = Array.isArray(docScopesRaw) ? docScopesRaw.map((x: any) => String(x).trim().replace(/^\.\//, '')).filter(Boolean) : [];
+  const allowedCommandsRaw = taskDoc.frontmatter.allowed_commands;
+  const deniedActionsRaw = taskDoc.frontmatter.denied_actions;
+  const envRaw = taskDoc.frontmatter.environment;
+  const strictShape = fs.existsSync(path.join(ctx.repoRoot, '.sdlc', 'actors.yaml'));
+  if (strictShape) {
+    if (docScopes.length === 0) push(taskDoc, 1, 'TASK 缺少非空 frontmatter doc_scope（允许写入的文档 glob，例如 docs/tasks/**）；文档写入同样受约束');
+    for (const g of docScopes) {
+      if (!/^docs\//.test(g)) push(taskDoc, 1, `doc_scope 仅允许指向 docs/ 下的文档路径，非法 glob：${g}`);
+    }
+    if (!Array.isArray(allowedCommandsRaw) || allowedCommandsRaw.length === 0) push(taskDoc, 1, 'TASK 缺少非空 allowed_commands（允许执行命令白名单/前缀，例如 npm test、node --test）');
+    if (!Array.isArray(deniedActionsRaw) || deniedActionsRaw.length === 0) push(taskDoc, 1, 'TASK 缺少非空 denied_actions（禁止动作清单，例如 production-deploy、credential-access）');
+    if (typeof envRaw !== 'string' || !envRaw.trim()) push(taskDoc, 1, 'TASK 缺少 environment（执行环境声明，例如 local-dev-container）；禁止在未声明的生产环境执行任务');
+    if (!(Array.isArray(deniedActionsRaw) ? deniedActionsRaw : []).map((x: unknown) => String(x)).some(x => /deploy|production|prod/i.test(x))) {
+      push(taskDoc, 1, 'denied_actions 必须显式禁止生产部署/发布动作（至少包含 production-deploy 或 deploy）');
+    }
+  }
 
   // Gather changed files. CLI passes absolute paths; normalize every path relative to repoRoot before glob matching.
   const changedSet = new Set<string>();
@@ -420,10 +440,91 @@ export function runScopeGateRules(ctx: RepoContext, opts: { taskCode?: string; c
         push(taskDoc, 1, `任务执行期间禁止直接修改已生效上游文档【${f}】（须通过 CR 变更请求审批后由签发器修改）`);
       }
     }
-    if (!matchAnyGlob(f, allowedGlobs)) {
-      push(taskDoc, 1, `改动文件【${f}】超出任务包声明的允许写入范围（允许 globs：${allowedGlobs.join(' , ')}）`);
-    }
+    if (matchAnyGlob(f, allowedGlobs)) continue;
+    if (docScopes.length > 0 && matchAnyGlob(f, docScopes)) continue;
+    push(taskDoc, 1, `改动文件【${f}】超出任务包声明的允许写入范围（write_scope：${allowedGlobs.join(' , ')}；doc_scope：${docScopes.join(' , ') || '无'}）`);
   }
 
+  return out;
+}
+
+/**
+ * EXEC-CMD-DENIED: command-level guard derived from TASK.allowed_commands / denied_actions.
+ * Fail-closed: strict projects without policy fields have already been rejected by scope gate.
+ */
+export function checkCommandPolicy(ctx: RepoContext, opts: { taskCode: string; command: string }): Finding[] {
+  const out: Finding[] = [];
+  const push = (d: Doc | string, line: number, msg: string) => {
+    const file = typeof d === 'string' ? d : d.relPath;
+    const f = finding('EXEC-CMD-DENIED', file, line, msg);
+    f.fix = '仅执行 TASK.allowed_commands 列出的命令；denied_actions 或未声明命令一律阻断，不得绕过门禁直接执行';
+    out.push(f);
+  };
+  const taskDoc = ctx.docs.find(d => d.type === 'TASK' && (d.code === opts.taskCode || d.relPath === opts.taskCode));
+  if (!taskDoc) { push('docs/tasks', 1, `EXEC-CMD-DENIED：无法定位任务包 ${opts.taskCode || '(空)'}`); return out; }
+  const cmd = String(opts.command || '').trim();
+  if (!cmd) { push(taskDoc, 1, 'EXEC-CMD-DENIED：缺少待检查命令（--command）'); return out; }
+  const allowed = Array.isArray(taskDoc.frontmatter.allowed_commands) ? taskDoc.frontmatter.allowed_commands.map(String).map(s => s.trim()).filter(Boolean) : [];
+  const denied = Array.isArray(taskDoc.frontmatter.denied_actions) ? taskDoc.frontmatter.denied_actions.map(String).map(s => s.trim()).filter(Boolean) : [];
+  const env = String(taskDoc.frontmatter.environment || '').trim();
+  if (!allowed.length) { push(taskDoc, 1, 'EXEC-CMD-DENIED：TASK.allowed_commands 为空，任何命令均不允许执行'); return out; }
+  const normalized = cmd.replace(/\s+/g, ' ');
+  // Denied action patterns are logical capability names; map common shell verbs to them.
+  const capabilityHints: Array<[RegExp, RegExp]> = [
+    [/production-deploy|prod-deploy|deploy/i, /\b(deploy|kubectl\s+apply|helm\s+(upgrade|install)|terraform\s+apply|ssh\s+prod)\b/i],
+    [/credential-access|secret/i, /(cat|print|echo).*(\.env|id_rsa|credentials|secret)|security\s+find-(generic|internet)-password/i],
+    [/force-push/i, /git\s+push.*(--force|-f\b)/i],
+    [/db-destructive|drop|delete-production/i, /\b(drop\s+(database|table)|truncate\s+table|rm\s+-rf\s+\/(?!tmp))/i],
+    [/network|external/i, /\b(curl|wget|ssh|scp)\b/i],
+    [/protected-path/i, /(docs\/00-governance|\.sdlc\/(actors|config|constitution|runners)\.yaml)/i],
+    [/env-prod|production-env/i, /\b(NODE_ENV|SPRING_PROFILES_ACTIVE)=prod(uction)?\b/i],
+  ];
+  for (const action of denied) {
+    const hit = capabilityHints.find(([re]) => re.test(action));
+    if (hit && hit[1].test(normalized)) {
+      push(taskDoc, 1, `EXEC-CMD-DENIED：命令【${cmd}】命中 denied_actions 禁止动作【${action}】`);
+      return out;
+    }
+  }
+  if (/prod(uction)?\b/i.test(env) && !/prod/i.test(env.replace(/no[-_ ]?prod|non[-_ ]?prod/gi, ''))) {
+    push(taskDoc, 1, `EXEC-CMD-DENIED：任务 environment=${env} 未声明允许生产命令执行；禁止在 production 环境运行任务`);
+    return out;
+  }
+  const matched = allowed.some(prefix => normalized === prefix || normalized.startsWith(prefix + ' ') || (prefix.endsWith('*') && normalized.startsWith(prefix.slice(0, -1))));
+  if (!matched) push(taskDoc, 1, `EXEC-CMD-DENIED：命令【${cmd}】不在 TASK.allowed_commands 白名单内（允许前缀：${allowed.join(' | ')}）`);
+  return out;
+}
+
+export function runTaskBlockedByRule(ctx: RepoContext, taskDoc: Doc): Finding[] {
+  const out: Finding[] = [];
+  const raw = taskDoc.frontmatter?.blocked_by;
+  const deps = asStringList(raw).map(s => s.trim()).filter(Boolean);
+  const runsDir = path.join(ctx.repoRoot, '.sdlc', 'runs');
+  const leases = fs.existsSync(runsDir)
+    ? fs.readdirSync(runsDir).filter(f => f.endsWith('.yaml')).map(f => readSimpleYaml(path.join(runsDir, f))).filter(Boolean)
+    : [];
+  for (const dep of deps) {
+    if (!matchesIdKind(dep, 'TASK')) {
+      out.push(finding('EXEC-TASK-BLOCKED', taskDoc, taskDoc.lineOfKey('blocked_by'), `blocked_by 含非法 TASK 编号：${dep}`));
+      continue;
+    }
+    if (dep === taskDoc.code) {
+      out.push(finding('EXEC-TASK-BLOCKED', taskDoc, taskDoc.lineOfKey('blocked_by'), `blocked_by 不得引用自身：${dep}`));
+      continue;
+    }
+    const targetDocs = (ctx.docsByCode.get(dep) || []).filter(d => d.type === 'TASK');
+    if (!targetDocs.length) {
+      out.push(finding('EXEC-TASK-BLOCKED', taskDoc, taskDoc.lineOfKey('blocked_by'), `blocked_by 引用的前置任务包不存在：${dep}`));
+      continue;
+    }
+    if (!targetDocs.some(d => d.status === 'effective')) {
+      out.push(finding('EXEC-TASK-BLOCKED', taskDoc, taskDoc.lineOfKey('blocked_by'), `blocked_by 引用的前置任务包 ${dep} 尚未生效（effective），不得开工`));
+      continue;
+    }
+    const done = leases.some(l => l.status === 'completed' && String(l.role || '').toUpperCase() === 'R6' && String(l.task || '') === dep);
+    if (!done) {
+      out.push(finding('EXEC-TASK-BLOCKED', taskDoc, taskDoc.lineOfKey('blocked_by'), `blocked_by 引用的前置任务包 ${dep} 尚未完成 R6 实现（缺少 completed Run Lease），不得开工`));
+    }
+  }
   return out;
 }

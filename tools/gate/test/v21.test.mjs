@@ -17,9 +17,9 @@ function signPayload(actorId, payload) {
 }
 const ACTORS = [
   'actors:',
-  '  - id: licon', '    name: 李聪', '    roles: [R1, R10]', `    public_key: ${PUB('licon')}`, '    active: true',
-  '  - id: wangfang', '    name: 王芳', '    roles: [R1, R10]', `    public_key: ${PUB('wangfang')}`, '    active: true',
-  '  - id: zhaomin', '    name: 赵敏', '    roles: [R2, R6]', `    public_key: ${PUB('zhaomin')}`, '    active: true', '',
+  '  - id: licon', '    kind: human', '    name: 李聪', '    roles: [R1, R10]', '    signer_for: [PRD, MOD, FEAT, TD, ADR, TP, TR, ITER, RELEASE, RUNBOOK, DELIVERY]', `    public_key: ${PUB('licon')}`, '    active: true',
+  '  - id: wangfang', '    kind: human', '    name: 王芳', '    roles: [R1, R10]', '    signer_for: [PRD, MOD, FEAT, TD, ADR, TP, TR, ITER, RELEASE, RUNBOOK, DELIVERY]', `    public_key: ${PUB('wangfang')}`, '    active: true',
+  '  - id: zhaomin', '    kind: human', '    name: 赵敏', '    roles: [R2, R6]', '    signer_for: [TD, ADR, API, DB, UIUX, TASK]', `    public_key: ${PUB('zhaomin')}`, '    active: true', '',
 ].join('\n');
 
 function strictRepo() {
@@ -53,7 +53,7 @@ test('V21-ROLE: 未授权角色启动技能零写盘，授权角色生成 Run Le
   assert.equal(r1.code, 1);
   assert.equal(r1.json.rule_id, 'ROLE-UNAUTHORIZED-SKILL');
   assert.deepEqual(fs.readdirSync(path.join(root, '.sdlc')).sort(), before, '越权启动必须零写盘');
-  const r2 = F.runCli(root, ['context', 'build', '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--json']);
+  const r2 = F.runCli(root, ['context', 'build', '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
   assert.equal(r2.code, 0);
   assert.equal(r2.json.role, 'R1');
   assert.ok(r2.json.lease?.run_id, '必须生成 Run Lease');
@@ -62,10 +62,10 @@ test('V21-ROLE: 未授权角色启动技能零写盘，授权角色生成 Run Le
 test('V21-REVIEW: 独立评审闭环（prompt_only 停下 → 隔离校验 → 整改/通过 → 终审卡 → 人工签发）', () => {
   const root = strictRepo();
   const doc = F.writeDoc(root, 'PRD');
-  let r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--json']);
+  let r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
   assert.equal(r.code, 0);
   const lease = r.json.lease.run_id;
-  r = F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--json']);
+  r = F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
   assert.equal(r.code, 0);
   r = F.runCli(root, ['review-prepare', '--file', doc.rel, '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--run', lease, '--json']);
   assert.equal(r.code, 0);
@@ -149,12 +149,12 @@ test('V21-REVIEW: 独立评审闭环（prompt_only 停下 → 隔离校验 → �
 test('V21-REVIEW: 连续 3 轮同一 finding 触发 REVIEW-ROUND-LIMIT 升级', () => {
   const root = strictRepo();
   const doc = F.writeDoc(root, 'PRD');
-  let r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--json']);
+  let r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
   const lease = r.json.lease.run_id;
-  F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--json']);
+  F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
   for (let round = 1; round <= 3; round++) {
     // 每轮目标内容/评审状态变化后，作者必须先重新自检，再进入独立评审
-    F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--json']);
+    F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
     r = F.runCli(root, ['review-prepare', '--file', doc.rel, '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--run', lease, '--json']);
     assert.equal(r.code, 0, `round ${round} prepare: ${r.json.message}`);
     const request = JSON.parse(fs.readFileSync(path.join(root, '.sdlc/reviews/PRD-100/request-r' + round + '.json'), 'utf8'));
@@ -195,6 +195,8 @@ test('V21-WORKFLOW: 阶段交接绑定上游哈希，上游变化即 FLOW-HANDOF
   const root = base.root;
   fs.writeFileSync(path.join(root, '.sdlc/actors.yaml'), ACTORS);
   fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\n');
+  fs.writeFileSync(path.join(root, '.sdlc/constitution.yaml'), 'constitution:\n  - 人类负责关键评审与签发，Agent 不得签发。\n');
+  fs.writeFileSync(path.join(root, '.sdlc/runners.yaml'), 'active_adapter: ""\nrunners:\n  - id: auto-subagent\n    capabilities: { subagent_dispatch: true, fresh_context: true, read_only_sandbox: true, separate_workspace: true, verifiable_session_id: true, subagent_dispatch_verified: true }\n');
   const cr = LIB.createHandoff({ repoRoot: root, phase: 'G0', fromRole: 'R10', toRole: 'R1', toSkill: 'sdlc-to-requirements', actor: 'licon' });
   assert.equal(cr.ok, true, cr.message);
   assert.equal(LIB.verifyHandoffs(root).stale, 0);
@@ -254,7 +256,7 @@ test('V21-EXEC: 严格模式 exec preflight 强制有效 Run Lease，无租约�
   assert.ok(hasRule(r, 'EXEC-LEASE-REQUIRED'), '严格模式无 --run 必须触发 EXEC-LEASE-REQUIRED');
 
   // R2 的租约不能用于实现 preflight
-  r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-to-tech-design', '--role', 'R2', '--actor', 'zhaomin', '--json']);
+  r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-to-tech-design', '--role', 'R2', '--actor', 'zhaomin', '--output', 'td', '--json']);
   assert.equal(r.code, 0, r.json?.message);
   const wrongLease = r.json.lease.run_id;
   r = F.runCli(root, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', wrongLease, '--json']);
@@ -287,7 +289,7 @@ test('V21-REVIEW: 已验证 subprocess adapter 自动派发独立评审并进入
     '    verified: true', '    capabilities:', '      subagent_dispatch: true', '      fresh_context: true', '      read_only_sandbox: true', '      separate_workspace: true', '      verifiable_session_id: true', '',
   ].join('\n'));
   const doc = F.writeDoc(root, 'PRD');
-  let r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--json']);
+  let r = F.runCli(root, ['context', 'build', '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
   assert.equal(r.code, 0);
   const lease = r.json.lease.run_id;
   assert.equal(F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--json']).code, 0);
@@ -314,7 +316,7 @@ test('V21-EXCEPTION: R10 人类验签紧急例外 ≤7 天，自动生成补偿�
   fs.writeFileSync(sigPath, signPayload('licon', r.json.payload));
 
   // 无签名/非 R10/Agent 环境均拒绝
-  r = F.runCli(root, ['exception', 'create', '--file', doc.rel, '--reason', reason, '--expires', expires, '--compensating-review', comp, '--actor', 'licon', '--json']);
+  r = F.runCli(root, ['exception', 'create', '--file', doc.rel, '--reason', reason, '--expires', expires, '--compensating-review', comp, '--actor', 'licon', '--output', 'prd', '--json']);
   assert.equal(r.code, 1);
   assert.equal(r.json.rule_id, 'EXCEPTION-SIGNATURE-REQUIRED');
   r = F.runCli(root, ['exception', 'create', '--file', doc.rel, '--reason', reason, '--expires', expires, '--compensating-review', comp, '--actor', 'wangfang', '--signature', sigPath, '--json']);

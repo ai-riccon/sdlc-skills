@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { loadActors, strictActorsEnabled } from './role-access';
+import { loadActors, strictActorsEnabled } from './rules/role-access';
 import { buildApprovalPayload, verifyApprovalSignature, detectAgentSigningEnvironment } from './approval-signature';
 import { appendAuditEvent } from './audit';
 import { computeContentHash } from './doc-model';

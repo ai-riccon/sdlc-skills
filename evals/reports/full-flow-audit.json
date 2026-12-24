@@ -1,0 +1,395 @@
+{
+  "ok": true,
+  "generated_at": "2026-12-24T08:47:49.996Z",
+  "project_root": "C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-full-flow-4EVDbU",
+  "steps": [
+    {
+      "name": "G0 治理基座与角色隔离",
+      "detail": "完成严格配置、人类公钥 actor、无自动派发 runner；生成首个 G0 handoff；后续每个角色必须持对应 Run Lease。"
+    },
+    {
+      "name": "G1 需求规范与独立评审",
+      "detail": "PRD/MOD/FEAT 全部经自检→独立 Critic（prompt_only 停转人工会话）→终审卡→非作者人类验签；G1 自动门禁与 G1 handoff 通过。"
+    },
+    {
+      "name": "G2 技术设计",
+      "detail": "TD/ADR/API/DB/UIUX 全部独立评审签发；发现并验证 R3/R4/R5 初始种子缺 actor 的权限边界，补登记后重新 G0 handoff 未绕过门禁。"
+    },
+    {
+      "name": "G3 测试与任务包",
+      "detail": "TP/TC/TASK 全链路：TC 独立评审 accept→reviewed 锁定；TASK 经 docpack 生成上游切片后重新评审签发；G3 门禁与 handoff 通过。"
+    },
+    {
+      "name": "G4 开工门禁",
+      "detail": "生成 R6 实现租约 run-20261224084731-8480cb51（含 v2.1 必填字段），G4 stage-check 与 handoff 通过。"
+    },
+    {
+      "name": "G5 实现与交付评审",
+      "detail": "真实代码/测试文件、JUnit CI 证据、实现 run 完成、preflight/命令门禁、DELIVERY 独立评审与人类终审卡；Agent 签发被拒；G5 门禁与 handoff 通过。"
+    },
+    {
+      "name": "G6 测试报告与归因",
+      "detail": "TR 登记真实 JUnit 证据路径与批次并经独立评审生效；G6 门禁与 handoff 通过。"
+    },
+    {
+      "name": "G7 发布就绪",
+      "detail": "ITER/RELEASE/RUNBOOK 全部独立评审签发；G7 门禁与 handoff 通过。"
+    },
+    {
+      "name": "G8 复盘与返工指标",
+      "detail": "指标账本写入 accepted/reworked 事件；G8 阶段门通过；100× 宣称在无冻结基线/样本不足时必须保持 not_supported（不造假）。"
+    }
+  ],
+  "checks": [
+    {
+      "ok": true,
+      "assertion": "G0 严格治理基座（config/actors/constitution/runners + human 公钥）自动门禁通过"
+    },
+    {
+      "ok": true,
+      "assertion": "G0→G1 handoff 由真实阶段门验证后生成（HO-G0-R10-R1-20261224084701-f8cb）"
+    },
+    {
+      "ok": true,
+      "assertion": "角色隔离：R1 启动 sdlc-implement 被拒绝（ROLE-UNAUTHORIZED-SKILL）"
+    },
+    {
+      "ok": true,
+      "assertion": "一次 run 只允许一个输出：多输出技能缺 --output 被拒绝（ROLE-UNAUTHORIZED-DOC）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/prd-100-auth.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/prd-100-auth.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/prd-100-auth.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "Agent actor 永远不能签发（approve 被拒绝：签字人【dev-agent】未在 .sdlc/owners.yaml 中登记为自然人（须本人先登记 owners.yaml 的 owners: [{id, name}]，Agent 绝不代签或自动补人））"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/prd-100-auth.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/auth/auth-mod.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/auth/auth-mod.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/auth/auth-mod.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/auth/auth-mod.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/auth/auth-feat-01-login.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/auth/auth-feat-01-login.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/auth/auth-feat-01-login.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/requirements/auth/auth-feat-01-login.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-td-001-design.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-td-001-design.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-td-001-design.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-td-001-design.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-adr-0001-monolith.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-adr-0001-monolith.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-adr-0001-monolith.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-adr-0001-monolith.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "角色 R3 需要独立登记的 human actor；当前测试 actor 未登记该角色，授权被拒"
+    },
+    {
+      "ok": true,
+      "assertion": "actors.yaml 变更使既有 handoff 失效（防治理漂移）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-api-001-card.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-api-001-card.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-api-001-card.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-api-001-card.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "角色 R4 需要独立登记的 human actor；当前测试 actor 未登记该角色，授权被拒"
+    },
+    {
+      "ok": true,
+      "assertion": "actors.yaml 变更使既有 handoff 失效（防治理漂移）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-db-001-card.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-db-001-card.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-db-001-card.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-db-001-card.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "角色 R5 需要独立登记的 human actor；当前测试 actor 未登记该角色，授权被拒"
+    },
+    {
+      "ok": true,
+      "assertion": "actors.yaml 变更使既有 handoff 失效（防治理漂移）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-uiux-001-login.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-uiux-001-login.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-uiux-001-login.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/design/auth/auth-uiux-001-login.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-tp-001-plan.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-tp-001-plan.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-tp-001-plan.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-tp-001-plan.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-test-cases.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-test-cases.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-test-cases.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/tasks/auth-task-02-01-freeze.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/tasks/auth-task-02-01-freeze.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/tasks/auth-task-02-01-freeze.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/tasks/auth-task-02-01-freeze.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "Run Lease 含 base_commit/skill_sha256/issued_at/nonce/output_type/local_unsigned 完整字段"
+    },
+    {
+      "ok": true,
+      "assertion": "G4 在 TASK 生效 + R6 活跃实现租约齐备时通过阶段门"
+    },
+    {
+      "ok": true,
+      "assertion": "命令门禁拒绝生产部署命令（EXEC-CMD-DENIED）"
+    },
+    {
+      "ok": true,
+      "assertion": "严格模式 exec preflight（租约/分支/写域/上游/CR）全部通过"
+    },
+    {
+      "ok": true,
+      "assertion": "context complete 将实现 Run Lease 置为 completed，防止完工后复用"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/tasks/auth-delivery.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/tasks/auth-delivery.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/tasks/auth-delivery.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-tr-v1.0.0.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-tr-v1.0.0.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-tr-v1.0.0.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-tr-v1.0.0.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/project/2026-iter-01-iteration-plan.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/project/2026-iter-01-iteration-plan.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/project/2026-iter-01-iteration-plan.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/project/2026-iter-01-iteration-plan.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/project/v1-0-0-release-plan.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/project/v1-0-0-release-plan.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/project/v1-0-0-release-plan.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/project/v1-0-0-release-plan.md 由非作者人类（王芳）验签后生效"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/operations/ops-runbook.md 未配置已验证 runner → 停下并生成独立评审 prompt"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/operations/ops-runbook.md 独立评审 prompt 已落盘（可供人类新会话派发）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/operations/ops-runbook.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/operations/ops-runbook.md 由非作者人类（王芳）验签后生效"
+    }
+  ],
+  "stages": [
+    {
+      "phase": "G0",
+      "status": "passed"
+    },
+    {
+      "phase": "G1",
+      "status": "passed"
+    },
+    {
+      "phase": "G2",
+      "status": "passed"
+    },
+    {
+      "phase": "G3",
+      "status": "passed"
+    },
+    {
+      "phase": "G4",
+      "status": "passed"
+    },
+    {
+      "phase": "G5",
+      "status": "passed"
+    },
+    {
+      "phase": "G6",
+      "status": "passed"
+    },
+    {
+      "phase": "G7",
+      "status": "passed"
+    },
+    {
+      "phase": "G8",
+      "status": "passed"
+    }
+  ]
+}

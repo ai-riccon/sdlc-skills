@@ -261,7 +261,7 @@ export function parseDocFromRaw(absPath: string, rawInput: string, repoRoot: str
     for (const [k, v] of Object.entries(sp.frontmatter)) {
       if (['schema_version', 'doc_type', 'code', 'template_version', 'status', 'version', 'author', 'updated_at',
         'review', 'review_mode', 'review_decision', 'reviewed_target_sha256', 'target_code', 'approval',
-        'upstream', 'write_scope', 'exception_ids', 'legacy_review'].includes(k)) continue;
+        'upstream', 'write_scope', 'doc_scope', 'allowed_commands', 'denied_actions', 'environment', 'skill_run_id', 'exception_ids', 'legacy_review'].includes(k)) continue;
       fields[k] = v;
     }
   }
@@ -405,6 +405,9 @@ export function expectedSummaryLines(doc: Doc, fm: Record<string, any>): Array<{
   }
   if (fm.template_version != null) {
     out.push({ key: '模板版本', value: String(fm.template_version) });
+  }
+  if (doc.type === 'TR') {
+    out.push({ key: '准出结论', value: String(fm['准出结论'] || doc.fields['准出结论'] || '待评审') });
   }
   return out;
 }

@@ -269,7 +269,7 @@ export function getUnitBase() {
   for (const key of ['PRD', 'MOD', 'FEAT', 'TD', 'API']) {
     const r = runReviewAndApprove(root, rels[key]);
     if (!r.ok) {
-      throw new Error(`unitBase 基线签发失败于 ${key}: stage=${r.stage}\n${JSON.stringify(r.subRes || r.appRes || r.packRes, null, 2).slice(0, 3000)}`);
+      throw new Error(`unitBase 基线签发失败于 ${key}: stage=${r.stage}\n${JSON.stringify(r.appRes || r.subRes || r.packRes, null, 2).slice(0, 5000)}`);
     }
   }
   const taskPath = writeDoc(root, 'TASK');

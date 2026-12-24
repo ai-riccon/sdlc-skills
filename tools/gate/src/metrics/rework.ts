@@ -175,7 +175,7 @@ export function computeReworkMetrics(opts: { repoRoot: string; baselinePath?: st
   if (fs.existsSync(auditPath)) { try { audit = JSON.parse(fs.readFileSync(auditPath, 'utf8')); } catch { audit = null; } }
   const blindOk = Boolean(audit && audit.blind_reviewed === true && typeof audit.agreement_rate === 'number' && audit.agreement_rate >= 0.9 && Number(audit.sample_size || 0) >= Math.min(H, 30));
   const baselineFrozenOk = Boolean(bRes.ok && baseline.source && baseline.frozen_at && baseline.frozen_commit && baseline.integrity_sha256);
-  const claimed = Boolean(baselineFrozenOk && eRes.ok && errors.length === 0 && H > 0 && R_post === 0 && sampleOk && upper < target && blindOk && String(baseline.source) === 'measured');
+  const claimed = Boolean(baselineFrozenOk && eRes.ok && errors.length === 0 && H > 0 && R_post === 0 && sampleOk && target != null && upper != null && upper < target && blindOk && String(baseline.source) === 'measured');
   const supported = claimed ? 'supported' : 'not_supported';
 
   return {

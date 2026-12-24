@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { buildRepoContext, computeContentHash, type Doc, type RepoContext } from './doc-model';
+import { buildRepoContext, computeContentHash, renderDocWithFrontmatter, type Doc, type RepoContext } from './doc-model';
 import { sha256Hex } from './normalize';
 import { RUBRICS, REVIEW_CONTRACT, READABILITY, PERMISSIONS, STATUS } from './contracts';
 import { runGate } from './engine';
 import { applyPreReviewState, buildReviewPack, submitReview } from './review';
-import { authorizeSkillStart, canSignDocType, checkLeaseForExec, strictActorsEnabled, loadLease } from './role-access';
+import { authorizeSkillStart, canSignDocType, checkLeaseForExec, strictActorsEnabled, loadLease } from './rules/role-access';
 import { getRunnerCapability, dispatchViaAdapter } from './runners';
 import { finding } from './finding';
 
@@ -35,9 +35,10 @@ export function resolveTarget(repoRoot: string, target: string): TargetInfo | { 
       doc = { type: 'DELIVERY', relPath, absPath, raw, body: raw, frontmatter: {}, tables: [], h2: [], code: '', status: 'draft' } as any;
     } else return { error: `无法识别目标文档类型：${relPath}` };
   }
-  const signable = Boolean(doc.spec && doc.spec.requiresApprovalSignature !== false);
-  const key = safeKey(doc.code || path.basename(absPath, '.md'));
-  return { absPath, relPath, raw, doc, hash: computeContentHash(raw), key, signable };
+  const targetDoc = doc as Doc;
+  const signable = Boolean(targetDoc.spec && targetDoc.spec.requiresApprovalSignature !== false);
+  const key = safeKey(targetDoc.code || path.basename(absPath, '.md'));
+  return { absPath, relPath, raw, doc: targetDoc, hash: computeContentHash(raw), key, signable };
 }
 
 function stateDir(repoRoot: string, key: string): string { return path.join(repoRoot, '.sdlc', 'reviews', key); }
@@ -240,7 +241,7 @@ function submitInternal(opts: { repoRoot: string; target: string; reportPath: st
       items,
     };
     atomicWrite(legacyPath, JSON.stringify(adapted, null, 2) + '\n');
-    const sub = submitReview({ repoRoot, target: t.relPath, rubricFile: legacyPath, reviewer: adapted.reviewer_agent_model, skipKitLock: true, allowMachineLintWarnings: opts.allowMachineLintWarnings });
+    const sub = submitReview({ repoRoot, target: t.relPath, rubricFile: legacyPath, reviewer: adapted.reviewer_agent_model, skipKitLock: true, allowMachineLintWarnings: opts.allowMachineLintWarnings, skillRunId: req.author_run_id });
     if (!sub.ok) {
       return { ok: false, exitCode: sub.exitCode || 1, rule_id: 'REVIEW-SUBMIT-REJECTED', message: sub.message };
     }
@@ -257,7 +258,7 @@ function submitInternal(opts: { repoRoot: string; target: string; reportPath: st
   else outcome = 'needs_revision';
 
   const sig = findingSignature(report, readScore.errors, axesFail, legacyDecision);
-  const maxRounds = Number(REVIEW_CONTRACT.maxRoundsByRiskTier?.[String((PERMISSIONS as any).docTypes?.[t.doc.type]?.riskTier || 'medium')] || REVIEW_CONTRACT.defaultMaxRounds || 3);
+  const maxRounds = Number(REVIEW_CONTRACT.maxRoundsByRiskTier?.[String((PERMISSIONS as any).docTypes?.[String(t.doc.type || '')]?.riskTier || 'medium')] || REVIEW_CONTRACT.defaultMaxRounds || 3);
   const resultPath = path.join(stateDir(repoRoot, t.key), `result-r${req.round}.json`);
   atomicWrite(resultPath, JSON.stringify({
     ...report,
@@ -295,6 +296,11 @@ function submitInternal(opts: { repoRoot: string; target: string; reportPath: st
   state.status = outcome === 'accept' ? 'independent_review_passed' : (outcome === 'reject' ? 'rejected' : 'needs_revision');
   state.accepted = outcome === 'accept' ? roundRec : null;
   saveState(repoRoot, t.key, state);
+  // TC/BUG 等非签发文档在独立评审 accept 后进入 reviewed 锁定态（status 不参与内容哈希）。
+  if (outcome === 'accept' && !t.signable && ['TC', 'BUG'].includes(String(t.doc.type))) {
+    const updated = renderDocWithFrontmatter(t.doc, { ...t.doc.frontmatter, status: 'reviewed' });
+    if (updated !== t.raw) atomicWrite(t.absPath, updated);
+  }
   return {
     ok: outcome !== 'reject',
     exitCode: outcome === 'reject' ? 1 : 0,
@@ -323,12 +329,15 @@ export function prepareReview(opts: { repoRoot: string; target: string; skill?: 
     const auth = authorizeSkillStart({ repoRoot, skill: opts.skill || 'sdlc-governance', role, actor: opts.actor });
     if (!auth.ok) {
       // author role may be starting another skill; verify actor + role exist without requiring this skill
-      const lease = authorRun ? checkLeaseForExec(repoRoot, { run: authorRun, role, actor: opts.actor }) : { ok: true };
+      const lease = authorRun ? checkLeaseForExec(repoRoot, { run: authorRun, role: role || undefined, actor: opts.actor || undefined, outputType: t.doc.type || undefined }) : { ok: true };
       if (!lease.ok) return { ok: false, exitCode: 1, rule_id: 'ROLE-ACTOR-NOT-REGISTERED', message: `${auth.message || '角色未登记'}；${lease.message || ''}` };
     }
     if (authorRun) {
-      const lease = checkLeaseForExec(repoRoot, { run: authorRun, role, actor: opts.actor });
+      const lease = checkLeaseForExec(repoRoot, { run: authorRun, role: role || undefined, actor: opts.actor || undefined, outputType: t.doc.type || undefined });
       if (!lease.ok) return { ok: false, exitCode: 1, rule_id: 'EXEC-LEASE-REQUIRED', message: `Run Lease 校验失败：${lease.message}` };
+      if (t.doc.frontmatter?.skill_run_id && String(t.doc.frontmatter.skill_run_id) !== authorRun) {
+        return { ok: false, exitCode: 1, rule_id: 'REVIEW-RESULT-STALE', message: `目标文档 frontmatter.skill_run_id=${t.doc.frontmatter.skill_run_id} 与当前作者 run=${authorRun} 不一致；请使用本 run 重新起草/评审` };
+      }
     } else {
       // find latest active lease for this actor+role if --run omitted
       const runsDir = path.join(repoRoot, '.sdlc', 'runs');
@@ -349,7 +358,7 @@ export function prepareReview(opts: { repoRoot: string; target: string; skill?: 
   if (state.accepted && state.accepted.target_hash === t.hash) {
     return { ok: true, exitCode: 0, status: 'independent_review_passed', message: '当前目标哈希已有有效独立评审通过结果；可直接 review-card → human approve', already_passed: true, state };
   }
-  const maxRounds = Number(REVIEW_CONTRACT.maxRoundsByRiskTier?.[String((PERMISSIONS as any).docTypes?.[t.doc.type]?.riskTier || 'medium')] || REVIEW_CONTRACT.defaultMaxRounds || 3);
+  const maxRounds = Number(REVIEW_CONTRACT.maxRoundsByRiskTier?.[String((PERMISSIONS as any).docTypes?.[String(t.doc.type || '')]?.riskTier || 'medium')] || REVIEW_CONTRACT.defaultMaxRounds || 3);
   const round = Number(opts.round || (Number(state.current_round || 0) + 1));
   if (round > maxRounds) return { ok: false, exitCode: 1, rule_id: 'REVIEW-ROUND-LIMIT', message: `REVIEW-ROUND-LIMIT：本轮=${round} 超过最大 ${maxRounds} 轮，升级 R2/R10 人工裁定` };
 
@@ -467,7 +476,7 @@ export function generateReviewCard(opts: { repoRoot: string; target: string }): 
   const riskLine = lines.find(l => /风险|未决|开放问题|待确认/.test(l)) || '未发现阻断性未决项（以 Critic 结果与开放问题表为准）';
   const items = Array.isArray(result.items) ? result.items : [];
   const evRows = items.map((i: any) => `| ${i.rule_id} | ${i.verdict} | ${i.severity || ''} | ${String(i.reason || '').replace(/\|/g, '/').slice(0, 80)} |`).join('\n') || '| SEM-RUBRIC | pass | P2 | 见独立评审结果 |';
-  const riskTier = String((PERMISSIONS as any).docTypes?.[t.doc.type]?.riskTier || 'medium');
+  const riskTier = String((PERMISSIONS as any).docTypes?.[String(t.doc.type || '')]?.riskTier || 'medium');
   const highRisk = riskTier === 'high';
   const card = [
     `# 人类终审卡：${t.doc.code || path.basename(t.relPath)}`,
@@ -537,8 +546,8 @@ export function checkOrchestratedApproval(repoRoot: string, doc: Doc, currentHas
   return { ok: true, state, cardPath: state.card_path };
 }
 
-export function validateSignerRole(repoRoot: string, doc: Doc, signerId: string, signerName: string, role?: string): { ok: boolean; message?: string } {
+export function validateSignerRole(repoRoot: string, doc: Doc, signerId: string, signerName: string, role?: string): { ok: boolean; message?: string; role?: string } {
   const res = canSignDocType({ repoRoot, signerIdOrName: signerId, signerRole: role, docType: doc.type || '', author: doc.author });
   if (!res.ok) return { ok: false, message: res.message };
-  return { ok: true };
+  return { ok: true, role: res.role };
 }

@@ -9,6 +9,21 @@ title: 卡片冻结接口实现任务包
 write_scope:
   - "src/main/java/auth/**"
   - "src/test/java/auth/**"
+doc_scope:
+  - "docs/tasks/**"
+allowed_commands:
+  - npm test
+  - node --test
+  - mvn -q test
+  - gradle test
+denied_actions:
+  - production-deploy
+  - credential-access
+  - force-push
+  - protected-path
+  - db-destructive
+environment: local-dev-container
+blocked_by: []
 ---
 
 # 卡片冻结接口实现任务包
@@ -24,7 +39,7 @@ write_scope:
 ## 1. 任务说明（A 编写）
 
 <!-- section-spec purpose="本节用于记录 TASK 中「任务说明（A 编写）」的事实与结论。" required="本节事实/结论、依据与引用（文档编号+章节）、可核对证据或未验证说明" good="TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。" bad="只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。" -->
-本任务包交付卡片冻结能力的实现与自测，严格按第 2 节声明的上游切片开展工作，超出写域或范围须先提 CR。
+本任务包交付卡片冻结能力的实现与自测，严格按第 2 节声明的上游切片开展工作；执行约束以 frontmatter 的 write_scope/doc_scope/allowed_commands/denied_actions/environment 为准，超出范围须先提 CR。
 
 ## 2. 引用区（B，Agent 起草、机器校验，R6 确认）
 
@@ -70,7 +85,7 @@ ctx: 无
 ## 6. 自测要求（A 编写）
 
 <!-- section-spec purpose="本节用于记录 TASK 中「自测要求（A 编写）」的事实与结论。" required="本节事实/结论、依据与引用（文档编号+章节）、可核对证据或未验证说明" good="TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。" bad="只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。" -->
-覆盖正常冻结、无权限冻结、重复冻结三种场景；每条断言给出具体状态值或结果码，禁止仅断言不抛错。
+覆盖合法持卡人冻结、无权限冻结、重复冻结三种场景；每条断言给出具体状态值或结果码，禁止仅断言不抛错。
 - 模块依赖规则自动化测试（ArchUnit / Spring Modulith 等）须实际执行并在本节记录执行命令、退出码与报告路径，未执行不得写通过（模块依赖规则自动化测试通过是完成门禁的必要证据）。
 
 ## 7. 依赖与风险（A 编写）

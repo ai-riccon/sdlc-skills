@@ -10,7 +10,7 @@ import {
 import { docHashEq, getOpenQuestionIssues, isPlaceholderText, nonAllDashRows } from './rule-utils';
 import { computeFileBytesHash, isoNowPlus8, normalizeLfOnly, splitFrontmatter, stripHashPrefix } from './normalize';
 import { checkOrchestratedApproval, validateSignerRole } from './review-orchestrator';
-import { strictActorsEnabled, loadActors } from './role-access';
+import { strictActorsEnabled, loadActors } from './rules/role-access';
 import { buildApprovalPayload, verifyApprovalSignature, detectAgentSigningEnvironment } from './approval-signature';
 import { appendAuditEvent } from './audit';
 import { isExceptionUsable } from './exceptions';
@@ -405,6 +405,7 @@ export function submitReview(opts: {
   bump?: string;
   skipKitLock?: boolean;
   allowMachineLintWarnings?: boolean;
+  skillRunId?: string;
 }): { ok: boolean; exitCode: number; message: string; reviewReportPath?: string; reviewDecision?: string; verdictSummary?: string; contentSha256?: string } {
   const repoRoot = path.resolve(opts.repoRoot);
   const targetAbsArg = path.isAbsolute(opts.target) ? opts.target : path.resolve(process.cwd(), opts.target);
@@ -497,6 +498,10 @@ export function submitReview(opts: {
   const targetFm: Record<string, any> = JSON.parse(JSON.stringify(pre.fm));
   targetFm.status = target.status && target.status !== 'draft' ? target.status : 'in_review';
   targetFm.review = { ...(targetFm.review || {}), mode: result.review_mode, decision: verdict.review_decision };
+  if (opts.skillRunId) {
+    // Auto-injected by gate; skill_run_id is excluded from canonical content hash.
+    targetFm.skill_run_id = String(opts.skillRunId);
+  }
   let targetRawForReview = renderDocWithFrontmatter(target, targetFm, splitFrontmatter(pre.raw).body);
   if (stripHashPrefix(computeContentHash(targetRawForReview)) !== stripHashPrefix(pre.hash)) {
     return { ok: false, exitCode: 1, message: '内部不变量校验失败：写入 review 元数据后内容哈希发生变化，已中止（未写盘）' };

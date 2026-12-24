@@ -11,10 +11,10 @@ import { runDbRules } from './rules/db';
 import { runSecretScanRules, runMcpIsolationRules } from './rules/sec';
 import { runReqLayeringRules } from './rules/req-layering';
 import { runRoleRegistryRules } from './rules/roles';
-import { runCrGateRules, runBranchGateRules, runScopeGateRules } from './rules/exec';
+import { runCrGateRules, runBranchGateRules, runScopeGateRules, runTaskBlockedByRule } from './rules/exec';
 import { runTaskSliceRule, runUpstreamEffectiveRule } from './docpack';
-import { runReadabilityRules } from './readability';
-import { checkLeaseForExec, strictActorsEnabled } from './role-access';
+import { runReadabilityRules } from './rules/readability';
+import { checkLeaseForExec, strictActorsEnabled } from './rules/role-access';
 
 export interface EngineOptions {
   repoRoot: string;
@@ -294,7 +294,8 @@ export function runGate(opts: EngineOptions): GateResult {
     }));
   }
 
-  if (families.has('exec') || command === 'exec') {
+  if ((families.has('exec') || command === 'exec') && command !== 'lint') {
+    // lint --all 是静态文档门禁，不携带 --task/--run；执行期门禁（preflight/lease/scope/命令策略）由 exec preflight 独立强制。
     const execAction = (opts.execAction || (opts.task || opts.changedFiles?.length || opts.base ? 'auto' : 'all')).toLowerCase();
     if (!VALID_EXEC_ACTIONS.has(execAction)) {
       return makeGateResult(command, repoRoot, [
@@ -332,6 +333,16 @@ export function runGate(opts: EngineOptions): GateResult {
           }
         }
         findings.push(...runTaskSliceRule(ctx, taskDocs));
+        findings.push(...runTaskBlockedByRule(ctx, taskDocs[0]));
+      }
+      // Constitution Check：执行前必须存在真实项目级宪法（与 G0/G2/G3/G4 阶段门一致，严格模式 fail-closed）。
+      if (strictActorsEnabled(repoRoot)) {
+        const cFile = path.join(repoRoot, '.sdlc', 'constitution.yaml');
+        const raw = fs.existsSync(cFile) ? fs.readFileSync(cFile, 'utf8') : '';
+        const meaningful = raw.split(/\r?\n/).some(l => l.trim() && !l.trim().startsWith('#') && /:\s*\S|\s-\s*\S/.test(l));
+        if (!meaningful) {
+          findings.push(finding('EXEC-CONSTITUTION-CHECK', '.sdlc/constitution.yaml', 1, 'Constitution Check 未通过：缺少非空 .sdlc/constitution.yaml 项目级原则'));
+        }
       }
     }
 

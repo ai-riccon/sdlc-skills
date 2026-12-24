@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { readSimpleYaml } from './role-access';
+import { readSimpleYaml } from './rules/role-access';
 
 export interface RunnerCapability {
   configured: boolean;

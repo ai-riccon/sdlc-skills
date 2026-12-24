@@ -2,12 +2,14 @@
   "docStatusEnum": [
     "draft",
     "in_review",
+    "reviewed",
     "effective",
     "deprecated"
   ],
   "zhToStatus": {
     "草稿": "draft",
     "评审中": "in_review",
+    "已评审锁定": "reviewed",
     "提议": "in_review",
     "已生效": "effective",
     "已采纳": "effective",
@@ -16,6 +18,7 @@
   "statusToZh": {
     "draft": "草稿",
     "in_review": "评审中",
+    "reviewed": "已评审锁定",
     "effective": "已生效",
     "deprecated": "已废弃"
   },

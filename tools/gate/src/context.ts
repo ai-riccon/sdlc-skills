@@ -4,7 +4,7 @@ import CARDS_BUNDLE from '../../../contracts/cards.generated.json';
 import RULES_CONTRACT from '../../../contracts/rules.json';
 import { computeDirectUpstreamDocs, buildRepoContext, Doc } from './doc-model';
 import { colIndex } from './contracts';
-import { authorizeSkillStart, issueRunLease, type RunLease } from './role-access';
+import { authorizeSkillStart, issueRunLease, type RunLease } from './rules/role-access';
 
 export interface CardItem {
   id: string;
