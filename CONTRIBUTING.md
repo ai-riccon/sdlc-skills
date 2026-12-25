@@ -105,7 +105,7 @@ Pop-Location
 
 ## 6. 版本、评审与签发纪律（对开发者同样生效）
 
-- **绝不伪造签字与状态**：测试与迁移脚本不得替真人 `approve`、不得手写 `effective`、不得把 `review_mode` 伪标为 `independent` 来绕过作者自评限制（测试沙箱内的显式测试夹具除外，且测试必须断言正式门禁会拒绝伪造）。正式使用必须由 `.sdlc/owners.yaml` 中登记的真实自然人确认后亲自运行 `approve`。
+- **绝不伪造签字与状态**：测试与迁移脚本不得替真人 `approve`、不得手写 `effective`、不得把 `review_mode` 伪标为 `independent` 来绕过作者自评限制（测试沙箱内的显式测试夹具除外，且测试必须断言正式门禁会拒绝伪造）。正式使用必须由 `.sdlc/actors.yaml` 中登记、具备真实 `public_key` 且非作者的 `kind: human` 自然人确认后亲自运行 `approve`（legacy 兼容路径才读 `owners.yaml`）。
 - **迁移诚实**：`migrate` 必须把无 v2 合法签发的旧“已生效”文档退回 `in_review` 并保留 `legacy_review` 原记录，不得补造 `approval`；`migrate --write` 必须二次运行零字节变化。
 - **构建纪律**：改了 `tools/gate/src/` 后，提交前必须确认 `sdlc-install/assets/kit/docs/00-governance/scripts/sdlc-gate.cjs` 与 `sdlc-context.cjs` 已通过 `build.mjs` 更新（`BUNDLE-KIT-SYNC` 会卡 SHA256）。两个 `.cjs` 字节一致是设计使然（同一 `cli.ts` 按 `argv[1]` 文件名判断是否默认走 `context`）。
 
@@ -122,6 +122,7 @@ pwsh -NoProfile -File scripts/verify-kit.ps1
 node tools/codegen/generate.mjs --check
 node tools/codegen/check-consistency.mjs
 node scripts/verify-supply-chain.mjs
+node scripts/verify-all.mjs                      # 一键静态一致性（等价上方静态步骤 + dist-src/verify-kit；--full/--release 追加测试/评测/变异/test-pack）
 
 Push-Location tools/gate
 node --test --test-concurrency=1 test/*.test.mjs
@@ -131,6 +132,8 @@ Pop-Location
 node evals/run-golden-eval.mjs
 node evals/run-v21-eval.mjs --out "$env:TEMP/v21-eval-check.json"   # 临时校验不覆盖入库报告；提交时再按需刷新入库报告
 pwsh -NoProfile -File scripts/test-pack.ps1
+node scripts/check-promotion-evidence.mjs           # 推广证据现状（当前应如实显示 0/7；不得伪造）
+node scripts/check-pilot-readiness.mjs --project-root <试点项目根> --require-external-anchor
 
 # Git 卫生检查
 git status --porcelain
@@ -146,6 +149,6 @@ git status --porcelain
 
 1. 开发分支（如 `release/<版本>` 或 `feat/<主题>`）上提交，不直接在 `main` 上提交或强推；`main` 配置分支保护，要求 CI 全绿评审后合入。
 2. 贡献者本地验证通过后正常 `git commit`。**是否 `git push`、是否创建/推送 tag 由有权限的维护者决定**，Agent 未经明确授权不得擅自 push、打 tag 或改动 `main`。
-3. 发布 tag 命名约定：`pack-v<packVersion>`（例如 `pack-v2.1.5`），打 tag 前确认 `main` 上的代码与 tag 提交通过完整 CI 与 `test-pack.ps1`。**评审/试点基线一律使用发布 tag（可 `git worktree add ../sdlc-pack pack-vX`），不使用会移动的工作区**。
+3. 发布 tag 命名约定：`pack-v<packVersion>`（例如 `pack-v2.1.6`），打 tag 前确认 `main` 上的代码与 tag 提交通过完整 CI 与 `test-pack.ps1`。**评审/试点基线一律使用发布 tag（可 `git worktree add ../sdlc-pack pack-vX`），不使用会移动的工作区**。
 4. 多会话/多任务并行开发必须各自使用独立 `git worktree`（如 `git worktree add ../sdlc-feat-xxx feat/...`），禁止多个会话共享同一工作区并发写源文件与生成物，避免安装/测试竞态与半成品漂移。
 5. 用户在 GitHub/GitLab 下载源码 zip 解压后，即按 `README.md` §2 运行 `pwsh install.ps1 -Target ...` 与 `install-kit.ps1`（用户无需构建 `tools/gate`，因为 kit 内已含构建好的自包含 `sdlc-gate.cjs` / `sdlc-context.cjs`）。

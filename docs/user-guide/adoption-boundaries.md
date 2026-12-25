@@ -8,6 +8,7 @@
 - **保守最小配置（能覆盖 G0–G8 全部受管交付物）**：R1、R2、R3、R4、R5、R6、R7、R8、R9 各至少 1 名真人（允许兼岗时在该 actor `roles` 显式列出）；R10 **≥2 名**独立真人用于 ITER 非作者签发与 R10 兜底签发。若业务不产出 API/DB/UIUX 文档，仍需按模板/阶段门的“不适用”规则显式记录，不能由其他角色代写受管文档绕过 `authorRoles`。
 - **兼岗禁止绕过作者/签者分离**：同一真人不能同时作为某文档作者与签发人（`signerMustBeNonAuthor` / 审批链校验）；所谓“最小团队”指角色合并到少数真人，但每份文档仍须有另一名满足 `signerRoles`/`signer_for` 的真人签批。
 - **评审人力成本**：默认 `.sdlc/runners.yaml` 为 `prompt_only`，每份需签发文档的独立评审都要求人类在新会话派发 Critic 并以 `review-submit --role <评审角色>` 回传；试点期成本可按“文档数 × 1 次新会话评审 + 整改轮次”估算。只有完成真实隔离能力验证的 runner 才声明 `subagent_dispatch`（`verified: true`）以降低人工派发成本；验证前不得以 `subagent` 自证。
+- **试点前机器自检（v2.1.6）**：`node scripts/check-pilot-readiness.mjs --project-root <项目根> [--require-external-anchor]` 按上述矩阵检查 strict/锚点/宪法/actors 公钥与角色覆盖，并逐文档类型验证“作者 ≠ 签发人”可行性（单 R10 项目直接报 `PILOT-READINESS-SIGNER-DEADLOCK` 并提示 ITER 需 ≥2 名活跃 R10）；`--out <文件>` 可生成 `evals/pilot-evidence/org-readiness.json` 作为推广证据（规范见 [pilot-evidence-archive.md](pilot-evidence-archive.md)）。
 - 角色手册见 `docs/user-guide/role-playbooks/R1..R10-*.md`；新成员按对应手册启动与签批。
 
 ## 2. 声明性字段 vs 机器强制（避免误读为已强制执行）
@@ -36,6 +37,8 @@
 
 > 结论：README/指南中涉及“MR 评审、双签、行关闭门”等表述时应理解为**组织流程/人工终审要求**，除非对应规则在 `contracts/rules.json` 或引擎实际发射并被测试覆盖。v3.0 前评估将 `requiredUpstream` 等转强制的可行性。
 
+- **运行时显式提示（v2.1.6，仍非机器强制）**：`node docs/00-governance/scripts/sdlc-gate.cjs obligations --type <RELEASE|ITER|DELIVERY|TC|BUG...>` 按 `contracts/roles/permissions.json` 列出该类型适用的声明性组织义务（`requiresMrReview`、`dualSignRecommended`、`rowCloseGate`、`requiredWhen`、`allowNotApplicable`、`reviewedLock`、`neverEffective`、`toolGenerated`、`requiredUpstream`）及登记说明；`review-card` 在人类终审卡中追加“组织流程义务（声明性，非机器强制）”一行（`contracts/roles/permissions.json#enforcement.declarativeOnly` 标注 `surfaced_by`）。这只是提示面，`enforced` 仍为 `false`，不改变机器强制边界。
+
 ## 3. 技术栈偏向与异构栈适配清单
 
 当前规范库（`sdlc-install/assets/kit/docs/standards/` 18 份）与契约模板默认围绕 **Java 后端 + MySQL + 前端 + OpenAPI REST**，例如：
@@ -60,12 +63,16 @@
 3. **真人可读性试点**：≥30 份文档 × 每份 ≥3 名真实读者，正确率/阅读耗时达到门槛；
 4. **目标 Agent 工具 adapter 实机验收**：至少 1 个第三方工具完成五项隔离能力验证并登记 `verified: true`；
 5. **CI 外部审计锚点**：流水线配置 `SDLC_AUDIT_ANCHOR_FILE` 到仓库外不可写路径并执行 `audit push`；
-6. **组织前置**：2 名以上 R10、actors 公钥登记流程、`prompt_only` 人工派发责任人、最小团队兼岗矩阵确认。
+6. **组织前置**：2 名以上 R10、actors 公钥登记流程、`prompt_only` 人工派发责任人、最小团队兼岗矩阵确认（由 `check-pilot-readiness.mjs` 校验并产出 `org-readiness.json`）；
+7. **语义质量人工抽样（v2.1.6）**：≥5 份已过门禁并签发的受管文档由 ≥2 名非作者独立复核人抽查，记录 `false_pass_count` / `escaped_defect_count` 与整改结论（防“门禁绿但语义空洞”，字段见 [pilot-evidence-archive.md](pilot-evidence-archive.md)）。
+
+**证据归档与机器门（v2.1.6）**：7 项真实证据按 [pilot-evidence-archive.md](pilot-evidence-archive.md) 放入 `evals/pilot-evidence/`（可指向企业归档目录），由 `node scripts/check-promotion-evidence.mjs` 校验结构/门槛/版本；`--require` 未齐备返回 exit 1。**当前仓库 0/7 已采集**（脚本如实报 `missing=7`）；校验器不能证明内容真实，推广前须由 R10/独立评审人抽查原始记录与 CI 产物。
 
 ## 5. 推广前置检查清单
 
 - [ ] `node tools/codegen/generate.mjs --check`、`node tools/codegen/check-consistency.mjs`、`node scripts/verify-supply-chain.mjs`、`pwsh -File scripts/verify-kit.ps1` 全绿；
 - [ ] `cd tools/gate; npm test` 与 `npm run test:mutation` 全绿（变异 ≥98%、P0=100%）；
 - [ ] `pwsh -File scripts/test-pack.ps1` 22/22（含中文 Windows/GBK 控制台）；
-- [ ] 真实试点项目报告与 measured 基线、真人可读性试点、adapter 实机验收记录入库或归档；
+- [ ] `node scripts/check-pilot-readiness.mjs --project-root <项目> --require-external-anchor` 通过（R1–R10 真人、≥2 R10、strict、外部锚点）；
+- [ ] `node scripts/check-promotion-evidence.mjs --require` 通过：7 项真实证据（真实试点、measured 基线、真人可读性、adapter 验收、CI 外部锚点记录、组织就绪 JSON、语义质量人工抽样）齐备且版本=当前 `packVersion`，并经人工抽查真实性；
 - [ ] 发布 tag 固定评审/试点基线，并用 `git worktree` 隔离并行会话。

@@ -1,4 +1,4 @@
-# sdlc-skills v2.1.5
+# sdlc-skills v2.1.6
 
 技术部门用一套 **Agent 工具无关** 的契约与确定性门禁，驱动任意 Agent 完成软件从 0 到 1 交付：角色可验证、任务启动可拒绝、阶段可交接、关键节点可独立评审、交付物可读可追溯、返工可度量。
 
@@ -38,7 +38,7 @@ pwsh -NoProfile -File scripts/install-role-bundle.ps1 -Role R6 -TargetDir D:\tmp
 - **阶段与证据**：G0–G8 阶段门 + handoff 哈希交接；JUnit 必须绑定 commit/CI；CR 关闭必须有落地与传播证据；`converge` 不得以 checkbox 当完成证据。
 - **可读性**：12 维 `contracts/readability/standard.json` + 逐章节 `contracts/docs/section-specs.json` + 一页 `review-card`。
 - **返工度量**：`R=W/H`、`FPY`、`LPH`、Wilson 95% 上限与冻结基线；无 measured 基线时 `claimedRework100xSupported=false`，不虚报 1/100。
-- **版本**：当前 `2.1.5`，`templateVersion=v2.1`。v3.0 破坏性清理只提供 `migrate --to v3 --dry-run` 就绪预演，2.1.x 拒绝写盘。
+- **版本**：当前 `2.1.6`，`templateVersion=v2.1`。v3.0 破坏性清理只提供 `migrate --to v3 --dry-run` 就绪预演，2.1.x 拒绝写盘。
 
 ## 文档索引与目录
 

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import os from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import * as F from './helpers/fixtures.mjs';
 
 const LIB = F.LIB;
@@ -1300,4 +1300,248 @@ test('V21-R10-TRACKED-ARTIFACTS: 已跟踪 jsonl 账本追加放行/重写拦截
   fs.writeFileSync(path.join(root, reworkRel), '{"kind":"tampered","id":"1"}\n');
   findings = LIB.runScopeGateRules(ctx, { taskCode: 'TASK-AUTH-10-01' });
   assert.ok(findings.some(f => f.rule_id === 'EXEC-SCOPE-GATE' && f.message.includes('rework-events.jsonl') && /一致性校验|非追加/.test(f.message)), JSON.stringify(findings).slice(0, 900));
+});
+
+function fullTeamActorsYaml() {
+  const roles = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10'];
+  const lines = ['actors:'];
+  const addActor = (id, name, roleList, signerFor) => {
+    const kp = crypto.generateKeyPairSync('ed25519');
+    const pub = JSON.stringify(kp.publicKey.export({ type: 'spki', format: 'pem' }));
+    lines.push(
+      `  - id: ${id}`, '    kind: human', `    name: ${name}`, `    roles: [${roleList.join(', ')}]`,
+      `    signer_for: [${signerFor.join(', ')}]`, `    public_key: ${pub}`, '    active: true',
+    );
+  };
+  for (const r of roles) {
+    const id = `${r.toLowerCase()}-owner`;
+    const signerTypes = Object.entries(JSON.parse(fs.readFileSync(path.join(F.REPO_ROOT, 'contracts/roles/permissions.json'), 'utf8')).docTypes)
+      .filter(([, d]) => (d.signerRoles || []).includes(r)).map(([t]) => t);
+    addActor(id, `成员${r}`, [r], signerTypes);
+  }
+  addActor('r10-deputy', '复核人R10', ['R10'], ['PRD', 'MOD', 'FEAT', 'TD', 'ADR', 'TP', 'TR', 'ITER', 'RELEASE', 'RUNBOOK', 'INCIDENT', 'SECURITY']);
+  // TASK/API/DB/UIUX 的第二签发角色由对应角色覆盖；如单角色仍有非作者要求，补兼岗签发人
+  addActor('arch-signer', '架构签发人', ['R2'], ['TD', 'ADR', 'API', 'DB', 'TASK']);
+  addActor('req-signer', '需求签发人', ['R1'], ['PRD', 'MOD', 'FEAT', 'UIUX']);
+  addActor('qa-signer', '测试签发人', ['R7'], ['TP', 'TR']);
+  addActor('rel-signer', '发布签发人', ['R8'], ['RELEASE']);
+  return lines.join('\n') + '\n';
+}
+
+function runRepoScript(args, opts = {}) {
+  return spawnSync(process.execPath, args, { cwd: F.REPO_ROOT, encoding: 'utf8', timeout: 120000, ...opts });
+}
+
+test('V21-OBLIGATIONS-SURFACE: obligations CLI 与 review-card 显式提示声明性义务（仍非机器强制）', () => {
+  const root = strictRepo();
+  let r = F.runCli(root, ['obligations', '--type', 'RELEASE', '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  assert.equal(r.json.docType, 'RELEASE');
+  assert.ok(r.json.obligations.some((o) => o.field === 'dualSignRecommended' && o.enforcement === 'declarative-only' && /非机器强制/.test(o.action)), JSON.stringify(r.json));
+  const checks = [
+    ['DELIVERY', 'requiresMrReview'], ['TC', 'reviewedLock'], ['TC', 'neverEffective'],
+    ['BUG', 'rowCloseGate'], ['UIUX', 'requiredWhen'], ['UIUX', 'allowNotApplicable'], ['TASK', 'requiredUpstream'],
+  ];
+  for (const [type, field] of checks) {
+    const res = F.runCli(root, ['obligations', '--type', type, '--json']);
+    assert.equal(res.code, 0, `${type}: ${res.json?.message}`);
+    assert.ok(res.json.obligations.some((o) => o.field === field), `${type} 缺少 ${field} 义务：${JSON.stringify(res.json)}`);
+  }
+  r = F.runCli(root, ['obligations', '--type', 'NOPE', '--json']);
+  assert.equal(r.code, 1);
+  r = F.runCli(root, ['obligations', '--json']);
+  assert.equal(r.code, 2);
+  const apiRes = LIB.organizationObligationsForType('RELEASE');
+  assert.equal(apiRes.ok, true);
+  assert.ok(apiRes.obligations.some((o) => o.field === 'dualSignRecommended'));
+
+  // MOD（requiredUpstream=PRD）走完整评审后生成终审卡：必须包含组织流程义务行且不超过 120 行
+  const doc = F.writeDoc(root, 'MOD');
+  const { request } = startPromptOnlyReview(root, doc, { role: 'R1', actor: 'licon', skill: 'sdlc-to-requirements', output: 'mod' });
+  const good = criticPayload(request, doc.rel);
+  if (doc.code) good.items.forEach((it) => { it.subject_id = `${doc.code} §1`; });
+  fs.writeFileSync(path.join(root, 'good.json'), JSON.stringify(good));
+  r = F.runCli(root, ['review-submit', '--file', doc.rel, '--report', path.join(root, 'good.json'), '--role', 'R10', '--actor', 'wangfang', '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  r = F.runCli(root, ['review-card', '--file', doc.rel, '--json']);
+  assert.equal(r.code, 0, r.json?.message);
+  const cardPath = path.join(root, r.json.cardPath || r.json.card?.path);
+  const card = fs.readFileSync(cardPath, 'utf8');
+  assert.match(card, /组织流程义务（声明性，非机器强制）/);
+  assert.match(card, /requiredUpstream/);
+  assert.match(card, /MOD/);
+  assert.ok(card.split(/\r?\n/).length <= 120, '加入义务提示后终审卡仍不得超过 120 行');
+});
+
+test('V21-R11-PILOT-READINESS: 试点就绪检查覆盖 strict/锚点/宪法/角色矩阵与 ITER 双 R10 死锁', () => {
+  const script = path.join(F.REPO_ROOT, 'scripts/check-pilot-readiness.mjs');
+  const root = g0ReadyStrict();
+  fs.writeFileSync(path.join(root, '.sdlc/actors.yaml'), fullTeamActorsYaml());
+  // 默认（not_configured 书面豁免）可过，但应给出锚点豁免 warning
+  let r = runRepoScript([script, '--project-root', root, '--json']);
+  assert.equal(r.status, 0, r.stdout.slice(-1200) + r.stderr);
+  let j = JSON.parse(r.stdout);
+  assert.equal(j.schema_version, 'pilot-readiness/v1');
+  assert.equal(j.ok, true);
+  assert.ok(j.summary.r10_active_humans >= 2);
+  assert.deepEqual(j.summary.roles_missing, []);
+  assert.ok(j.findings.some((f) => f.rule_id === 'PILOT-READINESS-ANCHOR-WAIVED' && f.severity === 'warning'), JSON.stringify(j.findings));
+  // --require-external-anchor 下书面豁免视为 error
+  r = runRepoScript([script, '--project-root', root, '--require-external-anchor', '--json']);
+  assert.equal(r.status, 1);
+  j = JSON.parse(r.stdout);
+  assert.ok(j.findings.some((f) => f.rule_id === 'PILOT-READINESS-ANCHOR-WAIVED' && f.severity === 'error'));
+
+  // external + 仓库外锚点文件存在 => --require-external-anchor 通过
+  const anchorDir = F.trackDir(fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-r11-readiness-')));
+  const anchorFile = path.join(anchorDir, 'anchor.json');
+  fs.writeFileSync(anchorFile, JSON.stringify({ count: 1, root_hash: 'a'.repeat(64) }));
+  fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: external\n');
+  r = runRepoScript([script, '--project-root', root, '--require-external-anchor', '--json'], { env: { ...process.env, SDLC_AUDIT_ANCHOR_FILE: anchorFile } });
+  assert.equal(r.status, 0, r.stdout.slice(-1200));
+  // 仓库内锚点路径被 readiness 拒绝
+  fs.writeFileSync(path.join(root, 'inside-anchor.json'), JSON.stringify({ count: 1, root_hash: 'a'.repeat(64) }));
+  r = runRepoScript([script, '--project-root', root, '--json'], { env: { ...process.env, SDLC_AUDIT_ANCHOR_FILE: path.join(root, 'inside-anchor.json') } });
+  assert.equal(r.status, 1);
+  j = JSON.parse(r.stdout);
+  assert.ok(j.findings.some((f) => f.rule_id === 'PILOT-READINESS-ANCHOR-INSIDE-REPO'), JSON.stringify(j.findings));
+
+  // 少一名 R10（只剩 1 名）=> ITER 非作者签发死锁
+  const actorsRaw = fullTeamActorsYaml().split('\n').filter((l, idx, arr) => !(arr[idx].includes('- id: r10-deputy'))).join('\n');
+  // 更稳妥：按条目块删除 r10-deputy 整块
+  const blocks = fs.readFileSync(path.join(root, '.sdlc/actors.yaml'), 'utf8').split(/\n(?=  - id: )/).map((x, i) => i === 0 ? x : '  - id: ' + x.replace(/^  - id: /, ''));
+  const kept = blocks.filter((b) => !/^\s*- id: r10-deputy/m.test(b));
+  // 重新拼接（blocks[0] 是 'actors:' 头）
+  fs.writeFileSync(path.join(root, '.sdlc/actors.yaml'), kept.join('\n'));
+  r = runRepoScript([script, '--project-root', root, '--json'], { env: { ...process.env, SDLC_AUDIT_ANCHOR_FILE: anchorFile } });
+  assert.equal(r.status, 1, r.stdout.slice(-1200));
+  j = JSON.parse(r.stdout);
+  assert.ok(j.findings.some((f) => f.rule_id === 'PILOT-READINESS-SIGNER-DEADLOCK' && /ITER/.test(f.message) && /2 名活跃 R10/.test(f.message)), JSON.stringify(j.findings));
+
+  // 缺宪法 => 报 CONSTITUTION
+  const root2 = g0ReadyStrict();
+  fs.writeFileSync(path.join(root2, '.sdlc/actors.yaml'), fullTeamActorsYaml());
+  fs.rmSync(path.join(root2, '.sdlc/constitution.yaml'), { force: true });
+  r = runRepoScript([script, '--project-root', root2, '--json']);
+  assert.equal(r.status, 1);
+  j = JSON.parse(r.stdout);
+  assert.ok(j.findings.some((f) => f.rule_id === 'PILOT-READINESS-CONSTITUTION'), JSON.stringify(j.findings));
+
+  // 空目录 => NO-PROJECT + 多个 error
+  const empty = F.trackDir(fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-r11-empty-')));
+  r = runRepoScript([script, '--project-root', empty, '--json']);
+  assert.equal(r.status, 1);
+  j = JSON.parse(r.stdout);
+  assert.ok(j.findings.some((f) => f.rule_id === 'PILOT-READINESS-NO-PROJECT'));
+});
+
+test('V21-R12-PROMOTION-EVIDENCE: 推广证据门诚实报告 0/7；7 项达标结构可过；旧版本/缺失/模拟标记被拒', () => {
+  const script = path.join(F.REPO_ROOT, 'scripts/check-promotion-evidence.mjs');
+  let r = runRepoScript([script, '--json']);
+  assert.equal(r.status, 0, r.stderr);
+  let j = JSON.parse(r.stdout);
+  assert.equal(j.ready, false);
+  assert.equal(j.summary.total, 7);
+  assert.equal(j.satisfied.length, 0);
+  assert.equal(j.missing.length, 7);
+  assert.match(j.message, /禁止宣称已具备推广证据/);
+  r = runRepoScript([script, '--require']);
+  assert.equal(r.status, 1);
+
+  const dir = F.trackDir(fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-r12-evidence-')));
+  const pv = JSON.parse(fs.readFileSync(path.join(F.REPO_ROOT, 'contracts/meta.json'), 'utf8')).packVersion;
+  const now = new Date().toISOString();
+  const files = {
+    'real-pilot-0to1.json': { kind: 'real-pilot-0to1', is_real_project: true, project_name: 'demo-real-pilot', executed_at: now, owner: 'R10 张', result_summary: 'G0–G8 试点完成，含未达标项', stages_covered: ['G0', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8'], evidence_links: ['ci-artifact://pilot/123'], pack_version: pv },
+    'rework-baseline-measured.json': { source: 'measured', is_real_org_baseline: true, frozen: true, generated_at: now, frozen_at: now, frozen_by: 'R10 张', window_days: 28, releases: 2, pack_version: pv },
+    'readability-pilot-real.json': { is_real_human_pilot: true, documents: 30, readers_per_document: 3, question_accuracy: 0.96, reading_time_reduction: 0.35, generated_at: now, conducted_by: 'R10 张', pack_version: pv },
+    'adapter-acceptance.json': { tool: 'vendor-agent', accepted_at: now, accepted_by: 'R10 张', evidence_path: 'ci-artifact://adapter/1', verified: true, pack_version: pv, capabilities: { subagent_dispatch: true, fresh_context: true, read_only_sandbox: true, separate_workspace: true, verifiable_session_id: true } },
+    'ci-audit-anchor.json': { mode: 'external', anchor_location_outside_repo: true, verified: true, provider: 'github-actions+object-store', anchor_location: 's3://org-ci/sdlc-anchor/anchor.json', pushed_at: now, evidence_path: 'ci-artifact://audit/1', pack_version: pv },
+    'org-readiness.json': { schema_version: 'pilot-readiness/v1', ok: true, pack_version: pv, summary: { strict: true, audit_anchor: 'external', r10_active_humans: 2, roles_missing: [], signable_doc_types: 16 } },
+    'semantic-quality-sample.json': { is_real_human_sample: true, sampled_documents: 5, independent_reviewers: 2, non_author_reviews: true, false_pass_count: 0, escaped_defect_count: 0, sample_method: '按类型分层随机抽取 5 份已签发文档，由 2 名非作者复核', reviewed_by: '复核人甲/复核人乙', conclusion: '抽样未发现门禁通过但语义不达标文档；继续按季度抽样', generated_at: now, pack_version: pv },
+  };
+  for (const [f, obj] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), JSON.stringify(obj, null, 2));
+  r = runRepoScript([script, '--evidence-dir', dir, '--json']);
+  assert.equal(r.status, 0, r.stderr);
+  j = JSON.parse(r.stdout);
+  assert.equal(j.ready, true, JSON.stringify(j.items));
+  assert.equal(j.satisfied.length, 7);
+  r = runRepoScript([script, '--evidence-dir', dir, '--require']);
+  assert.equal(r.status, 0, r.stdout);
+
+  // 模拟/旧版本被打回 invalid
+  fs.writeFileSync(path.join(dir, 'rework-baseline-measured.json'), JSON.stringify({ ...files['rework-baseline-measured.json'], source: 'simulated' }));
+  fs.writeFileSync(path.join(dir, 'real-pilot-0to1.json'), JSON.stringify({ ...files['real-pilot-0to1.json'], pack_version: '2.1.4' }));
+  r = runRepoScript([script, '--evidence-dir', dir, '--require', '--json']);
+  assert.equal(r.status, 1);
+  j = JSON.parse(r.stdout);
+  assert.equal(j.ready, false);
+  assert.ok(j.invalid.includes('measured_rework_baseline'));
+  assert.ok(j.invalid.includes('real_0to1_pilot'));
+  assert.ok(j.items.find((x) => x.id === 'measured_rework_baseline').reasons.some((x) => /source 必须为 measured/.test(x)));
+  assert.ok(j.items.find((x) => x.id === 'real_0to1_pilot').reasons.some((x) => /pack_version/.test(x)));
+});
+
+test('V21-R13-ANCHOR-PUSH-BOOTSTRAP: 首次 audit push 必须 --init-anchor（不静默建锚），bootstrap 后可验签且整链重写被锚点拦截', async () => {
+  const root = strictRepo();
+  fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: external\n');
+  const cb = F.runCli(root, ['context', 'build', '--skill', 'sdlc-implement', '--role', 'R6', '--actor', 'zhaomin', '--json']);
+  assert.equal(cb.code, 0, cb.json?.message);
+  const leaseId = cb.json.lease.run_id;
+  const anchorDir = F.trackDir(fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-r13-anchor-')));
+  const anchorFile = path.join(anchorDir, 'anchor.json');
+  const envWith = { ...process.env, SDLC_AUDIT_ANCHOR_FILE: anchorFile };
+  // 仓库内锚点路径：exec preflight 与 audit verify 均拒绝
+  const insideAnchor = path.join(root, 'inside-anchor.json');
+  fs.writeFileSync(insideAnchor, JSON.stringify({ schema_version: 'audit-anchor/v2.1', count: 1, root_hash: 'f'.repeat(64) }));
+  let ex = F.runCli(root, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', leaseId, '--role', 'R6', '--actor', 'zhaomin', '--json'], { env: { ...process.env, SDLC_AUDIT_ANCHOR_FILE: insideAnchor } });
+  assert.equal(ex.code, 1);
+  assert.ok(ex.json.findings.some((f) => f.rule_id === 'EXEC-LEASE-REQUIRED' && /仓库外|仓库内/.test(String(f.message))), JSON.stringify(ex.json.findings).slice(0, 900));
+  let av = F.runCli(root, ['audit', 'verify', '--json'], { env: { ...process.env, SDLC_AUDIT_ANCHOR_FILE: insideAnchor } });
+  assert.equal(av.code, 1);
+  assert.equal(av.json.rule_id, 'AUDIT-ANCHOR-MISMATCH');
+  assert.match(String(av.json.message), /仓库内/);
+
+  const serverCode = "const http=require('node:http');const s=http.createServer((req,res)=>{req.on('data',()=>{});req.on('end',()=>{res.statusCode=200;res.end('{\"ok\":true}');});});s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);});";
+  const srv = spawn(process.execPath, ['-e', serverCode], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const port = await new Promise((resolve, reject) => {
+    let buf = '';
+    srv.stdout.on('data', (d) => { buf += String(d); if (buf.includes('\n')) resolve(Number(buf.trim().split('\n')[0])); });
+    srv.on('exit', (c) => reject(new Error(`mock audit server exited ${c}`)));
+  });
+  const url = `http://127.0.0.1:${port}/audit`;
+  try {
+    // 未 --init-anchor 且锚点文件缺失：fail-closed（不得静默覆盖/建锚）
+    let push = F.runCli(root, ['audit', 'push', '--url', url, '--token', 't', '--json'], { env: envWith });
+    assert.equal(push.code, 1, JSON.stringify(push.json));
+    assert.match(String(push.json.message), /外部审计锚点文件不存在/);
+    // --init-anchor 未设置 SDLC_AUDIT_ANCHOR_FILE：参数/环境错误 exit 2
+    const envNoAnchor = { ...process.env };
+    delete envNoAnchor.SDLC_AUDIT_ANCHOR_FILE;
+    push = F.runCli(root, ['audit', 'push', '--url', url, '--init-anchor', '--json'], { env: envNoAnchor });
+    assert.equal(push.code, 2, JSON.stringify(push.json));
+    assert.match(String(push.json.message), /SDLC_AUDIT_ANCHOR_FILE/);
+    // 显式 bootstrap 成功写入仓库外锚点
+    push = F.runCli(root, ['audit', 'push', '--url', url, '--token', 't', '--init-anchor', '--json'], { env: envWith });
+    assert.equal(push.code, 0, JSON.stringify(push.json));
+    assert.equal(push.json.anchor_bootstrapped, true);
+    assert.ok(fs.existsSync(anchorFile));
+    av = F.runCli(root, ['audit', 'verify', '--json'], { env: envWith });
+    assert.equal(av.code, 0, JSON.stringify(av.json));
+    assert.equal(av.json.anchors_ok, true);
+    // 锚点已存在后自洽重写整链：verify 必须报 AUDIT-ANCHOR-MISMATCH
+    const auditAbs = path.join(root, '.sdlc/audit/events.jsonl');
+    const events = fs.readFileSync(auditAbs, 'utf8').split(/\r?\n/).filter(Boolean).map(JSON.parse);
+    const rewritten = buildAuditChain(events.map((e) => { const { seq, prev_hash, event_hash, schema_version, ...rest } = e; return { ...rest, ts: '2000-01-01T00:00:00.000Z' }; }));
+    fs.writeFileSync(auditAbs, rewritten.map((e) => JSON.stringify(e)).join('\n') + '\n');
+    av = F.runCli(root, ['audit', 'verify', '--json'], { env: envWith });
+    assert.equal(av.code, 1);
+    assert.equal(av.json.rule_id, 'AUDIT-ANCHOR-MISMATCH');
+    // 重写后再次 push（非 init）也不得覆盖既有锚点
+    push = F.runCli(root, ['audit', 'push', '--url', url, '--token', 't', '--json'], { env: envWith });
+    assert.equal(push.code, 1);
+    assert.match(String(push.json.message), /推送前完整性校验失败/);
+  } finally {
+    try { srv.kill(); } catch { /* ignore */ }
+  }
 });

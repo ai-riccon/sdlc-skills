@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "document-section-specs",
-  "version": "2.1.5",
+  "version": "2.1.6",
   "types": {
     "PRD": {
       "purpose": "定义产品级业务目标、范围、角色、全局规则与模块边界，作为需求总纲唯一事实源。",

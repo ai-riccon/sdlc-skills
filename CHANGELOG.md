@@ -3,6 +3,24 @@
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
 
+## v2.1.6（2026-12-25）
+
+针对 v2.1.5 质量评审遗留缺点与落地风险的整改补丁；**不改变核心目标与范围**，不改变 38 条机器规则计数、6 个语义 Rubric 或模板契约 v2.1。
+
+### 整改项（对应已识别缺点/落地风险）
+
+- **效果证据缺口（形式化风险）**：新增 `scripts/check-promotion-evidence.mjs` 推广证据门，校验 `evals/pilot-evidence/` 7 项真实证据（真实 0→1 试点、measured 返工基线、真人可读性试点、第三方 adapter 实机验收、CI 外部锚点、组织就绪、语义质量人工抽样）；`--require` 未齐备 exit 1，**当前如实为 0/7**。新增 `docs/user-guide/pilot-evidence-archive.md` 与 `evals/pilot-evidence/README.md`；CI 增加状态报告（非阻断）。
+- **组织成本与 ITER 单 R10 死锁**：新增 `scripts/check-pilot-readiness.mjs`（strict/审计锚点/宪法/actors 真实公钥与 R1–R10 覆盖/逐文档类型非作者签发可行性；单 R10 报 `PILOT-READINESS-SIGNER-DEADLOCK` 并提示 ITER 需 ≥2 活跃 R10；`prompt_only` 人工派发 warning；支持 `--require-external-anchor` 与 `--out` 生成 `org-readiness.json`）。
+- **审计锚点边界与 CI 落地**：`audit_anchor: external` 锚点路径必须在仓库外（仓库内路径在 `auditAnchorPolicy`/`verifyAuditLog` fail-closed）；首次建锚必须显式 `audit push --init-anchor`（锚点不存在且未 bootstrap 时仍拒绝；锚点存在仍严格校验前缀，重写后 push 被拒）；新增 `docs/user-guide/ci-audit-anchor.md`（GitHub Actions/GitLab CI 模板与排障）；新增回归测试。
+- **声明性字段无抓手**：新增 `sdlc-gate obligations --type <TYPE>` 与 review-card“组织流程义务（声明性，非机器强制）”提示；`contracts/roles/permissions.json#enforcement.declarativeOnly` 标注 `surfaced_by` 并更新说明；**仍为 `enforced:false`，未改变机器强制边界**。
+- **维护复杂度与 Golden 标签**：Golden 7 个概念标签（RWR-09..RWR-15）改为引擎实际规则 ID/别名，`check-consistency` 与 `run-v21-eval` 增加 `expectedRule` 存在性校验；新增 `scripts/verify-all.mjs` 一键验证（`--full`/`--release`）；CI 增加 `concurrency`/`resource_group`；修正 CONTRIBUTING 中旧 `owners.yaml` 签发说明为 `actors.yaml`。
+- **文档同步**：quickstart 增加团队就绪自检与推广证据命令；cli-reference 增加 `obligations`、`audit push --init-anchor`、新脚本说明；adoption-boundaries 更新最小团队/声明性提示/7 项证据与检查清单；docs/README 索引入口。
+
+### 版本与测试
+
+- pack/kit `2.1.6`（templateVersion 仍 `v2.1`）；新增 `V21-OBLIGATIONS-SURFACE`、`V21-R11-PILOT-READINESS`、`V21-R12-PROMOTION-EVIDENCE`、`V21-R13-ANCHOR-PUSH-BOOTSTRAP`；重跑全量测试、变异与评测并刷新报告。
+- 仍待组织完成（不由仓库伪造）：真实试点/实测基线/真人可读性/真实 LLM Critic 召回率/第三方 adapter 实机验收/CI 外部锚点部署；`check-promotion-evidence --require` 会阻塞未齐备的推广宣称。
+
 ## v2.1.5（2026-12-25）
 
 第三方质量评审与整改交接报告（两份独立评审清单）交叉核对后的整改补丁；不改变 38 条机器规则计数、6 个语义 Rubric 与模板契约 v2.1。已确认问题均按“不得弱化门禁、以文档/生成器/检查脚本修复为主”整改；无法由仓库自证的组织证据项已列为推广前置而非伪造。

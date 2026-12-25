@@ -14539,8 +14539,8 @@ var import_node_path24 = __toESM(require("node:path"));
 var meta_default = {
   schemaVersion: 1,
   packName: "sdlc-skills",
-  packVersion: "2.1.5",
-  kitVersion: "2.1.5",
+  packVersion: "2.1.6",
+  kitVersion: "2.1.6",
   templateVersion: "v2.1",
   minNodeMajor: 20,
   bundlePath: "docs/00-governance/scripts/sdlc-gate.cjs"
@@ -14658,7 +14658,7 @@ var status_machines_default = {
   branchPattern: "^(feat|fix)\\/[a-z][a-z0-9-]*\\/(TASK-[A-Z][A-Z0-9]{1,15}-\\d{2}-\\d{2})(?:-[a-z0-9-]+)?$",
   branchExample: "feat/auth/TASK-AUTH-02-01",
   schemaVersion: "2.1",
-  version: "2.1.5",
+  version: "2.1.6",
   tc: {
     status: "reviewed",
     note: "TC 的 reviewed 表示评审锁定，不等同 effective；仅 TP/TR 需 effective 准入，TC 不再被要求 effective。"
@@ -14993,7 +14993,7 @@ var secrets_default = {
 
 // ../../contracts/roles/business-roles.json
 var business_roles_default = {
-  version: "2.1.5",
+  version: "2.1.6",
   kind: "business-role-dictionary",
   note: "这里只承载需求文档里的用户/岗位业务角色（如超级管理员、安全管理员），仅用于语义与权限矩阵校验，绝不用于研发执行授权。研发执行角色 R1-R10 的授权唯一事实源是 contracts/roles/permissions.json。",
   projectOwnersFile: ".sdlc/owners.yaml",
@@ -15010,7 +15010,7 @@ var business_roles_default = {
 var permissions_default = {
   schemaVersion: 1,
   kind: "execution-role-permissions",
-  packVersion: "2.1.5",
+  packVersion: "2.1.6",
   note: "R1-R10 是研发执行角色；业务角色词典见 contracts/roles/business-roles.json。本文件是角色启动/起草/评审/签发边界的唯一事实源，任何角色不得使用通配符授权。",
   roles: {
     R1: {
@@ -15998,7 +15998,7 @@ var permissions_default = {
     requireNonAuthorForAllSignedDocs: true
   },
   enforcement: {
-    note: "字段实现消费登记：enforced:false 为 2.1.x 声明性（declarative-only）元数据，尚未由运行时强制执行；其余字段必须在 tools/gate/src 有实现读取点。由 scripts/check-contract-enforcement.mjs 校验。",
+    note: "字段实现消费登记：enforced:false 为 2.1.x 声明性（declarative-only）元数据，尚未由运行时强制执行；docTypes 声明性字段会由 `sdlc-gate obligations --type` 与 review-card 显式提示（surfaced_by），但仍属人工核对义务。其余字段必须在 tools/gate/src 有实现读取点。由 scripts/check-contract-enforcement.mjs 校验。",
     declarativeOnly: {
       "signature.detachedPayloadFields": {
         enforced: false,
@@ -16030,35 +16030,43 @@ var permissions_default = {
       },
       "docTypes.requiredWhen": {
         enforced: false,
-        note: "条件必填说明（declarative-only）：2.1.x 未按该字段做条件触发校验。"
+        note: "条件必填说明（declarative-only）：2.1.x 不按该字段做条件触发校验；`sdlc-gate obligations` 与 review-card 会显式提示，仍需人工核对。",
+        surfaced_by: "sdlc-gate obligations + review-card"
       },
       "docTypes.allowNotApplicable": {
         enforced: false,
-        note: "不适用登记声明（declarative-only）：阶段门以文档正文/不适用记录做语义检查。"
+        note: "不适用登记声明（declarative-only）：阶段门以文档正文/不适用记录做语义检查；`sdlc-gate obligations` 与 review-card 会显式提示，非机器强制。",
+        surfaced_by: "sdlc-gate obligations + review-card"
       },
       "docTypes.requiresMrReview": {
         enforced: false,
-        note: "MR 评审要求声明（declarative-only）：2.1.x 由外部 MR 流程/人类终审卡人工核对。"
+        note: "MR 评审要求声明（declarative-only）：2.1.x 不强制；`sdlc-gate obligations` 与 review-card 会显式提示，仍需外部 MR 流程/人工核对。",
+        surfaced_by: "sdlc-gate obligations + review-card"
       },
       "docTypes.reviewedLock": {
         enforced: false,
-        note: "评审锁状态说明（declarative-only）：TC/BUG 锁定由 review-orchestrator 按类型分支实现。"
+        note: "评审锁状态说明（declarative-only）：TC/BUG 锁定由 review-orchestrator 按类型分支实现；`sdlc-gate obligations` 与 review-card 会显式提示。",
+        surfaced_by: "sdlc-gate obligations + review-card"
       },
       "docTypes.neverEffective": {
         enforced: false,
-        note: "永不生效说明（declarative-only）：由文档类型分支/状态机 lint 实现，未读取该字段。"
+        note: "永不生效说明（declarative-only）：由文档类型分支/状态机 lint 实现；`sdlc-gate obligations` 与 review-card 会显式提示。",
+        surfaced_by: "sdlc-gate obligations + review-card"
       },
       "docTypes.rowCloseGate": {
         enforced: false,
-        note: "行关闭门说明（declarative-only）：2.1.x 未按该字段强制。"
+        note: "行关闭门说明（declarative-only）：2.1.x 不按该字段强制；`sdlc-gate obligations` 与 review-card 会显式提示，仍需人工核对。",
+        surfaced_by: "sdlc-gate obligations + review-card"
       },
       "docTypes.dualSignRecommended": {
         enforced: false,
-        note: "双签建议（declarative-only）：2.1.x 不强制双签。"
+        note: "双签建议（declarative-only）：2.1.x 不强制双签；`sdlc-gate obligations` 与 review-card 会显式提示，由组织决定是否采用。",
+        surfaced_by: "sdlc-gate obligations + review-card"
       },
       "docTypes.toolGenerated": {
         enforced: false,
-        note: "工具生成标记（declarative-only）：2.1.x 由代码生成/路径约定识别。"
+        note: "工具生成标记（declarative-only）：2.1.x 由代码生成/路径约定识别；`sdlc-gate obligations` 与 review-card 会显式提示。",
+        surfaced_by: "sdlc-gate obligations + review-card"
       }
     }
   }
@@ -16068,7 +16076,7 @@ var permissions_default = {
 var phases_default = {
   schemaVersion: 1,
   kind: "workflow-phases",
-  version: "2.1.5",
+  version: "2.1.6",
   phases: [
     {
       id: "G0",
@@ -16370,7 +16378,7 @@ var phases_default = {
 var standard_default = {
   schemaVersion: 1,
   kind: "readability-standard",
-  version: "2.1.5",
+  version: "2.1.6",
   structuralChecks: [
     "RD-02",
     "RD-03",
@@ -33018,13 +33026,16 @@ function verifyAnchorObject(sourceLabel, anchor, events) {
   if (at !== rootHash) return `${sourceLabel} 锚点 root_hash=${rootHash.slice(0, 16)}… 与本地第 ${count} 条 event_hash=${at.slice(0, 16)}… 不一致（审计链被整体重写/替换）`;
   return null;
 }
-function anchorErrorsFor(repoRoot, events) {
+function anchorErrorsFor(repoRoot, events, allowMissingExternalAnchor = false) {
   const out = [];
   const extRel = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
   if (!extRel) return out;
   const extAbs = import_node_path4.default.resolve(repoRoot, extRel);
-  if (!import_node_fs3.default.existsSync(extAbs)) {
-    out.push(`外部审计锚点文件不存在：${extAbs}（SDLC_AUDIT_ANCHOR_FILE 已配置，fail-closed）`);
+  const relToRepo = import_node_path4.default.relative(import_node_path4.default.resolve(repoRoot), extAbs);
+  if (relToRepo === "" || !relToRepo.startsWith(".." + import_node_path4.default.sep) && relToRepo !== ".." && !import_node_path4.default.isAbsolute(relToRepo)) {
+    out.push(`外部审计锚点位于仓库内：${extAbs}（同仓写者可篡改，不作为外部锚点，fail-closed）`);
+  } else if (!import_node_fs3.default.existsSync(extAbs)) {
+    if (!allowMissingExternalAnchor) out.push(`外部审计锚点文件不存在：${extAbs}（SDLC_AUDIT_ANCHOR_FILE 已配置，fail-closed）`);
   } else {
     try {
       const parsed = JSON.parse(import_node_fs3.default.readFileSync(extAbs, "utf8"));
@@ -33062,7 +33073,7 @@ function appendAuditEvent(repoRoot, type, payload) {
   }
   return { ok: true, event, path: import_node_path4.default.relative(repoRoot, abs).replace(/\\/g, "/"), message: `审计事件已追加：seq=${seq} type=${type}` };
 }
-function verifyAuditLog(repoRoot, inputPath) {
+function verifyAuditLog(repoRoot, inputPath, opts) {
   const abs = inputPath ? import_node_path4.default.resolve(repoRoot, inputPath) : logPath(repoRoot);
   if (!import_node_fs3.default.existsSync(abs)) return { ok: true, exitCode: 0, total: 0, events: 0, message: "审计日志不存在（尚未有签发/例外事件）" };
   const lines = import_node_fs3.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim());
@@ -33089,7 +33100,7 @@ function verifyAuditLog(repoRoot, inputPath) {
   });
   const chainOk = errors.length === 0;
   const externalAnchorConfigured = Boolean(String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim());
-  const anchorErrors = !inputPath && chainOk && externalAnchorConfigured ? anchorErrorsFor(repoRoot, parsedEvents) : [];
+  const anchorErrors = !inputPath && chainOk && externalAnchorConfigured ? anchorErrorsFor(repoRoot, parsedEvents, opts?.allowMissingExternalAnchor === true) : [];
   const ok3 = chainOk && anchorErrors.length === 0;
   const ruleId = ok3 ? void 0 : chainOk ? "AUDIT-ANCHOR-MISMATCH" : "AUDIT-CHAIN-BROKEN";
   const anchorNote = externalAnchorConfigured ? "，外部锚点一致" : "；未配置外部审计锚点 SDLC_AUDIT_ANCHOR_FILE（仅能发现局部篡改，无法发现整链自洽重写）";
@@ -33123,7 +33134,11 @@ function exportAuditLog(repoRoot, outPath) {
   return { ok: true, exitCode: 0, path: import_node_path4.default.relative(repoRoot, absOut).replace(/\\/g, "/"), count: events.length, root_hash: rootHash, bundle_sha256: bundle.bundle_sha256, message: `审计包已导出：${events.length} 条，root_hash=${rootHash.slice(0, 16)}…` };
 }
 function pushAuditLog(opts) {
-  const v = verifyAuditLog(opts.repoRoot);
+  const extRelCheck = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
+  if (opts.initAnchor && !extRelCheck) {
+    return { ok: false, exitCode: 2, message: "audit push --init-anchor 需要同时设置 SDLC_AUDIT_ANCHOR_FILE（仓库外锚点文件路径），否则无法写入初始锚点" };
+  }
+  const v = verifyAuditLog(opts.repoRoot, void 0, { allowMissingExternalAnchor: opts.initAnchor === true });
   if (!v.ok) return { ok: false, exitCode: 1, rule_id: "AUDIT-CHAIN-BROKEN", message: `推送前完整性校验失败：${v.message}`, errors: v.errors };
   const abs = logPath(opts.repoRoot);
   const events = import_node_fs3.default.existsSync(abs) ? import_node_fs3.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l)) : [];
@@ -33151,6 +33166,7 @@ function pushAuditLog(opts) {
       http_status: Number(httpCode)
     };
     const extRel = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
+    const anchorExistedBefore = extRel && import_node_fs3.default.existsSync(import_node_path4.default.resolve(opts.repoRoot, extRel));
     if (extRel) {
       const extAbs = import_node_path4.default.resolve(opts.repoRoot, extRel);
       try {
@@ -33160,7 +33176,7 @@ function pushAuditLog(opts) {
         return { ok: false, exitCode: 1, message: `远端已接收审计事件（HTTP ${httpCode}）但外部锚点写入失败（${extAbs}）：${e.message}` };
       }
     }
-    const anchorNote = extRel ? `并写入外部审计锚点（${extRel}）` : "（未设置 SDLC_AUDIT_ANCHOR_FILE：未写入外部锚点，本地锚点不作为信任依据）";
+    const anchorNote = extRel ? `并写入外部审计锚点（${extRel}${opts.initAnchor && !anchorExistedBefore ? "，bootstrap 初始锚点" : ""}）` : "（未设置 SDLC_AUDIT_ANCHOR_FILE：未写入外部锚点，本地锚点不作为信任依据）";
     return {
       ok: true,
       exitCode: 0,
@@ -33170,6 +33186,7 @@ function pushAuditLog(opts) {
       anchored: Boolean(extRel),
       anchor_count: events.length,
       anchor_root_hash: rootHash,
+      anchor_bootstrapped: Boolean(extRel && opts.initAnchor && !anchorExistedBefore),
       message: `已推送 ${events.length} 条审计事件到远端（HTTP ${httpCode}）${anchorNote}`
     };
   } finally {
@@ -33257,6 +33274,15 @@ function auditAnchorPolicy(repoRoot) {
       };
     }
     const extAbs = import_node_path5.default.resolve(repoRoot, ext);
+    const relToRepo = import_node_path5.default.relative(import_node_path5.default.resolve(repoRoot), extAbs);
+    if (relToRepo === "" || !relToRepo.startsWith(".." + import_node_path5.default.sep) && relToRepo !== ".." && !import_node_path5.default.isAbsolute(relToRepo)) {
+      return {
+        ok: false,
+        mode: "external",
+        configured: false,
+        message: `外部审计锚点必须位于仓库外不可写位置：当前路径 ${extAbs} 在项目仓库内，同仓写者可篡改，按 fail-closed 拒绝（audit_anchor: external）`
+      };
+    }
     if (!import_node_fs4.default.existsSync(extAbs) || !import_node_fs4.default.statSync(extAbs).isFile()) {
       return { ok: false, mode: "external", configured: false, message: `外部审计锚点文件不存在：${extAbs}（audit_anchor: external，fail-closed）` };
     }
@@ -33636,6 +33662,45 @@ function canSignDocType(opts) {
     return { ok: false, message: `${opts.docType} 要求非作者签发：${actor.name} 同时为起草人` };
   }
   return { ok: true, role: roles.find((r) => allowed.includes(r)) };
+}
+function organizationObligationsForType(docTypeRaw) {
+  const type = String(docTypeRaw || "").trim().toUpperCase();
+  const perms = PERMISSIONS;
+  const dt = type ? perms.docTypes?.[type] : null;
+  if (!type || !dt) {
+    return { ok: false, obligations: [], message: `未知文档类型【${docTypeRaw || "(空)"}】：请传 --type <PRD|MOD|FEAT|TD|ADR|API|DB|UIUX|TASK|DELIVERY|TP|TC|TR|BUG|ITER|RELEASE|RUNBOOK|INCIDENT|SECURITY|CR|REVIEW>` };
+  }
+  const decl = perms.enforcement?.declarativeOnly || {};
+  const specs = [
+    { field: "requiredUpstream", on: (v) => Array.isArray(v) && v.length > 0, value: (v) => v, action: (v) => `必需上游：${v.join(" / ")}（上游一致性与生效状态另由 doc-model/UPSTREAM-STALE/阶段门校验）` },
+    { field: "requiredWhen", on: (v) => typeof v === "string" && v.trim().length > 0, value: (v) => v, action: (v) => `条件必填：${v}（不适用时须显式记录“不涉及+理由”）` },
+    { field: "allowNotApplicable", on: (v) => v === true, value: (v) => v, action: () => "允许登记不适用，但须在正文显式说明理由，禁止留空或套话" },
+    { field: "requiresMrReview", on: (v) => v === true, value: (v) => v, action: () => "提交 MR 并完成非作者人工评审留痕（组织流程，非机器强制）" },
+    { field: "reviewedLock", on: (v) => v === true, value: (v) => v, action: () => "评审后锁定：任何修改须使旧评审失效并重新评审/重跑门禁" },
+    { field: "neverEffective", on: (v) => v === true, value: (v) => v, action: () => "永不生效：不得作为生效签发依据（由状态机/类型分支执行）" },
+    { field: "rowCloseGate", on: (v) => v === true, value: (v) => v, action: () => "行关闭门：关闭前人工核对关联测试与证据（组织流程，非机器强制）" },
+    { field: "dualSignRecommended", on: (v) => v === true, value: (v) => v, action: () => "建议双人签发（高风险变更建议，非机器强制）" },
+    { field: "toolGenerated", on: (v) => v === true, value: (v) => v, action: () => "工具生成物：不得冒充人工评审/签发证据" }
+  ];
+  const obligations = [];
+  for (const sp of specs) {
+    const raw = dt[sp.field];
+    if (!sp.on(raw)) continue;
+    obligations.push({
+      field: sp.field,
+      docType: type,
+      value: sp.value(raw),
+      enforcement: "declarative-only",
+      action: sp.action(raw),
+      note: String(decl[`docTypes.${sp.field}`]?.note || "")
+    });
+  }
+  return {
+    ok: true,
+    docType: type,
+    obligations,
+    message: obligations.length ? `${type} 声明性组织义务 ${obligations.length} 项（非机器强制，须人工核对）：${obligations.map((o) => o.field).join(", ")}` : `${type} 无额外声明性组织义务`
+  };
 }
 
 // src/exceptions.ts
@@ -38910,6 +38975,8 @@ function generateReviewCard(opts) {
   const evRows = items.map((i) => `| ${i.rule_id} | ${i.verdict} | ${i.severity || ""} | ${String(i.reason || "").replace(/\|/g, "/").slice(0, 80)} |`).join("\n") || "| SEM-RUBRIC | pass | P2 | 见独立评审结果 |";
   const riskTier = String(PERMISSIONS.docTypes?.[String(t.doc.type || "")]?.riskTier || "medium");
   const highRisk = riskTier === "high";
+  const orgObligations = organizationObligationsForType(String(t.doc.type || ""));
+  const orgObligationLine = orgObligations.ok && orgObligations.obligations.length ? [`- 组织流程义务（声明性，非机器强制）：${orgObligations.obligations.map((o) => `${o.field}${o.value === true ? "" : `=${String(o.value)}`}`).join("；")}（核对：\`sdlc-gate obligations --type ${orgObligations.docType}\`）`] : [];
   const card = [
     `# 人类终审卡：${t.doc.code || import_node_path16.default.basename(t.relPath)}`,
     "",
@@ -38941,6 +39008,7 @@ function generateReviewCard(opts) {
     "- [ ] 机器门禁 0 error，证据为当前哈希对应版本，关键通过项有实际命令/退出码或 JUnit 证据。",
     "- [ ] 开放问题/风险/例外已披露并满足门禁，不存在“未知写成无”。",
     ...highRisk ? (REVIEW_CONTRACT.highRiskPolicy?.humanVerificationChecklist || []).map((x) => `- [ ] 高风险人工独立核验：${x}`) : [],
+    ...orgObligationLine,
     "",
     "## 5. 建议",
     "- 建议：**同意签发**（仅当上述检查全部勾选且身份/角色矩阵允许）。",
@@ -41484,7 +41552,7 @@ var import_node_path19 = __toESM(require("node:path"));
 
 // ../../contracts/cards.generated.json
 var cards_generated_default = {
-  version: "2.1.5",
+  version: "2.1.6",
   templateVersion: "v2.1",
   generatedBy: "tools/codegen/generate.mjs",
   counts: {
@@ -45483,7 +45551,8 @@ var CANON_BOOL_KEYS = [
   "clear-filter",
   "active",
   "require-provenance",
-  "require-ci"
+  "require-ci",
+  "init-anchor"
 ];
 var CANON_VALUE_SET = new Set(CANON_VALUE_KEYS);
 var CANON_BOOL_SET = new Set(CANON_BOOL_KEYS);
@@ -45687,7 +45756,8 @@ function helpText() {
     "  review-prepare --file <doc>               生成哈希绑定的独立评审请求/提示词/只读快照；无已验证 runner 时停下等待人类派发",
     "  review-submit --file <doc> --report <critic-result.json> --request <review-request.json>",
     "                                           严格模式独立评审提交：校验隔离/哈希/轮次，接受后停在 await_human_review",
-    "  review-card --file <doc>                  生成一页人类终审卡（五问、证据表、高风险人工核验清单）",
+    "  review-card --file <doc>                  生成一页人类终审卡（五问、证据表、高风险人工核验清单、组织流程义务提示）",
+    "  obligations --type <TYPE>                 列出该文档类型的声明性组织义务（非机器强制，人工核对清单）",
     "  docpack [build|refresh|verify]            任务包 C 区切片生成与快照校验",
     "      build/refresh 默认拒绝非 effective 上游；--allow-draft-upstream 仅用于测试",
     "      --filter-fr FR-... --filter-ac AC-... --filter-module 模块名（持久化 slice_filter；verify 须一致，--clear-filter 清除）",
@@ -46191,6 +46261,15 @@ ${res.message}
 ${res.message}
 `);
       }
+      case "obligations": {
+        const type = h.firstVal(["type"]) || p.positionals[0] || "";
+        if (!type) return emitResult({ ok: false, exitCode: 2, message: "obligations 需要 --type <文档类型，如 RELEASE/ITER/DELIVERY/TC/BUG>" }, 2, "[sdlc-gate] obligations 需要 --type <TYPE>");
+        const res = organizationObligationsForType(type);
+        const human = `[sdlc-gate] obligations: type=${res.docType || type} count=${res.obligations.length}
+${res.message}
+` + res.obligations.map((o) => `  - ${o.field}: ${o.action}`).join("\n") + (res.obligations.length ? "\n" : "");
+        return emitResult(res, res.ok ? 0 : 1, human);
+      }
       case "runners": {
         const action = (p.subAction || "capability").toLowerCase();
         if (action !== "capability") return emitResult({ ok: false, exitCode: 2, message: `未知 runners 子动作：${action}（支持 capability）` }, 2, `[sdlc-gate] 未知 runners 子动作：${action}
@@ -46270,7 +46349,7 @@ ${res.message}
         if (action === "push") {
           const url = h.firstVal(["url"]);
           if (!url) return emitResult({ ok: false, exitCode: 2, message: "audit push 需要 --url <远端审计接收地址>" }, 2, "[sdlc-gate] audit push 需要 --url\n");
-          const res = pushAuditLog({ repoRoot, url, token: h.firstVal(["token"]) || void 0 });
+          const res = pushAuditLog({ repoRoot, url, token: h.firstVal(["token"]) || void 0, initAnchor: h.has("init-anchor") });
           return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] audit push: ${res.message}
 `);
         }

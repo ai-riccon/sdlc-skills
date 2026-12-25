@@ -133,6 +133,13 @@ export function auditAnchorPolicy(repoRoot: string): AuditAnchorPolicy {
       };
     }
     const extAbs = path.resolve(repoRoot, ext);
+    const relToRepo = path.relative(path.resolve(repoRoot), extAbs);
+    if (relToRepo === '' || (!relToRepo.startsWith('..' + path.sep) && relToRepo !== '..' && !path.isAbsolute(relToRepo))) {
+      return {
+        ok: false, mode: 'external', configured: false,
+        message: `外部审计锚点必须位于仓库外不可写位置：当前路径 ${extAbs} 在项目仓库内，同仓写者可篡改，按 fail-closed 拒绝（audit_anchor: external）`,
+      };
+    }
     if (!fs.existsSync(extAbs) || !fs.statSync(extAbs).isFile()) {
       return { ok: false, mode: 'external', configured: false, message: `外部审计锚点文件不存在：${extAbs}（audit_anchor: external，fail-closed）` };
     }
@@ -506,4 +513,54 @@ export function canSignDocType(opts: { repoRoot: string; signerIdOrName: string;
     return { ok: false, message: `${opts.docType} 要求非作者签发：${actor.name} 同时为起草人` };
   }
   return { ok: true, role: roles.find(r => allowed.includes(r)) };
+}
+
+export interface OrganizationObligation {
+  field: string;
+  docType: string;
+  value: any;
+  enforcement: 'declarative-only';
+  action: string;
+  note: string;
+}
+
+/**
+ * 声明性组织义务提示（不改变 enforcement：enforced=false 仍非机器强制）：
+ * 从 contracts/roles/permissions.json 的 docTypes 字段枚举可由人核对的义务，
+ * 供 `sdlc-gate obligations --type <T>` 与 review-card 显式展示，避免误以为已有机器兜底。
+ */
+export function organizationObligationsForType(docTypeRaw: string): { ok: boolean; docType?: string; obligations: OrganizationObligation[]; message: string } {
+  const type = String(docTypeRaw || '').trim().toUpperCase();
+  const perms: any = PERMISSIONS;
+  const dt = type ? perms.docTypes?.[type] : null;
+  if (!type || !dt) {
+    return { ok: false, obligations: [], message: `未知文档类型【${docTypeRaw || '(空)'}】：请传 --type <PRD|MOD|FEAT|TD|ADR|API|DB|UIUX|TASK|DELIVERY|TP|TC|TR|BUG|ITER|RELEASE|RUNBOOK|INCIDENT|SECURITY|CR|REVIEW>` };
+  }
+  const decl = perms.enforcement?.declarativeOnly || {};
+  const specs: Array<{ field: string; on: (v: any) => boolean; value: (v: any) => any; action: (v: any) => string }> = [
+    { field: 'requiredUpstream', on: (v) => Array.isArray(v) && v.length > 0, value: (v) => v, action: (v) => `必需上游：${v.join(' / ')}（上游一致性与生效状态另由 doc-model/UPSTREAM-STALE/阶段门校验）` },
+    { field: 'requiredWhen', on: (v) => typeof v === 'string' && v.trim().length > 0, value: (v) => v, action: (v) => `条件必填：${v}（不适用时须显式记录“不涉及+理由”）` },
+    { field: 'allowNotApplicable', on: (v) => v === true, value: (v) => v, action: () => '允许登记不适用，但须在正文显式说明理由，禁止留空或套话' },
+    { field: 'requiresMrReview', on: (v) => v === true, value: (v) => v, action: () => '提交 MR 并完成非作者人工评审留痕（组织流程，非机器强制）' },
+    { field: 'reviewedLock', on: (v) => v === true, value: (v) => v, action: () => '评审后锁定：任何修改须使旧评审失效并重新评审/重跑门禁' },
+    { field: 'neverEffective', on: (v) => v === true, value: (v) => v, action: () => '永不生效：不得作为生效签发依据（由状态机/类型分支执行）' },
+    { field: 'rowCloseGate', on: (v) => v === true, value: (v) => v, action: () => '行关闭门：关闭前人工核对关联测试与证据（组织流程，非机器强制）' },
+    { field: 'dualSignRecommended', on: (v) => v === true, value: (v) => v, action: () => '建议双人签发（高风险变更建议，非机器强制）' },
+    { field: 'toolGenerated', on: (v) => v === true, value: (v) => v, action: () => '工具生成物：不得冒充人工评审/签发证据' },
+  ];
+  const obligations: OrganizationObligation[] = [];
+  for (const sp of specs) {
+    const raw = dt[sp.field];
+    if (!sp.on(raw)) continue;
+    obligations.push({
+      field: sp.field, docType: type, value: sp.value(raw), enforcement: 'declarative-only',
+      action: sp.action(raw), note: String(decl[`docTypes.${sp.field}`]?.note || ''),
+    });
+  }
+  return {
+    ok: true, docType: type, obligations,
+    message: obligations.length
+      ? `${type} 声明性组织义务 ${obligations.length} 项（非机器强制，须人工核对）：${obligations.map(o => o.field).join(', ')}`
+      : `${type} 无额外声明性组织义务`,
+  };
 }

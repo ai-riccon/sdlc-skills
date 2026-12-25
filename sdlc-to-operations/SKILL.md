@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-operations
 description: 编写运行手册（RUNBOOK）、故障事件报告（INCIDENT）与安全合规说明（SECURITY），保证应急步骤可执行、权限最小与凭据零泄漏。当用户要求写运维手册、复盘或安全合规文档时触发。
-version: "2.1.5"
+version: "2.1.6"
 ---
 
 # 运维与安全运营文档（RUNBOOK / INCIDENT / SECURITY）
 
-> 契约生成 pack 2.1.5/kit 2.1.5/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.6/kit 2.1.6/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 

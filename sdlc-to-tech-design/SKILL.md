@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-tech-design
 description: 把已生效需求转成技术方案（TD：边界、领域/数据模型、接口项登记、非功能与安全）及 ADR。写技术方案/系统设计/ADR 时触发。
-version: "2.1.5"
+version: "2.1.6"
 ---
 
 # 技术方案与 ADR 编写（TD / ADR）
 
-> 契约生成 pack 2.1.5/kit 2.1.5/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 2.1.6/kit 2.1.6/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 

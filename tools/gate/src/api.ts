@@ -21,6 +21,6 @@ export { inspectJunitEvidence } from './rules/evidence';
 export { buildApprovalPayload, verifyApprovalSignature, detectAgentSigningEnvironment } from './approval-signature';
 export { appendAuditEvent, verifyAuditLog, exportAuditLog, pushAuditLog } from './audit';
 export { createException, listExceptions, verifyExceptions, isExceptionUsable, buildExceptionPayload } from './exceptions';
-export { authorizeSkillStart, resolveActor, loadActors, strictActorsEnabled, leaseFingerprint, checkLeaseForExec, findLeaseIssuanceAudit } from './rules/role-access';
+export { authorizeSkillStart, resolveActor, loadActors, strictActorsEnabled, leaseFingerprint, checkLeaseForExec, findLeaseIssuanceAudit, organizationObligationsForType } from './rules/role-access';
 export { runReadabilityRules } from './rules/readability';
 export { getReviewStatus } from './review-orchestrator';

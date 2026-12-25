@@ -12,6 +12,7 @@ sdlc-gate-windows:
   stage: verify
   tags:
     - windows
+  resource_group: sdlc-gate-windows
   timeout: 30 minutes
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -66,6 +67,8 @@ sdlc-gate-windows:
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - chcp.com 936 | Out-Null
     - pwsh -NoProfile -File scripts/test-pack.ps1
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - node scripts/check-promotion-evidence.mjs
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
   artifacts:
     when: always

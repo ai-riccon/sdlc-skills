@@ -7,7 +7,7 @@ import { sha256Hex } from './normalize';
 import { RUBRICS, REVIEW_CONTRACT, READABILITY, PERMISSIONS, STATUS } from './contracts';
 import { runGate } from './engine';
 import { applyPreReviewState, buildReviewPack, submitReview } from './review';
-import { authorizeSkillStart, canSignDocType, checkLeaseForExec, strictActorsEnabled, loadLease, isPlaceholderActor, loadActors } from './rules/role-access';
+import { authorizeSkillStart, canSignDocType, checkLeaseForExec, strictActorsEnabled, loadLease, isPlaceholderActor, loadActors, organizationObligationsForType } from './rules/role-access';
 import { appendAuditEvent } from './audit';
 import { getRunnerCapability, dispatchViaAdapter } from './runners';
 import { finding } from './finding';
@@ -572,6 +572,10 @@ export function generateReviewCard(opts: { repoRoot: string; target: string }): 
   const evRows = items.map((i: any) => `| ${i.rule_id} | ${i.verdict} | ${i.severity || ''} | ${String(i.reason || '').replace(/\|/g, '/').slice(0, 80)} |`).join('\n') || '| SEM-RUBRIC | pass | P2 | 见独立评审结果 |';
   const riskTier = String((PERMISSIONS as any).docTypes?.[String(t.doc.type || '')]?.riskTier || 'medium');
   const highRisk = riskTier === 'high';
+  const orgObligations = organizationObligationsForType(String(t.doc.type || ''));
+  const orgObligationLine = orgObligations.ok && orgObligations.obligations.length
+    ? [`- 组织流程义务（声明性，非机器强制）：${orgObligations.obligations.map((o: any) => `${o.field}${o.value === true ? '' : `=${String(o.value)}`}`).join('；')}（核对：\`sdlc-gate obligations --type ${orgObligations.docType}\`）`]
+    : [];
   const card = [
     `# 人类终审卡：${t.doc.code || path.basename(t.relPath)}`,
     '',
@@ -603,6 +607,7 @@ export function generateReviewCard(opts: { repoRoot: string; target: string }): 
     '- [ ] 机器门禁 0 error，证据为当前哈希对应版本，关键通过项有实际命令/退出码或 JUnit 证据。',
     '- [ ] 开放问题/风险/例外已披露并满足门禁，不存在“未知写成无”。',
     ...(highRisk ? (REVIEW_CONTRACT.highRiskPolicy?.humanVerificationChecklist || []).map((x: string) => `- [ ] 高风险人工独立核验：${x}`) : []),
+    ...orgObligationLine,
     '',
     '## 5. 建议',
     '- 建议：**同意签发**（仅当上述检查全部勾选且身份/角色矩阵允许）。',

@@ -1,6 +1,6 @@
 {
   "name": "@sdlc-skills/gate",
-  "version": "2.1.5",
+  "version": "2.1.6",
   "private": true,
   "description": "Deterministic Markdown AST, OpenAPI, traceability, task-pack and approval gate engine for sdlc-skills",
   "engines": {

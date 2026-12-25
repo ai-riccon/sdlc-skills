@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "execution-role-permissions",
-  "packVersion": "2.1.5",
+  "packVersion": "2.1.6",
   "note": "R1-R10 是研发执行角色；业务角色词典见 contracts/roles/business-roles.json。本文件是角色启动/起草/评审/签发边界的唯一事实源，任何角色不得使用通配符授权。",
   "roles": {
     "R1": {
@@ -989,7 +989,7 @@
     "requireNonAuthorForAllSignedDocs": true
   },
   "enforcement": {
-    "note": "字段实现消费登记：enforced:false 为 2.1.x 声明性（declarative-only）元数据，尚未由运行时强制执行；其余字段必须在 tools/gate/src 有实现读取点。由 scripts/check-contract-enforcement.mjs 校验。",
+    "note": "字段实现消费登记：enforced:false 为 2.1.x 声明性（declarative-only）元数据，尚未由运行时强制执行；docTypes 声明性字段会由 `sdlc-gate obligations --type` 与 review-card 显式提示（surfaced_by），但仍属人工核对义务。其余字段必须在 tools/gate/src 有实现读取点。由 scripts/check-contract-enforcement.mjs 校验。",
     "declarativeOnly": {
       "signature.detachedPayloadFields": {
         "enforced": false,
@@ -1021,35 +1021,43 @@
       },
       "docTypes.requiredWhen": {
         "enforced": false,
-        "note": "条件必填说明（declarative-only）：2.1.x 未按该字段做条件触发校验。"
+        "note": "条件必填说明（declarative-only）：2.1.x 不按该字段做条件触发校验；`sdlc-gate obligations` 与 review-card 会显式提示，仍需人工核对。",
+        "surfaced_by": "sdlc-gate obligations + review-card"
       },
       "docTypes.allowNotApplicable": {
         "enforced": false,
-        "note": "不适用登记声明（declarative-only）：阶段门以文档正文/不适用记录做语义检查。"
+        "note": "不适用登记声明（declarative-only）：阶段门以文档正文/不适用记录做语义检查；`sdlc-gate obligations` 与 review-card 会显式提示，非机器强制。",
+        "surfaced_by": "sdlc-gate obligations + review-card"
       },
       "docTypes.requiresMrReview": {
         "enforced": false,
-        "note": "MR 评审要求声明（declarative-only）：2.1.x 由外部 MR 流程/人类终审卡人工核对。"
+        "note": "MR 评审要求声明（declarative-only）：2.1.x 不强制；`sdlc-gate obligations` 与 review-card 会显式提示，仍需外部 MR 流程/人工核对。",
+        "surfaced_by": "sdlc-gate obligations + review-card"
       },
       "docTypes.reviewedLock": {
         "enforced": false,
-        "note": "评审锁状态说明（declarative-only）：TC/BUG 锁定由 review-orchestrator 按类型分支实现。"
+        "note": "评审锁状态说明（declarative-only）：TC/BUG 锁定由 review-orchestrator 按类型分支实现；`sdlc-gate obligations` 与 review-card 会显式提示。",
+        "surfaced_by": "sdlc-gate obligations + review-card"
       },
       "docTypes.neverEffective": {
         "enforced": false,
-        "note": "永不生效说明（declarative-only）：由文档类型分支/状态机 lint 实现，未读取该字段。"
+        "note": "永不生效说明（declarative-only）：由文档类型分支/状态机 lint 实现；`sdlc-gate obligations` 与 review-card 会显式提示。",
+        "surfaced_by": "sdlc-gate obligations + review-card"
       },
       "docTypes.rowCloseGate": {
         "enforced": false,
-        "note": "行关闭门说明（declarative-only）：2.1.x 未按该字段强制。"
+        "note": "行关闭门说明（declarative-only）：2.1.x 不按该字段强制；`sdlc-gate obligations` 与 review-card 会显式提示，仍需人工核对。",
+        "surfaced_by": "sdlc-gate obligations + review-card"
       },
       "docTypes.dualSignRecommended": {
         "enforced": false,
-        "note": "双签建议（declarative-only）：2.1.x 不强制双签。"
+        "note": "双签建议（declarative-only）：2.1.x 不强制双签；`sdlc-gate obligations` 与 review-card 会显式提示，由组织决定是否采用。",
+        "surfaced_by": "sdlc-gate obligations + review-card"
       },
       "docTypes.toolGenerated": {
         "enforced": false,
-        "note": "工具生成标记（declarative-only）：2.1.x 由代码生成/路径约定识别。"
+        "note": "工具生成标记（declarative-only）：2.1.x 由代码生成/路径约定识别；`sdlc-gate obligations` 与 review-card 会显式提示。",
+        "surfaced_by": "sdlc-gate obligations + review-card"
       }
     }
   }

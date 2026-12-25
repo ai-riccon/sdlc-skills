@@ -504,6 +504,69 @@
     "simulated": true
   },
   {
+    "doc_id": "docs/user-guide/ci-audit-anchor.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/ci-audit-anchor.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/ci-audit-anchor.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
     "doc_id": "docs/user-guide/cli-reference.md",
     "reader_id": "sim-reader-1",
     "reading_seconds": 45,
@@ -547,6 +610,69 @@
   },
   {
     "doc_id": "docs/user-guide/cli-reference.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/pilot-evidence-archive.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/pilot-evidence-archive.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/user-guide/pilot-evidence-archive.md",
     "reader_id": "sim-reader-3",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,
@@ -1744,132 +1870,6 @@
   },
   {
     "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/delivery-note-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/feature-card-template.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/feature-card-template.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/feature-card-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/incident-review-template.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/incident-review-template.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/incident-review-template.md",
     "reader_id": "sim-reader-3",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,

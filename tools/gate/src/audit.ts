@@ -27,13 +27,18 @@ function verifyAnchorObject(sourceLabel: string, anchor: any, events: any[]): st
 
 // 仅外部锚点（SDLC_AUDIT_ANCHOR_FILE，指向仓库外不可写位置：CI 产物/远端）计入；
 // 本地 .sdlc/audit/anchor.json 可被同仓写者伪造，不再作为「锚点一致」的信任依据。
-function anchorErrorsFor(repoRoot: string, events: any[]): string[] {
+function anchorErrorsFor(repoRoot: string, events: any[], allowMissingExternalAnchor = false): string[] {
   const out: string[] = [];
   const extRel = String(process.env.SDLC_AUDIT_ANCHOR_FILE || '').trim();
   if (!extRel) return out;
   const extAbs = path.resolve(repoRoot, extRel);
-  if (!fs.existsSync(extAbs)) {
-    out.push(`外部审计锚点文件不存在：${extAbs}（SDLC_AUDIT_ANCHOR_FILE 已配置，fail-closed）`);
+  const relToRepo = path.relative(path.resolve(repoRoot), extAbs);
+  if (relToRepo === '' || (!relToRepo.startsWith('..' + path.sep) && relToRepo !== '..' && !path.isAbsolute(relToRepo))) {
+    out.push(`外部审计锚点位于仓库内：${extAbs}（同仓写者可篡改，不作为外部锚点，fail-closed）`);
+  } else if (!fs.existsSync(extAbs)) {
+    // 首次 bootstrap（仅 audit push --init-anchor 显式要求时）允许锚点文件尚不存在；
+    // 其余 verify/preflight 仍 fail-closed，且锚点存在时永远严格比对。
+    if (!allowMissingExternalAnchor) out.push(`外部审计锚点文件不存在：${extAbs}（SDLC_AUDIT_ANCHOR_FILE 已配置，fail-closed）`);
   } else {
     try {
       const parsed = JSON.parse(fs.readFileSync(extAbs, 'utf8'));
@@ -73,7 +78,7 @@ export function appendAuditEvent(repoRoot: string, type: string, payload: Record
   return { ok: true, event, path: path.relative(repoRoot, abs).replace(/\\/g, '/'), message: `审计事件已追加：seq=${seq} type=${type}` };
 }
 
-export function verifyAuditLog(repoRoot: string, inputPath?: string): any {
+export function verifyAuditLog(repoRoot: string, inputPath?: string, opts?: { allowMissingExternalAnchor?: boolean }): any {
   const abs = inputPath ? path.resolve(repoRoot, inputPath) : logPath(repoRoot);
   if (!fs.existsSync(abs)) return { ok: true, exitCode: 0, total: 0, events: 0, message: '审计日志不存在（尚未有签发/例外事件）' };
   const lines = fs.readFileSync(abs, 'utf8').split(/\r?\n/).filter(l => l.trim());
@@ -96,7 +101,7 @@ export function verifyAuditLog(repoRoot: string, inputPath?: string): any {
   const chainOk = errors.length === 0;
   const externalAnchorConfigured = Boolean(String(process.env.SDLC_AUDIT_ANCHOR_FILE || '').trim());
   // 仅外部锚点（agent 不可写位置）校验主日志；无外部锚点时不得声称「锚点一致」。
-  const anchorErrors = !inputPath && chainOk && externalAnchorConfigured ? anchorErrorsFor(repoRoot, parsedEvents) : [];
+  const anchorErrors = !inputPath && chainOk && externalAnchorConfigured ? anchorErrorsFor(repoRoot, parsedEvents, opts?.allowMissingExternalAnchor === true) : [];
   const ok = chainOk && anchorErrors.length === 0;
   const ruleId = ok ? undefined : (chainOk ? 'AUDIT-ANCHOR-MISMATCH' : 'AUDIT-CHAIN-BROKEN');
   const anchorNote = externalAnchorConfigured
@@ -131,8 +136,12 @@ export function exportAuditLog(repoRoot: string, outPath: string): any {
   return { ok: true, exitCode: 0, path: path.relative(repoRoot, absOut).replace(/\\/g, '/'), count: events.length, root_hash: rootHash, bundle_sha256: bundle.bundle_sha256, message: `审计包已导出：${events.length} 条，root_hash=${rootHash.slice(0, 16)}…` };
 }
 
-export function pushAuditLog(opts: { repoRoot: string; url: string; token?: string }): any {
-  const v = verifyAuditLog(opts.repoRoot);
+export function pushAuditLog(opts: { repoRoot: string; url: string; token?: string; initAnchor?: boolean }): any {
+  const extRelCheck = String(process.env.SDLC_AUDIT_ANCHOR_FILE || '').trim();
+  if (opts.initAnchor && !extRelCheck) {
+    return { ok: false, exitCode: 2, message: 'audit push --init-anchor 需要同时设置 SDLC_AUDIT_ANCHOR_FILE（仓库外锚点文件路径），否则无法写入初始锚点' };
+  }
+  const v = verifyAuditLog(opts.repoRoot, undefined, { allowMissingExternalAnchor: opts.initAnchor === true });
   if (!v.ok) return { ok: false, exitCode: 1, rule_id: 'AUDIT-CHAIN-BROKEN', message: `推送前完整性校验失败：${v.message}`, errors: v.errors };
   const abs = logPath(opts.repoRoot);
   const events = fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8').split(/\r?\n/).filter(l => l.trim()).map(l => JSON.parse(l)) : [];
@@ -156,6 +165,7 @@ export function pushAuditLog(opts: { repoRoot: string; url: string; token?: stri
       count: events.length, root_hash: rootHash, http_status: Number(httpCode),
     };
     const extRel = String(process.env.SDLC_AUDIT_ANCHOR_FILE || '').trim();
+    const anchorExistedBefore = extRel && fs.existsSync(path.resolve(opts.repoRoot, extRel));
     if (extRel) {
       const extAbs = path.resolve(opts.repoRoot, extRel);
       try {
@@ -166,11 +176,12 @@ export function pushAuditLog(opts: { repoRoot: string; url: string; token?: stri
       }
     }
     const anchorNote = extRel
-      ? `并写入外部审计锚点（${extRel}）`
+      ? `并写入外部审计锚点（${extRel}${opts.initAnchor && !anchorExistedBefore ? '，bootstrap 初始锚点' : ''}）`
       : '（未设置 SDLC_AUDIT_ANCHOR_FILE：未写入外部锚点，本地锚点不作为信任依据）';
     return {
       ok: true, exitCode: 0, pushed: events.length, url: opts.url, http_status: Number(httpCode),
       anchored: Boolean(extRel), anchor_count: events.length, anchor_root_hash: rootHash,
+      anchor_bootstrapped: Boolean(extRel && opts.initAnchor && !anchorExistedBefore),
       message: `已推送 ${events.length} 条审计事件到远端（HTTP ${httpCode}）${anchorNote}`,
     };
   } finally {

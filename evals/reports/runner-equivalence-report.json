@@ -1,6 +1,6 @@
 {
   "schemaVersion": "runner-equivalence/v1",
-  "generatedAt": "2026-12-24T18:20:32.425Z",
+  "generatedAt": "2026-12-24T23:56:44.004Z",
   "mode": "real-local-e2e-test-execution",
   "runnerA": {
     "mode": "prompt_only",

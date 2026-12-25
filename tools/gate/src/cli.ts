@@ -6,7 +6,7 @@ import { buildRepoContext, computeContentHash, Doc } from './doc-model';
 import { buildApprovalPayload } from './approval-signature';
 import { verifyAuditLog, exportAuditLog, pushAuditLog } from './audit';
 import { createException, listExceptions, verifyExceptions, buildExceptionPayload } from './exceptions';
-import { loadActors, completeRunLease } from './rules/role-access';
+import { loadActors, completeRunLease, organizationObligationsForType } from './rules/role-access';
 import { EngineOptions, resolveRepoRoot, runGate } from './engine';
 import { checkCommandPolicy } from './rules/exec';
 import { runTaskSliceRule, runUpstreamEffectiveRule, refreshOrBuildTask, atomicWriteText, normalizeSliceFilter } from './docpack';
@@ -40,7 +40,7 @@ const CANON_VALUE_KEYS = [
 ];
 
 const CANON_BOOL_KEYS = [
-  'json', 'fail-on-warn', 'write', 'apply', 'apply-migration', 'force', 'force-shrink', 'freeze-baseline', 'skip-kit-lock', 'require-kit-manifest', 'all', 'help', 'version', 'allow-draft-upstream', 'no-cards', 'allow-machine-lint-warnings', 'backup-conflicts', 'dry-run', 'scan-explicit-any', 'clear-filter', 'active', 'require-provenance', 'require-ci',
+  'json', 'fail-on-warn', 'write', 'apply', 'apply-migration', 'force', 'force-shrink', 'freeze-baseline', 'skip-kit-lock', 'require-kit-manifest', 'all', 'help', 'version', 'allow-draft-upstream', 'no-cards', 'allow-machine-lint-warnings', 'backup-conflicts', 'dry-run', 'scan-explicit-any', 'clear-filter', 'active', 'require-provenance', 'require-ci', 'init-anchor',
 ];
 
 const CANON_VALUE_SET = new Set(CANON_VALUE_KEYS);
@@ -243,7 +243,8 @@ function helpText(): string {
     '  review-prepare --file <doc>               生成哈希绑定的独立评审请求/提示词/只读快照；无已验证 runner 时停下等待人类派发',
     '  review-submit --file <doc> --report <critic-result.json> --request <review-request.json>',
     '                                           严格模式独立评审提交：校验隔离/哈希/轮次，接受后停在 await_human_review',
-    '  review-card --file <doc>                  生成一页人类终审卡（五问、证据表、高风险人工核验清单）',
+    '  review-card --file <doc>                  生成一页人类终审卡（五问、证据表、高风险人工核验清单、组织流程义务提示）',
+    '  obligations --type <TYPE>                 列出该文档类型的声明性组织义务（非机器强制，人工核对清单）',
     '  docpack [build|refresh|verify]            任务包 C 区切片生成与快照校验',
     '      build/refresh 默认拒绝非 effective 上游；--allow-draft-upstream 仅用于测试',
     '      --filter-fr FR-... --filter-ac AC-... --filter-module 模块名（持久化 slice_filter；verify 须一致，--clear-filter 清除）',
@@ -718,6 +719,15 @@ export function main(rawArgv?: string[]): number {
         return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] review-card: ok=${res.ok}\n${res.message}\n`);
       }
 
+      case 'obligations': {
+        const type = h.firstVal(['type']) || p.positionals[0] || '';
+        if (!type) return emitResult({ ok: false, exitCode: 2, message: 'obligations 需要 --type <文档类型，如 RELEASE/ITER/DELIVERY/TC/BUG>' }, 2, '[sdlc-gate] obligations 需要 --type <TYPE>');
+        const res = organizationObligationsForType(type);
+        const human = `[sdlc-gate] obligations: type=${res.docType || type} count=${res.obligations.length}\n${res.message}\n` +
+          res.obligations.map(o => `  - ${o.field}: ${o.action}`).join('\n') + (res.obligations.length ? '\n' : '');
+        return emitResult(res, res.ok ? 0 : 1, human);
+      }
+
       case 'runners': {
         const action = (p.subAction || 'capability').toLowerCase();
         if (action !== 'capability') return emitResult({ ok: false, exitCode: 2, message: `未知 runners 子动作：${action}（支持 capability）` }, 2, `[sdlc-gate] 未知 runners 子动作：${action}\n`);
@@ -792,7 +802,7 @@ export function main(rawArgv?: string[]): number {
         if (action === 'push') {
           const url = h.firstVal(['url']);
           if (!url) return emitResult({ ok: false, exitCode: 2, message: 'audit push 需要 --url <远端审计接收地址>' }, 2, '[sdlc-gate] audit push 需要 --url\n');
-          const res = pushAuditLog({ repoRoot, url, token: h.firstVal(['token']) || undefined });
+          const res = pushAuditLog({ repoRoot, url, token: h.firstVal(['token']) || undefined, initAnchor: h.has('init-anchor') });
           return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] audit push: ${res.message}\n`);
         }
         return emitResult({ ok: false, exitCode: 2, message: `未知 audit 子动作：${action}（支持 verify|export|push）` }, 2, `[sdlc-gate] 未知 audit 子动作：${action}\n`);

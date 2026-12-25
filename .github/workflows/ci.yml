@@ -1,5 +1,9 @@
 name: sdlc-gate-ci
 
+concurrency:
+  group: sdlc-gate-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
   push:
   pull_request:
@@ -107,6 +111,11 @@ jobs:
         run: |
           chcp.com 936 | Out-Null
           pwsh -NoProfile -File scripts/test-pack.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Promotion evidence status (informational; real pilot evidence not yet collected)
+        run: |
+          node scripts/check-promotion-evidence.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload machine-readable test and eval reports

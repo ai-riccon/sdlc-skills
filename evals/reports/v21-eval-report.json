@@ -1,7 +1,7 @@
 {
   "schema_version": "v21-eval/v1",
-  "pack_version": "2.1.5",
-  "generated_at": "2026-12-24T18:18:30.125Z",
+  "pack_version": "2.1.6",
+  "generated_at": "2026-12-24T23:54:32.342Z",
   "evalMode": "deterministic-offline",
   "toolBinding": "none",
   "summary": {
@@ -44,7 +44,7 @@
       "id": "CONVERGE-SEMANTIC",
       "name": "converge 识别 missing/partial 并产出 append-only 修复任务",
       "pass": true,
-      "detail": "gap_count=3; classes=missing,partial; repair=.sdlc/converge/repair-task-20261224181823-bb0cb4d6.md",
+      "detail": "gap_count=3; classes=missing,partial; repair=.sdlc/converge/repair-task-20261224235424-bb0cb4d6.md",
       "evidence": {
         "gaps": [
           {
@@ -123,7 +123,7 @@
         "claim_blockers": [
           "基线未冻结/缺失完整性校验（baseline_id/r_baseline/source/frozen_at/frozen_commit/integrity_sha256）",
           "基线来源必须是 measured（当前=缺失）；模拟/估算基线不得用于 100× 宣称",
-          "基线文件不存在：C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-v21-eval-NLSLTO\\.sdlc\\metrics\\rework-baseline.json",
+          "基线文件不存在：C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-v21-eval-Y30RKN\\.sdlc\\metrics\\rework-baseline.json",
           "缺少基线 R_baseline",
           "样本量不足：零事件双侧 95% Wilson 至少需 H>null",
           "Wilson 95% 上限 0.905469 未低于目标 null",
@@ -200,11 +200,12 @@
     },
     {
       "id": "ROLE-WORKFLOW-READABILITY-GOLDEN",
-      "name": "v2.1 角色/流程/可读性 Golden 覆盖 5 类正反例与 provenance",
+      "name": "v2.1 角色/流程/可读性 Golden 覆盖 5 类正反例、provenance 且 expectedRule 均为真实规则 ID",
       "pass": true,
-      "detail": "cases=20; cats=role-isolation,workflow-flow,review-gate,readability,execution-constraint; provenance=true",
+      "detail": "cases=20; cats=role-isolation,workflow-flow,review-gate,readability,execution-constraint; provenance=true; unknownRules=0",
       "evidence": {
-        "cases": 20
+        "cases": 20,
+        "unknownRules": []
       }
     },
     {
@@ -220,10 +221,10 @@
       "id": "DOCS-SPLIT",
       "name": "根 README 压缩为入口索引（<20KB），quickstart/cli/playbooks/migration 文档齐备",
       "pass": true,
-      "detail": "missing=0; readmeBytes=3916",
+      "detail": "missing=0; readmeBytes=3870",
       "evidence": {
         "missingDocs": [],
-        "readmeBytes": 3916
+        "readmeBytes": 3870
       }
     },
     {
@@ -299,7 +300,7 @@
             "partial"
           ],
           "repair_tasks": [
-            ".sdlc/converge/repair-task-20261224171913-c162510d.md"
+            ".sdlc/converge/repair-task-20261224182013-c162510d.md"
           ]
         },
         "second": {
@@ -405,7 +406,7 @@
           "minValidRule": "LINT-TEMPLATE-VERSION",
           "p0RulesBelow100": []
         },
-        "generated_at": "2026-12-24T17:28:57.238Z"
+        "generated_at": "2026-12-24T18:24:36.556Z"
       }
     }
   ],

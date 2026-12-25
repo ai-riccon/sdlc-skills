@@ -32,6 +32,14 @@ pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action upgrade -Proj
 node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G0
 ```
 
+7. 团队就绪自检（试点/推广前，在 sdlc-skills 仓库根执行；新项目默认 `audit_anchor: external` 需先按 [ci-audit-anchor.md](ci-audit-anchor.md) 配置仓库外锚点并 bootstrap）：
+
+```powershell
+node scripts/check-pilot-readiness.mjs --project-root D:\work\demo-app --require-external-anchor
+```
+
+命令会检查 strict/锚点/宪法/actors 公钥与 R1–R10 覆盖、逐文档类型校验非作者签发可行性（ITER 需 ≥2 名活跃 R10），并提示 `prompt_only` 人工派发与 CI 锚点前置。
+
 ## 4. 按角色启动任务
 
 ```powershell
@@ -94,6 +102,8 @@ pwsh -NoProfile -File scripts/verify-kit.ps1
 node tools/codegen/check-consistency.mjs
 node examples/0to1-demo/run-demo.mjs          # 5 项能力演示（角色隔离/评审能力探测/converge/返工指标/v3 预演）
 node examples/0to1-demo/run-full-flow.mjs     # 完整 G0–G8 0→1 全流程沙箱演练（人类签发用测试夹具密钥，生产必须真人）
+node scripts/verify-all.mjs                    # 一键静态一致性校验（加 --full 跑测试/评测，--release 另跑变异+test-pack）
+node scripts/check-promotion-evidence.mjs      # 推广证据现状（当前应如实显示 0/7；真实试点采集后 --require 才通过）
 ```
 
 遇到失败：先看 `rule_id` 与 `fix` 字段；同一 TASK/rule 连续失败 3 次会触发 `EXEC-RETRY-LIMIT`，须 `sdlc-gate retry resolve --task ... --rule ... --decision <CR/TASK>` 决策后重试。

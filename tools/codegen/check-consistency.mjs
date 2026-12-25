@@ -98,6 +98,33 @@ export function collectRepoIntegrityViolations(rootDir, contracts) {
     });
   }
 
+  // 3b) Golden expectedRule 必须为真实规则 ID/别名（防概念标签与引擎脱节，v2.1.6）
+  if (fs.existsSync(goldenPath)) {
+    const rulesMeta = JSON.parse(fs.readFileSync(path.join(rootDir, 'contracts', 'rules.json'), 'utf8'));
+    const allowedRuleIds = new Set();
+    for (const x of [...(rulesMeta.rules || []), ...(rulesMeta.e2eRules || [])]) if (x && x.id) allowedRuleIds.add(String(x.id));
+    for (const x of rulesMeta.ruleAliases || []) {
+      if (x && x.id) allowedRuleIds.add(String(x.id));
+      if (x && x.canonicalRuleId) allowedRuleIds.add(String(x.canonicalRuleId));
+    }
+    for (const f of walkFiles(path.join(rootDir, 'tools', 'gate', 'src'), (p) => p.endsWith('.ts'))) {
+      const src = fs.readFileSync(f, 'utf8');
+      for (const m of src.matchAll(/['"]([A-Z][A-Z0-9]+(?:-[A-Z0-9]+)+)['"]/g)) allowedRuleIds.add(m[1]);
+    }
+    try {
+      const golden = JSON.parse(fs.readFileSync(goldenPath, 'utf8'));
+      for (const c of golden.cases || []) {
+        const er = c && c.expectedRule;
+        if (er === undefined || er === null) continue;
+        if (!allowedRuleIds.has(String(er))) {
+          pushV('evals/golden/role-workflow-readability-v2.json', 'GOLDEN-RULE-ID-UNKNOWN', `用例 ${c.id} 的 expectedRule=${er} 不是引擎实际发射或 contracts/rules.json 登记的规则 ID/别名`);
+        }
+      }
+    } catch (e) {
+      pushV('evals/golden/role-workflow-readability-v2.json', 'GOLDEN-RULE-ID-UNKNOWN', `Golden JSON 无法解析：${e.message}`);
+    }
+  }
+
   // 4) Markdown 相对链接可解析（D-08）
   const linkDocs = [
     path.join(rootDir, 'README.md'),

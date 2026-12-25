@@ -131,8 +131,18 @@ const perms = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'contracts', 'role
   const expectedCats = ['role-isolation', 'workflow-flow', 'review-gate', 'readability', 'execution-constraint'];
   const hasBoth = cases.some((c) => c.expected === 'pass') && cases.some((c) => c.expected === 'block');
   const provenanceOk = Boolean(ds?.provenance?.source) && cases.every((c) => typeof c.provenance === 'string' && c.provenance.length > 0);
-  const pass = cases.length >= 18 && expectedCats.every((c) => cats.has(c)) && hasBoth && provenanceOk;
-  check('ROLE-WORKFLOW-READABILITY-GOLDEN', 'v2.1 角色/流程/可读性 Golden 覆盖 5 类正反例与 provenance', pass, `cases=${cases.length}; cats=${[...cats].join(',')}; provenance=${provenanceOk}`, { cases: cases.length });
+  const rulesMeta = readJsonSafe('contracts/rules.json') || {};
+  const allowedRuleIds = new Set();
+  for (const x of [...(rulesMeta.rules || []), ...(rulesMeta.e2eRules || [])]) if (x && x.id) allowedRuleIds.add(String(x.id));
+  for (const x of rulesMeta.ruleAliases || []) { if (x && x.id) allowedRuleIds.add(String(x.id)); if (x && x.canonicalRuleId) allowedRuleIds.add(String(x.canonicalRuleId)); }
+  const srcAll = [];
+  const walkSrc = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walkSrc(p); else if (p.endsWith('.ts')) srcAll.push(fs.readFileSync(p, 'utf8')); } };
+  walkSrc(path.join(REPO_ROOT, 'tools', 'gate', 'src'));
+  for (const m of srcAll.join('\n').matchAll(/['"]([A-Z][A-Z0-9]+(?:-[A-Z0-9]+)+)['"]/g)) allowedRuleIds.add(m[1]);
+  const unknownRules = cases.filter((c) => c.expectedRule && !allowedRuleIds.has(String(c.expectedRule))).map((c) => `${c.id}:${c.expectedRule}`);
+  const ruleIdsOk = unknownRules.length === 0;
+  const pass = cases.length >= 18 && expectedCats.every((c) => cats.has(c)) && hasBoth && provenanceOk && ruleIdsOk;
+  check('ROLE-WORKFLOW-READABILITY-GOLDEN', 'v2.1 角色/流程/可读性 Golden 覆盖 5 类正反例、provenance 且 expectedRule 均为真实规则 ID', pass, `cases=${cases.length}; cats=${[...cats].join(',')}; provenance=${provenanceOk}; unknownRules=${unknownRules.length}`, { cases: cases.length, unknownRules });
 }
 
 // 8b) 结构性交付物：grilling 问题库、README 拆分文档、WP-14 演练与模拟试点证据

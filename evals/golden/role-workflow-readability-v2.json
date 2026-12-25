@@ -1,6 +1,6 @@
 {
   "schemaVersion": "role-workflow-readability-v2/v1",
-  "packVersion": "2.1.5",
+  "packVersion": "2.1.6",
   "purpose": "v2.1 角色隔离、流程衔接、独立评审、可读性与返工门禁的正反例 Golden 数据集；与 critic-golden-v1.json（语义 Critic 种子，只读不改写）独立。",
   "provenance": {
     "source": "derived-from-v2.1-contracts-and-simulated-scenarios",
@@ -10,7 +10,7 @@
       "contracts/review/review.json",
       "contracts/readability/standard.json"
     ],
-    "labeling": "expected=block|pass 由 contracts 规则确定性推导；非真实 LLM 输出标注。",
+    "labeling": "expected=block|pass 由 contracts 规则确定性推导；expectedRule 必须是引擎实际发射/登记的规则 ID 或别名；非真实 LLM 输出标注。",
     "created_at": "2026-12-24",
     "updated_at": "2026-12-25"
   },
@@ -132,7 +132,7 @@
         }
       },
       "expected": "block",
-      "expectedRule": "REVIEW-INDEPENDENCE",
+      "expectedRule": "REVIEW-SELF-NOT-INDEPENDENT",
       "provenance": "review.json 要求独立会话 Critic"
     },
     {
@@ -145,7 +145,7 @@
         "stopped": true
       },
       "expected": "block",
-      "expectedRule": "REVIEW-DISPATCH-FALLBACK",
+      "expectedRule": "REVIEW-DISPATCH-REQUIRED",
       "provenance": "review.json prompt_only 必须落盘 review-prompt.md 后停"
     },
     {
@@ -158,7 +158,7 @@
         }
       },
       "expected": "block",
-      "expectedRule": "REVIEW-ISOLATION",
+      "expectedRule": "REVIEWER-ISOLATION-UNVERIFIED",
       "provenance": "review-orchestrator 校验隔离证明"
     },
     {
@@ -171,7 +171,7 @@
         "reviewedSnapshotHash": "new"
       },
       "expected": "block",
-      "expectedRule": "REVIEW-STALE",
+      "expectedRule": "REVIEW-RESULT-STALE",
       "provenance": "review 快照绑定要求重新评审"
     },
     {
@@ -186,7 +186,7 @@
         }
       },
       "expected": "block",
-      "expectedRule": "RD-PLACEHOLDER",
+      "expectedRule": "DOC-FILLER-ZERO",
       "provenance": "readability/standard.json 禁止占位与空节"
     },
     {
@@ -197,7 +197,7 @@
         "ac": "系统应足够快且体验良好"
       },
       "expected": "block",
-      "expectedRule": "RD-AC-MEASURABLE",
+      "expectedRule": "LINT-AC-TESTABLE",
       "provenance": "section-specs 可测 AC 约束"
     },
     {
@@ -209,7 +209,7 @@
         "evidence": ""
       },
       "expected": "block",
-      "expectedRule": "RD-REVIEW-EVIDENCE",
+      "expectedRule": "REVIEW-SCHEMA-INVALID",
       "provenance": "review-card 强制 findings/证据引用"
     },
     {
@@ -282,5 +282,5 @@
       "provenance": "approval-signature 人类环境门禁"
     }
   ],
-  "reviewerNote": "RWR-03 与 RWR-17 的 expectedRule 已按引擎实际规则 ID 修正：ROLE-SIGNER-NOT-ALLOWED（签发角色越权）与 EXEC-LEASE-REQUIRED（strict 无有效 Run Lease）；其余 expectedRule 为 contracts 确定性推导的用例标签/规则名，非真实 LLM 输出。"
+  "reviewerNote": "全部用例的 expectedRule 均对应引擎实际发射或 contracts/rules.json 登记的规则 ID/别名：RWR-09→REVIEW-SELF-NOT-INDEPENDENT（自检不得冒充独立评审）、RWR-10→REVIEW-DISPATCH-REQUIRED（prompt_only 必须落盘 prompt 并停下）、RWR-11→REVIEWER-ISOLATION-UNVERIFIED、RWR-12→REVIEW-RESULT-STALE、RWR-13→DOC-FILLER-ZERO（模板套话/空节由 DOC-READABILITY 等协同）、RWR-14→LINT-AC-TESTABLE、RWR-15→REVIEW-SCHEMA-INVALID（evidence 等不符 Schema）；RWR-08 使用 contracts/rules.json#ruleAliases 登记别名 CR-CLOSURE-EVIDENCE（canonical EXEC-CR-GATE）。数据集为契约确定性推导的种子场景，非真实 LLM 输出；由 tools/codegen/check-consistency.mjs 对 expectedRule 做存在性校验。"
 }

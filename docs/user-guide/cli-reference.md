@@ -1,4 +1,4 @@
-# CLI 参考（sdlc-gate v2.1.5）
+# CLI 参考（sdlc-gate v2.1.6）
 
 入口：`node docs/00-governance/scripts/sdlc-gate.cjs <命令> [子动作] [选项]`（项目内），或仓库内 `node tools/gate/dist/sdlc-gate.cjs`（开发态）。通用选项：`--repo-root`、`--path`、`--json`、`--junit`、`--commit`、`--require-provenance`、`--require-ci`、`--junit-out`、`--out`、`--fail-on-warn`、`--skip-kit-lock`。
 
@@ -14,10 +14,11 @@
 | `review-self` | 作者自检（不能替代独立评审） | `--file [--role --actor]` | `pass_for_independent_review` / `needs_fix` |
 | `review-prepare` / `review-dispatch-plan` | 生成绑定快照的评审请求/提示词；按 runner capability 决定自动派发或停下（停下时 exit 3） | `--file [--skill --role --actor --run --round]` | 输出 `prompt-rN.md` / `request-rN.json`；`REVIEW-DISPATCH-REQUIRED` |
 | `review-submit` | 提交隔离 Critic 结果（哈希/隔离/轮次校验） | `--file --report [--request] [--role --actor]` | 严格模式 `--role` 须在技能 `review_roles` 内且派发人为 `actors.yaml` 登记的 human；`REVIEW-*`/`ROLE-*` |
-| `review-status` / `review-card` | 查询状态 / 生成一页人类终审卡 | `--file` | 下一步动作、五问、证据表 |
+| `review-status` / `review-card` | 查询状态 / 生成一页人类终审卡（含组织流程义务提示） | `--file` | 下一步动作、五问、证据表；声明性义务提示**非机器强制** |
+| `obligations` | 列出某文档类型的声明性组织义务（防误读为已强制） | `--type <TYPE>` | `declarative-only` 提示（`requiresMrReview`/`dualSignRecommended`/`rowCloseGate` 等） |
 | `approve` | 七步人类签发；严格模式以 `actors.yaml` 为签发人唯一注册表，验签并拒绝 Agent 环境（含 `SDLC_AGENT_RUN`） | `--signer --signature [--role --date]` | `APPROVAL-AGENT-FORBIDDEN`、`APPROVAL-SIGNATURE-*` |
 | `approval-payload` | 生成待签 canonical payload | `--file --signer [--role --date]` | `SDLC-APPROVAL-v1` |
-| `audit verify\|export\|push` | hash-chain 审计校验（含本地/外部锚点）、导出、推送（成功写审计锚点） | `--out --url --token` | `AUDIT-CHAIN-BROKEN`、`AUDIT-ANCHOR-MISMATCH` |
+| `audit verify\|export\|push` | hash-chain 审计校验（含外部锚点）、导出、推送（成功时写仓库外锚点；首次 `--init-anchor` bootstrap） | `--out --url --token --init-anchor` | `AUDIT-CHAIN-BROKEN`、`AUDIT-ANCHOR-MISMATCH` |
 | `exception create\|list\|verify` / `exception-payload` | R10 紧急例外（≤7 天，自动补偿评审 TASK，人类验签） | `--file --actor --expires --compensating-review --reason --signature` | `EXCEPTION-*` |
 | `retry status\|resolve` | 查看/解除同 TASK/rule 连续失败上限 | `--task --rule --decision --note --limit` | `EXEC-RETRY-LIMIT` |
 | `reflow` | 逃逸归因 CR 48h 规则回流 SLA 检查 | `[--now --hours]` | 逾期/缺 `gate_improvement_ref` 清单 |
@@ -36,7 +37,16 @@
 - 工具产物落盘约定：`.sdlc/` 为 gate 运行时状态目录，建议加入项目 `.gitignore`；若将 `.sdlc/reviews/**` 等非账本工具产物纳入版本控制，gate 合法写入也会被要求先提交基线（`EXEC-SCOPE-GATE` 文案提示），以便与篡改区分。
 - TASK 的 `write_scope` / `doc_scope` 若覆盖受保护治理路径（`.sdlc/**`、`contracts/**`、治理脚本/模板/规范等），即使默认变更集为空也会报 `EXEC-SCOPE-GATE`。
 - 未跟踪且内容等于模板/`init` 默认值的治理种子（`.sdlc/{actors,config,constitution,runners}.yaml`）不告警；一旦填写真实身份/公钥或修改 `strict`/审计锚点策略，必须先由人类提交基线，否则报受保护越界。
-- **严格模式审计锚点强制（v2.1.5）**：`.sdlc/config.yaml` 必须显式声明二选一，缺失即 `G0` 报 `FLOW-PHASE-GATE`、`exec preflight`/租约校验报 `EXEC-LEASE-REQUIRED`（含 `AUDIT-ANCHOR-POLICY`）：
-  - `audit_anchor: external`（`install-kit init` 默认值）：要求环境变量 `SDLC_AUDIT_ANCHOR_FILE` 指向仓库外不可写锚点文件（CI 产物/远端）且文件存在；`audit push` 成功时若设置了该环境变量会更新锚点。
+- **严格模式审计锚点强制（v2.1.6）**：`.sdlc/config.yaml` 必须显式声明二选一，缺失即 `G0` 报 `FLOW-PHASE-GATE`、`exec preflight`/租约校验报 `EXEC-LEASE-REQUIRED`（含 `AUDIT-ANCHOR-POLICY`）：
+  - `audit_anchor: external`（`install-kit init` 默认值）：要求环境变量 `SDLC_AUDIT_ANCHOR_FILE` 指向**仓库外**不可写锚点文件（CI 产物/远端）且文件存在；位于仓库内的路径按 `AUDIT-ANCHOR-POLICY`/`AUDIT-ANCHOR-MISMATCH` 拒绝（v2.1.6）。`audit push` 成功时若设置了该环境变量会更新锚点；首次建锚必须显式 `audit push --init-anchor`（仅锚点不存在时允许 bootstrap，已存在仍严格比对前缀），CI 模板见 [ci-audit-anchor.md](ci-audit-anchor.md)。
   - `audit_anchor: not_configured` + 非空 `audit_anchor_reason`：显式书面豁免（可审计，G0 记录豁免理由）；缺失理由仍 fail-closed。
 - 本地 `.sdlc/audit/anchor.json` 不再写入也不再作为「锚点一致」的信任依据（同仓写者可伪造）；`audit verify` 在无外部锚点时明确提示「未配置外部审计锚点（仅能发现局部篡改，无法发现整链自洽重写）」。整链自洽重写依赖外部锚点（CI 产物/远端）或 v3 非对称签名。
+
+## 配套脚本（v2.1.6，非 sdlc-gate 子命令）
+
+以下脚本的参数与验收口径见各自文档（`cli-reference` 只列 `sdlc-gate` 自身参数，避免与 CLI 白名单混淆）：
+
+- `node scripts/check-pilot-readiness.mjs`：试点前检查 strict/审计锚点/宪法/actors 公钥与 R1–R10 覆盖、逐文档类型非作者签发可行性（单 R10 触发 `PILOT-READINESS-SIGNER-DEADLOCK`，ITER 需 ≥2 名活跃 R10）、prompt_only 人工派发提示；用法见 [quickstart.md](quickstart.md) §3 与 [adoption-boundaries.md](adoption-boundaries.md) §1。
+- `node scripts/check-promotion-evidence.mjs`：校验 `evals/pilot-evidence/` 7 项真实证据（真实试点、measured 基线、真人可读性、adapter 验收、CI 外部锚点、组织就绪、语义质量人工抽样）；规范与参数见 [pilot-evidence-archive.md](pilot-evidence-archive.md)，当前 0/7（未齐备时推广前置门 exit 1）。
+- `node scripts/verify-all.mjs`：一键静态一致性 / 全量测试+评测 / 变异+GBK test-pack 聚合校验；模式见 [CONTRIBUTING.md](../../CONTRIBUTING.md)。
+- 声明性字段/最小团队/证据前置的完整边界见 [adoption-boundaries.md](adoption-boundaries.md)；外部锚点 CI 配置见 [ci-audit-anchor.md](ci-audit-anchor.md)。
