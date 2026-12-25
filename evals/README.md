@@ -1,6 +1,6 @@
 # evals — 质量评测、Golden 数据集与变异测试报告
 
-> v2.1.0 新增：`golden/role-workflow-readability-v2.json`（20 例：角色隔离/流程衔接/评审门禁/可读性/执行约束，正反例+provenance）、`run-v21-eval.mjs`（15 项离线确定性检查）、`scripts/rehearse-v3-migration.mjs`（WP-14 沙箱迁移/回滚/幂等演练）与 `scripts/run-simulated-evals.mjs`（人类可读性试点与返工基线功效的**合成数据**演练）。报告位于 `reports/`：`v21-eval-report.json`、`wp14-v3-rehearsal-report.json`、`readability-pilot-simulated.json`、`rework-baseline-simulated.json`。诚实边界：模拟/合成数据报告均显式标 `data_source=synthetic-simulation`，不代表真实人类试点、真实组织 measured 基线或真实 LLM Critic 召回率；真实测量完成前不得宣称可读性达标或返工率降低 100 倍。CI（GitHub/GitLab）已串联 `test/v21.test.mjs`、`run-v21-eval.mjs`、WP-14 演练与模拟采集器。
+> v2.1.0 新增：`golden/role-workflow-readability-v2.json`（20 例：角色隔离/流程衔接/评审门禁/可读性/执行约束，正反例+provenance）、`run-v21-eval.mjs`（当前 17 项离线确定性检查）、`scripts/rehearse-v3-migration.mjs`（WP-14 沙箱迁移/回滚/幂等演练）与 `scripts/run-simulated-evals.mjs`（人类可读性试点与返工基线功效的**合成数据**演练）。报告位于 `reports/`：`v21-eval-report.json`、`golden-eval-report.json`、`mutation-report.json`、`wp14-v3-rehearsal-report.json`、`readability-pilot-simulated.json`、`rework-baseline-simulated.json`、`full-flow-audit.json` 等（完整清单见 `reports/`）。诚实边界：模拟/合成数据报告均显式标 `data_source=synthetic-simulation`，不代表真实人类试点、真实组织 measured 基线或真实 LLM Critic 召回率；真实测量完成前不得宣称可读性达标或返工率降低 100 倍。CI（GitHub/GitLab）已串联 `test/v21.test.mjs`、`run-v21-eval.mjs`、WP-14 演练与模拟采集器。
 
 本目录存放 `sdlc-skills` 的**语义评审评测集（Golden Eval）**、评测运行器与机器可读评测报告。
 
@@ -15,9 +15,13 @@ evals/
 ├── golden/
 │   ├── build-golden-dataset.mjs       # 数据集构建器（从下游源仓只读抽取 + 转换断言，生成自包含快照）
 │   └── critic-golden-v1.json          # 自包含种子数据集 v1.0.0（内嵌沙箱文件快照，运行评测无需源仓库）
-└── reports/
+└── reports/                           # 已提交快照（pack_version 须与 contracts/meta.json 一致）
     ├── mutation-report.json           # L4 全量变异测试报告（由 tools/gate/test/mutation.mjs 生成）
-    └── golden-eval-report.json        # 默认离线 Golden 评测报告（live 模式请用 --out 指定独立路径）
+    ├── golden-eval-report.json        # 默认离线 Golden 评测报告（live 模式请用 --out 指定独立路径）
+    ├── v21-eval-report.json           # 17 项离线确定性检查报告（run-v21-eval.mjs）
+    ├── wp14-v3-rehearsal-report.json  # WP-14 迁移/回滚/幂等演练报告
+    ├── readability-pilot-simulated.json / rework-baseline-simulated.json  # 合成数据演练（synthetic）
+    └── full-flow-audit.json           # 全流程模拟审计证据（run-full-flow-sim.mjs 生成）
 ```
 
 ## 2. Golden 数据集（`critic-golden-v1.json`，`datasetVersion: 1.0.0`）
@@ -120,7 +124,7 @@ node evals/golden/build-golden-dataset.mjs --source <源项目路径>
 
 由 `node tools/gate/test/mutation.mjs` 生成（可用 `--out <路径>` 指定输出；默认写回 `evals/reports/mutation-report.json`）：
 
-- **当前已提交基线（v2.0.0）**：38 条规则全部 `100%`（`38/38` 规则 `KILL-ALL`）；有效变异体击杀 **149/149（100%）**；其中 P0 规则变异 **117/117（100%）**；无效变异体 `invalidCount = 0`（测试电池拒收被跳过）。
+- **当前已提交基线（v3.0.0）**：38 条规则全部 `100%`（`38/38` 规则 `KILL-ALL`）；有效变异体击杀 **149/149（100%）**；其中 P0 规则变异 **117/117（100%）**；无效变异体 `invalidCount = 0`（测试电池拒收被跳过）。（具体数字以 `reports/mutation-report.json` 当前快照为准。）
 - **门禁阈值**：总体击杀率 ≥ 98% 且 P0 击杀率 = 100%（未达阈值 `mutation.mjs` 退出非零）。
 - **诚实解读**：149 个变异体是从 `src/` 关键条件分支确定性抽取并施加非等价变换的测试灵敏度度量，证明“38 条规则的电池测试能抓住真实代码分支破坏”。它**不是**“模型输出准确率 100%”的证据，也不能替代真实项目逃逸缺陷（EDD）的试点实测。
 

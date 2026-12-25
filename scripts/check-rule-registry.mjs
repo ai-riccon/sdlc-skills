@@ -27,7 +27,7 @@ const args = new Set(process.argv.slice(2));
 
 const ID_RE = /['"]([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+)['"]/g;
 // 规则发射上下文：finding()/push()/err()/warn()/record()/rule_id/ruleId 等
-const EMIT_CONTEXT_RE = /\bfinding\s*\(|\bpush\s*\(|\berr\s*\(|\bwarn\s*\(|\brecord\s*\(|rule_id|ruleId|ruleIds|emitRule|ruleIdsToCheck|\bRULES?\b/;
+const EMIT_CONTEXT_RE = /\bfinding\s*\(|\bpush\s*\(|\bpushOn\s*\(|\berr\s*\(|\bwarn\s*\(|\brecord\s*\(|rule_id|ruleId|ruleIds|emitRule|ruleIdsToCheck|\bRULES?\b/;
 // 明显不是规则 ID 的常量白名单（协议/标准/载荷标识/示例编号）
 const IGNORE_IDS = new Set([
   'SHA-256', 'SHA-1', 'UTF-8', 'UTF-16', 'ISO-8601', 'RFC-3339', 'HTTP-404', 'HTTP-409', 'HTTP-500',

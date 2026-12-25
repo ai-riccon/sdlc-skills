@@ -16,6 +16,7 @@ import {
 import { validateReviewResultShape, computeVerdictFromItems } from '../verdict';
 import { escapeAttributionIssues } from './exec';
 import { strictActorsEnabled, loadActors, isPlaceholderActor } from './role-access';
+import { validateOrchestratedState } from '../review-chain';
 
 const TYPE_KEYS = Object.keys(DOC_TYPES);
 const COLUMN_KIND_MAP: Record<string, string[]> = {
@@ -505,6 +506,18 @@ export function runLintRules(ctx: RepoContext, docsToCheck: Doc[], opts: RuleRun
       // GATE-INVALID-APPROVAL & GATE-EFFECTIVE-TAMPERED on effective docs (signed deliverables only; REVIEW has requiresApprovalSignature=false)
       if (d.status === 'effective' && d.spec.requiresApprovalSignature) {
         checkEffectiveApprovalBinding(d, ctx, push);
+      }
+    }
+
+    // TC/BUG 锁定态防伪造：strict 项目 reviewed/locked 必须存在有效 accepted 评审链 + 终审卡 + 非作者人类签名。
+    if ((d.type === 'TC' || d.type === 'BUG') && ['reviewed', 'locked'].includes(String(d.status || '').toLowerCase()) && strictActorsEnabled(ctx.repoRoot)) {
+      const chain = validateOrchestratedState({
+        repoRoot: ctx.repoRoot, targetRel: d.relPath, targetType: d.type || null, docCode: d.code || null,
+        currentHash: computeContentHash(d.raw), allowedStatuses: ['awaiting_human_review'],
+        requireCard: true, requireHumanCardSignature: true, docAuthor: d.author,
+      });
+      if (!chain.ok) {
+        push('LINT-APPROVAL-STATE', d, d.lineOfKey(spec.statusLabel || '状态'), `${d.type} 状态为 ${d.status} 锁定，但缺少有效的人类签名终审卡评审链（${chain.rule_id || 'REVIEW-SELF-NOT-INDEPENDENT'}：${chain.message}）；禁止手改状态为 reviewed，须走 review-submit accept → review-card → review-card-payload → review-card-sign`);
       }
     }
 

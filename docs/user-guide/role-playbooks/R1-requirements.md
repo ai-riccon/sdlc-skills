@@ -4,7 +4,7 @@
 `sdlc-to-requirements`、`sdlc-grilling`、`sdlc-change-request`。
 
 ## 可起草/签发
-PRD、MOD、FEAT、UIUX、CR；签发 PRD、MOD、FEAT、UIUX；评审范围 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX/TASK/TP/TR/RELEASE。
+可起草 PRD、MOD、FEAT、CR；可签发 PRD、MOD、FEAT、UIUX（UIUX 仅签发，不可起草）；评审范围 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX/TASK/TP/TR/RELEASE。
 
 ## 典型启动
 

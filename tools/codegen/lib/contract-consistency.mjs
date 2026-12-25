@@ -71,12 +71,26 @@ function buildConsistencyChecks(contracts) {
   // v2.1 legacy-reference drift guards: migration history may mention old wording only when explicitly marked forbidden/historical.
   const neg = /禁止|严禁|不得|不使用|已移除|已废弃|旧格式|旧枚举|迁移|不要使用|不再/;
   checks.push({ id: 'LEGACY-CR-ENUM', test: (line) => /(?:结论|状态)[^\n]{0,20}(?:接受|部分接受|不接受)|(?:接受|部分接受|不接受)[^\n]{0,10}(?:变更|结论)/.test(line) && !neg.test(line), message: 'CR 现状结论枚举已统一为契约枚举（待评估/已批准/已实施/已关闭/已拒绝），旧“接受/部分接受/不接受”仅可出现在迁移说明中' });
-  checks.push({ id: 'LEGACY-DOC-LINT', test: (line) => /doc-lint\.ps1/.test(line) && !neg.test(line), message: 'doc-lint.ps1 已移除，唯一入口为 sdlc-gate lint/check' });
+  // doc-lint.ps1 在 kit 中保留为 7 个兼容薄包装之一（转发 sdlc-gate lint），唯一入口仍是 sdlc-gate.cjs；
+  // 仅拦截把它写成主入口/唯一入口或误称已移除的表述。
+  const docLintCompat = /兼容|薄包装|转发|旧称|历史|迁移|保留/;
+  checks.push({
+    id: 'LEGACY-DOC-LINT',
+    test: (line) => /doc-lint\.ps1/.test(line) && (
+      (/唯一入口|主入口|直接入口/.test(line) && !/sdlc-gate/.test(line))
+      || /已移除|已删除|不再保留/.test(line)
+      || (!docLintCompat.test(line) && !neg.test(line))
+    ),
+    message: 'doc-lint.ps1 是兼容薄包装（转发 sdlc-gate lint），唯一入口为 sdlc-gate.cjs lint/check；不得写成主入口或已移除',
+  });
   checks.push({ id: 'LEGACY-FEATURE-BRANCH', test: (line) => /feature\/TASK-/.test(line) && !neg.test(line), message: '分支命名唯一契约是 feat/<域>/TASK-...，不得再使用 feature/TASK-' });
   checks.push({ id: 'LEGACY-ADR-ENUM', test: (line) => /(?:状态|结论)[^\n]{0,12}(?:提议|已采纳|已废弃)\b/.test(line) && !neg.test(line), message: 'ADR 状态使用契约枚举（草稿/已接受/已拒绝/已取代/已废弃），旧“提议/已采纳”须改写' });
   checks.push({ id: 'LEGACY-TC-EFFECTIVE', test: (line) => /(?:TP|TC)[^\n]{0,25}(?:均已生效|都需要生效|必须生效)|要求\s*TP\/TC\s*已生效/.test(line) && !neg.test(line), message: 'TC 只 reviewed 锁定、永不生效；仅 TP/TR 需签发生效' });
-  checks.push({ id: 'LEGACY-CACHE-PATH', test: (line) => /\.mcp-cache\b/.test(line) && !neg.test(line), message: '外部 MCP 缓存统一位于 .sdlc/cache/mcp/，不得再引用 .mcp-cache' });
-  checks.push({ id: 'LEGACY-HASH-12', test: (line) => /(?:SHA-?256|内容哈希)[^\n]{0,18}(?:取)?前?\s*12\s*位/.test(line) && !neg.test(line), message: '哈希绑定使用完整 64 位 SHA-256；12 位仅可用于人类短标识且不得作为唯一证据' });
+  checks.push({ id: 'LEGACY-CACHE-PATH', test: (line) => /\.sdlc\/mcp-cache\b|\.mcp-cache\b/.test(line) && !neg.test(line), message: '外部 MCP 缓存统一位于 .sdlc/cache/mcp/，不得再引用 .mcp-cache/.sdlc/mcp-cache' });
+  // 任务包引用区 校验值 = 所选切片 slice_sha256 排序拼接后的整串 SHA-256 前 12 位 hex（合法特例）；
+  // 文档/签名/评审证据哈希仍须完整 64 位。仅在任务包校验值/切片组语境放行 12 位。
+  const hash12Allowed = (line) => /(?:校验值|切片|slice_sha256|docpack|任务包|TASK)/.test(line) && !/(?:全文哈希|签名|审批|评审|approval|review|证据哈希|文档哈希)[^\n]{0,12}(?:前\s*12\s*位|12\s*位)/.test(line);
+  checks.push({ id: 'LEGACY-HASH-12', test: (line) => /(?:SHA-?256|内容哈希)[^\n]{0,18}(?:取)?前?\s*12\s*位/.test(line) && !neg.test(line) && !hash12Allowed(line), message: '文档/签名/评审证据哈希绑定使用完整 64 位 SHA-256；任务包引用区 校验值 按 A3 口径使用切片组哈希前 12 位 hex（非全文哈希）' });
   checks.push({ id: 'LEGACY-T-PREFIX', test: (line) => /(?:表前缀|表名)[^\n]{0,18}`?t_`?(?!\/tb_)/.test(line) && !neg.test(line), message: '表名禁止 t_/tb_ 前缀，不得在任何参考文档中建议使用' });
   checks.push({ id: 'LEGACY-DB-MONEY', test: (line) => /(?:金额|货币)[^\n]{0,20}DECIMAL|DECIMAL[^\n]{0,20}(?:金额|货币)/.test(line) && !/禁止|不得|反例|仅在理由|例外/.test(line), message: '金额/货币最小单位契约：默认 BIGINT 最小货币单位；使用 DECIMAL 必须在 ADR 记录理由并获 R2/R4 批准' });
   checks.push({ id: 'LEGACY-SCOPED-REFERENCES', appliesTo: (rel) => rel.includes('/references/') || rel.endsWith('SKILL.md'), test: (line) => /可写\s*`?effective`?|直接标为\s*`?effective`?/.test(line) && !neg.test(line), message: 'Agent 不得手写 effective；只有人类 approve/review-submit 状态机可写入生效态' });

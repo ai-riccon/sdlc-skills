@@ -7,6 +7,8 @@ import {
 } from './contracts';
 import { computeContentHash, normalizeLfOnly, splitFrontmatter } from './normalize';
 import { analyzeBody, ParsedBody, kvFromTables } from './markdown';
+import { validateExceptionRecord } from './exception-core';
+import { strictActorsEnabled } from './rules/role-access';
 import type { DocTable } from './types';
 
 export interface RowDefOccurrence {
@@ -797,29 +799,138 @@ export function kvInSection(doc: Doc, sectionTitle: string): Record<string, stri
   return kvFromTables(doc.tables, s => s === sectionTitle);
 }
 
+export interface ConstitutionValidation {
+  ok: boolean;
+  issues: string[];
+  message: string;
+  data?: any;
+}
+
+/**
+ * 占位值判定（Constitution project 与 principles 条目共用）：
+ * 只拒绝整值为占位 token/短语或包含模板指令整句“按本项目实际要求填写”；
+ * 不对实质句子中出现的 TODO/TBD/FIXME/替换为/请填写字样一刀切。
+ */
+function isConstitutionPlaceholderValue(v: string): boolean {
+  const s = String(v || '').trim();
+  if (!s) return true;
+  // 模板指令整句（无论出现在整值何处）视为未填写模板。
+  if (/按本项目实际要求填写/.test(s)) return true;
+  // 整条值就是单个占位 token（如 <项目名>、<name>、___）；正文中合法技术标识（如 <IE11>）不按占位处理。
+  if (/^<[^<>\r\n]{1,160}>$/.test(s)) return true;
+  if (/^_{2,}$/.test(s)) return true;
+  if (/^[-—/]+$/.test(s)) return true;
+  // 整值为纯 TODO/TBD/FIXME 或明确占位词。
+  if (/^(?:TODO|TBD|FIXME)$/i.test(s)) return true;
+  if (/^(?:示例(?:项目|内容)?|样例|项目名|project|placeholder|待定|待填写|待填|占位|占位符)$/i.test(s)) return true;
+  // 短占位/模板指令短语（不含句读且无实质内容；长句中的同名词语不误杀）。
+  if (/^(?:请填写|待填写|待填|待定|替换为|占位|占位符|replace-with)[:：\s]?[^。！？!?\r\n]{0,16}$/i.test(s)) return true;
+  // TODO/TBD/FIXME 整值，或带明确占位填写提示的短指令（不误杀“TODO 清理专项项目”这类含该词的合法项目名）。
+  if (/^(?:TODO|TBD|FIXME)(?:\s*[:：]\s*|\s+)?(?:待填|待填写|待定|占位|项目名|placeholder|replace-with|说明|示例|样例)?$/i.test(s)) return true;
+  if (/^(?:TODO|TBD|FIXME)[:：\s]+.{0,24}$/i.test(s) && /(待填|占位|项目名|placeholder|replace-with|填写)/i.test(s)) return true;
+  // 仍包含模板占位尖括号整句（如 <请填写项目名>）。
+  if (/^<[^<>\r\n]{0,80}(?:填写|占位|项目名|名称待|replace-with|todo|tbd)[^<>\r\n]{0,80}>$/i.test(s)) return true;
+  return false;
+}
+
+/**
+ * 统一 Constitution Check（G0 strict / preflight / G2 / G3 / G4 共用）：
+ * 机器只校验文件存在、YAML 可解析为对象、project 非空非占位、principles 非空且至少 1 条非占位实质内容、
+ * 未保留模板填写指引句。P0 红线/优先级/ADR 覆盖的内容合规属于人工评审与独立 Critic 义务，不做语义自动判定。
+ */
+export function validateConstitution(repoRoot: string): ConstitutionValidation {
+  const abs = path.join(path.resolve(repoRoot), '.sdlc', 'constitution.yaml');
+  if (!fs.existsSync(abs)) {
+    return { ok: false, issues: ['missing'], message: '缺少 .sdlc/constitution.yaml（复制 governance-seeds/constitution.yaml.template 并填写真实 project 与项目级 principles/P0 红线）' };
+  }
+  let raw: string;
+  try { raw = fs.readFileSync(abs, 'utf8'); }
+  catch (e: any) { return { ok: false, issues: ['unreadable'], message: `.sdlc/constitution.yaml 无法读取：${e.message}` }; }
+  let data: any;
+  try { data = YAML.parse(raw); }
+  catch (e: any) { return { ok: false, issues: ['yaml-parse'], message: `.sdlc/constitution.yaml YAML 解析失败：${e.message}` }; }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return { ok: false, issues: ['not-object'], message: '.sdlc/constitution.yaml 必须可解析为 YAML 对象' };
+  }
+  const issues: string[] = [];
+  const project = typeof data.project === 'string' ? data.project.trim() : '';
+  if (!project) issues.push('project 缺失或为空');
+  else if (isConstitutionPlaceholderValue(project)) issues.push(`project 仍为模板占位值（${project}），须填写真实项目名`);
+  if (!Array.isArray(data.principles)) {
+    issues.push('principles 必须是数组');
+  } else {
+    const items: string[] = data.principles.map((x: any) => typeof x === 'string' ? x.trim() : '').filter(Boolean);
+    if (items.length === 0) {
+      issues.push('principles 为空（至少需要 1 条非空非占位项目级原则/红线）');
+    } else {
+      if (items.some(x => isConstitutionPlaceholderValue(x))) {
+        issues.push('principles 仍含模板填写指引/整值占位（如“按本项目实际要求填写”“替换为项目名”“请填写”“TODO/TBD/<项目名>”），须替换为项目实际红线');
+      }
+      const substantive = items.filter(x => !isConstitutionPlaceholderValue(x));
+      if (substantive.length === 0) issues.push('principles 无任何非空非占位实质内容');
+    }
+  }
+  if (issues.length) return { ok: false, issues, message: issues.join('；'), data };
+  return { ok: true, issues: [], message: 'Constitution 文件结构与非占位校验通过（P0 内容合规由人工评审与独立 Critic 核对）', data };
+}
+
+function isRealCalendarDate(s: string): boolean {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+
 export function isExceptionValid(ctx: RepoContext, exId: string, requireAllowEffective: boolean): { ok: boolean; reason?: string } {
   const id = String(exId || '').trim();
-  if (!id || !idFullRegex('EXCEPTION').test(id)) return { ok: false, reason: `例外编号格式非法：${id || '(空)'}` };
+  if (!id || !idFullRegex('EXCEPTION').test(id)) return { ok: false, reason: `例外编号格式非法：${id || '(空)'}（须符合契约 EX-YYYY-NNN）` };
+  // v3 统一例外记录：优先校验 .sdlc/exceptions/<id>.json（字段/登记人公钥签名/状态/有效期/目标哈希/补偿任务）。
+  const recAbs = path.join(ctx.repoRoot, '.sdlc', 'exceptions', `${id}.json`);
+  if (fs.existsSync(recAbs)) {
+    const v = validateExceptionRecord(ctx.repoRoot, recAbs);
+    if (!v.ok) return { ok: false, reason: `例外 ${id} 不可用（${v.rule_id || 'EXCEPTION-INVALID'}）：${v.message}` };
+    if (requireAllowEffective) {
+      const allow = v.record?.allow_effective;
+      const allowOk = allow === true || ['true', '1', 'yes', '是'].includes(String(allow ?? '').trim().toLowerCase());
+      if (!allowOk) return { ok: false, reason: `例外 ${id} 未声明 allow_effective=true（不满足开放问题放行）` };
+    }
+    return { ok: true };
+  }
+  // strict 模式完全禁用未签名 legacy docs/00-governance/exceptions.md，只认 .sdlc/exceptions/<id>.json 签名记录。
+  if (strictActorsEnabled(ctx.repoRoot)) {
+    return { ok: false, reason: `例外 ${id} 未在 .sdlc/exceptions/${id}.json 登记；严格模式不接受未签名 legacy docs/00-governance/exceptions.md 行` };
+  }
+  // legacy 兼容（仅显式 strict:false + strict_reason 项目）：严格校验 legacy 登记行字段。
   const row = ctx.exceptions.get(id);
-  if (!row) return { ok: false, reason: `例外 ${id} 未在 docs/00-governance/exceptions.md 登记` };
+  if (!row) return { ok: false, reason: `例外 ${id} 未在 .sdlc/exceptions/${id}.json 或 docs/00-governance/exceptions.md 登记` };
   const findCol = (label: string) => {
     const k = Object.keys(row).find(h => colIndex([h], label) >= 0);
-    return k ? row[k].trim() : '';
+    return k ? String(row[k] ?? '').trim() : '';
   };
-  const status = findCol('状态');
-  if (['已关闭', '已撤销', '失效', 'closed'].includes(status)) return { ok: false, reason: `例外 ${id} 状态已失效：${status}` };
-  const due = findCol('到期日') || findCol('有效期');
+  const statusRaw = findCol('状态');
+  const status = statusRaw.toLowerCase();
+  const activeStatuses = ['有效', 'active'];
+  if (!activeStatuses.includes(status) && !activeStatuses.includes(statusRaw)) {
+    return { ok: false, reason: `例外 ${id} legacy 行状态必须为明确有效枚举（有效/active），实际=${statusRaw || '(空)'}` };
+  }
+  const dueRaw = findCol('到期日') || findCol('有效期');
+  const due = dueRaw.slice(0, 10);
+  if (!isRealCalendarDate(due)) return { ok: false, reason: `例外 ${id} legacy 行到期日不是真实合法日历日期：${dueRaw || '(空)'}` };
   const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(due) || due < today) return { ok: false, reason: `例外 ${id} 到期日无效或已过期：${due}` };
+  if (due < today) return { ok: false, reason: `例外 ${id} legacy 行已过期：${due}` };
   for (const label of ['批准人', '登记人']) {
     const v = findCol(label);
-    if (v && (v === '—' || v.includes('<') || new RegExp(STATUS.forbiddenSignerCodePattern).test(v))) {
-      return { ok: false, reason: `例外 ${id} 的 ${label} 未填写有效人员：${v}` };
+    if (!v || v === '—' || v === '-' || v.includes('<') || /_{2,}/.test(v)
+      || /^(?:TODO|TBD|FIXME|待填写|待填|请填写|替换为|占位|占位符)$/i.test(v)
+      || /请填写|替换为|待填写|占位/.test(v)
+      || new RegExp(STATUS.forbiddenSignerCodePattern).test(v)) {
+      return { ok: false, reason: `例外 ${id} legacy 行的 ${label} 必须为有效自然人（非空、非占位、非角色码），实际=${v || '(空)'}` };
     }
   }
   if (requireAllowEffective) {
     const allow = findCol('allow_effective');
-    if (!['true', 'TRUE', '是'].includes(allow)) return { ok: false, reason: `例外 ${id} 未声明 allow_effective=true` };
+    if (!['true', 'TRUE', '是'].includes(allow)) return { ok: false, reason: `例外 ${id} legacy 行未声明 allow_effective=true（实际=${allow || '(空)'}）` };
   }
   return { ok: true };
 }

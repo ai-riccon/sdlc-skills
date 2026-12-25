@@ -9,5 +9,9 @@
   "p0NonOverridableSections": ["4.1", "4.3", "4.4"],
   "p0ReadingChapters": ["第 2 章", "第 3 章", "第 4 章（含 4.1/4.3/4.4 P0 红线）", "第 5 章", "附录 B（禁止事项清单本体）"],
   "p0ReadingCanonicalText": "第 2–5 章与附录 B（禁止事项清单本体）",
+  "constitutionCheckBoundary": {
+    "machineChecked": "机器仅校验 .sdlc/constitution.yaml 存在、YAML 可解析为对象、project 非空非占位、principles 非空且至少 1 条非占位实质内容、未保留模板填写指引句",
+    "notMachineChecked": "P0 红线/优先级是否被文档实际遵守、ADR 覆盖是否成立等语义合规性属于人工评审与独立 Critic 的义务，机器不做内容语义自动判定"
+  },
   "externalInterfaces": []
 }

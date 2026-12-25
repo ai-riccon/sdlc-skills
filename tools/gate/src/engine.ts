@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { META, RULE_MAP } from './contracts';
-import { buildRepoContext, RepoContext } from './doc-model';
+import { buildRepoContext, RepoContext, validateConstitution } from './doc-model';
 import { finding } from './finding';
 import type { Finding, GateResult } from './types';
 import { runLintRules } from './rules/lint';
-import { runTraceRules } from './rules/trace';
+import { runTraceRules, validateJunitLintEvidence } from './rules/trace';
 import { runApiRules } from './rules/api';
 import { runDbRules } from './rules/db';
 import { runSecretScanRules, runMcpIsolationRules } from './rules/sec';
@@ -272,6 +272,19 @@ export function runGate(opts: EngineOptions): GateResult {
       if (!ctx.explicitPathsGiven) return true;
       return targetDocs.some(d => d.relPath === f.file) || f.file === 'AGENTS.md' && false;
     }));
+
+    // --junit 在 lint 族同样真实校验（缺失/为空/不可解析/无 testcase/失败/跳过 + provenance）
+    // 显式 --commit 单独传入也触发 provenance 校验（requireCi 默认 true，缺 ci/commit 不匹配 fail-closed）。
+    if (opts.junit) {
+      const needProvenance = Boolean(opts.requireJunitProvenance || opts.requireCi || opts.commit);
+      findings.push(...validateJunitLintEvidence(ctx, {
+        junit: opts.junit,
+        explicitPathsGiven: ctx.explicitPathsGiven,
+        requireJunitProvenance: needProvenance,
+        expectedCommit: opts.commit,
+        requireCi: opts.requireCi,
+      }, targetDocs));
+    }
   }
 
   if (families.has('trace')) {
@@ -327,11 +340,9 @@ export function runGate(opts: EngineOptions): GateResult {
       }
       // Constitution Check：执行前必须存在真实项目级宪法（与 G0/G2/G3/G4 阶段门一致，严格模式 fail-closed）。
       if (strictActorsEnabled(repoRoot)) {
-        const cFile = path.join(repoRoot, '.sdlc', 'constitution.yaml');
-        const raw = fs.existsSync(cFile) ? fs.readFileSync(cFile, 'utf8') : '';
-        const meaningful = raw.split(/\r?\n/).some(l => l.trim() && !l.trim().startsWith('#') && /:\s*\S|\s-\s*\S/.test(l));
-        if (!meaningful) {
-          findings.push(finding('EXEC-CONSTITUTION-CHECK', '.sdlc/constitution.yaml', 1, 'Constitution Check 未通过：缺少非空 .sdlc/constitution.yaml 项目级原则'));
+        const constitRes = validateConstitution(repoRoot);
+        if (!constitRes.ok) {
+          findings.push(finding('EXEC-CONSTITUTION-CHECK', '.sdlc/constitution.yaml', 1, `Constitution Check 未通过：${constitRes.message}`));
         }
       }
     }

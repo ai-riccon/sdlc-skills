@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "generated_at": "2026-12-25T02:49:09.569Z",
-  "project_root": "C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-full-flow-PhZGNB",
+  "generated_at": "2026-12-25T15:45:24.812Z",
+  "project_root": "C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-full-flow-VTDLYO",
   "steps": [
     {
       "name": "G0 治理基座与角色隔离",
@@ -17,15 +17,15 @@
     },
     {
       "name": "G3 测试与任务包",
-      "detail": "TP/TC/TASK 全链路：TC 独立评审 accept→reviewed 锁定；TASK 经 docpack 生成上游切片后重新评审签发；G3 门禁与 handoff 通过。"
+      "detail": "TP/TC/TASK 全链路：TC 独立评审 accept→review-card→人类签名→reviewed 锁定；TASK 经 docpack 生成上游切片后重新评审签发；G3 门禁与 handoff 通过。"
     },
     {
       "name": "G4 开工门禁",
-      "detail": "生成 R6 实现租约 run-20261225024851-df09ddca（含 v2.1 必填字段），G4 stage-check 与 handoff 通过。"
+      "detail": "生成 R6 实现租约 run-20261225154504-08a33fe4（含 v2.1 必填字段），G4 stage-check 与 handoff 通过。"
     },
     {
       "name": "G5 实现与交付评审",
-      "detail": "真实代码/测试文件、JUnit CI 证据、实现 run 完成、preflight/命令门禁、DELIVERY 独立评审与人类终审卡；Agent 签发被拒；G5 门禁与 handoff 通过。"
+      "detail": "真实代码/测试文件、JUnit CI 证据、实现 run 完成、preflight/命令门禁、DELIVERY 独立评审与人类签名终审卡；Agent 签发被拒；G5 门禁与 handoff 通过。"
     },
     {
       "name": "G6 测试报告与归因",
@@ -47,7 +47,7 @@
     },
     {
       "ok": true,
-      "assertion": "G0→G1 handoff 由真实阶段门验证后生成（HO-G0-R10-R1-20261225024822-666c）"
+      "assertion": "G0→G1 handoff 由真实阶段门验证后生成（HO-G0-R10-R1-20261225154433-5d46）"
     },
     {
       "ok": true,
@@ -243,6 +243,14 @@
     },
     {
       "ok": true,
+      "assertion": "docs/testing/auth/auth-test-cases.md 人类终审卡载荷为 canonical SDLC-REVIEW-CARD-v1"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/testing/auth/auth-test-cases.md 人类终审卡签名已写入 state.human_signature"
+    },
+    {
+      "ok": true,
       "assertion": "docs/tasks/auth-task-02-01-freeze.md 未配置已验证 runner → 停下并生成独立评审 prompt"
     },
     {
@@ -288,6 +296,14 @@
     {
       "ok": true,
       "assertion": "docs/tasks/auth-delivery.md 人类终审卡已生成（先读结论/证据再签）"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/tasks/auth-delivery.md 人类终审卡载荷为 canonical SDLC-REVIEW-CARD-v1"
+    },
+    {
+      "ok": true,
+      "assertion": "docs/tasks/auth-delivery.md 人类终审卡签名已写入 state.human_signature"
     },
     {
       "ok": true,

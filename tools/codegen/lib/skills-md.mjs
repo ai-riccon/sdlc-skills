@@ -42,8 +42,8 @@ const M = {
     ],
     gates: [
       'node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task <TASK编号>',
-      'node docs/00-governance/scripts/sdlc-gate.cjs exec --branch <当前分支名> --task <TASK编号>',
-      'node docs/00-governance/scripts/sdlc-gate.cjs trace --junit <JUnit XML路径>',
+      'node docs/00-governance/scripts/sdlc-gate.cjs exec preflight --branch <当前分支名> --task <TASK编号> --run <Run Lease id> --role R6 --actor <actor-id>',
+      'node docs/00-governance/scripts/sdlc-gate.cjs trace --junit <JUnit XML路径> --commit <sha> --require-provenance --require-ci',
     ],
     review: 'code',
   },
@@ -105,14 +105,14 @@ const M = {
     ctxMode: 'skill',
     refs: ['domain-guide.md', 'grilling-questions.md'],
     clarify: true,
-    ctxNotes: ['`context build` 获取需求 P0 与上游；写前按 `domain-guide.md` §2/§4 判粒度/阶段/多迭代；角色须登记。'],
+    ctxNotes: ['`context build` 获取需求 P0 与上游；写前按 `domain-guide.md` §2/§4 判粒度/阶段/多迭代。'],
     owned: ['PRD', 'MOD', 'FEAT'],
     rules: [
       '编号与文件名按 `contracts/conventions/id-patterns.json` 且编号域一致（如 `prd-100-auth.md` ↔ `PRD-100`）。',
       'AC 可测（`LINT-AC-TESTABLE`）：前提/操作非空；预期禁模糊词（{fuzzy}），写可观察状态/返回值；`对应 FR` 引用已定义 FR，每条 FR 至少 1 条 AC。',
       'H2 标题/顺序与模板一致；禁全 `—` 假行、`<...>` 与占位符。',
       'MOD `所属总纲` 指向有效 PRD；FEAT `所属模块` 指向域一致的 MOD（`MOD-AUTH` ↔ `FEAT-AUTH-...`）。',
-      '需求故事化与可度量：PRD 写可度量目标与用户故事，FEAT §1 写“作为某角色，我希望某能力，以便某价值”及成功标准（指标=阈值）；每条 AC 独立可验收。',
+      '需求故事化与可度量：PRD 写可度量目标与用户故事，FEAT §1 写用户故事与成功标准（指标=阈值）；每条 AC 独立可验收。',
     ],
     gates: [
       'node docs/00-governance/scripts/sdlc-gate.cjs lint --path <PRD/MOD/FEAT 路径>',
@@ -218,7 +218,7 @@ const M = {
     ctxMode: 'task',
     refs: ['domain-guide.md', 'grilling-questions.md'],
     clarify: true,
-    ctxNotes: ['`context build --task <TASK编号>` 或 `--feature <FEAT编号>` 获取任务边界与快照规则；`--allow-draft-upstream` 仅限测试沙箱，正式门禁强制上游生效。'],
+    ctxNotes: ['新建用 `--feature <FEAT编号>`/省略（仓库尚无该 TASK 时勿传 `--task`，仅修订已有 TASK 才传）；先起草保存 TASK 文件再 `docpack build/verify --path <TASK 路径>`；`--allow-draft-upstream` 仅限测试沙箱，正式门禁强制上游生效。'],
     owned: ['TASK'],
     rules: [
       '固定 10 H2（无「例外登记」）：任务说明、引用区、生成区（工具写入禁手改）、开发任务清单、实现约束、自测要求、依赖与风险、完成判据、开放问题、变更记录；无版本摘要行。',
@@ -239,22 +239,23 @@ const M = {
     description: '按已就绪 TASK 执行代码实现、分支规范、write_scope 守卫与 JUnit 证据绑定，并编写交付说明（DELIVERY）。当用户要求按任务开发、实现功能、提交变更或写交付说明时触发。',
     trig: ['按 TASK 编码实现功能', '编码前后执行分支/CR/write_scope 守卫（`exec`/`check-diff`）', '编写 DELIVERY 交付说明'],
     notTrig: ['擅改 PRD/FEAT 业务口径（走 CR 交 sdlc-change-request）', '手改任务生成区或自批生效'],
-    role: ['按任务包快照与 write_scope 交付代码、测试与证据，写 DELIVERY', 'TASK（docpack 校验通过）+ 已生效 FEAT/TD/API/DB', 'sdlc-test-execution 与评审签发人', '禁改门禁脚本/模板/AGENTS.md 托管块/actors.yaml；未结 CR 禁编码（`EXEC-CR-GATE`）；禁编造测试证据'],
+    role: ['按任务包快照与 write_scope 交付代码、测试与证据，写 DELIVERY', 'TASK（docpack 校验通过）+ 已生效 FEAT/TD/API/DB', 'sdlc-test-execution 与评审签发人', '禁改门禁脚本/模板/AGENTS 托管块/actors.yaml；未结 CR 禁编码（`EXEC-CR-GATE`）；禁编造证据'],
     ctxMode: 'task',
     refs: ['implementation-guide.md'],
     clarify: false,
-    ctxNotes: ['离线层：生成区已内嵌所需切片；受控追读层仅在允许且确需核对时读 §2 白名单文件，上游变动须停手刷新。'],
+    ctxNotes: ['生成区已内嵌所需切片；确需时才读 §2 白名单文件，上游变动须刷新。', 'JUnit 必须存于 `.sdlc/evidence/*.xml`（否则 G5/G6 无法发现）；交付后 `context complete --run <IMPL_RUN_ID> --artifact <路径>`。'],
     owned: ['DELIVERY'],
     rules: [
-      '**必须由 prompt 明确指定 TASK 编号或路径**；未指定时仅只读列出候选并立即停止请用户指定，严禁自动选择或“仅一个任务包默认开工”；仅补交付说明不改代码，须核对任务包/代码/提交/验证事实。',
+      '**必须由 prompt 指定 TASK 编号或路径**；未指定时只读列候选并停止请用户指定，禁自动选或默认开工；仅补交付说明须核对任务包/代码/提交/验证事实。',
       '分支匹配 `{branchPat}`（示例 `{branchExample}`）且与 `--task` 一致（`EXEC-BRANCH-GATE`）。',
-      '改动须在 `write_scope` 内，托管禁改区（门禁/模板/规范/脚本/actors.yaml/AGENTS.md 等）一律拦截（`EXEC-SCOPE-GATE`）；存在未结清 CR 时报 `EXEC-CR-GATE` 阻断编码。',
-      'DELIVERY 固定 H2 含「2. 逐章自检结果」（只填真实门禁退出码、测试报告证据，禁空话）与「6. Agent 参与情况」（如实披露 AI 生成范围）。',
+      '改动须在 `write_scope` 内，托管禁改区（门禁/模板/规范/脚本/actors.yaml/AGENTS.md 等）一律拦截（`EXEC-SCOPE-GATE`）；未结清 CR 报 `EXEC-CR-GATE` 阻断编码。',
+      'DELIVERY 固定 H2 含「2. 逐章自检结果」（填真实门禁退出码/测试证据）与「6. Agent 参与情况」（如实披露 AI 范围）。',
     ],
     gates: [
       'node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task <TASK编号>',
-      'node docs/00-governance/scripts/sdlc-gate.cjs exec --branch <当前分支名> --task <TASK编号>',
-      'node docs/00-governance/scripts/sdlc-gate.cjs lint --path <DELIVERY 路径> --junit <JUnit XML路径>',
+      'node docs/00-governance/scripts/sdlc-gate.cjs exec preflight --branch <当前分支名> --task <TASK编号> --run <Run Lease id> --role R6 --actor <actor-id>',
+      'node docs/00-governance/scripts/sdlc-gate.cjs lint --path <DELIVERY 路径> --junit .sdlc/evidence/junit.xml --commit <sha> --require-provenance --require-ci',
+      'node docs/00-governance/scripts/sdlc-gate.cjs context complete --run <IMPL_RUN_ID> --artifact .sdlc/evidence/junit.xml',
     ],
     review: 'code',
   },
@@ -289,13 +290,13 @@ const M = {
     ctxMode: 'skill',
     refs: ['execution-guide.md', 'result-docs-guide.md'],
     clarify: false,
-    ctxNotes: ['`context build` 装配归因回流 P0 规则与测试证据纪律。'],
+    ctxNotes: ['`context build` 装配归因回流 P0 与证据纪律。'],
     owned: ['TR', 'BUG'],
     rules: [
-      '编号：TR `{TR}`、BUG `{BUG}`；TR 状态受 `TRACE-TR-RELEASE-STATE` 校验（草稿/非准出不能支撑发布）。',
+      '编号：TR `{TR}`、BUG `{BUG}`；TR 状态受 `TRACE-TR-RELEASE-STATE` 校验（草稿/非准出不得发布）。',
       'JUnit 证据（`TRACE-COVERAGE-JUNIT`）：`trace --junit <XML>` 须存在绑定 AC 的 passed 且 0 failure/error。',
-      '逃逸归因（CR/BUG 必填，关闭前强制正式归因）：`root_cause_stage`（{stages}）、`escaped_upstream_doc`、`should_gate_have_caught`（{catchEnum}）；未关闭填 `{pending}`，关闭时 `yes|semantic` 须以 `gate_improvement_ref` 关联改进项（`yes`→新规则+变异测试 PR；`semantic`→新 Rubric+Golden Eval PR）。',
-      '48h SLA：上游根因确认归因后 48 小时内合入新规则/Rubric 与回归用例，把教训固化为永久代码资产。',
+      '逃逸归因（CR/BUG 必填）：`root_cause_stage`（{stages}）、`escaped_upstream_doc`、`should_gate_have_caught`（{catchEnum}）；未关闭填 `{pending}`，关闭时 `yes|semantic` 须以 `gate_improvement_ref` 关联改进项（`yes`→新规则+变异测试 PR；`semantic`→新 Rubric+Golden Eval PR）。',
+      '48h SLA：根因确认后 48 小时内合入新规则/Rubric 与回归用例，固化为永久资产。',
     ],
     gates: [
       'node docs/00-governance/scripts/sdlc-gate.cjs lint --path <TR 或 BUG 路径> --junit <JUnit XML路径>',
@@ -366,7 +367,7 @@ const M = {
     ],
     gates: [
       'node docs/00-governance/scripts/sdlc-gate.cjs lint --path <CR 路径>',
-      'node docs/00-governance/scripts/sdlc-gate.cjs exec --branch <当前分支名>',
+      'node docs/00-governance/scripts/sdlc-gate.cjs exec branch --branch <当前分支名>',
     ],
     review: 'independent',
   },
@@ -414,6 +415,8 @@ export function renderSkillMarkdown(skillName, contracts) {
   const startRoles = skillPerm?.allowed_start_roles || [];
   const roleHint = startRoles.length === 1 ? startRoles[0] : `<${startRoles.join('|')}>`;
   const defaultRole = startRoles[0] || 'R10';
+  const outputTypes = (skillPerm?.output_types || []).map(x => String(x).toLowerCase());
+  const outputFlag = outputTypes.length > 1 ? ` --output <${outputTypes.join('|')}>` : '';
 
   const L = [];
   L.push('---');
@@ -422,7 +425,7 @@ export function renderSkillMarkdown(skillName, contracts) {
   L.push(`version: "${meta.packVersion}"`);
   L.push('---');
   L.push('', `# ${m.cn}`, '');
-  L.push(`> 契约生成 pack ${meta.packVersion}/kit ${meta.kitVersion}/模板 ${meta.templateVersion}；硬约束以 \`contracts/\` 与 \`sdlc-gate\` 为准。`);
+  L.push(`> pack ${meta.packVersion}/kit ${meta.kitVersion}/模板 ${meta.templateVersion}；硬约束见 \`contracts/\` 与 \`sdlc-gate\`。`);
   L.push('');
 
   // 1
@@ -434,21 +437,22 @@ export function renderSkillMarkdown(skillName, contracts) {
   // 2
   L.push('## 2. 角色与上下游职责边界', '');
   L.push(`- 主责：${m.role[0]}`);
-  L.push(`- 启动授权：仅 ${startRoles.join(' / ') || '(无)'} 可在新会话执行本技能；角色权限唯一事实源为 \`contracts/roles/permissions.json\`，越权由 \`context build\` 拒绝并零写盘。`);
+  L.push(`- 启动授权：仅 ${startRoles.join(' / ') || '(无)'} 可执行；权限唯一事实源 \`contracts/roles/permissions.json\`，越权由 \`context build\` 拒绝并零写盘。`);
   L.push(`- 上游：${m.role[1]}`);
   L.push(`- 下游：${m.role[2]}`);
   L.push(`- 红线：${m.role[3]}`);
   const statusRule = skillName === 'sdlc-change-request'
     ? 'CR 无 `status`/`version`：只写「结论」「提出方确认」枚举；上游生效写入由 `approve` 完成。'
-    : '只写 `draft`（`in_review` 由 `review-submit` 写入）；禁手写 `effective`、代签、改头部摘要行。';
+    : '只写 `draft`（`in_review` 由评审工具写；`reviewed` 仅 TC/BUG 经 `review-card-sign` 写）；禁手写 effective/reviewed、代签、改摘要行。';
   L.push(`- 状态：${statusRule}`);
   L.push('');
 
   // 3
-  L.push('## 3. 上下文装配（唯一入口）', '', '项目根目录执行：', '', '```bash');
-  const baseCmd = `${gate} context build --skill ${skillName} --role ${roleHint}`;
+  L.push('## 3. 上下文装配（唯一入口）', '', '项目根执行：', '', '```bash');
+  const baseCmd = `${gate} context build --skill ${skillName} --role ${roleHint} --actor <actor-id>${outputFlag}`;
   if (m.ctxMode === 'task') {
-    L.push(`${baseCmd} --task <TASK编号>`);
+    if (skillName === 'sdlc-to-tasks') L.push(`${baseCmd} --feature <FEAT编号>`);
+    else L.push(`${baseCmd} --task <TASK编号>`);
   } else if (m.ctxMode === 'plain') {
     L.push(baseCmd);
   } else if (['sdlc-to-api', 'sdlc-to-tech-design', 'sdlc-to-database', 'sdlc-to-uiux'].includes(skillName)) {
@@ -461,13 +465,13 @@ export function renderSkillMarkdown(skillName, contracts) {
   if (m.refs?.length) L.push(`- **必读 references**：${m.refs.map(r => `\`references/${r}\``).join('、')}（先读相关章节）。`);
   L.push('- P0 全注入；非 P0 按相关性在 1200 token 内裁剪（`--max-tokens` 调，省略见 `omittedNonP0Ids`）。');
   L.push('');
-  L.push('**执行前门禁（任一不通过仅报阻断原因与待澄清问题，不写文件）**：');
-  L.push('- **意图范围**：操作/目标/范围不明先只读排查，唯一可推断时列依据并**请用户确认后才写**；多候选或无法推断即停；**不明确不写文件**。');
-  L.push('- **冲突阶段**：核对编号/路径/状态/归属与上游生效；已生效目标先判阶段（开发前/开发中/验收后），矛盾即停，不默认开发前；下游不改上游，变更走 CR。');
+  L.push('**执行前门禁（不通过仅报阻断原因与待澄清问题，不写文件）**：');
+  L.push('- **意图范围**：不明先只读排查，唯一可推断时列依据并**经用户确认才写**；多候选或无法推断即停，**不明确不写文件**。');
+  L.push('- **冲突阶段**：核对编号/路径/状态/归属与上游生效；已生效目标先判阶段（开发前/开发中/验收后），矛盾即停；下游不改上游，变更走 CR。');
   if (m.refs?.length) {
-    L.push('- **规范上下文**：先读 `docs/standards/AGENTS.md` 与必读 `references/`，确认初始化并核对上游；不足或上游未生效即停列缺口，**禁编造/推测**。');
+    L.push('- **规范上下文**：先读 `docs/standards/AGENTS.md` 与必读 `references/`，核对上游生效；不足/未生效即停列缺口，**禁编造/推测**。');
   } else {
-    L.push('- **规范上下文**：先读 `docs/standards/AGENTS.md` 与适用规范条款（本技能无内置 references 目录），确认初始化并核对上游；不足或上游未生效即停列缺口，**禁编造/推测**。');
+    L.push('- **规范上下文**：先读 `docs/standards/AGENTS.md` 与适用规范条款（本技能无内置 references 目录），核对上游生效；不足/未生效即停列缺口，**禁编造/推测**。');
   }
   if (m.clarify) L.push('- **澄清前置（内联）**：按 sdlc-grilling 与 `references/grilling-questions.md` 分轮澄清给推荐结论，确认后写；无需先启动 sdlc-grilling，未决项记开放问题。');
   L.push('');
@@ -486,7 +490,7 @@ export function renderSkillMarkdown(skillName, contracts) {
     }
     L.push('');
   } else {
-    L.push(`- 不直接产出受管业务规格文档；评审报告由 \`review-submit\` 自动生成。角色登记：\`${rolesRel}\`，签发人注册表：\`${ownersRel}\`（严格模式唯一事实源；仅 legacy 兼容项目使用 \`${legacyOwnersRel}\`）。`, '');
+    L.push(`- 不直接产出受管业务规格文档；评审报告由 \`review-submit\` 自动生成。业务角色词典：\`${rolesRel}\`（仅需求业务角色）；研发人员/签发人注册表：\`${ownersRel}\`（执行授权来自 \`contracts/roles/permissions.json\`，严格模式唯一事实源；仅 legacy 兼容项目使用 \`${legacyOwnersRel}\`）。`, '');
   }
   L.push('**硬约束要点**：');
   for (const r of m.rules) L.push(`- ${fill(r)}`);
@@ -508,28 +512,33 @@ export function renderSkillMarkdown(skillName, contracts) {
   if (cmdGates.length) { L.push('', '```bash'); for (const g of cmdGates) L.push(g); L.push('```'); }
   L.push('');
   for (const n of noteGates) L.push(`- 门禁说明：${n}`);
-  L.push('- **退出码**：0 通过；1 规则违规；2 环境/参数/版本锁（`INSTALL-VERSION-LOCK` 升 kit）或未知参数；3 待后续动作（迁移确认等）。');
-  const refCheckPhrase = m.refs?.length ? '模板与 `references/` 清单' : '模板与适用规范条款（本技能无内置 references）';
-  L.push(`- **执行后自检与规范 review（必做）**：跑完门禁，记录命令/退出码/证据等级（实测/推断/猜测）；对照开工前规范条款、${refCheckPhrase}逐项判定「符合/不适用/存在例外」+条款号+证据；「必须」不符先修正，否则例外登记并停交接；未执行禁写通过。`);
-  L.push('- **改动清单与漂移检查（必做）**：列出新增/修改/删除文件及摘要，核对已落实、位置正确、无冲突/重复/遗漏，文档/脚本/版本/测试/引用一致；涉 Git/发布核对工作区/提交/远端；漂移如实说明并处理，未处理列待处理并停交接，**不得称已完成**。');
+  L.push('- **退出码**：0 通过；1 规则违规；2 环境/参数/版本锁（INSTALL-VERSION-LOCK 升 kit）或未知参数；3 待后续动作。');
+  const refCheckPhrase = m.refs?.length ? '模板/references' : '模板/适用规范条款（本技能无内置 references）';
+  L.push(`- **执行后自检与规范 review（必做）**：记录命令/退出码/证据等级；对照规范/${refCheckPhrase} 逐项判定「符合/不适用/存在例外」+条款号+证据；「必须」不符先修正，否则登记例外并停交接；未执行禁写通过。`);
+  L.push('- **改动清单与漂移检查（必做）**：列出增删改文件与摘要，核对落实/位置/无冲突重复遗漏及文档/脚本/版本/测试/引用一致；涉 Git/发布核对工作区/提交/远端；漂移如实说明并处理，未处理停交接，**不得称已完成**。');
+  const emitsDeliverable = (m.owned && m.owned.length > 0) || ['sdlc-implement', 'sdlc-test-execution', 'sdlc-test-driven-development'].includes(skillName);
   if (skillName === 'sdlc-implement' || skillName === 'sdlc-test-execution') {
     L.push('- **交付**：状态动作、改动清单与漂移结论、自检退出码、评审要点、待确认项；不得代签。');
   } else {
-    L.push('- **交付**：状态动作、改动清单与漂移结论、自检退出码、评审要点、待确认项、下一步（独立评审→真人 `approve`）；不得改 `effective`/代签/改评审结论。');
+    const nextStep = emitsDeliverable ? '签发型→approve；非签发型→§6 签终审卡' : '无自有签发文档；按本节交付边界移交';
+    L.push(`- **交付**：状态、改动清单与漂移结论、自检退出码、评审要点、待确认项、下一步（${nextStep}）；不得改 effective/代签/改评审结论。`);
   }
 
   if (m.review === 'independent' || m.review === 'governance') {
     const sigOwned = m.owned.filter(t => types[t] && types[t].requiresApprovalSignature !== false);
     if (sigOwned.length > 0) {
-      L.push('', `隔离评审、整改与真人签发闭环见 §6（仅 ${sigOwned.join(' / ')} 走 approve，其他类型拒绝且零写盘）。`);
+      L.push('', `隔离评审、整改与真人签发见 §6（仅 ${sigOwned.join(' / ')} 走 approve，其他类型拒绝且零写盘）。`);
 
     const nonSigNotes = {
-      TC: '`TC` 用例集（多行表、无 `code`）不走签发：保持 `draft` 经 MR 评审与 `lint`/`trace` 0 error 闭环，禁标 `effective`。',
-      BUG: '`BUG` 缺陷表（多行表、无 `code`）不走签发：按行状态与逃逸归因门禁（关闭行禁待归因、关联 `gate_improvement_ref`）与 MR 评审闭环，禁标文档 `effective`。',
+      TC: '`TC` 不走 `approve`：编排评审 accept 后须非作者人类 `review-card → review-card-payload → 离线签名 → review-card-sign` 才锁定 `reviewed`（严格模式 G3/lint/docpack 校验签名链，永不 `effective`）；`review-pack`/`approve` 拒绝。',
+      BUG: '`BUG` 不走 `approve`：可走编排 `review-submit`（非必须），accept 后须非作者人类 `review-card → review-card-payload → 离线签名 → review-card-sign` 才锁定 `reviewed`（严格模式 lint 校验签名链）；关闭行须逃逸归因+`gate_improvement_ref`，禁标 `effective`。',
     };
     for (const t of m.owned.filter(x => types[x] && types[x].requiresApprovalSignature === false)) {
       if (nonSigNotes[t]) L.push(`- ${nonSigNotes[t]}`);
     }
+    } else if (m.owned.length > 0) {
+      L.push('', '交付边界：', '');
+      L.push('- `CR`（requiresApprovalSignature=false）无 `status`/`version`，不走 `review-pack`/`approve`（工具拒绝）；编排 `review-submit` 可用非必须（accept 后须 `review-card → review-card-payload → 离线签名 → review-card-sign` 进入 `cr_closure`，签名不改 CR status）；按 §4 的结论/提出方确认状态机与 §5 `lint`/`exec`（`EXEC-CR-GATE`）闭环。');
     } else {
       L.push('', '治理交付边界：', '');
       L.push('- 本技能不产出需签发的业务规格；按角色权限执行 `stage-check`、`handoff`、`rework`、`converge` 与规则审计；不得代替人类签发。');
@@ -537,14 +546,15 @@ export function renderSkillMarkdown(skillName, contracts) {
   } else if (m.review === 'code') {
     L.push('', '代码与证据闭环：', '');
     L.push('- 代码与测试经 MR + CI 门禁（`lint` / `trace --junit <JUnit XML>` / `exec preflight`）全绿后由人工评审合入，不走 `approve`。');
-    L.push('- `DELIVERY`（无 `code`/`status`/`version`）随代码同 MR 提交，靠上方 `lint --path` + MR 评审闭环；禁调 `review-pack`/`review-submit`/`approve`（工具拒绝）。');
+    if (skillName === 'sdlc-implement') {
+      L.push('- `DELIVERY`（无 `code`/`status`/`version`）随代码 MR 提交，必须走 §6 编排评审并经非作者人类 `review-card-payload → 离线签名 → review-card-sign` 签终审卡后配 `lint --path` + MR 闭环；不走 `approve`。');
+    }
   } else {
     L.push('', '交付边界：', '');
     L.push(`- 本技能交付辅助成果，移交对应规格技能或项目负责人；不得自行签发任何正式文档为已生效（签发一律由 ${ownersRel} 登记的 kind: human 真人在独立评审通过后执行 \`approve --signature\`）。`);
   }
 
   // 6. Review / closure guidance conditioned on owned document types (signable vs non-signable)
-  const emitsDeliverable = (m.owned && m.owned.length > 0) || ['sdlc-implement', 'sdlc-test-execution', 'sdlc-test-driven-development'].includes(skillName);
   if (emitsDeliverable) {
     L.push('', '## 6. 独立评审', '');
     const ownedTypes = (m.owned || []).filter(t => types[t]);
@@ -553,23 +563,34 @@ export function renderSkillMarkdown(skillName, contracts) {
     const codeSkill = ['sdlc-implement', 'sdlc-test-execution', 'sdlc-test-driven-development'].includes(skillName);
     if (sigTypes.length > 0) {
       const sigList = sigTypes.join(' / ');
-      const sigNote = nonSigTypes.length > 0 ? `（仅 ${sigList}）` : '';
-      L.push(`1. \`review-self --file <路径> --role <角色>\`${sigNote}：自检，不替代独立评审。`);
-      L.push(`2. \`review-prepare --file <路径> --skill ${skillName} --role <角色> --run <本技能租约>\`：runner 可验证才自动派发，否则停下交人类按 \`review-prompt.md\` 派发。`);
-      L.push('3. `review-submit --file <路径> --report <结果> --role <评审角色>`：不通过按 findings 整改；3 轮 `REVIEW-ROUND-LIMIT` 升级 R2/R10；目标变更 `REVIEW-RESULT-STALE`。');
-      L.push('4. accept 后 `review-card` 生成终审卡，非作者授权人类 `approve`（高风险双签）。');
+      const sigNote = nonSigTypes.length > 0 ? `（仅 ${sigList} 走 approve）` : '';
+      L.push(`1. \`review-self --file <路径> --role <角色> --actor <作者>\`${sigNote}：自检，不替代独立评审。`);
+      L.push(`2. \`review-prepare --file <路径> --skill ${skillName} --role <角色> --actor <作者> --run <本技能租约>\`：runner 验证通过才派发，否则停下交人类按 \`.sdlc/reviews/<code>/prompt-rN.md\`。`);
+      L.push('3. `review-submit --file <路径> --report <结果> --role <评审角色> --actor <派发人>`：不通过按 findings 整改；3 轮 `REVIEW-ROUND-LIMIT` 升级 R2/R10；目标变更 `REVIEW-RESULT-STALE`。');
       if (nonSigTypes.length > 0) {
-        L.push(`- ${nonSigTypes.join(' / ')}（requiresApprovalSignature=false）不走 review/submit/approve，按 §5 MR/lint 门禁闭环。`);
+        L.push('4. `accept` 后 `review-card` 生成终审卡：签发型非作者人类 `approval-payload → 离线签名 → approve`；非签发型 `review-card-payload → 离线签名 → review-card-sign`（Agent 拒绝/零写盘；TC/BUG 签后写 `reviewed`）。');
+      } else {
+        L.push('4. accept 后 `review-card` 生成终审卡，非作者授权人类 `approve`（双签为组织可选，非机器强制）。');
+      }
+      if (nonSigTypes.length > 0) {
+        if (nonSigTypes.includes('TC')) {
+          L.push('- `TC` 不走 `approve`：编排评审 accept 后须 `review-card → review-card-payload → 离线签名 → review-card-sign` 才锁 `reviewed`（严格模式 G3/lint/docpack 校验签名链）；`review-pack`/`approve` 拒绝。');
+        }
+        if (nonSigTypes.includes('BUG')) {
+          L.push('- `BUG` 不走 `approve`：可走编排 `review-submit`（非必须），accept 后须 `review-card → review-card-payload → 离线签名 → review-card-sign` 才锁 `reviewed`；`review-pack`/`approve` 拒绝。');
+        }
       }
     } else if (codeSkill) {
       const produced = ownedTypes.length ? ownedTypes.join(' / ') : '代码与测试';
-      L.push(`- 产出 ${produced}（requiresApprovalSignature=false）不走 review-pack/review-submit/review-card/approve（工具拒绝）；按 §5 走 MR + CI（\`lint\`/\`trace --junit\`/\`exec preflight\`）。`);
       if (skillName === 'sdlc-implement') {
+        L.push(`- 产出 ${produced} 不走 \`approve\`（\`review-pack\`/\`approve\` 拒绝）；须走编排评审链 \`review-self → review-prepare → review-submit → review-card → review-card-payload → 离线签名 → review-card-sign\`，再按 §5 走 MR + CI。`);
         L.push('- TASK 等受管文档评审须用对应起草技能（如 `sdlc-to-tasks`）租约，不得以本技能或 DELIVERY 租约代评（`EXEC-LEASE-REQUIRED`）。');
+      } else {
+        L.push(`- 产出 ${produced} 不走 \`approve\`；由 §5 的 MR + CI（\`lint\`/\`trace --junit\`/\`exec preflight\`）验证证据。`);
       }
     } else {
       const produced = ownedTypes.length ? `产出 ${ownedTypes.join(' / ')} 均为` : '';
-      L.push(`- 本技能${produced}非签发类型（requiresApprovalSignature=false），不走 review-pack/review-submit/review-card/approve；按 §5 门禁与角色边界闭环。`);
+      L.push(`- 本技能${produced}非签发类型，不走 \`review-pack\`/\`approve\`；编排 \`review-submit\` 可用非必须（accept 后须 \`review-card → review-card-payload → 离线签名 → review-card-sign\` 闭环，不进入 approve；Agent 环境拒绝）；按 §5 门禁与角色边界闭环。`);
     }
   }
   return L.join('\n').replace(/\r?\n/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';

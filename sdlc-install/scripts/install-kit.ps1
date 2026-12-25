@@ -17,7 +17,7 @@
   3  需要后续动作（ACTION_REQUIRED）：
      - upgrade 检测到破坏性升级（主版本变化或 templateVersion 变化）且未加 -ApplyMigration：本脚本不写任何项目文件，仅输出预检影响与命令。
      - upgrade 已写盘（或已执行 -ApplyMigration 迁移），但迁移/升级后 sdlc-gate lint 仍存在 error（含迁移退回 in_review 后待重新评审签发的文档违规，或业务文档尚未符合 v2.0 契约）。
-     重要：migrate 绝不伪造评审人或签字。被退回的 legacy effective 文档标 legacy_review.legacy_unverified=true，必须经 review-pack -> Critic -> review-submit -> 真人 approve 重新生效。
+     重要：migrate 绝不伪造评审人或签字。被退回的 legacy effective 文档标 legacy_review.legacy_unverified=true，必须经 review-self -> review-prepare -> 独立 Critic -> review-submit -> review-card -> 真人 approve 重新生效（仅 16 类需签发文档）；DELIVERY/TC/BUG/CR 按各自非 approve 闭环处理（DELIVERY/TC/BUG/CR 须由非作者人类 review-card -> review-card-payload -> 离线签名 -> review-card-sign；TC/BUG 签后写 reviewed，DELIVERY/CR 不改 status；Agent 环境拒绝；G5 DELIVERY 在 strict 与 legacy 均强制校验该人类签名终审卡，legacy 仍需 actors.yaml 或 legacy owners.yaml 登记带非占位 public_key 的非作者 human；legacy 仅 G3/lint/docpack 对 TC/BUG 上游按历史状态兼容、不做机器验签）。
 
 .PARAMETER Action
 init | upgrade | check（默认 check）。支持位置参数或 -Action。
@@ -433,7 +433,7 @@ if ($isBreaking -and -not $ApplyMigration) {
         Write-Output "  新门禁规则下当前文档已有 error 级问题 $($preErrors.Count) 条（预检不修改任何文件）。"
         Write-Output "  迁移机制说明：migrate 保留正文内容，将未经 v2 签发链验证的旧‘已生效/已签署’文档退回 in_review 并归档到 legacy_review(legacy_unverified=true)，绝不伪造评审人或签字。"
         $preErrors | Select-Object -First 15 | ForEach-Object { Write-Output ("  - " + $_['file'] + " [" + $_['rule_id'] + "] " + $_['message']) }
-        Write-Output "  下一步：重新执行本命令并加 -ApplyMigration（所有改动自动备份到 .sdlc-backup/<时间戳>/），随后处理退回项：16 类需 approve 文档走 review-pack -> review-submit -> 真人 approve；CR/DELIVERY/TC/BUG 不走 approve（CR 按结论与提出方确认闭环，DELIVERY/TC/BUG 走 MR 评审与 lint/trace 门禁）。"
+        Write-Output "  下一步：重新执行本命令并加 -ApplyMigration（所有改动自动备份到 .sdlc-backup/<时间戳>/），随后处理退回项：16 类需 approve 文档走 review-self -> review-prepare -> 独立 Critic -> review-submit -> review-card -> 真人 approve；DELIVERY 必须走编排评审 review-self -> review-prepare -> review-submit -> review-card -> review-card-payload -> 离线签名 -> review-card-sign 后随代码 MR 合入（不走 approve）；TC/BUG/CR 不走 approve（CR 按结论与提出方确认闭环），TC/BUG 须经 review-card -> review-card-payload -> 离线签名 -> review-card-sign 后锁定 reviewed（Agent 环境拒绝）；TC/BUG 以 lint/trace 0 error 与 MR 闭环；G5 DELIVERY 在 strict 与 legacy 均强制校验人类签名终审卡（legacy 仍需 actors.yaml 或 legacy owners.yaml 登记带非占位 public_key 的非作者 human），显式 legacy 仅 G3/lint/docpack 对 TC/BUG 上游按历史状态兼容、不做机器验签。"
     }
     exit 3
 }
@@ -577,8 +577,9 @@ if ($Json) {
     Write-Output "  升级后 lint：error=$($postErrors.Count) warning=$($postWarnings.Count)（--skip-kit-lock）"
     $postErrors | Select-Object -First 20 | ForEach-Object { Write-Output ("  - " + $_['file'] + " [" + $_['rule_id'] + "] " + $_['message']) }
     if ($needAction) {
-        Write-Output "  [ACTION REQUIRED, exit 3] kit 文件已就位，但上述文档违规或迁移后退回评审项需处理后重新评审与真人 approve。"
-        Write-Output "  签发流程（仅限 requiresApprovalSignature=true 的 16 类文档）：node docs/00-governance/scripts/sdlc-gate.cjs review-self --file <文档> --role <R#> --actor <作者> -> review-prepare --file <文档> --skill <技能名> --role <R#> --actor <作者> --run <Run Lease id> -> Critic 独立评审 -> review-submit --file <文档> --report <critic.json> --role <R#> -> review-card --file <文档> -> approve --file <文档> --signer <actors.yaml 登记的非作者真人姓名> --role <R#> --signature <签名文件|base64>（CR/DELIVERY/TC/BUG 走各自非 approve 闭环，REVIEW 由 review-submit 自动生成）"
+        Write-Output "  [ACTION REQUIRED, exit 3] kit 文件已就位，但上述文档违规或迁移后退回评审项需处理后重新评审；16 类需签发文档由真人 approve，其余类型按非 approve 闭环处理。"
+        Write-Output "  签发流程（仅限 requiresApprovalSignature=true 的 16 类文档）：node docs/00-governance/scripts/sdlc-gate.cjs review-self --file <文档> --role <R#> --actor <作者> -> review-prepare --file <文档> --skill <技能名> --role <R#> --actor <作者> --run <Run Lease id> -> Critic 独立评审 -> review-submit --file <文档> --report <critic.json> --role <R#> --actor <评审派发人> -> review-card --file <文档> -> 真人 approval-payload 签名 -> approve --file <文档> --signer <actors.yaml 登记的非作者真人姓名> --role <R#> --date <YYYY-MM-DD> --signature <签名文件|base64>"
+        Write-Output "  非签发类型：DELIVERY/TC/BUG/CR 走编排评审自检->review-prepare->独立评审->review-submit->review-card -> review-card-payload -> 非作者人类离线签名 -> review-card-sign 形成人类签名终审卡后随 MR 合入（不走 approve；TC/BUG 签后写 reviewed，DELIVERY/CR 不改 status；Agent 环境拒绝）；G5 DELIVERY 在 strict 与 legacy 均强制校验该人类签名终审卡（legacy 仍需 actors.yaml 或 legacy owners.yaml 登记带非占位 public_key 的非作者 human），显式 legacy 仅 G3/lint/docpack 对 TC/BUG 上游按历史状态兼容、不做机器验签；review-status accepted 未生成卡：签发型 human_final_review_and_approve / 非签发型 generate_review_card；重新生成 review-card 会改变 card_sha256 使旧人类签名失效；REVIEW 由 review-submit 自动生成。"
     } else {
         Write-Output '  [OK] 升级完成且 v2.0 门禁无 error（exit 0）。'
     }

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { evaluateJunitProvenance } from './trace';
+import { evaluateJunitProvenance, validateJunitEvidenceXml } from './trace';
 
 /** 证据绑定规则（纯函数，可单测/变异）：测试与交付阶段门只承认真实落盘、可解析、无失败/跳过的 JUnit XML。 */
 export interface JunitEvidenceSummary {
@@ -22,8 +22,9 @@ export function inspectJunitEvidence(
   for (const f of files) {
     try {
       const raw = fs.readFileSync(path.join(dir, f), 'utf8');
-      const shapeOk = /<testsuite\b/.test(raw) && /<testcase\b/.test(raw) && !/<(failure|error|skipped)\b/i.test(raw);
-      if (!shapeOk) continue;
+      // 共享结构校验：良构 XML + 实际解析 testcase >=1 + 无坏标签/全部 passed（不接受注释/属性里的伪 testcase）。
+      const shape = validateJunitEvidenceXml(raw);
+      if (!shape.ok) continue;
       if (opts?.requireProvenance) {
         const prov = evaluateJunitProvenance(raw, opts.expectedCommit ?? null, opts.requireCi !== false);
         if (!prov.ok) {

@@ -17,6 +17,7 @@
   "states": [
     "draft",
     "self_reviewed",
+    "self_review_failed",
     "awaiting_independent_review",
     "independent_review_passed",
     "awaiting_human_review",

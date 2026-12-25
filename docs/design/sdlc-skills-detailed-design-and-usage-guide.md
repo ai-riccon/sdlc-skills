@@ -20,6 +20,7 @@
 | 独立 Critic | 与作者不同会话、不同运行、只读隔离的评审者；可由 已认证 Runner 自动派发，或由人类在新会话派发 |
 | 文档状态 | `draft → in_review → reviewed → effective → deprecated`；`TC` 评审通过后锁定 `reviewed` 且永不 `effective` |
 | docpack | 由 TASK 依据上游文档生成的确定性上下文切片；禁止手改生成区，上游变更须 `docpack refresh` |
+| doc-lint | 旧命令名/兼容薄包装（`doc-lint` 的 `.ps1` 脚本仍保留）；唯一 lint 入口为 `sdlc-gate.cjs lint`，本文出现的 `doc-lint` 均指 `sdlc-gate lint` |
 | 可读性标准 | `contracts/readability/standard.json` 的 RD-01～RD-12 与 12 维语义评分（最低 11/12，且无 0 分） |
 | 返工率 | `R_rework = W / H`（返工工作量/总工作量）；仅当 `claimedRework100xSupported=true` 时才允许宣称达到 `R_post ≤ R_baseline/100` |
 
@@ -106,7 +107,7 @@ flowchart TB
 **核心设计原则**
 
 1. **单一事实源**：角色权限、阶段、文档类型、评审、可读性、编码规范均来自 `contracts/`；模板与技能由 `tools/codegen` 生成，禁止手改生成产物造成漂移。
-2. **最小权限、显式授权**：每个 Agent run 只绑定一个角色，启动时由 `context build` 校验 `allowed_skills`、输出文档类型与 Run Lease。
+2. **最小权限、显式授权**：每个 Agent run 只绑定一个角色，启动时由 `context build` 按运行时字段 `skills.*.allowed_start_roles` / `output_types` 与 Run Lease 校验授权；`roles.allowed_skills` / `allowed_doc_types` 为 cross-check 声明性矩阵（由 codegen/一致性脚本交叉校验），不作为运行时唯一依据。
 3. **作者 ≠ 独立评审 ≠ 签批人**：作者做 `review-self` 但自检不等于独立评审；Critic 必须新会话/只读隔离；最终 `approve` 必须是非作者、具备 `signer_for` 的人类，Agent 环境拒绝签批。
 4. **上游变更即失效**：Handoff、评审结果、任务包切片均绑定哈希；上游或目标内容变化导致 `stale`，必须刷新/重评。
 5. **失败关闭**：权限、上下文、证据、评审或门禁任一不满足即阻断；不允许“先通过后补证据”。
@@ -117,7 +118,7 @@ flowchart TB
 | 对象 | 状态/约束 | 说明 |
 | --- | --- | --- |
 | 文档 | `draft → in_review → reviewed → effective → deprecated` | 生效文档变更必须走 `sdlc-change-request`；`TC` 评审后锁定为 `reviewed` 且 never effective |
-| Run Lease | `issued → active → expired/revoked` | 严格模式下 `exec implement` 必须持有有效 Lease；角色、技能、任务、输出文档不可越界 |
+| Run Lease | `active|completed|revoked`（过期由 `expires_at` 时间判定，不设独立 expired 状态） | 严格模式下 `exec implement` 必须持有有效 Lease；角色、技能、任务、输出文档不可越界 |
 | Handoff | `created → verified → stale` | 绑定 `from/to/task/inputs_sha256/policy_sha256`；输入或策略哈希变化即失效 |
 | CR | `待评审 / 处理中 / 已接受待迁移 / 已完成 / 已拒绝`，确认态 `待确认 / 已确认` | 未结清 CR 阻断实现 `EXEC-CR-GATE`；完成/拒绝需人工确认 |
 | 评审 | 作者自检 → 独立评审 → 人类终审 | 最多 3 轮；超限 `REVIEW-ROUND-LIMIT` 升级；内容变化导致 `REVIEW-RESULT-STALE` |
@@ -166,25 +167,25 @@ flowchart TB
 
 以下以 `contracts/roles/permissions.json` 为唯一权威；`可启动技能` 是 `context build` 的强校验集合。
 
-| 角色 | 技术部职责 | 可启动技能（仅此集合） | 可签批/联签文档（非作者） | 说明 |
+| 角色 | 技术部职责 | 可启动技能（仅此集合） | 可签批文档（非作者，单签即生效） | 说明 |
 | --- | --- | --- | --- | --- |
 | R1 需求负责人 | 需求访谈、PRD/MOD/FEAT、验收口径 | `sdlc-to-requirements`、`sdlc-grilling`、`sdlc-change-request` | PRD、MOD、FEAT、UIUX | 不能启动设计/开发技能；可作为 UIUX 非作者签批人 |
-| R2 技术方案/架构负责人 | TD/ADR、技术边界、接口/数据方案协调、代码评审 | `sdlc-to-tech-design`、`sdlc-grilling`、`sdlc-change-request` | TD、ADR、API、DB、TASK | 可对 API/DB/TASK 做非作者联签；不得直接签发需求/测试/发布 |
-| R3 API 契约负责人 | API 文档与 OpenAPI、字段/错误码/幂等 | `sdlc-to-api`、`sdlc-grilling`、`sdlc-change-request` | API | 与 R2 联签 API |
-| R4 数据库设计负责人 | 表结构、索引、精度、逻辑删除、回滚 | `sdlc-to-database`、`sdlc-grilling`、`sdlc-change-request` | DB | 与 R2 联签 DB |
-| R5 UI/UX 负责人 | 信息架构、交互/视觉说明、10 状态、文案映射 | `sdlc-to-uiux`、`sdlc-grilling`、`sdlc-change-request` | UIUX | 与 R1 联签 UIUX |
-| R6 开发实现负责人 | 任务拆解、TDD 编码、代码评审、交付说明 | `sdlc-to-tasks`、`sdlc-implement`、`sdlc-test-driven-development`、`sdlc-grilling`、`sdlc-change-request` | TASK | 与 R2 联签 TASK；作为代码评审角色参与评审；不得审批 TR/RELEASE |
-| R7 测试设计与执行负责人 | 测试计划/用例、执行、TR/BUG 登记 | `sdlc-to-testing`、`sdlc-test-execution`、`sdlc-grilling`、`sdlc-change-request` | TP、TR | 与 R10 联签 TP/TR；TC 为 reviewed 锁定 |
-| R8 发布负责人 | 发布计划、上线清单、回滚与灰度 | `sdlc-to-release`（仅 `--output release`）、`sdlc-grilling`、`sdlc-change-request` | RELEASE | 与 R10 联签 RELEASE；不得以 R8 身份生成 ITER |
-| R9 运维与安全负责人 | RUNBOOK、事故复盘、安全与合规文档 | `sdlc-to-operations`、`sdlc-grilling`、`sdlc-change-request` | RUNBOOK、INCIDENT、SECURITY | 与 R10 联签运维安全文档；不签发发布计划 |
+| R2 技术方案/架构负责人 | TD/ADR、技术边界、接口/数据方案协调、代码评审 | `sdlc-to-tech-design`、`sdlc-grilling`、`sdlc-change-request` | TD、ADR、API、DB、TASK | 可对 API/DB/TASK 做非作者签批（不强制双签）；不得直接签发需求/测试/发布 |
+| R3 API 契约负责人 | API 文档与 OpenAPI、字段/错误码/幂等 | `sdlc-to-api`、`sdlc-grilling`、`sdlc-change-request` | API | R3 或 R2 任一非作者签发即可（双签为组织可选，非机器强制） |
+| R4 数据库设计负责人 | 表结构、索引、精度、逻辑删除、回滚 | `sdlc-to-database`、`sdlc-grilling`、`sdlc-change-request` | DB | R4 或 R2 任一非作者签发即可（双签为组织可选，非机器强制） |
+| R5 UI/UX 负责人 | 信息架构、交互/视觉说明、10 状态、文案映射 | `sdlc-to-uiux`、`sdlc-grilling`、`sdlc-change-request` | UIUX | R5 或 R1 任一非作者签发即可（双签为组织可选，非机器强制） |
+| R6 开发实现负责人 | 任务拆解、TDD 编码、代码评审、交付说明 | `sdlc-to-tasks`、`sdlc-implement`、`sdlc-test-driven-development`、`sdlc-grilling`、`sdlc-change-request` | TASK | R6 或 R2 任一非作者签发 TASK（双签为组织可选，非机器强制）；作为代码评审角色参与评审；不得审批 TR/RELEASE |
+| R7 测试设计与执行负责人 | 测试计划/用例、执行、TR/BUG 登记 | `sdlc-to-testing`、`sdlc-test-execution`、`sdlc-grilling`、`sdlc-change-request` | TP、TR | R7 或 R10 任一非作者签发 TP/TR（双签为组织可选）；TC 仅 reviewed 锁定 |
+| R8 发布负责人 | 发布计划、上线清单、回滚与灰度 | `sdlc-to-release`（仅 `--output release`）、`sdlc-grilling`、`sdlc-change-request` | RELEASE | R8 或 R10 任一非作者签发 RELEASE（双签为组织可选）；不得以 R8 身份生成 ITER |
+| R9 运维与安全负责人 | RUNBOOK、事故复盘、安全与合规文档 | `sdlc-to-operations`、`sdlc-grilling`、`sdlc-change-request` | RUNBOOK、INCIDENT、SECURITY | R9 或 R10 任一非作者签发（双签为组织可选）；不签发发布计划 |
 | R10 治理与流程负责人 | 初始化/升级、追溯矩阵、审计、度量、复盘 | `sdlc-install`、`sdlc-governance`、`sdlc-grilling`、`sdlc-change-request`、`sdlc-to-release`（仅 `--output iter`） | PRD、MOD、FEAT、TD、ADR、TP、TR、ITER、RELEASE、RUNBOOK、INCIDENT、SECURITY | **R10 不可启动 `sdlc-to-requirements`**；不可签发 API、DB、UIUX、TASK（由对应角色负责） |
 
 > 说明：`allowed_doc_types` 表示该角色可起草/拥有的文档类型；`signer_for` 表示可对哪些文档做非作者签批。两者不等同，例如 R10 可签批 PRD 但不能启动 `sdlc-to-requirements`。
 
 ### 4.2 角色隔离与任务启动权限边界（强制）
 
-1. **一 run 一角色**：每个 Agent run 在启动时通过 `context build --skill <skill> --role <R#> --actor <actor-id> [--output <docType>] [--task <TASK-ID>]` 获取 Run Lease；角色不得在一次 run 中切换。
-2. **只允许允许集合**：角色启动不在 `allowed_skills` 的技能，立即返回 `ROLE-UNAUTHORIZED-SKILL` 且零写盘；输出文档类型不在 `allowed_doc_types` 范围内同样拒绝。
+1. **一 run 一角色**：每个 Agent run 在启动时通过 `context build --skill <skill> --role <R#> --actor <actor-id> [--output <docType>] [--feature <FEAT-ID>] [--task <TASK-ID>]` 获取 Run Lease（新建 TASK 不传 `--task`）；角色不得在一次 run 中切换。
+2. **只允许允许集合**：运行时按 `skills.*.allowed_start_roles` / `output_types`（及 `docTypes.*.authorRoles`）授权：角色启动未授权技能立即返回 `ROLE-UNAUTHORIZED-SKILL` 且零写盘，输出类型越权返回 `ROLE-UNAUTHORIZED-DOC`；`roles.allowed_skills` / `allowed_doc_types` 为声明性 cross-check 矩阵。
 3. **按任务启动需要明确对象**：`sdlc-implement`、`sdlc-test-driven-development` 与 TASK 级操作必须指定有效 TASK 编号/路径；无 TASK 或 TASK 未生效/切片不匹配即阻断。
 4. **角色包最小化**：用 `scripts/install-role-bundle.ps1 -Role <R#> -TargetDir <dir>` 为不同角色安装最小技能包（含 `role-bundle.json`）；任何角色包均不包含 `sdlc-install`/`sdlc-governance`（仅 R10 可用）。
 5. **切换角色必须重新授权**：换角色必须结束当前 run、重新 `context build` 生成新 Lease；不允许复用旧 Lease 继续写另一角色文档。
@@ -389,7 +390,7 @@ flowchart TB
 | 适用阶段 | G3 |
 | 优先级 | P0 |
 | 输入 | 生效上游文档、任务包模板、角色与写范围规则、依赖关系、分支命名规则、测试与验收要求 |
-| 输出 | `docs/tasks/TASK-...md`（draft → effective）及生成的任务上下文切片 |
+| 输出 | `docs/tasks/<域>/<特性>/<域>-task-<NN>-<NN>-<主题>.md`（如 `docs/tasks/auth-task-02-01-freeze.md`，draft → effective）及生成的任务上下文切片 |
 | 验收标准 | 10 个固定 H2 完整且无空节；`write_scope` 双声明一致、非空且最小化；`blocked_by` 有效且无循环；垂直闭环、可独立验收；§2 需读章节与生成区一致（切片集合匹配）；`docpack verify`、`doc-lint`、`trace` 均 0 错误；独立评审通过且非作者 R6/R2 人类签批 |
 
 #### 5.2.11 `sdlc-implement`
@@ -406,7 +407,7 @@ flowchart TB
 | 优先级 | P0 |
 | 输入 | 生效 TASK 与切片、Run Lease、代码库、分支（`feat/<域>/TASK-<模块>-<域>-<序号>[-slug]` 或 `fix/...`）、允许命令/受保护路径策略、CR 状态 |
 | 输出 | 代码与测试变更、提交记录、JUnit 证据、`docs/tasks/` 下 DELIVERY 交付说明、REVIEW 记录 |
-| 验收标准 | `exec preflight/all` 通过；分支与改动范围合规；TDD 真实失败→通过；DELIVERY 模板/证据完整；`converge` 无未闭环项；双轴（`spec_compliance` 与 `code_quality`）独立评审通过；`review-card` 后由非作者人类完成 MR 批准；G5 门通过 |
+| 验收标准 | `exec preflight/all` 通过；分支与改动范围合规；TDD 真实失败→通过；DELIVERY 模板/证据完整；`converge` 无未闭环项；双轴（`spec_compliance` 与 `code_quality`）独立评审通过；`review-card` 后由非作者人类完成终审卡离线签名（`review-card-payload → 离线签名 → review-card-sign`）并完成 MR 批准；G5 门通过 |
 
 #### 5.2.12 `sdlc-to-testing`
 
@@ -416,13 +417,13 @@ flowchart TB
 | 目标 | 产出 TP 与 TC，覆盖核心 AC 的正常、边界、无权限、并发/安全场景，形成可执行、可追踪、可复核的测试设计 |
 | 职责边界 | 只做测试计划与用例设计；不执行测试、不产出 TR/BUG（由 `sdlc-test-execution` 负责）；不擅自降低 AC 覆盖；不编造 AC/接口；不写真实 PII/密钥 |
 | 触发条件 | 进入 G3 设计测试；基于 FEAT/AC 与 TD/API 生成/修订 TP/TC；需要明确测试环境、数据与准入准出 |
-| 依赖关系 | 依赖生效 FEAT（FR/AC）、TD/API 设计；输出供 `sdlc-test-execution` 执行与 `trace` 追溯；作者/签批 R7（TP 与 R10 联签） |
-| 执行方式 | R7 手动启动；Agent 按模板起草并核验 AC 映射，`doc-lint/trace` 自动执行；独立评审；TP 由非作者 R7/R10 签批，TC 评审后锁定 |
+| 依赖关系 | 依赖生效 FEAT（FR/AC）、TD/API 设计；输出供 `sdlc-test-execution` 执行与 `trace` 追溯；作者 R7，TP 由 R7/R10 任一非作者签发（双签为组织可选） |
+| 执行方式 | R7 手动启动；Agent 按模板起草并核验 AC 映射，`doc-lint/trace` 自动执行；独立评审；TP 由非作者 R7/R10 签批，TC 经编排评审与人类签名终审卡（`review-card-payload`/`review-card-sign`）后锁定 reviewed |
 | 适用阶段 | G3 |
 | 优先级 | P1 |
 | 输入 | 生效 FEAT/FR/AC、TD/API 契约、风险清单、测试环境与数据约束、测试计划/用例模板 |
 | 输出 | `docs/testing/` 下 TP（draft → effective）与 TC（reviewed 锁定，永不 effective） |
-| 验收标准 | 每条核心 AC 至少覆盖正常/边界/无权限/并发（按适用性）；无孤立/幽灵 AC；TC 与 TP、AC 双向可追溯；不出现真实 PII/密钥；`doc-lint`/`trace` 0 错误；独立评审通过；TP 由非作者 R7/R10 人类签批，TC 冻结 |
+| 验收标准 | 每条核心 AC 至少覆盖正常/边界/无权限/并发（按适用性）；无孤立/幽灵 AC；TC 与 TP、AC 双向可追溯；不出现真实 PII/密钥；`doc-lint`/`trace` 0 错误；独立评审通过；TP 由非作者 R7/R10 人类签批；TC 完成非作者人类签名终审卡后锁定 `reviewed`（严格模式 G3（TC）/lint（TC/BUG）/docpack（引用 TC）校验签名链），永不 `effective` |
 
 #### 5.2.13 `sdlc-test-execution`
 
@@ -432,13 +433,13 @@ flowchart TB
 | 目标 | 基于锁定 TC 执行真实测试，生成 JUnit 证据与 TR 测试报告，登记 BUG 并追踪逃逸/根因与门禁改进闭环 |
 | 职责边界 | 只做测试执行、证据与 TR/BUG；不修改 TC 以迁就结果；不伪造 JUnit/CI 来源；不关闭无归因或缺少 `gate_improvement_ref` 的逃逸 BUG；不代替人类签批 TR |
 | 触发条件 | TC 已 reviewed 锁定、实现与测试环境就绪；需要执行验收/回归并出具 TR；发现缺陷需登记 BUG |
-| 依赖关系 | 依赖 TC、可运行实现、真实 JUnit XML（含 commit/CI 来源）；输出 TR/BUG 供 G6 准出、发布与 CR；作者/签批 R7（TR 与 R10 联签） |
+| 依赖关系 | 依赖 TC、可运行实现、真实 JUnit XML（含 commit/CI 来源）；输出 TR/BUG 供 G6 准出、发布与 CR；作者 R7，TR 由 R7/R10 任一非作者签发（双签为组织可选）；BUG 不走 approve（编排评审可用非必须） |
 | 执行方式 | R7 手动启动；Agent/测试执行器运行测试并保存证据，自动执行 `trace --junit --commit --require-provenance --require-ci` 与 `doc-lint/trace`；独立评审后 TR 由非作者 R7/R10 签批 |
 | 适用阶段 | G6 |
 | 优先级 | P0 |
 | 输入 | TC（reviewed）、测试环境/数据、实现版本、真实 JUnit XML、CI/commit 信息、缺陷与逃逸信息 |
 | 输出 | `docs/testing/` 下 TR（effective）与 BUG 登记；JUnit 证据归档 `.sdlc/evidence/`；归因/门禁改进记录 |
-| 验收标准 | JUnit 结果 0 failure/0 error 且 source 可验证；TR 结论为通过且模板/证据完整；每条核心 AC 有执行证据；BUG 修复含回归；逃逸 BUG 具备三项归因字段且 48 小时内给出 `gate_improvement_ref`；`doc-lint`/`trace` 0 错误；独立评审通过且非作者 R7/R10 人类签批；G6 门通过 |
+| 验收标准 | JUnit 结果 0 failure/0 error 且 provenance 字段完整并与 commit 一致（XML 自报字段校验，非密码学证明，真实性由 CI/MR 人工核验）；TR 结论为通过且模板/证据完整；每条核心 AC 有执行证据；BUG 修复含回归；逃逸 BUG 具备三项归因字段且 48 小时内给出 `gate_improvement_ref`；`doc-lint`/`trace` 0 错误；独立评审通过且非作者 R7/R10 人类签批；G6 门通过 |
 
 #### 5.2.14 `sdlc-to-release`
 
@@ -464,7 +465,7 @@ flowchart TB
 | 目标 | 产出可执行的 RUNBOOK、INCIDENT 复盘与 SECURITY 安全/合规文档，明确告警、处置、升级、回滚与安全隔离要求 |
 | 职责边界 | 只写运维/安全文档；不改发布计划/测试报告；不得写入真实密码、Token、私钥、完整连接串等敏感信息；高风险操作必须有审批、回滚与双人复核说明；不得自签 |
 | 触发条件 | G7 需要运维就绪 RUNBOOK；发生故障后写 INCIDENT；涉及安全/等保/权限/数据合规需写 SECURITY；运维流程变更 |
-| 依赖关系 | 依赖 RELEASE（发布方案）、TD 的 NFR/安全约束、SECURITY 依赖 TD；输出供 G7/G8、值守与安全审计；作者/签批 R9（与 R10 联签） |
+| 依赖关系 | 依赖 RELEASE（发布方案）、TD 的 NFR/安全约束、SECURITY 依赖 TD；输出供 G7/G8、值守与安全审计；作者 R9，由 R9/R10 任一非作者签发（双签为组织可选） |
 | 执行方式 | R9 手动启动；Agent 起草并运行敏感信息扫描/文档检查；独立评审后非作者 R9/R10 人类签批 |
 | 适用阶段 | G7（RUNBOOK 就绪）/ G8 及运维期（INCIDENT/SECURITY） |
 | 优先级 | P1 |
@@ -498,7 +499,7 @@ flowchart TB
 | --- | --- | --- | --- | --- | --- | --- |
 | `install.ps1`（仓库根） | 安装 16 个技能到 `~/.agents/skills`；不写业务文档；只移除哈希匹配的旧无前缀技能 | 人类手动运行；`-Target` 指定目录、`-Check` 只读差异、`-Force` 先备份到 `.sdlc-backup/<时间戳>` | G0 / P0 | 仓库技能目录、目标目录 | 目标技能目录、安装记录、备份目录 | 安装后 `install.ps1 -Check` 退出码 0；无未备份覆盖 |
 | `sdlc-install/scripts/install-kit.ps1` | 初始化/检查/升级项目治理基座与 kit；管理 `managed/replace/living/seed` 策略；不覆盖未标记业务文件 | 人类启动，`-Action init\|upgrade\|check`（默认 `check`）、`-ProjectRoot`、`-BackupConflicts`、`-ApplyMigration`（破坏性需显式）、`-Json`；自动脚本 | G0 / P0 | kit 源、项目根、现有文件/哈希 | `docs/00-governance/`、`.sdlc/*.yaml` 种子、备份、JSON 报告 | 退出码 0；`check` 无漂移；`managed` 仅换标记块；`living` 永不覆盖；冲突有备份；退出码 3 需人类确认 |
-| `docs/00-governance/scripts/sdlc-gate.cjs` | 确定性门禁主程序（自包含 1.7MB 单文件）；唯一业务规则执行引擎 | 由 Agent 在技能步骤、Git 钩子或 CI 自动执行；人类可手动排障；退出码 0/1/2/3 | 全阶段 / P0 | 项目文件、`.sdlc/` 配置、YAML/JSON、JUnit XML | 标准输出/JSON 报告、文档、REVIEW、审计/证据/租约 | 同一输入结果确定；错误码语义正确；不绕过权限/评审/哈希校验 |
+| `docs/00-governance/scripts/sdlc-gate.cjs` | 确定性门禁主程序（自包含单文件，约 1.9MB / 1,899,673 bytes）；唯一业务规则执行引擎 | 由 Agent 在技能步骤、Git 钩子或 CI 自动执行；人类可手动排障；退出码 0/1/2/3 | 全阶段 / P0 | 项目文件、`.sdlc/` 配置、YAML/JSON、JUnit XML | 标准输出/JSON 报告、文档、REVIEW、审计/证据/租约 | 同一输入结果确定；错误码语义正确；不绕过权限/评审/哈希校验 |
 | `docs/00-governance/scripts/sdlc-context.cjs` | `sdlc-gate context` 的兼容薄包装，自动定位主程序与项目根 | 自动/手动 | 全阶段 / P0 | 同 `context build/complete` | 上下文/Lease | 与主 CLI 行为一致，退出码透传 |
 | `docpack.ps1` | `docpack build/refresh/verify` 的薄包装，不实现独立逻辑 | 技能与 Agent 自动调用 | G3–G5 / P0 | TASK 与上游文档 | 切片/校验输出 | 与 `sdlc-gate docpack` 一致，退出码透传 |
 | `doc-lint.ps1` | 文档结构/模板/可读性/安全扫描入口的薄包装 | Agent/CI 自动执行 | 全阶段 / P0 | 文档路径与选项 | 诊断结果/退出码 | 与 `sdlc-gate lint` 一致 |
@@ -513,23 +514,25 @@ flowchart TB
 
 | 子命令/分组 | 目标 | 触发条件 | 关键输入 | 输出与验收 |
 | --- | --- | --- | --- | --- |
-| `context build\|complete` | 校验角色-技能-输出类型并签发/完成 Run Lease；越权零写盘 | 每次技能启动前、任务结束 | `--skill --role --actor [--output --task]` | `.sdlc/runs/run-*.yaml`；无权限返回 `ROLE-UNAUTHORIZED-SKILL` |
+| `context build` | 校验角色-技能-输出类型并签发 Run Lease；越权零写盘 | 每次技能启动前 | `--skill --role --actor [--output --feature --task]`（新建 TASK 不传 `--task`，用 `--feature`/省略；`--task` 仅修订已有 TASK） | `.sdlc/runs/run-*.yaml`；无权限返回 `ROLE-UNAUTHORIZED-SKILL` |
+| `context complete` | 完成/撤销 Run Lease（写审计指纹；completed 租约不可改回 active）；G5 要求至少一个已完成的 R6 实现租约 | 任务结束 / G5 收口 | `--run <Run Lease id> [--status completed\|revoked] [--artifact <证据路径>]` | `.sdlc/runs/run-*.yaml` 状态与审计事件 |
 | `lint` | 模板结构、可读性结构/语义、需求分层、安全/密钥、OpenAPI 一致性检查 | 文档起草/修改后、提交前、CI | 文档路径、`--all`、`--openapi` 等 | 诊断列表与退出码；0 错误方可进入评审 |
-| `trace` / `matrix` | 追溯链与 17 项矩阵校验、JUnit 证据与 AC/commit/CI 来源核验 | 文档完成、测试执行后、阶段门/发布前 | 文档、`--junit`、`--commit`、`--require-provenance`、`--require-ci` | 追溯/矩阵通过；JUnit 0 failure/error 且来源可信 |
-| `docpack build\|refresh\|verify` | 由 TASK 从上游生成/刷新/校验确定性上下文切片 | G3 建包；上游更新后刷新；G4 前校验 | TASK、上游文档、docpack 配置 | 生成区与上游一致；手改或上游变化触发失败 |
-| `exec cr\|branch\|scope\|upstream\|preflight\|command\|all` | 实现前授权与执行约束：CR 阻断、分支名、改动范围、上游生效/切片、Lease/环境、命令白名单 | G4 preflight、每次提交/评审前、CI | TASK、分支/diff、Lease、策略、命令记录 | 全部 pass；越界/CR 未结清/无 Lease/禁用命令 fail-closed |
+| `trace` / `matrix` | 追溯链与 17 项矩阵校验、JUnit 证据与 AC/commit/CI 来源核验（`lint --junit` 值缺值 exit 2；单独传 `--commit` 也按默认 `requireCi=true` 校验 provenance，缺 ci/错 commit 报 `TRACE-*`；JUnit 解析引号感知，testsuite/property 属性值内合法 `>`/`<` 不误拒；failure/error/skipped 按 local-name（最后一个 `:` 之后）识别，任意数量/前导冒号 QName 前缀如 `<j:failure>`/`<a:b:failure>`/`<:skipped>` 同样拒；`lint --junit` 与 `inspectJunitEvidence` 共用原始 XML 词法/良构扫描+实际 testcase 校验（不先全局删标签再拼接；注释/CDATA/处理指令 PI/DOCTYPE 仅合法位置跳过，标签内/属性内插入即拒、split-tag/非法构造 fail-closed；DOCTYPE 仅 prolog 根前一次且支持 `[ ... ]` 内部子集；PI 伪 testcase 不计有效、CDATA/注释/PI 文本中 `<failure>` 不误报；注释/CDATA/PI/属性伪 testcase、未闭合、空 suite 不列 valid）；`--all`：`check --all`/`trace --all`/`matrix --all` 含 exec，`lint --all` 仅 lint+trace，exec 由 `exec preflight` 独立执行） | 文档完成、测试执行后、阶段门/发布前 | 文档、`--junit`、`--commit`、`--require-provenance`、`--require-ci` | 追溯/矩阵通过；JUnit 0 failure/error 且 provenance 字段一致（XML 自报，非密码学证明）；`stage-check G5/G6` 只扫描 `.sdlc/evidence/*.xml` |
+| `docpack build\|refresh\|verify` | 由 TASK 从上游生成/刷新/校验确定性上下文切片；非外部引用统一权威解析：`引用的文档`（路径型/code型）/`定位`/link 若同时给出须全部指向同一 `ctx.docs` 受治理文档，不匹配/非受治理文件/伪造编号/未 `reviewed` TC fail-closed（切片只来自真实受治理文档，不得嵌入伪造内容；build/verify/lint 同口径）；上游状态一般须 `effective`，TC 引用须 `reviewed`/`locked`（严格模式校验人类签名终审卡链、永不 `effective`；显式 legacy 仅对 TC/BUG 上游按历史状态兼容不验签），仅精确匹配的例外补偿 TASK 对其 target 豁免 `effective`，BUG 等非签发按契约状态；TC 编号空/`—` 定位按编号回退（编号须真实存在于目标 TC 且大小写无关，显式定位不匹配仍拒） | G3 建包；上游更新后刷新；G4 前校验 | TASK、上游文档、docpack 配置 | 生成区与上游一致；手改或上游变化触发失败 |
+| `exec cr\|branch\|scope\|upstream\|preflight\|command\|all` | 实现前授权与执行约束：CR 阻断、分支名、改动范围、上游生效/切片、Lease/环境、命令白名单；`exec command --task <TASK> --command <命令>` 校验命令策略；路径保留 Git `-z` 原始字节（不 trim 首尾空白/不去引号）；CLI `--files`/`--path`/`--paths` 仅按逗号拆分不 trim 保留真实首尾空白（不能以首尾空白/控制字符或大小写变体绕过）且写域/受保护/工具产物匹配大小写不敏感；`converge` 同步保留真实路径与原始 `--files` 空白；`--base` 必须先解析为合法 commit（拒绝以 `-` 开头的选项注入/非法值，fail-closed，仅解析后的 hash 传给 git diff）；`check-diff --base` 即使配 `--files` 也先校验 base，`check-diff` 用 `-z` 原样解析支持非 ASCII/空白 docs 路径；非 git/无法读取 git status 即使传 `--files`/`--base` 也 fail-closed | G4 preflight、每次提交/评审前、CI | TASK、分支/diff、Lease、策略、命令记录 | 全部 pass；越界/CR 未结清/无 Lease/禁用命令 fail-closed |
 | `review-self` | 作者自检并产出结构化 self-review 结果 | 交付物完成后、独立评审前 | 目标文件、角色、作者 run | 自检记录；明确不能替代独立评审 |
 | `review-prepare` | 固化目标哈希快照并生成独立评审请求；按 Runner 能力自动派发或返回 `prompt_only` | 自检通过后 | 目标、技能、角色、run | `.sdlc/reviews/<code>/` 快照/`prompt-rN.md`/请求；能力未验证则 `awaiting_independent_review` |
 | `review-dispatch-plan` | 给出当前项目可用的评审派发方案（自动或人工） | 评审准备/排障 | runners 配置与能力 | 派发步骤/命令；不得声称未验证 Runner 可自动 |
 | `review-submit` | 校验 Critic 隔离声明、哈希、轮次与双轴结论，接收评审结果 | Critic 返回 JSON 后 | 目标、Critic 结果文件、角色 | 写入 REVIEW/评审状态；`REVIEWER-ISOLATION-UNVERIFIED`/`REVIEW-RESULT-STALE`/`REVIEW-ROUND-LIMIT` 正确拦截 |
-| `review-status` | 查询当前目标评审状态与轮次 | 任何评审节点 | 目标 | 状态/待办/轮次 |
-| `review-card` | 生成一页人类终审卡（目标、范围、约束、验收、风险/未决项、独立评审证据） | 独立评审通过后 | 目标与评审记录 | 人类可读终审卡；绑定当前目标哈希 |
+| `review-status` | 查询当前目标评审状态与轮次（返回 `next_action`、`human_signature_valid` 等；accepted 未生成卡：签发型 `human_final_review_and_approve`、非签发型 `generate_review_card`） | 任何评审节点 | 目标 | 状态/待办/轮次；`human_final_review_and_approve`/`generate_review_card`/`sign_review_card`/`human_sign_or_reject`/`human_mr_review_and_merge`/`completed`/`mr_review_and_merge`/`cr_closure`/`revise_then_review_self` |
+| `review-card` | 生成一页人类终审卡（目标、范围、约束、验收、风险/未决项、独立评审证据）；非签发型提示后续 `review-card-payload`/`review-card-sign`；重新生成会递增卡内 `card_generation` 并改变 `card_sha256`，使旧人类签名失效（当前状态内；本地整仓回滚仍属 R15 信任边界） | 独立评审通过后 | 目标与评审记录 | 人类可读终审卡；绑定当前目标哈希；非签发型生成后为待签状态 |
+| `review-card-payload` / `review-card-sign` | 仅非签发型（DELIVERY/TC/BUG/CR）：生成 `SDLC-REVIEW-CARD-v1` 载荷（绑定 file/target_hash/card_sha256/request_id/round/prompt_sha256/result_sha256/signer/role/date）→ 非作者人类离线签名 → 验签回写 `state.human_signature`（不改变 `card_sha256`）；TC/BUG 签后才写 `status=reviewed`；失败零写盘；Agent 环境 strict/legacy 均拒绝；旧签名在重新生成卡或替换卡/链后失效 | 非签发型 `review-card` 后、MR 前 | 文档、signer、role、date、signature | `APPROVAL-AGENT-FORBIDDEN`/`APPROVAL-SIGNATURE-*`/`ROLE-SIGNER-NOT-ALLOWED`/`REVIEW-RESULT-STALE`；G5 DELIVERY 在 strict 与 legacy 均强制校验签名卡；严格模式 G3 TC/lint TC·BUG/docpack 引用 TC 校验签名卡（显式 legacy 仅 G3/lint/docpack 对 TC/BUG 上游历史状态兼容、不验签；legacy G5 仍需 actors.yaml 或 owners.yaml 登记带非占位公钥的非作者 human） |
 | `approve` / `approval-payload` | 非作者人类签批/生成待签 payload；严格模式验签并拒绝 Agent 环境 | 人类最终评审通过后 | 文档、signer、签名、Lease/actor | 生效状态；作者/Agent/无权限者被拒；内容变化后旧签失效 |
 | `stage-check --phase Gx` | 校验阶段门出口条件 | G0–G8 每次阶段切换前 | 阶段、文档、Lease、证据、配置 | 通过/缺失项/退出码；未满足不得进入下一阶段 |
 | `handoff create\|verify` | 创建/校验阶段交接快照并检测 stale | 阶段门通过后、下游开始前 | `from/to/task/inputs`、策略 | `.sdlc/handoffs/` 记录；哈希变化即 stale |
 | `converge` | 汇总目标待整改项、评审发现与证据，判断是否闭环 | 评审整改后、交付前 | 目标与 findings | 闭环/未闭环清单；未闭环阻断 G5 |
 | `metrics` / `rework` / `rework-baseline` / `reflow` | 计算返工指标、记录基线、检测上游变更引发的重流 | G6/G8 与治理、变更后 | 审计/评审/证据/工作量数据 | 指标报告；无可靠基线/样本不足时 `claimedRework100xSupported=false` |
-| `exception` / `exception-payload` / `audit verify\|export\|push` | 例外登记与审计链校验/导出/推送 | 需要例外时、阶段门、G8 | 例外申请/审计记录/签名 | 例外有审批与到期；审计链可验证；不得用例外绕过 P0 红线 |
+| `exception` / `exception-payload` / `audit verify\|export\|push` | 例外登记（`EX-YYYY-NNN`，`.sdlc/exceptions/<id>.json`，固定 `schema_version=exception/v2.1`，`SDLC-EXCEPTION-v2` 签名载荷绑定全部控制字段含补偿任务内容哈希 `compensating_task_sha256`；strict/legacy 均须登记 R10 human + 非占位公钥 + 签名；`exception create` 与 `exception-payload` 在 Agent 环境 strict/legacy 全模式拒绝且零写盘；`SDLC-EXCEPTION-v2` canonical JSON 目标键为 `target`（非 `file`））与审计链校验/导出/推送 | 需要例外时、阶段门、G8 | 例外申请（`--file --actor --expires --compensating-review --reason --id --task-code --created-at [--allow-effective]` 与 `create --signature`）/审计记录/签名 | 例外有审批、目标哈希/到期/补偿任务（`TASK-EX-NN-NN`，自动生成并通过 lint/docpack verify；文件字节哈希须等于 `compensating_task_sha256`）校验；目标变化、篡改字段或补偿任务内容变化即失效；strict 禁用 legacy `docs/00-governance/exceptions.md`（受保护，仅显式 legacy 严格校验兼容）；审计链可验证；不得用例外绕过 P0 红线 |
 | `retry status\|resolve` | 记录/解决重试状态，防重复执行与盲重试 | 失败后需要重试时 | 对象与重试记录 | 每次重试可追溯；未解决不放行 |
 | `runners capability` | 探测/提示 Runner 自动派发能力与配置缺口 | 配置 `runners.yaml`、评审派发前 | `.sdlc/runners.yaml` | 能力矩阵/降级提示；未验证一律不得自动派发 |
 | `migrate` | 历史版本迁移/预演（当前非从 0 主链必需） | 明确升级迁移时人工触发 | 项目与目标版本 | 预演/迁移结果；不得在常规 0→1 流程中默认启用 |
@@ -548,7 +551,7 @@ flowchart TB
 | `scripts/test-pack.ps1` | 运行套件完整测试入口（契约/单元/E2E/v2.1 等） | 维护者/CI；P0 | 测试代码 | 测试结果 | 全部通过，无跳过造假 |
 | `evals/run-golden-eval.mjs` | 运行 golden 场景回归基线 | 维护者/CI；P0/P1 | `evals/golden` 数据集 | 评测报告 | 基线全部通过（当前基线 14/14） |
 | `evals/run-v21-eval.mjs` | 运行 v2.1 角色/评审/可读性/规则评测 | 维护者/CI；P0 | `evals/` 数据 | 评测报告 | 全部通过（当前基线 17/17） |
-| `scripts/run-full-flow-sim.mjs` | 端到端模拟 G0–G8 全流程（当前 78 断言） | 维护者/CI/发布前；P0 | 模拟项目与契约 | `evals/reports/full-flow-audit.json` | 全断言通过，覆盖角色越权、阶段门、评审、返工等 |
+| `scripts/run-full-flow-sim.mjs` | 端到端模拟 G0–G8 全流程（当前 82 断言） | 维护者/CI/发布前；P0 | 模拟项目与契约 | `evals/reports/full-flow-audit.json` | 全断言通过，覆盖角色越权、阶段门、评审、返工等 |
 | `scripts/run-simulated-evals.mjs` | 基于模拟项目的综合评测与行为回归 | 维护者/CI；P1 | 模拟场景配置 | 评测报告 | 通过且无新回归 |
 | `scripts/run-pilot-converge-closure.mjs` | 验证 pilot 场景下 converge 闭环与整改流程 | 维护者/CI；P1 | pilot 数据 | 报告 | 闭环成立；未闭环被拦截 |
 | `scripts/run-runner-equivalence.mjs` | 验证不同 Runner/工具接入下的等价行为与降级路径 | 维护者/CI；P1 | Runner 夹具 | 报告 | 自动/prompt_only 路径一致，不误放行 |
@@ -567,8 +570,8 @@ flowchart TB
 1. **每个交付物只需一次人类启动**：每个技能由对应人类角色发起，Agent 第一条命令必须执行 `context build` 获得有效 Run Lease；无权限/无上下文/无明确任务对象时停止并说明原因，不得“先做后补”。
 2. **方法类能力默认内联，不单独占一次人工流程**：`clarify=true` 的 7 个技能（需求、技术方案、API、数据库、UIUX、任务包、测试设计）在新建/实质修订前由 Agent 自动加载 grilling 提问法并分轮澄清；`sdlc-implement` 在当次 Run Lease 内自动执行 TDD（红→绿→重构）。人类不需要先手动启动 `sdlc-grilling` 或 `sdlc-test-driven-development` 再启动目标技能；独立启动这两个技能仅用于纯访谈/纯 TDD 复现或用户显式要求。内联不另签 Lease、不跨角色、不取消人类对阻塞性业务决策的确认。
 3. **执行顺序**：严格按 G0 → G1 → G2 → G3 → G4 → G5（每个 TASK）→ G6 → G7 → G8；同一阶段内先做 P0 主链项，再做 P1 条件项；条件项若不适用须在评审/阶段记录中写明理由。
-4. **文档交付顺序**：upstream 生效后再写 downstream；下游文档头部 `upstream` 必须引用真实生效文档 ID/路径；上游任何变化必须通过 CR/重流/刷新使下游重新校验。
-5. **评审闭环**：任何受管文档（DELIVERY/代码按代码评审）都要依次经过：作者 `review-self` → 独立 Critic（自动或人工新会话）→ `review-submit` → `review-card` → 非作者人类 `approve`。评审失败按 findings 整改并重评（Agent 自动循环）；最多 3 轮，超限升级至 R10/技术负责人裁决。
+4. **文档交付顺序**：upstream 按契约生效/锁定后再写 downstream（签发类 `effective`；TC 为 `reviewed`/`locked` 且严格模式人类签名链、永不 `effective`；仅精确匹配例外补偿 TASK 对 target 豁免 `effective`；BUG 等非签发按契约状态）；下游文档头部 `upstream` 必须引用真实生效文档 ID/路径；上游任何变化必须通过 CR/重流/刷新使下游重新校验。
+5. **评审闭环**：需签发的 16 类文档经过：作者 `review-self` → 独立 Critic（自动或人工新会话）→ `review-submit` → `review-card` → 非作者人类 `approve`。非签发类型不走 `approve`：`review-submit accept` 后先为 `independent_review_passed`，须由非作者人类完成 `review-card → review-card-payload → 离线签名 → review-card-sign`（`SDLC-REVIEW-CARD-v1` 载荷；Agent 环境拒绝、失败零写盘）；`DELIVERY` 签后随代码 MR 合入；`TC`/`BUG` 仅在 `review-card-sign` 成功后锁定 `reviewed`（`TC` 永不 `effective`）；`CR` 签后进入 `cr_closure`（不改 status）；重新生成 `review-card` 会递增 `card_generation` 并改变 `card_sha256`，使旧人类签名失效。G5 DELIVERY 在 strict 与 legacy 均强制校验有效人类签名终审卡链（手改 reviewed 被拒；legacy 项目仍需 `.sdlc/actors.yaml` 或 legacy `.sdlc/owners.yaml` 登记带非占位 `public_key` 的非作者 human）；严格模式 G3（TC）/lint（TC/BUG）/docpack（引用 TC）校验有效人类签名终审卡链；显式 legacy（`strict:false`+`strict_reason`）仅 G3/lint/docpack 对 TC/BUG 上游按历史状态兼容、不做机器验签。评审失败按 findings 整改并重评（Agent 自动循环）；最多 3 轮，超限升级至 R10/技术负责人裁决。
 6. **自动与手动的边界**：人类只负责必须由其决策的事项——启动对应角色技能、回答阻塞性业务问题、在 Runner 不支持自动派发时新建独立 Critic 会话、关键评审/最终签批与 Go/No-Go、角色/公钥/Constitution 等治理配置确认；其余工作（起草、编码、内联 grilling/TDD、docpack/lint/trace/exec 门禁、review 流程执行、整改重评、收敛、stage-check/handoff、证据与指标汇总）由 Agent 在权限内自动完成。配置文件与占位符（如 actors 公钥、Runner 能力）必须由人确认，不得让 Agent 自填后“已验证”。
 
 ### 7.2 G0 初始化与治理基座（进入软件研发前）
@@ -613,8 +616,8 @@ flowchart TB
 | --- | --- |
 | 目标 | 把生效需求与设计转化为可执行的测试设计（TP/TC）与可实现的原子任务包（TASK + docpack） |
 | 人类手动执行（角色） | **R6**：启动 `sdlc-to-tasks` 拆解 TASK 并生成 docpack（内联 grilling，无需先单独访谈）；**R7**：在 TASK 生效后启动 `sdlc-to-testing` 产出 TP/TC（内联 grilling）；**非作者签批人**：R2/R6 签 TASK，R7/R10 签 TP（TC 评审后锁定）；R7 主持测试设计门，R2/R6/R7 确认任务就绪门 |
-| 自动执行及触发 | Agent 自动 `context build`、内联 grilling、`docpack build/refresh/verify`、`doc-lint/trace`、评审闭环与自动整改；人类签批后自动 `stage-check --phase G3`、`handoff create` 到 G4；上游文档变化触发 `docpack refresh`、TASK/TP 重评 |
-| 先后顺序与优先级 | 1) R6 启动 TASK，Agent 内联 grilling 并拆解（P0，读取 FEAT+TD/API/DB）→ 2) `docpack build/verify` + TASK 独立评审/自动整改/签批（P0）→ 3) R7 启动 TP（P1，**依赖 TASK 生效**）→ 4) TC（P1，TP 生效后，锁定 reviewed）→ 5) Agent 自动 `stage-check G3` + handoff（P0） |
+| 自动执行及触发 | Agent 自动 `context build`（新建 TASK 用 `--feature` 或省略，不使用尚不存在的 `--task`）、内联 grilling、起草并保存 TASK 文件后 `docpack build/refresh/verify`、`doc-lint/trace`、评审闭环与自动整改；人类签批后自动 `stage-check --phase G3`、`handoff create` 到 G4；上游文档变化触发 `docpack refresh`、TASK/TP 重评 |
+| 先后顺序与优先级 | 1) R6 启动 TASK，Agent 内联 grilling 并拆解（P0，读取 FEAT+TD/API/DB）→ 2) 保存 TASK 草稿后 `docpack build/verify` + TASK 独立评审/自动整改/签批（P0）→ 3) R7 启动 TP（P1，**依赖 TASK 生效**）→ 4) TC（P1，TP 生效后，锁定 reviewed）→ 5) Agent 自动 `stage-check G3` + handoff（P0） |
 | 输入来源与格式 | 生效 FEAT/FR/AC、TD/API/契约、任务包/测试模板（Markdown）、`docpack` 配置（YAML/JSON）；测试数据不得含真实 PII/密钥 |
 | 输出内容与去向 | `docs/testing/` 下 TP（effective）/TC（reviewed）；`docs/tasks/` 下 TASK（effective）+ 任务上下文切片；REVIEW/handoff；供 G4 `exec preflight` |
 | 门禁与人类决策 | TP/TC/TASK 的 `doc-lint/trace` 0 错误；TC 无幽灵 AC、核心 AC 场景覆盖；TASK 固定 10 H2、`write_scope` 双声明一致、`blocked_by` 有效、切片匹配；独立评审 pass；非作者 R7/R10、R2/R6 人类签批；`stage-check --phase G3` 通过 |
@@ -625,7 +628,7 @@ flowchart TB
 | --- | --- |
 | 目标 | 在编码前验证 TASK、Run Lease、上游切片、CR、分支与命令策略，阻止无授权开工 |
 | 人类手动执行（角色） | **R6**：以 TASK 为对象启动 `sdlc-implement`（准备实现）；如 preflight 报阻断，R6/R2 处理任务或依赖，涉及基线变更由发起角色走 `sdlc-change-request` |
-| 自动执行及触发 | `context build` 生成 Lease（`--task TASK-...`）；Agent/钩子自动执行 `sdlc-gate exec preflight --task ...` 与 `exec all`；失败即停，不进入编码 |
+| 自动执行及触发 | `context build` 生成 Lease（`--task TASK-...`；`sdlc-implement` 输出 `delivery`）；Agent/钩子自动执行 `sdlc-gate exec preflight --task ...` 与 `exec all`（变更集解析 rename 双侧并合并工作区/未跟踪文件，`--files` 不遮蔽其他越界/受保护改动）；失败即停，不进入编码 |
 | 先后顺序与优先级 | 1) `context build`（P0）→ 2) `exec preflight`（P0）→ 3) `exec scope/branch/upstream/command` 预检（P0）→ 4) 创建合规分支（P0）→ 5) `stage-check --phase G4`（P0）→ 6) handoff G4→G5（P0） |
 | 输入来源与格式 | 生效 TASK 与切片、Lease、`.sdlc/config.yaml`/编码规范/受保护路径/允许命令、CR 列表、Git 分支状态 |
 | 输出内容与去向 | `.sdlc/runs/` Lease、exec 预检结果、合规分支（`feat/<域>/TASK-...` 或 `fix/...`）、handoff；供 G5 实现 |
@@ -636,12 +639,12 @@ flowchart TB
 | 项 | 内容 |
 | --- | --- |
 | 目标 | 在最小写范围内以 TDD 完成代码与测试，留存真实证据并完成独立代码评审与人类 MR 批准 |
-| 人类手动执行（角色） | **R6**：只启动一次 `sdlc-implement`（必须指定 TASK），无需再单独启动 `sdlc-test-driven-development`；由 Agent 在同一 Run Lease 内自动按 TDD 编写测试与实现、修复评审问题、生成 DELIVERY；**代码评审角色（R2/R6 等非作者）**：作为独立 Critic 评审或审阅评审结果；**非作者人类批准人**：查看 `review-card` 后完成 MR 批准 |
-| 自动执行及触发 | Agent 自动 `context build`、内联 TDD 红-绿-重构、`exec scope/branch/upstream/command`、真实测试与 JUnit 证据、`trace --junit`、`doc-lint`、`review-self`、`review-prepare`（自动派发或 `prompt_only`）、`review-submit`、`converge`、`review-card`；人类批准后自动 `stage-check --phase G5`、`handoff create` 到 G6；CI 在 push/MR 自动跑 lint/trace/测试 |
-| 先后顺序与优先级 | 1) 内联 TDD 红→绿→重构（P0）→ 2) 真实 JUnit 保存（P0）→ 3) DELIVERY 草稿（P0）→ 4) 自检 + 代码门禁（P0）→ 5) 独立代码评审（P0）→ 6) 按 findings 自动整改/重评（P0）→ 7) `converge`（P0）→ 8) 人类审阅 `review-card`/MR 批准（P0）→ 9) Agent 自动 `stage-check G5` + handoff G6（P0） |
+| 人类手动执行（角色） | **R6**：只启动一次 `sdlc-implement`（必须指定 TASK），无需再单独启动 `sdlc-test-driven-development`；由 Agent 在同一 Run Lease 内自动按 TDD 编写测试与实现、修复评审问题、生成 DELIVERY；**代码评审角色（R2/R6 等非作者）**：作为独立 Critic 评审或审阅评审结果；**非作者人类批准人**：查看 `review-card`，对 DELIVERY 完成 `review-card-payload → 离线签名 → review-card-sign` 终审卡签名并完成 MR 批准 |
+| 自动执行及触发 | Agent 自动 `context build`、内联 TDD 红-绿-重构、`exec scope/branch/upstream/command`、真实测试与 JUnit 证据（归档 `.sdlc/evidence/*.xml`，`stage-check G5/G6` 只扫描该目录）、`trace --junit`、`doc-lint`、`review-self`、`review-prepare`（自动派发或 `prompt_only`）、`review-submit`、`converge`、`review-card`、`context complete --run <IMPL_RUN_ID> --artifact <证据>`；人类签发 `review-card-payload`/`review-card-sign` 后自动 `stage-check --phase G5`、`handoff create` 到 G6；CI 在 push/MR 自动跑 lint/trace/测试 |
+| 先后顺序与优先级 | 1) 内联 TDD 红→绿→重构（P0）→ 2) 真实 JUnit 保存至 `.sdlc/evidence/`（P0）→ 3) DELIVERY 草稿（P0）→ 4) 自检 + 代码门禁（P0）→ 5) 独立代码评审（P0）→ 6) 按 findings 自动整改/重评（P0）→ 7) `converge`（P0）→ 8) 人类审阅 `review-card`/MR 批准（P0）→ 9) `context complete --run <IMPL_RUN_ID>` 收口租约（P0）→ 10) Agent 自动 `stage-check G5` + handoff G6（P0） |
 | 输入来源与格式 | TASK 切片、Lease、代码库与分支、允许命令/环境、测试框架与 JUnit XML、代码规范/受保护路径、CR 状态 |
-| 输出内容与去向 | `write_scope` 内代码/测试、提交、JUnit 证据（`.sdlc/evidence/`）、`docs/tasks/` DELIVERY、REVIEW 记录、handoff 到 G6；未闭环 findings 进入整改队列 |
-| 门禁与人类决策 | 真实 TDD 顺序；JUnit 0 failure/error 且可绑定；`exec`/`converge` pass；双轴 `spec_compliance` + `code_quality` 均 pass；`review-card` 后非作者人类批准；`stage-check --phase G5` 通过；不得出现受保护路径或范围外改动 |
+| 输出内容与去向 | `write_scope` 内代码/测试、提交、JUnit 证据（`.sdlc/evidence/*.xml`）、`docs/tasks/` DELIVERY、REVIEW 记录、handoff 到 G6；未闭环 findings 进入整改队列 |
+| 门禁与人类决策 | 真实 TDD 顺序；JUnit 位于 `.sdlc/evidence/*.xml`、经原始 XML 词法/良构扫描（注释/CDATA/PI/DOCTYPE 仅合法位置跳过，标签内/属性内插入或 split-tag 即拒；DOCTYPE 仅 prolog 根前一次且支持 `[ ... ]` 内部子集）且实际解析出 testcase（PI 伪 testcase 不计，CDATA/注释/PI 文本 `<failure>` 不误报）、0 failure/error（坏标签任意 QName 前缀均拒）并带 commit+ci provenance（仅 XML 自报字段，非密码学证明）；`exec`/`converge` pass（保留真实路径，首尾空白/大小写变体不得绕过）；双轴 `spec_compliance` + `code_quality` 均 pass；`review-card` 后非作者人类以 `review-card-payload → 离线签名 → review-card-sign` 签终审卡并批准；`stage-check --phase G5`（strict 与 legacy 均强制）要求 DELIVERY 完整评审链 + 人类签名终审卡（state/result/request/prompt/review-card/`state.human_signature` 与当前目标哈希一致并验签通过；legacy 项目仍需 actors.yaml 或 legacy owners.yaml 登记带非占位公钥的非作者 human）、已完成 R6 实现 Run Lease；不得出现受保护路径或范围外改动（`exec`/`converge` 保留 Git `-z` 真实路径、不 trim 首尾空白，路径匹配大小写不敏感不能以空白/大小写变体绕过，`exec --base` 仅接受合法 commit ref，非 git 即使传 `--files` 也 fail-closed） |
 
 ### 7.8 G6 集成测试与验收
 
@@ -649,7 +652,7 @@ flowchart TB
 | --- | --- |
 | 目标 | 在集成/验收环境执行锁定 TC，出具带真实 JUnit/CI 证据的 TR，登记并闭环 BUG |
 | 人类手动执行（角色） | **R7**：只启动 `sdlc-test-execution` 并提供测试环境/访问权限、确认归因与改进项；Agent 执行测试、保存证据、起草 TR/BUG；**非作者 R7/R10**：独立评审通过后签批 TR；R7 主持测试准出门 |
-| 自动执行及触发 | Agent/测试执行器自动运行测试命令、保存 JUnit 与 `trace --junit --commit --require-provenance --require-ci`、起草 TR/BUG、触发评审闭环与整改；人类签批后自动 `stage-check --phase G6`、`handoff create` G7；CI 自动校验 JUnit/commit 绑定 |
+| 自动执行及触发 | Agent/测试执行器自动运行测试命令、保存 JUnit 至 `.sdlc/evidence/*.xml` 并执行 `trace --junit --commit --require-provenance --require-ci`、起草 TR/BUG、触发评审闭环与整改；人类签批后自动 `stage-check --phase G6`（只扫描 `.sdlc/evidence/*.xml` 的 provenance JUnit）、`handoff create` G7；CI 自动校验 JUnit/commit 绑定 |
 | 先后顺序与优先级 | 1) 环境/数据准备与 TC 锁定确认（P0）→ 2) 执行真实测试并存证（P0）→ 3) BUG 登记/修复/回归（P0）→ 4) TR 起草+证据汇总（P0）→ 5) 独立评审+整改+非作者签批（P0）→ 6) BUG 归因/48h 门禁改进项（P0）→ 7) `stage-check G6`+handoff G7（P0） |
 | 输入来源与格式 | reviewed TC、实现提交/构建产物、测试环境、JUnit XML（含 commit/CI 来源）、BUG/逃逸信息、TR/BUG 模板 |
 | 输出内容与去向 | `docs/testing/` 下 TR（effective，结论=通过）与 BUG 表、`.sdlc/evidence/` JUnit 证据、归因记录、REVIEW/handoff；供 G7 发布 |
@@ -684,7 +687,7 @@ flowchart TB
 1. **基线生效后变更**：任何角色发现已生效/评审中文档需改，先启动 `sdlc-change-request` 写 CR → 独立评审与人类确认 → CR 结论“处理中/已接受待迁移”期间 `exec cr` 阻断下游实现；完成后更新受影响文档 → `docpack refresh` → 重新 `lint/trace`/必要时重评 → 更新 Handoff → 解除阻断。
 2. **上游变更导致下游失效**：`handoff verify`/`docpack verify`/`review-submit` 检测哈希变化并报 `stale`；不得静默继续；R10 或对应角色按 `reflow` 识别受影响对象，逐个刷新并重跑阶段门。
 3. **评审整改返工**：把 findings 转为可核对清单；修改后必须重跑对应门禁并重新走独立评审（旧评审因目标哈希变化自动失效）；禁止只改评审报告不改交付物。
-4. **例外处理**：仅允许契约支持的 `exception` 流程且必须人类批准、写明范围/到期/补偿控制；不得用例外绕过 P0 安全红线或作者/签批隔离。
+4. **例外处理**：仅允许契约支持的 `exception` 流程（`EX-YYYY-NNN`，`.sdlc/exceptions/<id>.json`，固定 `schema_version=exception/v2.1`，`SDLC-EXCEPTION-v2` 签名绑定全部控制字段含补偿任务内容哈希 `compensating_task_sha256`，R10 human + 非占位公钥 + `--signature`，≤7 天，自动生成 `TASK-EX-NN-NN` 补偿评审任务；`exception create` 与 `exception-payload` 在 strict 与 legacy 均拒绝 Agent 环境（含 config `agent_env_vars`）；strict 禁用 legacy `docs/00-governance/exceptions.md`，仅显式 legacy 严格校验兼容且该 md 受保护）且必须人类批准、写明范围/到期/补偿控制；目标内容变化、篡改字段、补偿任务路径不符或任务内容哈希变化（含 refresh 改写任务字节）即失效；不得用例外绕过 P0 安全红线或作者/签批隔离。
 
 ### 7.12 人类手动流程简化清单（Agent 代执行评估）
 
@@ -702,7 +705,7 @@ flowchart TB
 | S-08 | G8 人工收集 metrics、返工工时、审计记录并计算指标 | R10 只启动 `sdlc-governance`；Agent 自动运行 `audit verify/export`、`metrics`、`rework`、`rework-baseline`、`reflow`、`matrix/trace`，汇总证据与缺口 | R10/技术负责人确认基线、样本口径、复盘结论与改进项 owner/期限；未达统计门槛不得宣称 1/100 | 指标必须可复算；没有 measured 基线/样本不足时 `claimedRework100xSupported=false`；禁止美化数据 | **已落地**：gate 指标能力 + 指南明确 Agent 自动执行 |
 | S-09 | 人类回答所有访谈问题、人工逐条确认每个技术细节 | Agent 先自查文件/代码/契约，只把真正无法从上下文推断的**阻塞性业务决策**批量列给人类；能从已有上游/规范确定的冲突给推荐结论并请确认 | 业务范围/优先级/验收口径/合规取舍/角色权限等必须人类决策；确认后 Agent 才写 | 禁止编造事实、阈值或代替业务方拍板；未决项如实记开放问题 | **已落地**：`clarify` 内联文案 + grilling 行为不变；提示词强调“只问阻塞决策” |
 | S-10 | 人类承担所有文档编写、测试编写、TR/BUG 记录、运维文档与报告汇总 | Agent 在对应技能内起草全部受管文档、代码、测试、TR/BUG、RELEASE/RUNBOOK 与治理汇总，Human 仅评审/签批/决策 | 独立评审/人类终审、Go/No-Go、发布/运维高风险操作审批、事故决策 | 不允许 Agent 改 `effective`、代签、伪造 JUnit/CI/评审证据；高风险生产操作仍人控 | **已落地**：全部 16 技能既有职责；本次在指南中明确“人类只做决策与签批” |
-| S-11 | 需要自动派发独立 Critic 时人类手工复制 prompt、手工提交 JSON | Runner 五项隔离能力已验证时由 `review-prepare` 自动派发子 Agent；`review-submit` 自动接收；人工仅看 `review-card` | **若 Runner 未验证/工具不支持**：人类仍需新建独立会话并派发 `prompt-rN.md`；评审通过后人类签批 | 不得把“不支持自动派发”伪装成已自动；不得同会话自审；`REVIEWER-ISOLATION-UNVERIFIED`/`REVIEW-RESULT-STALE` 必须阻断 | **已落地（能力分级）**：默认 `prompt_only`，验证通过才自动；人工派发动作不可省 |
+| S-11 | 需要自动派发独立 Critic 时人类手工复制 prompt、手工提交 JSON | Runner 五项隔离能力已验证时由 `review-prepare` 自动派发子 Agent；`review-submit` 自动接收；人工看 `review-card`，并对非签发类型执行 `review-card-payload → 离线签名 → review-card-sign`（Agent 环境拒绝） | **若 Runner 未验证/工具不支持**：人类仍需新建独立会话并派发 `prompt-rN.md`；评审通过后人类签批/签终审卡 | 不得把“不支持自动派发”伪装成已自动；不得同会话自审；`REVIEWER-ISOLATION-UNVERIFIED`/`REVIEW-RESULT-STALE` 必须阻断 | **已落地（能力分级）**：默认 `prompt_only`，验证通过才自动；人工派发动作不可省 |
 | S-12 | 人类修改角色/公钥、Constitution、签批、CR 确认、Go/No-Go、生产变更审批 | **不委派给 Agent**：这些是审计/合规/业务责任的人类决策点，Agent 只能起草、预填、检查、报告差异 | 必须由对应人类角色执行并留痕 | 违反即审计无效/门禁拒绝；Agent `approve` 在 `SDLC_AGENT_RUN` 下拒绝 | **必须保留人类手动**（不得简化） |
 
 **简化后的清晰边界（速记）**：
@@ -937,6 +940,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-task
 - 模块/领域前缀与编号规则：<...>
 - 模板：task-pack-template.md；docpack 配置与分支规则
 【约束】
+- 先起草并保存 TASK 文件再运行 docpack build/verify（新建 TASK 时 context build 用 --feature 或省略，不传尚不存在的 --task）；
 - 每个 TASK 为垂直闭环切片、可独立实现与验收；固定 10 个 H2 不增不减；
 - write_scope 双声明必须一致、非空、最小化；blocked_by 必须引用真实任务且无环；
 - §2 需读章节必须与生成区/切片引用一致；不得手改生成区；
@@ -959,15 +963,16 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-impleme
 - TASK 切片/AC/write_scope：<路径>
 - 当前分支：<feat/<域>/TASK-... 或 fix/...>
 - 允许命令/受保护路径/CR 状态：<策略与查询结果>
-- 测试框架/JUnit 输出路径：<...>
+- 测试框架/JUnit 输出路径：`.sdlc/evidence/*.xml`（`stage-check G5/G6` 只扫描该目录）
 【约束】
 - 先执行 exec preflight/all；任何失败（无 Lease、CR 未结清、切片不匹配、范围/分支/命令违规）立即停止并报告；
 - 只改 write_scope 内文件；在本会话内自动按 sdlc-test-driven-development 做红→绿→重构（不要要求我先单独启动该技能），真实测试产 JUnit；
 - 基线文档变更必须走 sdlc-change-request；不得改受保护路径；
+- 交付后执行 `context complete --run <IMPL_RUN_ID> --artifact .sdlc/evidence/<junit>.xml` 收口 Run Lease；
 - 不得自行签批/改 effective；不得跳过独立评审。
 【预期产出】
-1) 代码与测试变更、提交记录；2) TDD 记录与真实 JUnit 证据；3) docs/tasks/ 下 DELIVERY 交付说明（模板完整、证据可核对）；4) exec/converge/doc-lint/trace 结果；5) 独立评审与人类审批所需材料。
-完成后执行 review-self → review-prepare；支持子 Agent 则派发独立会话评审，否则停下输出 prompt 等人类派发；按评审结果整改直至通过，之后生成 review-card 交非作者人类批准。
+1) 代码与测试变更、提交记录；2) TDD 记录与真实 JUnit 证据（`.sdlc/evidence/*.xml`）；3) docs/tasks/ 下 DELIVERY 交付说明（模板完整、证据可核对）；4) exec/converge/doc-lint/trace 结果与 `context complete` 记录；5) 独立评审与人类审批所需材料。
+完成后执行 review-self → review-prepare；支持子 Agent 则派发独立会话评审，否则停下输出 prompt 等人类派发；按评审结果整改直至通过，之后生成 review-card，并由非作者人类以 `review-card-payload → 离线签名 → review-card-sign` 签终审卡；G5 门禁校验完整评审链 + 人类签名终审卡（`state.human_signature` 验签）、已完成 Run Lease 与 `.sdlc/evidence/*.xml` JUnit。
 ```
 
 ### 8.12 `sdlc-to-testing`
@@ -991,7 +996,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-test
 - 不编造接口或 AC；缺口停止并列出待确认项。
 【预期产出】
 1) TP/TC 草稿与 AC 覆盖矩阵；2) 测试环境/数据/准入准出说明（TP）；3) 可执行 TC（含预期结果与证据要求）；4) doc-lint/trace 真实结果；5) 独立评审提交材料。
-完成后执行 review-self 与 review-prepare；TP 由非作者 R7/R10 人类签批，TC 经评审锁定为 reviewed，不得自行 effective。
+完成后执行 review-self 与 review-prepare；TP 由非作者 R7/R10 人类签批，TC 经独立评审与人类签名终审卡（`review-card-payload`/`review-card-sign`）后锁定为 reviewed，不得自行 effective。
 ```
 
 ### 8.13 `sdlc-test-execution`
@@ -1098,7 +1103,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-change-
 | 架构与契约门（G2） | TD/ADR/API/DB/UIUX 完成 | R2/R3/R4/R5 + 非作者签批人 | 契约匹配、IF 登记、P0/Constitution Check、独立评审 | 任一必做文档不通过不得进入 G3 |
 | 任务就绪与测试设计门（G3） | TASK/TP/TC 完成 | R6/R7/R2 + 非作者签批人 | docpack verify、10 H2、write_scope、TC 锁定与 AC 覆盖 | 重新拆解/补测并刷新切片 |
 | 开工授权（G4，每 TASK） | 编码前 | R6 + 自动门禁 | context Lease、exec preflight/all、CR 状态 | 阻断并修复阻塞，不得先写代码 |
-| 单任务代码评审（G5） | 实现与 DELIVERY 完成 | R6/R2 评审 + 非作者人类批准 | 双轴独立评审、JUnit、converge、review-card | findings 全闭环并重评；超轮次升级 |
+| 单任务代码评审（G5） | 实现与 DELIVERY 完成 | R6/R2 评审 + 非作者人类批准 | 双轴独立评审、完整评审链 + 人类签名终审卡（`state.human_signature` 验签）、`.sdlc/evidence/*.xml` JUnit、`context complete` 租约、converge、review-card | findings 全闭环并重评；超轮次升级；JUnit 不在 `.sdlc/evidence/`、缺人类签名终审卡或未收口 Run Lease 则 G5 失败 |
 | 测试准出门（G6） | TR/BUG 完成 | R7/R10 + 独立评审 | JUnit 0 failure/error + provenance/CI、TR=通过、BUG 闭环 | 修复/回归/重评，不得发布 |
 | 发布 Go/No-Go（G7） | RELEASE/RUNBOOK 完成 | R8/R10/R9 联合会签 | pre-release 0、矩阵、回滚、RUNBOOK、独立评审 | 调整发布范围/修复后重检 |
 | 上线复盘门（G8，R7 节点） | 上线后 | R8/R9/R10 与受影响角色 | 审计验证、metrics/返工、复盘与改进项 | 改进项立项/下一迭代跟踪，不通过不得关闭迭代 |
@@ -1138,15 +1143,15 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-change-
 
 | 编号 | 维度 | 验收检查点 | 验证方式 |
 | --- | --- | --- | --- |
-| AC-01 | 角色隔离 | R1–R10 启动不在 `allowed_skills` 的技能均返回 `ROLE-UNAUTHORIZED-SKILL` 且零写盘；R10 不能启动 `sdlc-to-requirements` | 负向测试/模拟：各角色逐一越权条目 + `run-full-flow-sim` |
+| AC-01 | 角色隔离 | R1–R10 启动不在 `skills.*.allowed_start_roles` 授权内的技能均返回 `ROLE-UNAUTHORIZED-SKILL` 且零写盘；输出类型越权返回 `ROLE-UNAUTHORIZED-DOC`；R10 不能启动 `sdlc-to-requirements`（`roles.allowed_skills` 为声明性 cross-check） | 负向测试/模拟：各角色逐一越权条目 + `run-full-flow-sim` |
 | AC-02 | 角色隔离 | 每个 run 仅一角色；换角色必须重新 `context build`；无有效 Lease 时 `exec implement` fail-closed | v21/e2e 测试与模拟运行 |
 | AC-03 | 角色隔离 | Agent Actor 无 `signer_for`；`SDLC_AGENT_RUN` 下 `approve` 被拒；作者不能签批自己的文档 | 负向用例与签批审计 |
 | AC-04 | 任务启动 | `sdlc-implement`/`sdlc-test-driven-development` 必须指定 TASK；未生效/切片不匹配/blocked_by 阻塞时不能开工 | 模拟缺失 TASK、上游变更、依赖阻塞场景 |
 | AC-05 | 流程衔接 | G0–G8 每阶段 `stage-check` 通过才可 handoff；handoff 绑定哈希，上游改动后 stale 并能阻断/重流 | 全流程模拟 + 变更重流场景 |
 | AC-06 | 流程衔接 | 上游 FEAT/TD/API 变更后，下游 docpack 校验失败/刷新可恢复，不允许旧切片静默通过 | `docpack verify`、`run-full-flow-sim` 变更场景 |
-| AC-07 | 评审门禁 | 评审流程强制 `review-self → review-prepare → 独立 Critic → review-submit → review-card → 非作者人类 approve`；自审/同会话/伪造隔离/目标变化均被拒 | `REVIEWER-ISOLATION-UNVERIFIED`、`REVIEW-RESULT-STALE`、`REVIEW-ROUND-LIMIT` 负向用例 |
+| AC-07 | 评审门禁 | 需签发文档强制 `review-self → review-prepare → 独立 Critic → review-submit → review-card → 非作者人类 approve`；非签发类型（DELIVERY/TC/BUG/CR）须走 `review-card → review-card-payload → 非作者人类离线签名 → review-card-sign`（G5 DELIVERY 在 strict 与 legacy 均强制校验签名卡；严格模式 G3 TC/lint TC·BUG/docpack 引用 TC 校验签名卡；显式 legacy 仅 G3/lint/docpack 对 TC/BUG 上游历史状态兼容不验签）；重新生成终审卡改变 `card_sha256` 使旧签名失效；自审/同会话/伪造隔离/目标变化/手改 reviewed 均被拒 | `REVIEWER-ISOLATION-UNVERIFIED`、`REVIEW-RESULT-STALE`、`REVIEW-ROUND-LIMIT`、`LINT-APPROVAL-STATE` 负向用例 |
 | AC-08 | 评审门禁 | 自动派发仅在 Runner 五项能力全 true 且 verified 时发生；否则返回 `prompt_only` 停下，不静默放行 | Runner 等价/降级测试与适配器测试 |
-| AC-09 | 交付质量 | 文档 lint（结构/可读性/需求分层/OpenAPI/密钥扫描）0 错误；12 维语义≥11 且无 0 分；核心 AC 被 TC 覆盖且 JUnit 证据可追溯 | `doc-lint --all`、`trace --junit --require-provenance --require-ci`、评测报告 |
+| AC-09 | 交付质量 | 文档 lint（结构/可读性/需求分层/OpenAPI/密钥扫描）0 错误；12 维语义≥11 且无 0 分（`score` 仅接受 JSON number 0–4 整数，低分 `passed=true` 拒绝）；核心 AC 被 TC 覆盖且 JUnit 原始 XML 良构可解析出实际 testcase（标签内/属性内插入清洗片段或 split-tag 等非良构拒，坏标签任意 QName 前缀拒）且证据可追溯（provenance 为 XML 自报字段校验，非密码学证明，真实性由 CI/MR 人工核验） | `sdlc-gate.cjs lint --all`（旧称 `doc-lint --all`；仅 lint+trace，exec 另行执行）、`trace --junit --require-provenance --require-ci`、评测报告 |
 | AC-10 | 交付质量 | G6 TR 通过前无 failure/error；G7 `pre-release` 0 错误；未结清 CR 阻断 `exec`；G8 audit 可验证 | 全流程模拟 + pre-release/exec/audit 用例 |
 | AC-11 | 返工指标 | 返工率按 `W/H` 口径计算并可由原始记录复算；无有效基线/样本/置信门槛时 `claimedRework100xSupported=false` | metrics 单测/评测与 G8 抽检 |
 | AC-12 | 套件卫生 | 16 个技能/模板/CLI 契约一致，无代码生成漂移、kit/dist 与供应链校验通过，全流程模拟无回归 | `node tools/codegen/generate.mjs --check`、`check-consistency.mjs`、`verify-kit.ps1`、`verify-supply-chain.mjs`、`run-full-flow-sim.mjs` |
@@ -1179,7 +1184,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-change-
 ## 12. 一页式执行速查
 
 1. **初始化**：R10 运行 `install.ps1` → `sdlc-install` 启动并执行 `install-kit.ps1 -Action init/check` → 填写 `.sdlc/*.yaml` → `stage-check --phase G0`。
-2. **每个技能启动**：人类角色发起 → `context build --skill ... --role ... --actor ... [--output ...] [--task ...]` → Agent 在边界内执行 → 自动门禁 → `review-self` → `review-prepare`（自动或 prompt_only）→ 独立评审 → `review-submit` → `review-card` → 非作者人类 `approve`。
+2. **每个技能启动**：人类角色发起 → `context build --skill ... --role ... --actor ... [--output ...] [--task ...]` → Agent 在边界内执行 → 自动门禁 → 需签发文档：`review-self` → `review-prepare`（自动或 prompt_only）→ 独立评审 → `review-submit` → `review-card` → 非作者人类 `approve`；非签发类型（DELIVERY/TC/BUG/CR）：同编排链到 `review-card` 后由非作者人类 `review-card-payload → 离线签名 → review-card-sign`（TC/BUG 签后锁定 `reviewed`，DELIVERY/CR 不改 status），再随 MR 合入（不 approve）。
 3. **每阶段出口**：`doc-lint`/`trace`（或对应门禁）→ 独立评审整改闭环 → `review-card`/人类审批 → `stage-check --phase Gx` → `handoff create` → 下一阶段。
 4. **编码任务**：G3 生效 TASK + docpack → G4 `exec preflight/all` + Lease → G5 TDD + JUnit + DELIVERY → 代码双轴评审 + 人类 MR 批准 → G6 `sdlc-test-execution`。
 5. **发布与复盘**：G6 TR 通过（JUnit provenance/CI）→ G7 `sdlc-to-release` + `sdlc-to-operations` + `pre-release` + Go/No-Go → G8 `sdlc-governance` metrics/返工/复盘，按真实数据判断是否达到 1/100 目标。

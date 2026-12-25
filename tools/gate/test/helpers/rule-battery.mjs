@@ -10,6 +10,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import {
   getUnitBase, initKitSandbox, writeDoc, writeFileEnsured, readText, renderDoc,
@@ -54,6 +56,78 @@ function getNoMatrixRoot() {
   fs.rmSync(path.join(root, "docs/00-governance/traceability-matrix.md"), { force: true });
   _noMatrixRoot = { root };
   return _noMatrixRoot;
+}
+
+let _strictChainRoot = null;
+/**
+ * strict 模式 TC 锁定防伪夹具：复制基线沙箱并开启 strict（无 Function 数据伪造），
+ * 用于验证手改 reviewed / 缺少人类签名终审卡链时 LINT-APPROVAL-STATE 与 TASK-UPSTREAM-NOT-EFFECTIVE 拒绝。
+ */
+function getStrictChainRoot() {
+  if (_strictChainRoot) return _strictChainRoot;
+  const base = getUnitBase();
+  const root = trackDir(fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-strict-chain-root-')));
+  fs.cpSync(base.root, root, { recursive: true });
+  writeFileEnsured(path.join(root, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: not_configured\naudit_anchor_reason: "rule-battery strict chain fixture"\n');
+  _strictChainRoot = { root };
+  return _strictChainRoot;
+}
+
+let _exceptionCompRoot = null;
+/**
+ * 例外补偿评审 TASK 正例夹具：复制基线沙箱、登记 licon human R10 公钥，并用真实 CLI
+ * 生成以 draft TC 为目标的签名例外与自动补偿 TASK（规则运行仍走传入的 lib/变异引擎）。
+ */
+function getExceptionCompRoot() {
+  if (_exceptionCompRoot) return _exceptionCompRoot;
+  const base = getUnitBase();
+  const root = trackDir(fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-exception-comp-')));
+  fs.cpSync(base.root, root, { recursive: true });
+  const pair = crypto.generateKeyPairSync('ed25519');
+  const pub = JSON.stringify(pair.publicKey.export({ type: 'spki', format: 'pem' }));
+  writeFileEnsured(path.join(root, '.sdlc/actors.yaml'), [
+    'actors:',
+    '  - id: licon',
+    '    kind: human',
+    '    name: 李聪',
+    '    roles: [R1, R10]',
+    `    public_key: ${pub}`,
+    '    active: true',
+    '',
+  ].join('\n'));
+  const cli = path.join(REPO_ROOT, 'tools/gate/dist/sdlc-gate.cjs');
+  const targetRel = SAMPLE_PLACEMENT.TC.relPath;
+  const now = Date.now();
+  const created = new Date(now).toISOString();
+  const expires = new Date(now + 2 * 86400000).toISOString();
+  const comp = new Date(now + 3 * 86400000).toISOString();
+  const id = 'EX-2026-901';
+  const taskCode = 'TASK-EX-09-01';
+  const argsBase = [
+    '--file', targetRel, '--actor', 'licon', '--expires', expires, '--compensating-review', comp,
+    '--reason', '补偿评审任务引用 draft 目标测试', '--id', id, '--task-code', taskCode, '--created-at', created,
+  ];
+  const payloadRun = spawnSync(process.execPath, [cli, 'exception-payload', ...argsBase, '--json'], { cwd: root, encoding: 'utf8' });
+  if (payloadRun.status !== 0) throw new Error(`例外补偿夹具 payload 生成失败：${payloadRun.stdout}\n${payloadRun.stderr}`);
+  const payload = JSON.parse(payloadRun.stdout).payload;
+  const sig = crypto.sign(null, Buffer.from(payload, 'utf8'), pair.privateKey).toString('base64');
+  const createRun = spawnSync(process.execPath, [cli, 'exception', 'create', ...argsBase, '--signature', sig, '--json'], { cwd: root, encoding: 'utf8' });
+  if (createRun.status !== 0) throw new Error(`例外补偿夹具 create 失败：${createRun.stdout}\n${createRun.stderr}`);
+  const createdJson = JSON.parse(createRun.stdout);
+  _exceptionCompRoot = { root, taskRel: String(createdJson.compensating_task_path || 'docs/tasks/ex/ex-task-09-01-compensating-review.md') };
+  return _exceptionCompRoot;
+}
+
+function taskWithReviewedTc() {
+  return appendRowByHeader(getUnitBase().docsRaw.TASK, 'task-refs', {
+    '引用的文档': SAMPLE_PLACEMENT.TC.relPath,
+    '来源': '仓库',
+    '定位': SAMPLE_PLACEMENT.TC.relPath,
+    '版本': 'v1.0',
+    '状态': '已评审',
+    '需读章节': '§1',
+    '校验值': '—',
+  });
 }
 
 function h2AboveAnchor(raw, anchor) {
@@ -380,10 +454,14 @@ export function getEnvRoots() {
   const junitPass = path.join(junitDir, 'junit-pass.xml');
   const junitMissing = path.join(junitDir, 'junit-missing.xml');
   const junitFail = path.join(junitDir, 'junit-fail.xml');
+  const junitEmpty = path.join(junitDir, 'junit-empty.xml');
+  const junitBad = path.join(junitDir, 'junit-bad.xml');
   fs.writeFileSync(junitPass, JUNIT_PASS_XML, 'utf8');
   fs.writeFileSync(junitMissing, JUNIT_MISSING_XML, 'utf8');
   fs.writeFileSync(junitFail, JUNIT_FAIL_XML, 'utf8');
-  _envRoots = { emptyRoot, unrecRoot, unrecRels, junitPass, junitMissing, junitFail };
+  fs.writeFileSync(junitEmpty, '', 'utf8');
+  fs.writeFileSync(junitBad, '<testsuites><testsuite name="S"><testcase name="t"/></testsuite>', 'utf8');
+  _envRoots = { emptyRoot, unrecRoot, unrecRels, junitPass, junitMissing, junitFail, junitDir, junitEmpty, junitBad };
   return _envRoots;
 }
 
@@ -432,6 +510,8 @@ export function buildCaseDefs(lib) {
         { name: '--rules 传未知 rule_id 必须 fail-closed', exitCode: 2, messageIncludes: '未知 rule_id', run: (c) => c.run({ paths: [B.FEAT], rules: ['NO-SUCH-RULE-XYZ'] }) },
         { name: '--exclude-rules 传未知 rule_id 必须 fail-closed', exitCode: 2, messageIncludes: '未知 rule_id', run: (c) => c.run({ paths: [B.FEAT], excludeRules: ['NO-SUCH-RULE-XYZ'] }) },
         { name: 'exec 未知子动作必须 fail-closed', exitCode: 2, messageIncludes: '未知 exec 子动作', run: (c) => c.run({ command: 'exec', families: ['exec'], execAction: 'bogus-action', paths: [B.FEAT] }) },
+        { name: 'check-diff --base 选项型注入值 fail-closed', exitCode: 2, messageIncludes: '--base', run: (c) => c.lib.runCheckDiff({ repoRoot: c.base.root, base: '--output=injected-out.txt', command: 'check' }) },
+        { name: 'check-diff --base 选项型注入值即使带 --files 也 fail-closed', exitCode: 2, messageIncludes: '--base', run: (c) => c.lib.runCheckDiff({ repoRoot: c.base.root, base: '--output=injected-out.txt', files: ['README.md'], command: 'check' }) },
       ]),
 
     def('LINT-FRONTMATTER-SCHEMA',
@@ -608,6 +688,10 @@ export function buildCaseDefs(lib) {
         { name: '自动化测试标识在 JUnit 证据中不存在', run: (c) => { const e = getEnvRoots(); return c.run({ families: ['trace'], paths: [B.TC], junit: e.junitMissing }); } },
         { name: 'JUnit 中对应测试用例失败（含 failure）', run: (c) => { const e = getEnvRoots(); return c.run({ families: ['trace'], paths: [B.TC], junit: e.junitFail }); } },
         { name: '关联验收标准列写“不覆盖”否定字样', run: (c) => c.run({ families: ['trace'], paths: [B.TC], overlay: { [B.TC]: mutateTableCell(tc(), 'test-cases', 0, '关联验收标准', '暂不测试（不覆盖）') } }) },
+        { name: 'lint --junit 指定文件不存在', messageIncludes: '--junit 指定文件不存在', run: (c) => { const e = getEnvRoots(); return c.run({ command: 'lint', families: ['lint'], paths: [B.PRD], junit: path.join(e.junitDir, 'no-such-junit.xml') }); } },
+        { name: 'lint --junit 指定路径不是文件（目录）', messageIncludes: '--junit 指定路径不是 XML 文件', run: (c) => { const e = getEnvRoots(); return c.run({ command: 'lint', families: ['lint'], paths: [B.PRD], junit: e.junitDir }); } },
+        { name: 'lint --junit 指定文件为空', messageIncludes: '--junit 文件为空', run: (c) => { const e = getEnvRoots(); return c.run({ command: 'lint', families: ['lint'], paths: [B.PRD], junit: e.junitEmpty }); } },
+        { name: 'lint --junit XML 无法解析', messageIncludes: '--junit XML 无法解析', run: (c) => { const e = getEnvRoots(); return c.run({ command: 'lint', families: ['lint'], paths: [B.PRD], junit: e.junitBad }); } },
       ]),
 
     def('TRACE-TR-RELEASE-STATE',
@@ -755,6 +839,7 @@ export function buildCaseDefs(lib) {
         { name: 'task-refs 引用仓库中不存在的上游编号', run: (c) => c.run({ paths: [B.TASK], command: 'check', overlay: { [B.TASK]: mutateTableCell(task(), 'task-refs', 0, '引用的文档', 'MOD-NOPE-99') } }) },
         { name: '上游 MOD 当前为 draft 未生效', run: (c) => c.run({ paths: [B.TASK], command: 'check', overlay: { [B.MOD]: setFrontmatterField(mod(), 'status', 'draft') } }) },
         { name: 'task-refs 改引 draft 状态的 DB 文档', run: (c) => c.run({ paths: [B.TASK], command: 'check', overlay: { [B.TASK]: mutateTableCell(task(), 'task-refs', 0, '引用的文档', 'DB-AUTH-001') } }) },
+        { name: 'task-refs 引用 draft 状态 TC 文档（未 reviewed 锁定）', messageIncludes: 'TC 需先完成独立评审并锁定为 reviewed', run: (c) => c.run({ paths: [B.TASK], command: 'check', overlay: { [B.TASK]: taskWithReviewedTc() } }) },
       ]),
 
     def('SEM-ROLE-REGISTRY',
@@ -1198,6 +1283,11 @@ export function buildCaseDefs(lib) {
         r = appendToSectionBody(r, '1. 业务概述', '经项目组复核确认，当前全部问题已关闭，无遗留风险。');
         return c.run({ paths: [B.FEAT], overlay: { [B.FEAT]: r } });
       } },
+      { name: 'strict 下 TC 手改 reviewed 缺少人类签名终审卡链', messageIncludes: '缺少有效的人类签名终审卡评审链', run: (c) => {
+        const sr = getStrictChainRoot();
+        const tcRaw = setFrontmatterField(readText(path.join(sr.root, B.TC)), 'status', 'reviewed');
+        return c.runAt(sr.root, { paths: [B.TC], overlay: { [B.TC]: tcRaw } });
+      } },
     ],
     'TRACE-COVERAGE-JUNIT': [
       { name: '无测试用例引用的孤立 AC 专属文案分支', messageIncludes: '未被任何测试用例在“关联验收标准”列有效引用（孤立 AC / 未覆盖）', run: (c) => {
@@ -1232,6 +1322,15 @@ export function buildCaseDefs(lib) {
   for (const d of P2_RULES) {
     if (EXTRA_NEGS_R6[d.ruleId]) d.neg.push(...EXTRA_NEGS_R6[d.ruleId]);
     if (d.ruleId === 'TASK-UPSTREAM-NOT-EFFECTIVE') {
+      d.neg.push({
+        name: 'strict 下 TC 标记 reviewed 但缺少有效人类签名终审卡链',
+        messageIncludes: '缺少有效的人类签名终审卡评审链',
+        run: (c) => {
+          const sr = getStrictChainRoot();
+          const tcRaw = setFrontmatterField(readText(path.join(sr.root, B.TC)), 'status', 'reviewed');
+          return c.runAt(sr.root, { paths: [B.TASK], command: 'check', overlay: { [B.TASK]: taskWithReviewedTc(), [B.TC]: tcRaw } });
+        },
+      });
       d.pos = (c) => {
         const safeRun = (fn) => {
           try { return fn(); } catch (e) { return { findings: [{ rule_id: 'TASK-UPSTREAM-NOT-EFFECTIVE', message: 'EXCEPTION:' + String(e.message || e) }], exitCode: 2 }; }
@@ -1255,9 +1354,23 @@ export function buildCaseDefs(lib) {
           command: 'check',
           overlay: { [B.FEAT]: featWithRefs },
         }));
+        // D: TC 上游 reviewed 锁定后通过（TC 分支跳过 effective 要求；TC draft 由反例验证报错）
+        const rD = safeRun(() => c.run({
+          paths: [B.TASK],
+          command: 'check',
+          overlay: { [B.TASK]: taskWithReviewedTc(), [B.TC]: setFrontmatterField(tc(), 'status', 'reviewed') },
+        }));
+        // E: 合法例外补偿 TASK 引用 draft 目标（仅精确匹配登记的 compensating_task/code 且校验通过的例外豁免 effective）
+        let rE = { findings: [], exitCode: 0 };
+        try {
+          const comp = getExceptionCompRoot();
+          rE = safeRun(() => c.runAt(comp.root, { paths: [comp.taskRel], command: 'check' }));
+        } catch (e) {
+          rE = { findings: [{ rule_id: 'TASK-UPSTREAM-NOT-EFFECTIVE', message: 'EXCEPTION:' + String(e.message || e) }], exitCode: 2 };
+        }
         return {
-          findings: [...(rA.findings || []), ...(rB.findings || []), ...(rC.findings || [])],
-          exitCode: Math.max(rA.exitCode || 0, rB.exitCode || 0, rC.exitCode || 0),
+          findings: [...(rA.findings || []), ...(rB.findings || []), ...(rC.findings || []), ...(rD.findings || []), ...(rE.findings || [])],
+          exitCode: Math.max(rA.exitCode || 0, rB.exitCode || 0, rC.exitCode || 0, rD.exitCode || 0, rE.exitCode || 0),
         };
       };
     }

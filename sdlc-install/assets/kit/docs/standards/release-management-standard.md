@@ -7,7 +7,7 @@
 
 - 任务分支命名正则：`^(feat|fix)\/[a-z][a-z0-9-]*\/(TASK-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{2})(?:-[a-z0-9-]+)?$`（示例 feat/auth/TASK-AUTH-02-01）。
 - 发布计划类型 release-plan 的版本号字段（版本号）必须满足 ITER/版本正则 `ITER-[A-Za-z0-9-]+`，且文档自身版本标签为 `vX.Y` 格式。
-- 发布前须满足：全部引用 CR 已结清（EXEC-CR-GATE）、任务包上游已生效（TASK-UPSTREAM-NOT-EFFECTIVE）、测试报告结论在 待评审/通过/有条件通过/不通过 内且满足门禁。
+- 发布前须满足：全部引用 CR 已结清（EXEC-CR-GATE）、任务包上游满足契约状态（一般 `effective`；TC 为 `reviewed`/`locked` 且严格模式须有效人类签名终审卡链、永不 `effective`；仅精确匹配的例外补偿 TASK 对其 target 豁免 `effective`；BUG 等非签发类型按契约状态；否则 `TASK-UPSTREAM-NOT-EFFECTIVE`）、测试报告结论在 待评审/通过/有条件通过/不通过 内且满足门禁。
 - 交付说明（delivery-note）采用交付事实字段（任务包、分支、提交范围）+ 评审/确认摘要，不再使用四段式自由模板。
 <!-- codegen:end -->
 

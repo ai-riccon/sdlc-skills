@@ -9,9 +9,9 @@ import {
 } from './doc-model';
 import { docHashEq, getOpenQuestionIssues, isPlaceholderText, nonAllDashRows } from './rule-utils';
 import { computeFileBytesHash, isoNowPlus8, normalizeLfOnly, splitFrontmatter, stripHashPrefix } from './normalize';
-import { checkOrchestratedApproval, validateSignerRole } from './review-orchestrator';
+import { checkOrchestratedApproval, validateSignerRole, markReviewStateApproved } from './review-orchestrator';
 import { strictActorsEnabled, loadActors } from './rules/role-access';
-import { buildApprovalPayload, verifyApprovalSignature, detectAgentSigningEnvironment } from './approval-signature';
+import { buildApprovalPayload, verifyApprovalSignature, detectProjectAgentSigningEnvironment } from './approval-signature';
 import { appendAuditEvent } from './audit';
 import { isExceptionUsable } from './exceptions';
 import { computeVerdictFromItems, validateReviewResultShape, ReviewItem } from './verdict';
@@ -216,10 +216,10 @@ function findTargetDoc(ctx: RepoContext, targetArg: string): { doc?: Doc; absPat
 
 export function nonApprovalGateMessage(type: string): string {
   const map: Record<string, string> = {
-    CR: 'CR（变更请求）不走 review-pack / review-submit / approve 生效链（requiresApprovalSignature=false，无 version/status）。请按结论（待评审/处理中/已接受待迁移/已完成/已拒绝）与提出方确认（待确认/已确认）状态机处置，并用 lint 与 exec（EXEC-CR-GATE）校验结清；上游修订后由上游重新 approve 并刷新下游 docpack。',
-    DELIVERY: 'DELIVERY（交付说明）不走 review-pack / review-submit / approve（requiresApprovalSignature=false，无 code/status/version）。请随代码提交 MR，通过 lint / trace --junit / exec 机器门禁与 MR 人工评审闭环。',
-    TC: 'TC（测试用例集）为多行登记表（noCode=true，无文档级 code），不走 review-pack / review-submit / approve。请保持 draft/in_review 起草，经 MR 人工评审（需要时评审人核验头部评审/确认字段）并通过 lint / trace 门禁闭环。',
-    BUG: 'BUG（缺陷登记）为多行登记表（noCode=true，无文档级 code），不走 review-pack / review-submit / approve。请通过 lint / trace 与缺陷行逃逸归因门禁（关闭行禁待归因并须关联 gate_improvement_ref）及 MR 评审闭环。',
+    CR: 'CR（变更请求）不走 review-pack / approve 生效链（requiresApprovalSignature=false，无 version/status）。请按结论（待评审/处理中/已接受待迁移/已完成/已拒绝）与提出方确认（待确认/已确认）状态机处置，并用 lint 与 exec（EXEC-CR-GATE）校验结清；上游修订后由上游重新 approve 并刷新下游 docpack。',
+    DELIVERY: 'DELIVERY（交付说明）不走 review-pack / approve（requiresApprovalSignature=false，无 code/status/version）。必须走编排评审链 review-self → review-prepare → review-submit → review-card → review-card-payload → 非作者人类离线签名 → review-card-sign 形成人类签名终审卡，并随代码提交 MR 通过 lint / trace --junit / exec 机器门禁与人工评审闭环。',
+    TC: 'TC（测试用例集）为多行登记表（noCode=true，无文档级 code），不走 review-pack / approve（requiresApprovalSignature=false）。经编排评审链 review-self → review-prepare → review-submit（critic-result/v2.1）accept 后须 review-card → review-card-payload → 非作者人类离线签名 → review-card-sign，签名成功后锁定为 reviewed；并通过 lint / trace 门禁与 MR 评审闭环。',
+    BUG: 'BUG（缺陷登记）为多行登记表（noCode=true，无文档级 code），不走 review-pack / approve（requiresApprovalSignature=false）。可走编排 review-submit（critic-result/v2.1，非必须），接受后须 review-card → review-card-payload → 非作者人类离线签名 → review-card-sign 才锁定为 reviewed，并通过 lint / trace 与缺陷行逃逸归因门禁（关闭行禁待归因并须关联 gate_improvement_ref）及 MR 评审闭环。',
     REVIEW: 'REVIEW（评审报告）由 review-submit 机器生成并自动写入状态与哈希绑定（requiresApprovalSignature=false），禁止再对其执行 review-pack / review-submit / approve。',
   };
   return map[type] || `该文档类型 ${type} 的 requiresApprovalSignature=false，不走 review-pack / review-submit / approve 生效链，请按对应规范流程与 lint 门禁闭环。`;
@@ -737,18 +737,8 @@ export function approveDocument(opts: {
     return { ok: false, exitCode: 1, step: 'step0-locate', message: nonApprovalGateMessage(target.type) };
   }
   const strict = strictActorsEnabled(repoRoot);
-  // Agent 环境检测与 strict 解耦：任何项目状态下 Agent 会话都不得发起人类签发。
-  let extraAgentEnvVars: string[] = [];
-  {
-    const cfgAbs = path.join(repoRoot, '.sdlc', 'config.yaml');
-    if (fs.existsSync(cfgAbs)) {
-      try {
-        const cfg = YAML.parse(fs.readFileSync(cfgAbs, 'utf8'));
-        if (Array.isArray(cfg?.agent_env_vars)) extraAgentEnvVars = cfg.agent_env_vars.map((x: any) => String(x));
-      } catch { /* malformed config surfaces elsewhere; env detection still runs with contract defaults */ }
-    }
-  }
-  const agentEnv = detectAgentSigningEnvironment(process.env, extraAgentEnvVars);
+  // Agent 环境检测与 strict 解耦：任何项目状态下 Agent 会话都不得发起人类签发（统一读取 config.agent_env_vars）。
+  const agentEnv = detectProjectAgentSigningEnvironment(repoRoot, process.env);
   if (agentEnv) {
     return { ok: false, exitCode: 1, step: 'step1-human-signature', rule_id: 'APPROVAL-AGENT-FORBIDDEN', message: `APPROVAL-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），禁止由 Agent 会话发起人工签发；必须由人类在可信终端/硬件密钥环境执行 approve` };
   }
@@ -1029,6 +1019,14 @@ export function approveDocument(opts: {
       signature_algorithm: verifiedSignature?.algorithm || null, signature_sha256: verifiedSignature?.signature_sha256 || null,
     });
   } catch { /* audit log best effort; document itself is authoritative */ }
+
+  markReviewStateApproved(repoRoot, target, {
+    signer_id: owner.id,
+    signer_name: owner.name,
+    role: String(signerRole.role || opts.role || (signerActor?.roles?.[0]) || 'R10').toUpperCase(),
+    content_sha256: H,
+    signed_at: signedAt,
+  });
 
   return {
     ok: true,

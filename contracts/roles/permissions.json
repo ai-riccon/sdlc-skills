@@ -954,12 +954,17 @@
     ".sdlc/metrics/**",
     ".sdlc/converge/**",
     ".sdlc/approval-audit.jsonl",
+    ".sdlc/mcp-trust.json",
+    ".sdlc/cache/mcp/**",
+    ".sdlc/roles.yaml",
+    ".sdlc/exceptions/**",
     "contracts/**",
     "docs/standards/**",
     "docs/00-governance/scripts/**",
     "docs/00-governance/templates/**",
     "docs/00-governance/kit-manifest.json",
-    "docs/00-governance/gate-policy.json"
+    "docs/00-governance/gate-policy.json",
+    "docs/00-governance/exceptions.md"
   ],
   "agentForbidden": [
     "approve",

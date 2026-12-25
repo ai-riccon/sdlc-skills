@@ -70,6 +70,8 @@ test('V21-REVIEW: 独立评审闭环（prompt_only 停下 → 隔离校验 → �
   const lease = r.json.lease.run_id;
   r = F.runCli(root, ['review-self', '--file', doc.rel, '--role', 'R1', '--actor', 'licon', '--output', 'prd', '--json']);
   assert.equal(r.code, 0);
+  const stateAfterSelf = JSON.parse(fs.readFileSync(path.join(root, '.sdlc/reviews/PRD-100/state.json'), 'utf8'));
+  assert.equal(stateAfterSelf.status, 'self_reviewed', 'review-self 后 state.json status 应为 self_reviewed');
   r = F.runCli(root, ['review-prepare', '--file', doc.rel, '--skill', 'sdlc-to-requirements', '--role', 'R1', '--actor', 'licon', '--run', lease, '--json']);
   assert.equal(r.code, 3, 'prompt_only 停下等待人类派发属于 ACTION_REQUIRED（exit 3）');
   assert.equal(r.json.status, 'awaiting_independent_review');
@@ -132,6 +134,20 @@ test('V21-REVIEW: 独立评审闭环（prompt_only 停下 → 隔离校验 → �
   assert.match(updated, /status: effective/);
   assert.match(updated, /payload_sha256:/);
   assert.match(updated, /algorithm: ed25519/);
+  // approve 成功后 best-effort 同步评审状态机：approved + approved_at + approval 快照；review-status 返回 completed
+  const stateAfterApprove = JSON.parse(fs.readFileSync(path.join(root, '.sdlc/reviews/PRD-100/state.json'), 'utf8'));
+  assert.equal(stateAfterApprove.status, 'approved');
+  assert.ok(stateAfterApprove.approved_at, 'approve 后 state.json 应写 approved_at');
+  assert.equal(stateAfterApprove.approval?.signer_id, 'wangfang');
+  assert.equal(stateAfterApprove.approval?.signer_name, '王芳');
+  assert.equal(stateAfterApprove.approval?.role, 'R1');
+  assert.match(String(stateAfterApprove.approval?.content_sha256 || ''), /^sha256:[0-9a-f]{64}$/);
+  assert.ok(stateAfterApprove.approval?.signed_at);
+  const rsAfter = F.runCli(root, ['review-status', '--file', doc.rel, '--json']);
+  assert.equal(rsAfter.code, 0);
+  assert.equal(rsAfter.json.status, 'approved');
+  assert.equal(rsAfter.json.next_action, 'completed');
+  assert.equal(F.runCli(root, ['review-status', '--file', doc.rel, '--json']).json.message.includes('human_sign_or_reject'), false);
   // 审计日志 hash chain 必须完整且含签发事件；篡改后必报 AUDIT-CHAIN-BROKEN
   r = F.runCli(root, ['audit', 'verify', '--json']);
   assert.equal(r.code, 0, r.json.message);
@@ -198,7 +214,7 @@ test('V21-WORKFLOW: 阶段交接绑定上游哈希，上游变化即 FLOW-HANDOF
   const root = base.root;
   fs.writeFileSync(path.join(root, '.sdlc/actors.yaml'), ACTORS);
   fs.writeFileSync(path.join(root, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: not_configured\naudit_anchor_reason: "test fixture explicit anchor waiver"\n');
-  fs.writeFileSync(path.join(root, '.sdlc/constitution.yaml'), 'constitution:\n  - 人类负责关键评审与签发，Agent 不得签发。\n');
+  fs.writeFileSync(path.join(root, '.sdlc/constitution.yaml'), 'project: SDLC 测试项目\nprinciples:\n  - 人类负责关键评审与签发，Agent 不得签发。\n');
   fs.writeFileSync(path.join(root, '.sdlc/runners.yaml'), 'active_adapter: ""\nrunners:\n  - id: auto-subagent\n    capabilities: { subagent_dispatch: true, fresh_context: true, read_only_sandbox: true, separate_workspace: true, verifiable_session_id: true, subagent_dispatch_verified: true }\n');
   const cr = LIB.createHandoff({ repoRoot: root, phase: 'G0', fromRole: 'R10', toRole: 'R1', toSkill: 'sdlc-to-requirements', actor: 'licon' });
   assert.equal(cr.ok, true, cr.message);
@@ -322,28 +338,48 @@ test('V21-EXCEPTION: R10 人类验签紧急例外 ≤7 天，自动生成补偿�
   const reason = '生产阻断缺陷紧急放行';
   let r = F.runCli(root, ['exception-payload', '--file', doc.rel, '--actor', 'licon', '--expires', expires, '--compensating-review', comp, '--reason', reason, '--json']);
   assert.equal(r.code, 0, r.json?.message);
+  const payloadText = r.json.payload;
+  const payloadMeta = r.json;
+  assert.match(String(payloadMeta.exception_id), /^EX-\d{4}-\d{3}$/, '例外编号必须符合契约 EX-YYYY-NNN');
+  assert.match(String(payloadMeta.compensating_task_code), /^TASK-EX-\d{2}-\d{2}$/);
+  assert.ok(String(payloadMeta.created_at || '').trim(), '载荷必须绑定 created_at');
+  // --compensating-review 必须是 ISO 日期时间，不是 TASK 编号
+  r = F.runCli(root, ['exception-payload', '--file', doc.rel, '--actor', 'licon', '--expires', expires, '--compensating-review', 'TASK-COMP-01', '--reason', reason, '--json']);
+  assert.equal(r.code, 2);
+  assert.match(String(r.json?.message), /compensating-review.*ISO/);
   const sigPath = path.join(root, 'exception.sig');
-  fs.writeFileSync(sigPath, signPayload('licon', r.json.payload));
+  fs.writeFileSync(sigPath, signPayload('licon', payloadText));
+  const idArgs = ['--id', payloadMeta.exception_id, '--task-code', payloadMeta.compensating_task_code, '--created-at', payloadMeta.created_at];
 
   // 无签名/非 R10/Agent 环境均拒绝
-  r = F.runCli(root, ['exception', 'create', '--file', doc.rel, '--reason', reason, '--expires', expires, '--compensating-review', comp, '--actor', 'licon', '--output', 'prd', '--json']);
+  r = F.runCli(root, ['exception', 'create', '--file', doc.rel, ...idArgs, '--reason', reason, '--expires', expires, '--compensating-review', comp, '--actor', 'licon', '--output', 'prd', '--json']);
   assert.equal(r.code, 1);
   assert.equal(r.json.rule_id, 'EXCEPTION-SIGNATURE-REQUIRED');
-  r = F.runCli(root, ['exception', 'create', '--file', doc.rel, '--reason', reason, '--expires', expires, '--compensating-review', comp, '--actor', 'wangfang', '--signature', sigPath, '--json']);
+  r = F.runCli(root, ['exception', 'create', '--file', doc.rel, ...idArgs, '--reason', reason, '--expires', expires, '--compensating-review', comp, '--actor', 'wangfang', '--signature', sigPath, '--json']);
   assert.equal(r.code, 1);
   assert.equal(r.json.rule_id, 'EXCEPTION-SIGNATURE-INVALID');
-  r = F.runCli(root, ['exception', 'create', '--file', doc.rel, '--reason', reason, '--expires', expires, '--compensating-review', comp, '--actor', 'licon', '--signature', sigPath, '--json'], { env: { ...process.env, DOUBAO_AGENT: '1' } });
+  r = F.runCli(root, ['exception', 'create', '--file', doc.rel, ...idArgs, '--reason', reason, '--expires', expires, '--compensating-review', comp, '--actor', 'licon', '--signature', sigPath, '--json'], { env: { ...process.env, DOUBAO_AGENT: '1' } });
   assert.equal(r.code, 1);
   assert.equal(r.json.rule_id, 'EXCEPTION-AGENT-FORBIDDEN');
 
   // 合法例外：生成记录 + 补偿评审 TASK + 审计事件
-  r = F.runCli(root, ['exception', 'create', '--file', doc.rel, '--reason', reason, '--expires', expires, '--compensating-review', comp, '--actor', 'licon', '--signature', sigPath, '--json']);
+  r = F.runCli(root, ['exception', 'create', '--file', doc.rel, ...idArgs, '--reason', reason, '--expires', expires, '--compensating-review', comp, '--actor', 'licon', '--signature', sigPath, '--json']);
   assert.equal(r.code, 0, r.json?.message);
   const rec = r.json.exception;
-  assert.match(rec.exception_id, /^EX-\d{8}-[0-9a-f]{4}$/);
+  assert.match(rec.exception_id, /^EX-\d{4}-\d{3}$/);
+  assert.equal(rec.allow_effective, false, '未传 --allow-effective 时签名绑定 false');
+  assert.match(String(rec.file_sha256 || ''), /^sha256:[0-9a-f]{64}$/);
+  assert.ok(String(rec.signature || '').length > 20, '例外记录必须落盘签名材料');
+  assert.match(String(rec.compensating_task_code || ''), /^TASK-EX-\d{2}-\d{2}$/);
+  assert.ok(String(r.json.compensating_task_path).startsWith('docs/tasks/ex/'), '补偿评审 TASK 应位于 docs/tasks/ex/ 下');
   assert.ok(fs.existsSync(path.join(root, r.json.record_path)));
+  const savedRec = JSON.parse(fs.readFileSync(path.join(root, r.json.record_path), 'utf8'));
+  assert.equal(savedRec.file_sha256, rec.file_sha256);
+  assert.equal(savedRec.signature, rec.signature);
   assert.ok(fs.existsSync(path.join(root, r.json.compensating_task_path)), '必须自动生成补偿评审 TASK');
   assert.match(fs.readFileSync(path.join(root, r.json.compensating_task_path), 'utf8'), new RegExp(rec.exception_id));
+  const taskLint = F.runCli(root, ['lint', '--path', r.json.compensating_task_path, '--json']);
+  assert.equal(taskLint.code, 0, `补偿评审 TASK 必须通过 lint：${JSON.stringify(taskLint.json?.findings || taskLint.stdout)}`);
 
   let list = F.runCli(root, ['exception', 'list', '--active', '--json']);
   assert.equal(list.code, 0);
@@ -458,7 +494,7 @@ test('V21-REFLOW-48H: 逃逸归因 CR 超过 48h 缺 gate_improvement_ref 被 re
 
 function g0ReadyStrict() {
   const root = strictRepo();
-  fs.writeFileSync(path.join(root, '.sdlc/constitution.yaml'), 'constitution:\n  - 人类负责关键评审与签发，Agent 不得签发。\n');
+  fs.writeFileSync(path.join(root, '.sdlc/constitution.yaml'), 'project: SDLC 测试项目\nprinciples:\n  - 人类负责关键评审与签发，Agent 不得签发。\n');
   fs.writeFileSync(path.join(root, '.sdlc/runners.yaml'), 'active_adapter: ""\nrunners: []\n');
   return root;
 }
@@ -1234,7 +1270,7 @@ test('V21-R09-ANCHOR-POLICY: 严格模式强制显式审计锚点策略；未配
   ex = F.runCli(noAnchor, ['exec', 'preflight', '--task', 'TASK-AUTH-02-01', '--run', 'run-any', '--json']);
   assert.ok(ex.json.findings.some(f => f.rule_id === 'EXEC-LEASE-REQUIRED' && /AUDIT-ANCHOR-POLICY/.test(String(f.message)) && /audit_anchor_reason/.test(String(f.message))), JSON.stringify(ex.json.findings).slice(0, 900));
   fs.writeFileSync(path.join(noAnchor, '.sdlc/config.yaml'), 'strict: true\naudit_anchor: not_configured\naudit_anchor_reason: "R10 书面豁免：本阶段仅本地离线演练，接入 CI 后切换 external"\n');
-  fs.writeFileSync(path.join(noAnchor, '.sdlc/constitution.yaml'), 'constitution:\n  - 人类负责关键评审与签发，Agent 不得签发。\n');
+  fs.writeFileSync(path.join(noAnchor, '.sdlc/constitution.yaml'), 'project: SDLC 测试项目\nprinciples:\n  - 人类负责关键评审与签发，Agent 不得签发。\n');
   fs.writeFileSync(path.join(noAnchor, '.sdlc/runners.yaml'), 'active_adapter: ""\nrunners: []\n');
   sc = LIB.stageCheck({ repoRoot: noAnchor, phase: 'G0' });
   assert.equal(sc.ok, true, JSON.stringify(sc.findings));

@@ -1,11 +1,11 @@
 # 文档所有权矩阵
 
 **状态**：已生效
-**版本**：v0.7
+**版本**：v0.9
 **责任人**：R10 项目负责人
-**更新时间**：2026-12-23
+**更新时间**：2026-12-25
 
-**规则一：一份文档只有一个写者。** 其他角色的关系只有两种——只读引用，或提交变更请求。任何人不得直接在他人文档上编辑，包括修错别字（错别字也走变更请求，避免"顺手改一下"引发的版本歧义）。**Agent 不是写者**：写者是对内容负责并签字的角色；Agent 可在授权技能范围内起草和自动填写草稿、编号、路径、版本、章节、引用、清单、统计、执行证据与校验结果，写者只做关键判断、评审确认并签字，文档状态变更仅由已登记自然人执行 sdlc-gate approve 签发。
+**规则一：一份文档只有一个写者。** 其他角色的关系只有两种——只读引用，或提交变更请求。任何人不得直接在他人文档上编辑，包括修错别字（错别字也走变更请求，避免"顺手改一下"引发的版本歧义）。**Agent 不是写者**：写者是对内容负责并签字的角色；Agent 可在授权技能范围内起草和自动填写草稿、编号、路径、版本、章节、引用、清单、统计、执行证据与校验结果，写者只做关键判断、评审确认并签字；文档生效（`status: effective`）仅由已登记非作者自然人在独立评审通过后执行 sdlc-gate approve 签发写入，`deprecated` 按已确认 CR 由写者更新并经 lint/trace。
 
 **规则二：文档默认在本仓库 `docs/` 内维护；** 确需放在飞书等外部平台的，在 `docs/README.md` §3 登记，正文只在外部平台，读写一律通过 MCP；本表"位置"列写仓库路径，外部平台按登记表执行。
 
@@ -49,7 +49,7 @@
 | 测试用例集 | R7 | `docs/testing/<域>/<域>-test-cases.md`（如 `card-test-cases.md`；用例编号 `TC-CARD-01-001` 写在用例表） |
 | 测试报告 | R7 | `docs/testing/<域>/<域>-tr-vX.Y-<slug>.md`（如 `card-tr-v1.0-round1.md` ↔ `TR-CARD-v1.0`） |
 | 缺陷登记（BUG） | R7 | `docs/testing/<域>/<域>-bugs.md`（如 `card-bugs.md`；BUG 编号 `BUG-CARD-001` 写在缺陷表；外部缺陷系统登记于 `docs/README.md` §3） |
-| 迭代计划 | R10 | `docs/project/v1.0-iteration-plan.md`（`迭代编号` 字段填 `ITER-2026W52` 或 `v1.0`） |
+| 迭代计划 | R10 | `docs/project/iter-2026-12-iteration-plan.md`（`code` 与 `迭代编号` 同值，如 `ITER-2026-12`） |
 | 发布计划与记录 | R8 | `docs/project/v1.0-release-plan.md`（`版本号` 字段填版本号） |
 | 值班手册 | R9 | `docs/operations/ops-runbook.md`（固定文件名） |
 | 故障复盘 | R9 | `docs/operations/<域>-inc-YYYYMMDD-NN-<slug>.md`（如 `auth-inc-20261223-01.md`；`故障编号` 字段填 `INC-20261223-01`） |
@@ -64,7 +64,7 @@
 
 ## 3. 交接信号
 
-下游角色不催人，只看状态位。上游 frontmatter `status: effective`（正文摘要行“状态/文档状态”对应为“已生效”）且带有完整 `approval` 签发块、与独立 `REVIEW` 报告哈希绑定、上游切片新鲜（未触发 `UPSTREAM-STALE`）才视为交付完成；未生效文档不得作为下游实施输入。`status: effective` 与 `approval` 只能由 `.sdlc/actors.yaml` 登记的 `kind: human` 自然人签发人执行 `sdlc-gate approve --signature` 七步校验通过后原子写入（legacy 兼容项目才读 `.sdlc/owners.yaml`；禁止自签、禁止角色代号签字、禁止手改头部“评审/确认”或状态字段）。
+下游角色不催人，只看状态位。**签发类受管文档**交付完成须满足：上游 frontmatter `status: effective`（正文摘要行“状态/文档状态”对应为“已生效”）、带完整 `approval` 签发块、与独立 `REVIEW` 报告哈希绑定、上游切片新鲜（未触发 `UPSTREAM-STALE`）；未生效文档不得作为下游实施输入。`status: effective` 与 `approval` 只能由 `.sdlc/actors.yaml` 登记的 `kind: human` 自然人签发人执行 `sdlc-gate approve --signature` 七步校验通过后原子写入（legacy 兼容项目才读 `.sdlc/owners.yaml`；禁止自签、禁止角色代号签字、禁止手改头部“评审/确认”或状态字段）。**非签发类型例外**：TC/BUG 不走 `approve`/`effective` 状态机，TC 上游锁定态为 `reviewed`（兼容 `locked`；严格模式须校验有效人类签名终审卡链；TC 永不 `effective`），BUG 经 `review-card-sign` 锁定为 `reviewed`，DELIVERY/CR 无 `effective` 状态（按编排评审+人类签名终审卡/MR/CR 状态机闭环）；非签发文档未达到对应锁定/确认态不得作为下游实施输入。
 
 | 上游产出 | 生效后解锁的下游动作 | 接收方 |
 |---|---|---|
@@ -115,3 +115,5 @@
 | v0.5 | 2026-12-22 | — | 统一故障复盘与安全事件文件命名为小写域前缀：`auth-inc-20261223-01.md` 与 `auth-sec-20261223-01.md` | — |
 | v0.6 | 2026-12-23 | 项目负责人 | 对齐头部版本并明确状态变更由 approve 签发器执行 | 项目负责人 |
 | v0.7 | 2026-12-24 | R10 项目负责人 | 修正 §2 存放路径与文件名示例符合 v2 filePattern/idFromFile；§3 交接信号明确 approve 唯一签发链；§4 明确 CR 状态机与未结清判定；修复 v0.5/v0.6 表格行格式 | R10 项目负责人 |
+| v0.8 | 2026-12-25 | R10 项目负责人 | 对齐 v3.0.0：ITER 示例改 `iter-2026-12-iteration-plan.md`（`ITER-2026-12`）；规则一区分 effective 仅 approve 写入、deprecated 按 CR 由写者更新（Agent 不得写状态） | R10 项目负责人 |
+| v0.9 | 2026-12-25 | R10 项目负责人 | 交接信号补非签发类型例外：TC/BUG 不走 approve/effective 状态机（TC 上游锁定态 `reviewed`/`locked`，严格模式校验有效人类签名终审卡链、永不 effective；BUG `reviewed`；DELIVERY/CR 按编排评审+人类签名终审卡闭环），未达对应状态不得作为下游实施输入 | R10 项目负责人 |

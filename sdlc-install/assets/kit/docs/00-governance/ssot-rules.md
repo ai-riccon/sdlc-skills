@@ -1,9 +1,9 @@
 # 单一事实源规则
 
 **状态**：已生效
-**版本**：v0.6
+**版本**：v0.13
 **责任人**：R10 项目负责人
-**更新时间**：2026-12-23
+**更新时间**：2026-12-25
 
 ## 1. 问题与结论
 
@@ -66,13 +66,13 @@
 
 | 引用的文档 | 来源 | 定位 | 版本 | 状态 | 需读章节 | 校验值 |
 |---|---|---|---|---|---|---|
-| PRD-001 | 仓库 | `docs/requirements/PRD-001-<项目>.md` | v1.0 | 已生效 | 2、5、6 | sha256 `a1b2c3d4e5f6...（完整 64 位）` |
-| FEAT-CARD-01 | 仓库 | `docs/requirements/card/card-feat-01-<主题>.md` | v1.0 | 已生效 | 4、5、6 | sha256 `9a8b7c6d5e4f...（完整 64 位）` |
-| MOD-CARD | 外部(MCP) | 飞书 token `wikcnXxxx…` | v1.2 | 已生效 | 7、11 | revision + content_sha256（TTL 内） |
-| API-CARD-001 | 仓库 | `docs/design/card/card-api-001-<主题>.md` | v1.1 | 已生效 | 2.1 | sha256 `1234abcd5678...（完整 64 位）` |
-| DB-CARD-001 | 仓库 | `docs/design/card/card-db-001-<主题>.md` | v1.0 | 已生效 | 3.1、4 | sha256 `0f1e2d3c4b5a...（完整 64 位）` |
+| PRD-001 | 仓库 | `docs/requirements/PRD-001-<项目>.md` | v1.0 | 已生效 | 2、5、6 | `a1b2c3d4e5f6`（切片组哈希前 12 位 hex） |
+| FEAT-CARD-01 | 仓库 | `docs/requirements/card/card-feat-01-<主题>.md` | v1.0 | 已生效 | 4、5、6 | `9a8b7c6d5e4f`（切片组哈希前 12 位 hex） |
+| MOD-CARD | 外部(MCP) | 飞书 token `wikcnXxxx…` | v1.2 | 已生效 | 7、11 | `7c8d9e0f1a2b`（metadata 校验后按缓存正文切片计算） |
+| API-CARD-001 | 仓库 | `docs/design/card/card-api-001-<主题>.md` | v1.1 | 已生效 | 2.1 | `1234abcd5678`（切片组哈希前 12 位 hex） |
+| DB-CARD-001 | 仓库 | `docs/design/card/card-db-001-<主题>.md` | v1.0 | 已生效 | 3.1、4 | `0f1e2d3c4b5a`（切片组哈希前 12 位 hex） |
 
-校验值：仓库文档使用源文件正文的完整 64 位 SHA-256 内容哈希；外部平台文档使用缓存 metadata 中的 `revision + content_sha256` 并校验签名、归属、获取时间与 TTL，过期或 metadata 不合法即视为未验证并阻断构建。不得用 12 位短哈希或裸修订时间作为唯一校验依据。不涉及的引用行整行删除。
+校验值：对每行所选切片 `slice_sha256`（规范化切片正文 SHA-256）升序排序、以 `\n` 拼接后整体 SHA-256 的前 12 位 hex（**不是全文哈希**；签名/审批/评审证据哈希仍使用完整 SHA-256（64 位 hex））。外部平台文档先用缓存 metadata（owner/source_uri/revision/content_sha256/fetched_at/ttl_seconds/key_id/signature）校验签名、归属、获取时间与 TTL，`key_id` 须命中 `.sdlc/mcp-trust.json` 信任根，过期或 metadata 不合法即视为未验证并阻断构建；metadata 通过后同样按缓存正文切片计算上述 12 位校验值，裸修订时间不得作为校验值。不涉及的引用行整行删除。
 
 ### 3.2 生成区格式
 
@@ -87,8 +87,8 @@
 外部平台来源：
 
 ```markdown
-<!-- ctx:begin source=MOD-CARD v=1.2 §7,§11 origin=external platform=feishu token=wikcnXxxx… rev=2026-12-19T10:31+08:00 -->
-（MCP 拉取并转换后的正文）
+<!-- ctx:begin source=MOD-CARD v=1.2 §7,§11 origin=external platform=feishu token=wikcnXxxx… sha256=7c8d9e0f1a2b -->
+（MCP 拉取、metadata 校验并转换后的正文）
 <!-- ctx:end -->
 ```
 
@@ -99,12 +99,14 @@
 | 动作 | 命令 | 失败表现 |
 |---|---|---|
 | 生成任务包 | `node docs/00-governance/scripts/sdlc-gate.cjs docpack build --task <TASK编号>` | 缺引用、哈希不符、源文档未生效 |
-| 开工前校验 | `node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task <TASK编号>` | 任一引用状态非"已生效"、TC reviewed 锁定不满足、外部 metadata/TTL 不合法或校验值不匹配即非零退出 |
+| 开工前校验 | `node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task <TASK编号>` | 任一引用不满足契约：非外部引用统一权威解析，路径型/code型/定位/link 若同时给出须全部指向同一 `ctx.docs` 受治理文档（不匹配/非受治理/伪造/未 `reviewed` TC fail-closed，切片只来自真实受治理文档；TC 编号空/`—` 定位按编号回退，编号须真实存在于目标 TC 且大小写无关，显式定位不匹配仍拒）；上游状态一般须 `effective`，TC 为 `reviewed`/`locked`（严格模式须有效人类签名终审卡链、永不 `effective`；手改 reviewed 被拒；显式 legacy 仅按历史状态兼容、不做机器验签），仅精确匹配的例外补偿 TASK 对其 target 豁免 `effective`，BUG 等非签发类型按契约状态（不走 `approve`/`effective` 状态机）；外部 metadata/TTL/信任根签名校验不合法或 12 位切片组校验值不匹配即非零退出 |
 | 上游变更后 | `node docs/00-governance/scripts/sdlc-gate.cjs docpack refresh --task <TASK编号>` | 生成区 diff 非空时需 R6 确认后再提交 |
 
-外部平台文档：先通过 MCP 拉取并转 Markdown，连同 metadata 写入 `.sdlc/cache/mcp/<sha256(loc)前16位>.md|.meta.json`（含 token、rev、content_sha256、fetched_at、ttl_seconds、source_uri）；脚本校验 metadata 后才读正文。缓存是构建输入，不提交、不作为事实来源。
+外部平台文档：先通过 MCP 拉取并转 Markdown，连同 metadata 写入 `.sdlc/cache/mcp/<sha256(loc)前16位>.md` 与同名 `.meta.json`（含 owner、source_uri、revision、content_sha256、fetched_at、ttl_seconds、key_id、signature）；脚本先校验 metadata（`key_id` 须命中信任根 `.sdlc/mcp-trust.json`）再读正文，并按缓存正文切片计算 12 位切片组校验值。缓存与信任根为受保护路径；缓存是构建输入，不提交、不作为事实来源。
 
 校验不通过不得开工，这与《文档与知识管理规范》2.2 的门禁要求一致：没有生效文档不得进入下一步。
+
+> **G5 与 legacy 边界（v3.0.0）**：G5 DELIVERY 人类签名终审卡在 strict 与 legacy 均强制校验（`validateOrchestratedState` 校验 `state`/`result`/`request`/`prompt`/`review-card`/`state.human_signature` 与当前目标哈希绑定并验签；legacy 项目仍需 `.sdlc/actors.yaml` 或 legacy `.sdlc/owners.yaml` 登记带非占位 `public_key` 的非作者 human）；显式 legacy（`strict:false`+`strict_reason`）仅 G3（TC）/lint（TC/BUG）/docpack（引用 TC）对 TC/BUG 上游按历史状态兼容、不做机器验签。G5/G6 的 `.sdlc/evidence/*.xml` 证据先做原始 XML 词法/良构扫描（不先全局删标签再拼接）：注释/CDATA/处理指令(PI)/DOCTYPE 仅合法位置跳过，标签内/属性内插入即拒（split-tag/非法构造 fail-closed），DOCTYPE 仅 prolog 根前一次且支持 `[ ... ]` 内部子集；PI 伪 testcase 不计有效，CDATA/注释/PI 文本中的 `<failure>` 不误报；须为良构 XML 且实际解析出 ≥1 个 testcase（注释/CDATA/PI/属性中的伪 testcase、未闭合标签、空 suite 均不算有效）；failure/error/skipped 按 local-name（最后一个 `:` 之后）识别，任意数量/前导冒号 QName 前缀同样拒绝；provenance 仍仅 XML 自报字段校验（非密码学证明）。重新执行 `review-card` 会递增卡内 `card_generation` 并改变 `card_sha256`，使旧人类签名失效（当前状态内；本地整仓回滚仍属 R15 本地信任边界）。
 
 ### 3.4 为什么快照不算副本
 
@@ -123,10 +125,88 @@
 | 约束 | 做法 |
 |---|---|
 | 读写方式 | 一律通过 MCP（飞书文档 MCP、飞书多维表格 MCP 等）读取与写入；不得用浏览器抓取或手工导出，不得在仓库保存正文副本 |
-| 版本判定 | 以 MCP 返回的最新修订时间为准；修订时间与引用区记录不一致即需刷新 |
-| 状态与版本 | 缓存 Markdown 头部状态必须为"已生效"（ADR 为"已接受"）、版本必须与引用区一致；metadata 必须包含 source_uri、content_sha256、fetched_at、ttl_seconds，过期/不匹配即构建失败 |
+| 版本判定 | 以 metadata（owner/source_uri/revision/content_sha256/fetched_at/ttl_seconds/key_id/signature）校验与缓存正文切片组校验值为准；外部原始修订时间不得作为校验值 |
+| 状态与版本 | 缓存 Markdown 头部状态必须为 `effective`（中文摘要“已生效”；ADR 可写“已采纳”）、版本必须与引用区一致；metadata 必须包含上述字段且 `key_id` 命中 `.sdlc/mcp-trust.json`，过期/不匹配即构建失败 |
 | 编号判定 | 外部文档头部的编号与版本必须与引用区一致；没有编号的视为未生效 |
 | 失效处理 | MCP 拉取失败、无权限、文档被删除时，构建直接失败并报告，不得使用上次缓存继续开工 |
+
+> 信任根 `.sdlc/mcp-trust.json` 的完整 JSON 结构、metadata 8 字段、canonical 排序去空格 JSON 与 Ed25519/rsa-sha256 验签规则见 §3.6；紧急例外记录见 §3.7。
+
+### 3.6 MCP 信任根与 metadata 签名规范（`.sdlc/mcp-trust.json`，可实施 schema）
+
+外部来源 metadata 存放在 `.sdlc/cache/mcp/<sha256(loc)前16位>.meta.json`（与同名 `.md` 缓存正文配对），信任根固定在受保护路径 `.sdlc/mcp-trust.json`（缺失即拒绝采信）。`docpack build/verify` 按以下规则逐项校验，任一失败都使构建失败（`TASK-SLICE-SET-MATCH`），不得降级使用缓存。
+
+**信任根 JSON 结构**：
+
+```json
+{
+  "keys": {
+    "feishu-ed25519-01": {
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA...\n-----END PUBLIC KEY-----\n"
+    },
+    "feishu-rsa-01": {
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A...\n-----END PUBLIC KEY-----\n",
+      "algorithm": "rsa-sha256"
+    }
+  }
+}
+```
+
+- `keys.<key_id>.publicKeyPem` 必填，为 PEM 公钥；`keys.<key_id>.algorithm` 可选：缺省按 Ed25519 验签（`crypto.verify(null, payload, publicKeyPem, sig)`），`"rsa-sha256"` 按 `crypto.verify('sha256', payload, publicKeyPem, sig)` 验签。
+- metadata 的 `key_id` 必须命中 `keys` 中某个键，且对应项有非空 `publicKeyPem`。
+
+**metadata 必填 8 字段**（`.meta.json`）：
+
+| 字段 | 要求 |
+|---|---|
+| `owner` | 非空字符串，外部文档责任人 |
+| `source_uri` | 非空字符串，且必须 **严格等于** 引用行的定位 `loc`（如 `mcp:feishu:doc:wikcnXxxx` 或 `https://...`） |
+| `revision` | 非空字符串（供人审计，不替代哈希） |
+| `content_sha256` | 缓存 Markdown 正文 UTF-8 字节的 SHA-256 小写 64 位 hex，可带 `sha256:` 前缀（比较时去掉前缀） |
+| `fetched_at` | 可被 `Date.parse` 解析的 ISO 时间 |
+| `ttl_seconds` | 数值且 `1 <= ttl_seconds <= 604800`（最长 7 天）；当前时间不得超过 `fetched_at + ttl_seconds*1000`，过期必须重新拉取 |
+| `key_id` | 非空字符串，命中信任根 `keys` |
+| `signature` | base64 编码的签名（覆盖下述 canonical 载荷） |
+
+**canonical 签名载荷**：取 metadata 对象**去掉 `signature` 字段**后的值，递归按键名升序排序、无任何多余空白的 `stableJson`（等价实现：原始值 `JSON.stringify`；数组 `[a,b]` 保序；对象 `{` + 排序后的 `JSON.stringify(key)+':'+stableJson(value)` 以 `,` 拼接 + `}`），再取 UTF-8 字节。示例（字段按字母序）：
+
+```json
+{"content_sha256":"sha256:0f1e2d3c4b5a...64hex","fetched_at":"2026-12-25T02:00:00Z","key_id":"feishu-ed25519-01","owner":"R10 项目负责人","revision":"rev-42","source_uri":"mcp:feishu:doc:wikcnXxxx","ttl_seconds":3600}
+```
+
+**签名与验签注意**：
+
+- 签名 `signature` 为对上述 canonical UTF-8 字节签名的 **base64**：Ed25519 使用 `crypto.sign(null, payload, privateKey).toString('base64')`（验签 `crypto.verify(null, payload, publicKeyPem, Buffer.from(signature, 'base64'))`）；`rsa-sha256` 使用 `crypto.sign('sha256', payload, privateKey).toString('base64')`。
+- 签名后不得再改 metadata 任一字段（包括 `fetched_at`/`ttl_seconds`/`content_sha256`），否则验签失败；`JSON.stringify` 默认按插入顺序序列化，**不能**直接当 canonical 值，必须使用上述键排序去空格的 `stableJson`。
+- 完整 `.meta.json` 示例：
+
+```json
+{
+  "owner": "R10 项目负责人",
+  "source_uri": "mcp:feishu:doc:wikcnXxxx",
+  "revision": "rev-42",
+  "content_sha256": "sha256:0f1e2d3c4b5a...64hex",
+  "fetched_at": "2026-12-25T02:00:00Z",
+  "ttl_seconds": 3600,
+  "key_id": "feishu-ed25519-01",
+  "signature": "<base64 Ed25519 signature over canonical payload>"
+}
+```
+
+- 密钥轮换：在 `.sdlc/mcp-trust.json` 增加新 `key_id` 并保留未过期缓存所需的旧 key；删除旧 key 会使使用它的缓存全部验签失败。信任根与缓存均为受保护路径，缓存不提交 Git、不作为事实来源；当前口径下不提供新增的信任根管理子命令，由 R10 人工维护受保护文件。
+
+### 3.7 紧急例外记录（`.sdlc/exceptions/<id>.json`，v3.0.0）
+
+- **编号契约**：`EX-YYYY-NNN`（`contracts/conventions/id-patterns.json#EXCEPTION = EX-\d{4}-\d{3}`，如 `EX-2026-001`）；旧的日期拼接式编号已被拒绝（`EXCEPTION-INVALID`）。新记录落盘 `.sdlc/exceptions/<exception_id>.json`，固定 `schema_version: exception/v2.1`（非法/篡改即 `EXCEPTION-INVALID`）。
+- **必填字段**：`schema_version`、`exception_id`、`target`、`file_sha256`、`compensating_task`、`compensating_task_code`、`compensating_task_sha256`、`emergency_type`、`reason`、`granted_by`、`granted_by_id`、`granted_role`、`created_at`、`expires_at`、`compensating_review_by`、`allow_effective`、`status`、`signature`（与 `contracts/conventions/status-machines.json#exception.requiredFields` 一致）。
+- **签名载荷**：`SDLC-EXCEPTION-v2\n` + 排序键规范化 JSON 一行，绑定 `exception_id`/`target`/`file_sha256`/`compensating_task`/`compensating_task_code`/`compensating_task_sha256`/`emergency_type`/`expires_at`/`compensating_review_by`/`reason`/`granted_by`/`granted_by_id`/`granted_role`/`created_at`/`allow_effective`/`status`。登记人必须是 `.sdlc/actors.yaml` 中登记的 `kind: human`、`active=true`、含 `R10` 与非占位 `public_key` 的自然人；**strict 与 legacy 均强制 `--signature` 验签**，未签名、无公钥或伪造签名均不能创建或通过校验。
+- **有效期与状态**：有效期最长 7 天（`expires_at - created_at <= 7d`）；仅 `status: active` 且未过期可用；`allow_effective` 为布尔值，只有签名绑定 `allow_effective=true` 的例外才可满足开放问题放行/`allow_effective` 语义。
+- **补偿任务确定性绑定**：补偿评审任务 `docs/tasks/ex/ex-task-<NN>-<NN>-compensating-review.md`（`TASK-EX-<NN>-<NN>`）由 `exception-payload`/`exception create` 共用同一构建路径生成（变更记录日期固定由 `created_at` 按 +08:00 派生，不读取当前时钟）；经 `docpack refresh` 生成最终字节后计算 `compensating_task_sha256` 并写入记录与签名载荷，`create` 落盘时校验实际文件哈希一致。`exception-payload --json` 输出含 `compensating_task_sha256` 与签名 `payload`；`create` 必须显式 `--id --task-code --created-at` 并与签名时完全一致（缺失 exit 2）。
+- **失效条件**（任一成立即旧例外失效，`exception verify` / `isExceptionValid` / `isExceptionUsable` / `exec scope` 均拒绝）：目标文档内容变化（当前 `computeContentHash(target) !== file_sha256`）、篡改任一签名控制字段或 `status`、`schema_version` 非 `exception/v2.1`、已过期/非 active、`compensating_task` 路径不等于 `TASK-EX-<NN>-<NN>` 派生路径、补偿任务文件缺失或其 frontmatter `code`/`exception_id` 与记录不一致、**补偿任务文件内容字节哈希不等于 `compensating_task_sha256`（任务正文/状态/变更记录被改，包含 docpack refresh 改写任务字节）**。目标或补偿任务内容变化后须恢复或重新登记，旧签名不可复用。
+- **补偿任务豁免**：无论目标文档为 `draft`/`reviewed`/`effective`，该补偿 TASK 均可通过 `lint --path` 与 `docpack verify --path`（仅该例外登记且精确匹配的 `compensating_task`/`compensating_task_code` 对其 `target` 的引用行豁免“上游必须 effective”）。
+- **CLI 参数**：`exception-payload --file <doc> --actor <R10> --expires <ISO> --compensating-review <ISO> --reason <原因> [--id EX-YYYY-NNN] [--task-code TASK-EX-NN-NN] [--created-at <ISO>] [--type <emergency_type>] [--allow-effective] [--json]`（未传 `--id/--task-code/--created-at` 时自动分配并在 `--json` 输出 metadata，建议显式传三者以便与 `create` 一致）；`exception create ... --id EX-YYYY-NNN --task-code TASK-EX-NN-NN --created-at <ISO> --signature <sig>` 三者**必填且必须与签名时完全一致**（缺失 exit 2）。
+- **Agent 环境拒绝**：`exception create`/`exception-payload` 与 `approve`/`review-card-payload`/`review-card-sign` 共用项目级检测（`SDLC_AGENT_RUN`、内置 Agent 变量、`.sdlc/config.yaml#agent_env_vars` 追加变量）；**strict 与 legacy 全模式**返回 `EXCEPTION-AGENT-FORBIDDEN`/`APPROVAL-AGENT-FORBIDDEN` 且零写盘。
+- **legacy 边界**：strict 模式只认 `.sdlc/exceptions/<id>.json`，完全禁用 legacy `docs/00-governance/exceptions.md`（该文件已纳入 `protectedPaths`，改写被 `EXEC-SCOPE-GATE` 拦截）；仅显式 legacy 项目（`strict: false` + 非空 `strict_reason`）兼容读取该 md 行，且严格校验：状态仅 `有效`/`active`、到期日为真实合法日历日期（未过期）、`批准人`/`登记人` 非空非占位非角色码、`allow_effective` 严格为 `true`/`TRUE`/`是`（其余如 `待确认`/`已关闭`/`9999-99-99`/角色码均拒绝）。新项目一律使用 `.sdlc/exceptions/<id>.json`。`--expires`/`--compensating-review` 是 ISO 日期时间，不是 TASK 编号。
 
 ## 4. 冲突消解
 
@@ -155,7 +235,7 @@
 | 测试计划里描述需求 | 需求变更后计划失真 | 引用特性卡 |
 | 多人在同一文件追加段落 | 版本冲突、责任不清 | 写在各自文档，用引用串联 |
 | 用"最终版""修订版"命名 | 无法判断哪份有效 | 版本号 + 状态位 |
-| 在仓库留一份外部文档的正文"备份" | 第二事实源 | 只登记链接与修订时间，经 MCP 读 |
+| 在仓库留一份外部文档的正文"备份" | 第二事实源 | 只登记链接与 metadata 摘要，经 MCP 读 |
 | 下游为对齐实现反向修改上游文档 | 破坏审批链与事实边界 | 提交 CR，先改上游并重新生效，再刷新下游 |
 | 上游文档预留下游 API 编号、契约文件名、原型链接 | 上游被下游进度绑定，形成回环 | 上游只给稳定 IF 项或约束，下游维护映射与引用 |
 
@@ -173,3 +253,10 @@
 | v0.4 | 2026-12-22 | — | `docpack.ps1` 校验核验源文档头部状态必须为"已生效"、源文档版本与引用区一致，不依赖引用行自述 | — |
 | v0.5 | 2026-12-22 | — | §3.5 补充外部平台缓存 Markdown 的状态与版本核验要求；ADR 源文档状态允许"已采纳" | — |
 | v0.6 | 2026-12-23 | — | 明确 TD §6 与 DB 设计、TD §7（IF/MSG）与 API 文档的单一事实源边界；新增上下游单向变更规则与反模式 | — |
+| v0.7 | 2026-12-25 | R10 项目负责人 | 对齐 v3.0.0：校验值统一为所选切片 `slice_sha256` 排序拼接后整体 SHA-256 前 12 位 hex（非全文哈希）；外部来源 metadata 增加 owner/key_id/signature 与 `.sdlc/mcp-trust.json` 信任根、缓存路径 `.sdlc/cache/mcp/` 与 12 位切片组校验值；删除裸修订时间作为校验值口径 | R10 项目负责人 |
+| v0.8 | 2026-12-25 | R10 项目负责人 | 第二轮整改：补 §3.6 `.sdlc/mcp-trust.json` 结构、metadata 8 字段/TTL/canonical 排序去空格 JSON/Ed25519 与 rsa-sha256/base64 签名可实施 schema 与示例；补 §3.7 紧急例外 `EX-YYYY-NNN`、`SDLC-EXCEPTION-v2` 签名载荷、必填字段、失效条件、补偿任务与 legacy 兼容口径；删除历史旧例外载荷描述 | R10 项目负责人 |
+| v0.9 | 2026-12-25 | R10 项目负责人 | 第三轮整改：§3.7 增加 `schema_version=exception/v2.1`、`compensating_task_sha256` 确定性派生与任务内容哈希绑定/篡改失效；strict 禁用 legacy `docs/00-governance/exceptions.md`（受保护），仅显式 legacy 严格校验兼容；Agent 环境 strict/legacy 全拒；§3.3 TC 引用锁定严格模式校验人类签名终审卡链 | R10 项目负责人 |
+| v0.10 | 2026-12-25 | R10 项目负责人 | 第四轮整改同步：§3.3 明确 G5 DELIVERY 人类签名终审卡在 strict 与 legacy 均强制（legacy 仅 G3/lint/docpack 对 TC/BUG 上游按历史状态兼容不验签）、TC 编号引用须真实存在且大小写不敏感；§3.7 `exception-payload` 亦拒 Agent 环境、`SDLC-EXCEPTION-v2` 目标键为 `target` | R10 项目负责人 |
+| v0.11 | 2026-12-25 | R10 项目负责人 | 第五轮收尾整改同步：§3.3 明确 TC 编号引用上游判定与切片共用同一真实 TC 解析（非 TC/定位不符/伪造编号 fail-closed）；G5/G6 JUnit 证据须良构 XML+实际 testcase，坏标签支持任意数量/前导冒号 QName 前缀 | R10 项目负责人 |
+| v0.12 | 2026-12-25 | R10 项目负责人 | 第六轮终审收尾整改同步：§3.3 统一路径型/code型引用与定位/link 权威解析至同一 `ctx.docs` 受治理文档，补上游状态例外（TC reviewed/locked、例外补偿 target 豁免、BUG 等非签发按契约）；§3.3 G5 注补 JUnit 统一清洗注释/CDATA/PI/DOCTYPE 与 PI 伪 testcase/CDATA 假 failure 边界 | R10 项目负责人 |
+| v0.13 | 2026-12-25 | R10 项目负责人 | 第七轮终审收尾整改同步：§3.3 G5 注更新为原始 XML 词法/良构扫描（不先全局删标签再拼接；注释/CDATA/PI/DOCTYPE 仅合法位置跳过，标签内/属性内插入或 split-tag 即拒；DOCTYPE 仅 prolog 根前一次且支持内部子集；PI 伪 testcase 不计、CDATA/注释/PI 中 `<failure>` 不误报、任意 QName 坏标签仍拒；provenance 仍 XML 自报） | R10 项目负责人 |

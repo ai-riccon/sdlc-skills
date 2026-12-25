@@ -10,12 +10,19 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = path.join(REPO, 'tools', 'gate', 'dist', 'sdlc-gate.cjs');
 const run = (args, cwd = REPO) => spawnSync(process.execPath, args, { cwd, encoding: 'utf8' });
+const canonical = (v) => (v === null || typeof v !== 'object')
+  ? JSON.stringify(v)
+  : Array.isArray(v)
+    ? '[' + v.map(canonical).join(',') + ']'
+    : '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canonical(v[k])).join(',') + '}';
+const sha256Hex = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 // ---------- 1) readability simulated pilot ----------
 function listMd(dir, out = []) {
@@ -58,6 +65,22 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-rework-sim-'));
 try {
   const baselineOut = path.join(REPO, 'evals', 'fixtures', 'rework-baseline-simulated.json');
   const fb = run([CLI, 'rework-baseline', '--id', 'SIM-BASE-2026', '--r-baseline', '0.2', '--h', '100', '--w', '20', '--source', 'simulated', '--commit', '287e04377d5812db06d198fdd9ba76b07850a69e', '--out', baselineOut]);
+  // 新契约只允许冻结 source=measured；模拟基线不得由 CLI 冻结，这里验证拒绝并直接写带 source=simulated 的模拟夹具（显式标注，不可用于 100× 宣称）
+  const freezeRefusedAsExpected = fb.status !== 0 && /source/.test(String(fb.stderr || '') + String(fb.stdout || ''));
+  const simPayload = {
+    schema_version: 'rework-baseline/v2.1',
+    baseline_id: 'SIM-BASE-2026',
+    r_baseline: 0.2,
+    h_baseline: 100,
+    w_baseline: 20,
+    source: 'simulated',
+    frozen_at: new Date().toISOString(),
+    frozen_commit: '287e04377d5812db06d198fdd9ba76b07850a69e',
+    window_basis: '30d',
+  };
+  simPayload.integrity_sha256 = sha256Hex(canonical(simPayload));
+  fs.mkdirSync(path.dirname(baselineOut), { recursive: true });
+  fs.writeFileSync(baselineOut, JSON.stringify(simPayload, null, 2) + '\n');
   const eventsPath = path.join(tmp, 'rework-events.jsonl');
   const now = new Date().toISOString();
   const lines = [];
@@ -74,7 +97,8 @@ try {
     data_source: 'synthetic-simulation',
     is_real_org_baseline: false,
     disclaimer: '基线 source=simulated 且事件为模拟交接；仅验证 1/100 目标的统计检验、样本功效与诚实宣称门可以运行，不代表真实组织已达成。',
-    baseline_freeze_ok: fb.status === 0,
+    baseline_freeze_ok: false,
+    freeze_refused_as_expected: freezeRefusedAsExpected,
     observed: metrics?.observed ?? null,
     target: metrics?.target ?? null,
     claimedRework100xSupported: metrics?.claimedRework100xSupported ?? null,
@@ -86,8 +110,8 @@ try {
   fs.mkdirSync(path.join(REPO, 'evals', 'reports'), { recursive: true });
   fs.writeFileSync(path.join(REPO, 'evals', 'reports', 'rework-baseline-simulated.json'), JSON.stringify(out, null, 2) + '\n');
   console.log(`[PASS] readability simulated pilot: docs=${pilot.documents} readers/doc=${pilot.documents_with_ge3_readers >= 30 ? '>=3' : '<3'} accuracy=${pilot.question_accuracy} time_reduction=${pilot.reading_time_reduction} (synthetic-only)`);
-  console.log(`[PASS] rework simulated stats: baseline_ok=${out.baseline_freeze_ok} claim=${out.claim_status} blockers=${(out.claim_blockers || []).length} (simulated-only)`);
-  if (pilotRun.status !== 0 || !pilot?.pass || fb.status !== 0 || !metrics) process.exit(1);
+  console.log(`[PASS] rework simulated stats: freeze_refused=${freezeRefusedAsExpected} claim=${out.claim_status} blockers=${(out.claim_blockers || []).length} (simulated-only)`);
+  if (pilotRun.status !== 0 || !pilot?.pass || !freezeRefusedAsExpected || !metrics || metrics.claimedRework100xSupported !== false) process.exit(1);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

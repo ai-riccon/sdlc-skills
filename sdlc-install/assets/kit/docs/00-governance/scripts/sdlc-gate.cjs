@@ -35,9 +35,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// tools/gate/node_modules/yaml/dist/nodes/identity.js
+// node_modules/yaml/dist/nodes/identity.js
 var require_identity = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/identity.js"(exports2) {
+  "node_modules/yaml/dist/nodes/identity.js"(exports2) {
     "use strict";
     var ALIAS = Symbol.for("yaml.alias");
     var DOC = Symbol.for("yaml.document");
@@ -92,9 +92,9 @@ var require_identity = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/visit.js
+// node_modules/yaml/dist/visit.js
 var require_visit = __commonJS({
-  "tools/gate/node_modules/yaml/dist/visit.js"(exports2) {
+  "node_modules/yaml/dist/visit.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var BREAK = Symbol("break visit");
@@ -112,17 +112,17 @@ var require_visit = __commonJS({
     visit2.BREAK = BREAK;
     visit2.SKIP = SKIP2;
     visit2.REMOVE = REMOVE;
-    function visit_(key, node2, visitor, path25) {
-      const ctrl = callVisitor(key, node2, visitor, path25);
+    function visit_(key, node2, visitor, path27) {
+      const ctrl = callVisitor(key, node2, visitor, path27);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path25, ctrl);
-        return visit_(key, ctrl, visitor, path25);
+        replaceNode(key, path27, ctrl);
+        return visit_(key, ctrl, visitor, path27);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path25 = Object.freeze(path25.concat(node2));
+          path27 = Object.freeze(path27.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = visit_(i, node2.items[i], visitor, path25);
+            const ci = visit_(i, node2.items[i], visitor, path27);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -133,13 +133,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path25 = Object.freeze(path25.concat(node2));
-          const ck = visit_("key", node2.key, visitor, path25);
+          path27 = Object.freeze(path27.concat(node2));
+          const ck = visit_("key", node2.key, visitor, path27);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = visit_("value", node2.value, visitor, path25);
+          const cv = visit_("value", node2.value, visitor, path27);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -160,17 +160,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP2;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node2, visitor, path25) {
-      const ctrl = await callVisitor(key, node2, visitor, path25);
+    async function visitAsync_(key, node2, visitor, path27) {
+      const ctrl = await callVisitor(key, node2, visitor, path27);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path25, ctrl);
-        return visitAsync_(key, ctrl, visitor, path25);
+        replaceNode(key, path27, ctrl);
+        return visitAsync_(key, ctrl, visitor, path27);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path25 = Object.freeze(path25.concat(node2));
+          path27 = Object.freeze(path27.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = await visitAsync_(i, node2.items[i], visitor, path25);
+            const ci = await visitAsync_(i, node2.items[i], visitor, path27);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -181,13 +181,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path25 = Object.freeze(path25.concat(node2));
-          const ck = await visitAsync_("key", node2.key, visitor, path25);
+          path27 = Object.freeze(path27.concat(node2));
+          const ck = await visitAsync_("key", node2.key, visitor, path27);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = await visitAsync_("value", node2.value, visitor, path25);
+          const cv = await visitAsync_("value", node2.value, visitor, path27);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -214,23 +214,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node2, visitor, path25) {
+    function callVisitor(key, node2, visitor, path27) {
       if (typeof visitor === "function")
-        return visitor(key, node2, path25);
+        return visitor(key, node2, path27);
       if (identity.isMap(node2))
-        return visitor.Map?.(key, node2, path25);
+        return visitor.Map?.(key, node2, path27);
       if (identity.isSeq(node2))
-        return visitor.Seq?.(key, node2, path25);
+        return visitor.Seq?.(key, node2, path27);
       if (identity.isPair(node2))
-        return visitor.Pair?.(key, node2, path25);
+        return visitor.Pair?.(key, node2, path27);
       if (identity.isScalar(node2))
-        return visitor.Scalar?.(key, node2, path25);
+        return visitor.Scalar?.(key, node2, path27);
       if (identity.isAlias(node2))
-        return visitor.Alias?.(key, node2, path25);
+        return visitor.Alias?.(key, node2, path27);
       return void 0;
     }
-    function replaceNode(key, path25, node2) {
-      const parent = path25[path25.length - 1];
+    function replaceNode(key, path27, node2) {
+      const parent = path27[path27.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node2;
       } else if (identity.isPair(parent)) {
@@ -250,9 +250,9 @@ var require_visit = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/doc/directives.js
+// node_modules/yaml/dist/doc/directives.js
 var require_directives = __commonJS({
-  "tools/gate/node_modules/yaml/dist/doc/directives.js"(exports2) {
+  "node_modules/yaml/dist/doc/directives.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var visit2 = require_visit();
@@ -421,9 +421,9 @@ var require_directives = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/doc/anchors.js
+// node_modules/yaml/dist/doc/anchors.js
 var require_anchors = __commonJS({
-  "tools/gate/node_modules/yaml/dist/doc/anchors.js"(exports2) {
+  "node_modules/yaml/dist/doc/anchors.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var visit2 = require_visit();
@@ -491,9 +491,9 @@ var require_anchors = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/doc/applyReviver.js
+// node_modules/yaml/dist/doc/applyReviver.js
 var require_applyReviver = __commonJS({
-  "tools/gate/node_modules/yaml/dist/doc/applyReviver.js"(exports2) {
+  "node_modules/yaml/dist/doc/applyReviver.js"(exports2) {
     "use strict";
     function applyReviver(reviver, obj, key, val) {
       if (val && typeof val === "object") {
@@ -541,9 +541,9 @@ var require_applyReviver = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/toJS.js
+// node_modules/yaml/dist/nodes/toJS.js
 var require_toJS = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/toJS.js"(exports2) {
+  "node_modules/yaml/dist/nodes/toJS.js"(exports2) {
     "use strict";
     var identity = require_identity();
     function toJS(value, arg, ctx) {
@@ -571,9 +571,9 @@ var require_toJS = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/Node.js
+// node_modules/yaml/dist/nodes/Node.js
 var require_Node = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/Node.js"(exports2) {
+  "node_modules/yaml/dist/nodes/Node.js"(exports2) {
     "use strict";
     var applyReviver = require_applyReviver();
     var identity = require_identity();
@@ -612,9 +612,9 @@ var require_Node = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/Alias.js
+// node_modules/yaml/dist/nodes/Alias.js
 var require_Alias = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/Alias.js"(exports2) {
+  "node_modules/yaml/dist/nodes/Alias.js"(exports2) {
     "use strict";
     var anchors = require_anchors();
     var visit2 = require_visit();
@@ -730,9 +730,9 @@ var require_Alias = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/Scalar.js
+// node_modules/yaml/dist/nodes/Scalar.js
 var require_Scalar = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/Scalar.js"(exports2) {
+  "node_modules/yaml/dist/nodes/Scalar.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Node = require_Node();
@@ -760,9 +760,9 @@ var require_Scalar = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/doc/createNode.js
+// node_modules/yaml/dist/doc/createNode.js
 var require_createNode = __commonJS({
-  "tools/gate/node_modules/yaml/dist/doc/createNode.js"(exports2) {
+  "node_modules/yaml/dist/doc/createNode.js"(exports2) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -835,17 +835,17 @@ var require_createNode = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/Collection.js
+// node_modules/yaml/dist/nodes/Collection.js
 var require_Collection = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/Collection.js"(exports2) {
+  "node_modules/yaml/dist/nodes/Collection.js"(exports2) {
     "use strict";
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path25, value) {
+    function collectionFromPath(schema, path27, value) {
       let v = value;
-      for (let i = path25.length - 1; i >= 0; --i) {
-        const k = path25[i];
+      for (let i = path27.length - 1; i >= 0; --i) {
+        const k = path27[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -864,7 +864,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path25) => path25 == null || typeof path25 === "object" && !!path25[Symbol.iterator]().next().done;
+    var isEmptyPath = (path27) => path27 == null || typeof path27 === "object" && !!path27[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -894,11 +894,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path25, value) {
-        if (isEmptyPath(path25))
+      addIn(path27, value) {
+        if (isEmptyPath(path27))
           this.add(value);
         else {
-          const [key, ...rest] = path25;
+          const [key, ...rest] = path27;
           const node2 = this.get(key, true);
           if (identity.isCollection(node2))
             node2.addIn(rest, value);
@@ -912,8 +912,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path25) {
-        const [key, ...rest] = path25;
+      deleteIn(path27) {
+        const [key, ...rest] = path27;
         if (rest.length === 0)
           return this.delete(key);
         const node2 = this.get(key, true);
@@ -927,8 +927,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path25, keepScalar) {
-        const [key, ...rest] = path25;
+      getIn(path27, keepScalar) {
+        const [key, ...rest] = path27;
         const node2 = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node2) ? node2.value : node2;
@@ -946,8 +946,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path25) {
-        const [key, ...rest] = path25;
+      hasIn(path27) {
+        const [key, ...rest] = path27;
         if (rest.length === 0)
           return this.has(key);
         const node2 = this.get(key, true);
@@ -957,8 +957,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path25, value) {
-        const [key, ...rest] = path25;
+      setIn(path27, value) {
+        const [key, ...rest] = path27;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -978,9 +978,9 @@ var require_Collection = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyComment.js
+// node_modules/yaml/dist/stringify/stringifyComment.js
 var require_stringifyComment = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyComment.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyComment.js"(exports2) {
     "use strict";
     var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
     function indentComment(comment, indent2) {
@@ -995,9 +995,9 @@ var require_stringifyComment = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/foldFlowLines.js
+// node_modules/yaml/dist/stringify/foldFlowLines.js
 var require_foldFlowLines = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/foldFlowLines.js"(exports2) {
+  "node_modules/yaml/dist/stringify/foldFlowLines.js"(exports2) {
     "use strict";
     var FOLD_FLOW = "flow";
     var FOLD_BLOCK = "block";
@@ -1131,9 +1131,9 @@ ${indent2}${text5.slice(fold + 1, end2)}`;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyString.js
+// node_modules/yaml/dist/stringify/stringifyString.js
 var require_stringifyString = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyString.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyString.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var foldFlowLines = require_foldFlowLines();
@@ -1414,9 +1414,9 @@ ${indent2}`);
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringify.js
+// node_modules/yaml/dist/stringify/stringify.js
 var require_stringify = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringify.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringify.js"(exports2) {
     "use strict";
     var anchors = require_anchors();
     var identity = require_identity();
@@ -1538,9 +1538,9 @@ ${ctx.indent}${str}`;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyPair.js
+// node_modules/yaml/dist/stringify/stringifyPair.js
 var require_stringifyPair = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyPair.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyPair.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1671,9 +1671,9 @@ ${ctx.indent}`;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/log.js
+// node_modules/yaml/dist/log.js
 var require_log = __commonJS({
-  "tools/gate/node_modules/yaml/dist/log.js"(exports2) {
+  "node_modules/yaml/dist/log.js"(exports2) {
     "use strict";
     var node_process = require("process");
     function debug(logLevel, ...messages) {
@@ -1693,9 +1693,9 @@ var require_log = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/merge.js
+// node_modules/yaml/dist/schema/yaml-1.1/merge.js
 var require_merge = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1753,9 +1753,9 @@ var require_merge = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/addPairToJSMap.js
+// node_modules/yaml/dist/nodes/addPairToJSMap.js
 var require_addPairToJSMap = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports2) {
+  "node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports2) {
     "use strict";
     var log = require_log();
     var merge = require_merge();
@@ -1817,9 +1817,9 @@ var require_addPairToJSMap = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/Pair.js
+// node_modules/yaml/dist/nodes/Pair.js
 var require_Pair = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/Pair.js"(exports2) {
+  "node_modules/yaml/dist/nodes/Pair.js"(exports2) {
     "use strict";
     var createNode = require_createNode();
     var stringifyPair = require_stringifyPair();
@@ -1857,9 +1857,9 @@ var require_Pair = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyCollection.js
+// node_modules/yaml/dist/stringify/stringifyCollection.js
 var require_stringifyCollection = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyCollection.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyCollection.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -2008,9 +2008,9 @@ ${indent2}${end}`;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/YAMLMap.js
+// node_modules/yaml/dist/nodes/YAMLMap.js
 var require_YAMLMap = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/YAMLMap.js"(exports2) {
+  "node_modules/yaml/dist/nodes/YAMLMap.js"(exports2) {
     "use strict";
     var stringifyCollection = require_stringifyCollection();
     var addPairToJSMap = require_addPairToJSMap();
@@ -2152,9 +2152,9 @@ var require_YAMLMap = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/common/map.js
+// node_modules/yaml/dist/schema/common/map.js
 var require_map = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/common/map.js"(exports2) {
+  "node_modules/yaml/dist/schema/common/map.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var YAMLMap = require_YAMLMap();
@@ -2174,9 +2174,9 @@ var require_map = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/YAMLSeq.js
+// node_modules/yaml/dist/nodes/YAMLSeq.js
 var require_YAMLSeq = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/YAMLSeq.js"(exports2) {
+  "node_modules/yaml/dist/nodes/YAMLSeq.js"(exports2) {
     "use strict";
     var createNode = require_createNode();
     var stringifyCollection = require_stringifyCollection();
@@ -2290,9 +2290,9 @@ var require_YAMLSeq = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/common/seq.js
+// node_modules/yaml/dist/schema/common/seq.js
 var require_seq = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/common/seq.js"(exports2) {
+  "node_modules/yaml/dist/schema/common/seq.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var YAMLSeq = require_YAMLSeq();
@@ -2312,9 +2312,9 @@ var require_seq = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/common/string.js
+// node_modules/yaml/dist/schema/common/string.js
 var require_string = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/common/string.js"(exports2) {
+  "node_modules/yaml/dist/schema/common/string.js"(exports2) {
     "use strict";
     var stringifyString = require_stringifyString();
     var string3 = {
@@ -2331,9 +2331,9 @@ var require_string = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/common/null.js
+// node_modules/yaml/dist/schema/common/null.js
 var require_null = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/common/null.js"(exports2) {
+  "node_modules/yaml/dist/schema/common/null.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var nullTag = {
@@ -2349,9 +2349,9 @@ var require_null = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/core/bool.js
+// node_modules/yaml/dist/schema/core/bool.js
 var require_bool = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/core/bool.js"(exports2) {
+  "node_modules/yaml/dist/schema/core/bool.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var boolTag = {
@@ -2373,9 +2373,9 @@ var require_bool = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyNumber.js
+// node_modules/yaml/dist/stringify/stringifyNumber.js
 var require_stringifyNumber = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyNumber.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyNumber.js"(exports2) {
     "use strict";
     function stringifyNumber({ format, minFractionDigits, tag, value }) {
       if (typeof value === "bigint")
@@ -2400,9 +2400,9 @@ var require_stringifyNumber = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/core/float.js
+// node_modules/yaml/dist/schema/core/float.js
 var require_float = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/core/float.js"(exports2) {
+  "node_modules/yaml/dist/schema/core/float.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2446,9 +2446,9 @@ var require_float = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/core/int.js
+// node_modules/yaml/dist/schema/core/int.js
 var require_int = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/core/int.js"(exports2) {
+  "node_modules/yaml/dist/schema/core/int.js"(exports2) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2491,9 +2491,9 @@ var require_int = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/core/schema.js
+// node_modules/yaml/dist/schema/core/schema.js
 var require_schema = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/core/schema.js"(exports2) {
+  "node_modules/yaml/dist/schema/core/schema.js"(exports2) {
     "use strict";
     var map3 = require_map();
     var _null = require_null();
@@ -2519,9 +2519,9 @@ var require_schema = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/json/schema.js
+// node_modules/yaml/dist/schema/json/schema.js
 var require_schema2 = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/json/schema.js"(exports2) {
+  "node_modules/yaml/dist/schema/json/schema.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var map3 = require_map();
@@ -2586,9 +2586,9 @@ var require_schema2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/binary.js
+// node_modules/yaml/dist/schema/yaml-1.1/binary.js
 var require_binary = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports2) {
     "use strict";
     var node_buffer = require("buffer");
     var Scalar = require_Scalar();
@@ -2652,9 +2652,9 @@ var require_binary = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/pairs.js
+// node_modules/yaml/dist/schema/yaml-1.1/pairs.js
 var require_pairs = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -2730,9 +2730,9 @@ ${cn.comment}` : item.comment;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/omap.js
+// node_modules/yaml/dist/schema/yaml-1.1/omap.js
 var require_omap = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var toJS = require_toJS();
@@ -2808,9 +2808,9 @@ var require_omap = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/bool.js
+// node_modules/yaml/dist/schema/yaml-1.1/bool.js
 var require_bool2 = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     function boolStringify({ value, source }, ctx) {
@@ -2840,9 +2840,9 @@ var require_bool2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/float.js
+// node_modules/yaml/dist/schema/yaml-1.1/float.js
 var require_float2 = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2889,9 +2889,9 @@ var require_float2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/int.js
+// node_modules/yaml/dist/schema/yaml-1.1/int.js
 var require_int2 = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports2) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2968,9 +2968,9 @@ var require_int2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/set.js
+// node_modules/yaml/dist/schema/yaml-1.1/set.js
 var require_set = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -3057,9 +3057,9 @@ var require_set = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
+// node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
 var require_timestamp = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports2) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     function parseSexagesimal(str, asBigInt) {
@@ -3145,9 +3145,9 @@ var require_timestamp = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/schema.js
+// node_modules/yaml/dist/schema/yaml-1.1/schema.js
 var require_schema3 = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports2) {
     "use strict";
     var map3 = require_map();
     var _null = require_null();
@@ -3189,9 +3189,9 @@ var require_schema3 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/tags.js
+// node_modules/yaml/dist/schema/tags.js
 var require_tags = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/tags.js"(exports2) {
+  "node_modules/yaml/dist/schema/tags.js"(exports2) {
     "use strict";
     var map3 = require_map();
     var _null = require_null();
@@ -3283,9 +3283,9 @@ var require_tags = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/Schema.js
+// node_modules/yaml/dist/schema/Schema.js
 var require_Schema = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/Schema.js"(exports2) {
+  "node_modules/yaml/dist/schema/Schema.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var map3 = require_map();
@@ -3315,9 +3315,9 @@ var require_Schema = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyDocument.js
+// node_modules/yaml/dist/stringify/stringifyDocument.js
 var require_stringifyDocument = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyDocument.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyDocument.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -3395,9 +3395,9 @@ var require_stringifyDocument = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/doc/Document.js
+// node_modules/yaml/dist/doc/Document.js
 var require_Document = __commonJS({
-  "tools/gate/node_modules/yaml/dist/doc/Document.js"(exports2) {
+  "node_modules/yaml/dist/doc/Document.js"(exports2) {
     "use strict";
     var Alias = require_Alias();
     var Collection = require_Collection();
@@ -3473,9 +3473,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path25, value) {
+      addIn(path27, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path25, value);
+          this.contents.addIn(path27, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3550,14 +3550,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path25) {
-        if (Collection.isEmptyPath(path25)) {
+      deleteIn(path27) {
+        if (Collection.isEmptyPath(path27)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path25) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path27) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3572,10 +3572,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path25, keepScalar) {
-        if (Collection.isEmptyPath(path25))
+      getIn(path27, keepScalar) {
+        if (Collection.isEmptyPath(path27))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path25, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path27, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3586,10 +3586,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path25) {
-        if (Collection.isEmptyPath(path25))
+      hasIn(path27) {
+        if (Collection.isEmptyPath(path27))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path25) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path27) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3606,13 +3606,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path25, value) {
-        if (Collection.isEmptyPath(path25)) {
+      setIn(path27, value) {
+        if (Collection.isEmptyPath(path27)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path25), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path27), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path25, value);
+          this.contents.setIn(path27, value);
         }
       }
       /**
@@ -3704,9 +3704,9 @@ var require_Document = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/errors.js
+// node_modules/yaml/dist/errors.js
 var require_errors = __commonJS({
-  "tools/gate/node_modules/yaml/dist/errors.js"(exports2) {
+  "node_modules/yaml/dist/errors.js"(exports2) {
     "use strict";
     var YAMLError = class extends Error {
       constructor(name, pos, code3, message) {
@@ -3769,9 +3769,9 @@ ${pointer}
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-props.js
+// node_modules/yaml/dist/compose/resolve-props.js
 var require_resolve_props = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-props.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-props.js"(exports2) {
     "use strict";
     function resolveProps(tokens, { flow: flow3, indicator, next, offset, onError, parentIndent, startOnNewline }) {
       let spaceBefore = false;
@@ -3903,9 +3903,9 @@ var require_resolve_props = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/util-contains-newline.js
+// node_modules/yaml/dist/compose/util-contains-newline.js
 var require_util_contains_newline = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/util-contains-newline.js"(exports2) {
+  "node_modules/yaml/dist/compose/util-contains-newline.js"(exports2) {
     "use strict";
     function containsNewline(key) {
       if (!key)
@@ -3945,9 +3945,9 @@ var require_util_contains_newline = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/util-flow-indent-check.js
+// node_modules/yaml/dist/compose/util-flow-indent-check.js
 var require_util_flow_indent_check = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports2) {
+  "node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports2) {
     "use strict";
     var utilContainsNewline = require_util_contains_newline();
     function flowIndentCheck(indent2, fc, onError) {
@@ -3963,9 +3963,9 @@ var require_util_flow_indent_check = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/util-map-includes.js
+// node_modules/yaml/dist/compose/util-map-includes.js
 var require_util_map_includes = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/util-map-includes.js"(exports2) {
+  "node_modules/yaml/dist/compose/util-map-includes.js"(exports2) {
     "use strict";
     var identity = require_identity();
     function mapIncludes(ctx, items, search2) {
@@ -3979,9 +3979,9 @@ var require_util_map_includes = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-block-map.js
+// node_modules/yaml/dist/compose/resolve-block-map.js
 var require_resolve_block_map = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-block-map.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-block-map.js"(exports2) {
     "use strict";
     var Pair = require_Pair();
     var YAMLMap = require_YAMLMap();
@@ -4087,9 +4087,9 @@ var require_resolve_block_map = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-block-seq.js
+// node_modules/yaml/dist/compose/resolve-block-seq.js
 var require_resolve_block_seq = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-block-seq.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-block-seq.js"(exports2) {
     "use strict";
     var YAMLSeq = require_YAMLSeq();
     var resolveProps = require_resolve_props();
@@ -4138,9 +4138,9 @@ var require_resolve_block_seq = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-end.js
+// node_modules/yaml/dist/compose/resolve-end.js
 var require_resolve_end = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-end.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-end.js"(exports2) {
     "use strict";
     function resolveEnd(end, offset, reqSpace, onError) {
       let comment = "";
@@ -4181,9 +4181,9 @@ var require_resolve_end = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-flow-collection.js
+// node_modules/yaml/dist/compose/resolve-flow-collection.js
 var require_resolve_flow_collection = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -4375,9 +4375,9 @@ var require_resolve_flow_collection = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/compose-collection.js
+// node_modules/yaml/dist/compose/compose-collection.js
 var require_compose_collection = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/compose-collection.js"(exports2) {
+  "node_modules/yaml/dist/compose/compose-collection.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4440,9 +4440,9 @@ var require_compose_collection = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-block-scalar.js
+// node_modules/yaml/dist/compose/resolve-block-scalar.js
 var require_resolve_block_scalar = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     function resolveBlockScalar(ctx, scalar, onError) {
@@ -4623,9 +4623,9 @@ var require_resolve_block_scalar = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-flow-scalar.js
+// node_modules/yaml/dist/compose/resolve-flow-scalar.js
 var require_resolve_flow_scalar = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var resolveEnd = require_resolve_end();
@@ -4844,9 +4844,9 @@ var require_resolve_flow_scalar = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/compose-scalar.js
+// node_modules/yaml/dist/compose/compose-scalar.js
 var require_compose_scalar = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/compose-scalar.js"(exports2) {
+  "node_modules/yaml/dist/compose/compose-scalar.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4925,9 +4925,9 @@ var require_compose_scalar = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/util-empty-scalar-position.js
+// node_modules/yaml/dist/compose/util-empty-scalar-position.js
 var require_util_empty_scalar_position = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports2) {
+  "node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports2) {
     "use strict";
     function emptyScalarPosition(offset, before, pos) {
       if (before) {
@@ -4955,9 +4955,9 @@ var require_util_empty_scalar_position = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/compose-node.js
+// node_modules/yaml/dist/compose/compose-node.js
 var require_compose_node = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/compose-node.js"(exports2) {
+  "node_modules/yaml/dist/compose/compose-node.js"(exports2) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -5061,9 +5061,9 @@ var require_compose_node = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/compose-doc.js
+// node_modules/yaml/dist/compose/compose-doc.js
 var require_compose_doc = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/compose-doc.js"(exports2) {
+  "node_modules/yaml/dist/compose/compose-doc.js"(exports2) {
     "use strict";
     var Document = require_Document();
     var composeNode = require_compose_node();
@@ -5104,9 +5104,9 @@ var require_compose_doc = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/composer.js
+// node_modules/yaml/dist/compose/composer.js
 var require_composer = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/composer.js"(exports2) {
+  "node_modules/yaml/dist/compose/composer.js"(exports2) {
     "use strict";
     var node_process = require("process");
     var directives = require_directives();
@@ -5312,9 +5312,9 @@ ${end.comment}` : end.comment;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/cst-scalar.js
+// node_modules/yaml/dist/parse/cst-scalar.js
 var require_cst_scalar = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/cst-scalar.js"(exports2) {
+  "node_modules/yaml/dist/parse/cst-scalar.js"(exports2) {
     "use strict";
     var resolveBlockScalar = require_resolve_block_scalar();
     var resolveFlowScalar = require_resolve_flow_scalar();
@@ -5497,9 +5497,9 @@ var require_cst_scalar = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/cst-stringify.js
+// node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/cst-stringify.js"(exports2) {
+  "node_modules/yaml/dist/parse/cst-stringify.js"(exports2) {
     "use strict";
     var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
     function stringifyToken(token) {
@@ -5558,9 +5558,9 @@ var require_cst_stringify = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/cst-visit.js
+// node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/cst-visit.js"(exports2) {
+  "node_modules/yaml/dist/parse/cst-visit.js"(exports2) {
     "use strict";
     var BREAK = Symbol("break visit");
     var SKIP2 = Symbol("skip children");
@@ -5573,9 +5573,9 @@ var require_cst_visit = __commonJS({
     visit2.BREAK = BREAK;
     visit2.SKIP = SKIP2;
     visit2.REMOVE = REMOVE;
-    visit2.itemAtPath = (cst, path25) => {
+    visit2.itemAtPath = (cst, path27) => {
       let item = cst;
-      for (const [field, index2] of path25) {
+      for (const [field, index2] of path27) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index2];
@@ -5584,23 +5584,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit2.parentCollection = (cst, path25) => {
-      const parent = visit2.itemAtPath(cst, path25.slice(0, -1));
-      const field = path25[path25.length - 1][0];
+    visit2.parentCollection = (cst, path27) => {
+      const parent = visit2.itemAtPath(cst, path27.slice(0, -1));
+      const field = path27[path27.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path25, item, visitor) {
-      let ctrl = visitor(item, path25);
+    function _visit(path27, item, visitor) {
+      let ctrl = visitor(item, path27);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path25.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path27.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5611,18 +5611,18 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path25);
+            ctrl = ctrl(item, path27);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path25) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path27) : ctrl;
     }
     exports2.visit = visit2;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/cst.js
+// node_modules/yaml/dist/parse/cst.js
 var require_cst = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/cst.js"(exports2) {
+  "node_modules/yaml/dist/parse/cst.js"(exports2) {
     "use strict";
     var cstScalar = require_cst_scalar();
     var cstStringify = require_cst_stringify();
@@ -5722,9 +5722,9 @@ var require_cst = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/lexer.js
+// node_modules/yaml/dist/parse/lexer.js
 var require_lexer = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/lexer.js"(exports2) {
+  "node_modules/yaml/dist/parse/lexer.js"(exports2) {
     "use strict";
     var cst = require_cst();
     function isEmpty(ch) {
@@ -6311,9 +6311,9 @@ var require_lexer = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/line-counter.js
+// node_modules/yaml/dist/parse/line-counter.js
 var require_line_counter = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/line-counter.js"(exports2) {
+  "node_modules/yaml/dist/parse/line-counter.js"(exports2) {
     "use strict";
     var LineCounter = class {
       constructor() {
@@ -6342,9 +6342,9 @@ var require_line_counter = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/parser.js
+// node_modules/yaml/dist/parse/parser.js
 var require_parser = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/parser.js"(exports2) {
+  "node_modules/yaml/dist/parse/parser.js"(exports2) {
     "use strict";
     var node_process = require("process");
     var cst = require_cst();
@@ -6916,14 +6916,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs22 = this.flowScalar(this.type);
+              const fs24 = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map3.items.push({ start, key: fs22, sep: [] });
+                map3.items.push({ start, key: fs24, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
-                this.stack.push(fs22);
+                this.stack.push(fs24);
               } else {
-                Object.assign(it, { key: fs22, sep: [] });
+                Object.assign(it, { key: fs24, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -7051,13 +7051,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs22 = this.flowScalar(this.type);
+              const fs24 = this.flowScalar(this.type);
               if (!it || it.value)
-                fc.items.push({ start: [], key: fs22, sep: [] });
+                fc.items.push({ start: [], key: fs24, sep: [] });
               else if (it.sep)
-                this.stack.push(fs22);
+                this.stack.push(fs24);
               else
-                Object.assign(it, { key: fs22, sep: [] });
+                Object.assign(it, { key: fs24, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -7216,9 +7216,9 @@ var require_parser = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/public-api.js
+// node_modules/yaml/dist/public-api.js
 var require_public_api = __commonJS({
-  "tools/gate/node_modules/yaml/dist/public-api.js"(exports2) {
+  "node_modules/yaml/dist/public-api.js"(exports2) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -7313,9 +7313,9 @@ var require_public_api = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/index.js
+// node_modules/yaml/dist/index.js
 var require_dist = __commonJS({
-  "tools/gate/node_modules/yaml/dist/index.js"(exports2) {
+  "node_modules/yaml/dist/index.js"(exports2) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -7365,7 +7365,7 @@ var require_dist = __commonJS({
   }
 });
 
-// tools/gate/src/normalize.ts
+// src/normalize.ts
 var normalize_exports = {};
 __export(normalize_exports, {
   canonicalHashPayload: () => canonicalHashPayload,
@@ -7493,7 +7493,7 @@ ${cleanBody}`);
 }
 var import_node_crypto, import_yaml, RESERVED_ORDER;
 var init_normalize = __esm({
-  "tools/gate/src/normalize.ts"() {
+  "src/normalize.ts"() {
     "use strict";
     import_node_crypto = __toESM(require("node:crypto"));
     import_yaml = __toESM(require_dist());
@@ -7525,9 +7525,9 @@ var init_normalize = __esm({
   }
 });
 
-// tools/gate/node_modules/extend/index.js
+// node_modules/extend/index.js
 var require_extend = __commonJS({
-  "tools/gate/node_modules/extend/index.js"(exports2, module2) {
+  "node_modules/extend/index.js"(exports2, module2) {
     "use strict";
     var hasOwn = Object.prototype.hasOwnProperty;
     var toStr = Object.prototype.toString;
@@ -7616,9 +7616,9 @@ var require_extend = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/codegen/code.js
+// node_modules/ajv/dist/compile/codegen/code.js
 var require_code = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/codegen/code.js"(exports2) {
+  "node_modules/ajv/dist/compile/codegen/code.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.regexpCode = exports2.getEsmExportName = exports2.getProperty = exports2.safeStringify = exports2.stringify = exports2.strConcat = exports2.addCodeArg = exports2.str = exports2._ = exports2.nil = exports2._Code = exports2.Name = exports2.IDENTIFIER = exports2._CodeOrName = void 0;
@@ -7770,9 +7770,9 @@ var require_code = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/codegen/scope.js
+// node_modules/ajv/dist/compile/codegen/scope.js
 var require_scope = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/codegen/scope.js"(exports2) {
+  "node_modules/ajv/dist/compile/codegen/scope.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.ValueScope = exports2.ValueScopeName = exports2.Scope = exports2.varKinds = exports2.UsedValueState = void 0;
@@ -7915,9 +7915,9 @@ var require_scope = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/codegen/index.js
+// node_modules/ajv/dist/compile/codegen/index.js
 var require_codegen = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/codegen/index.js"(exports2) {
+  "node_modules/ajv/dist/compile/codegen/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.or = exports2.and = exports2.not = exports2.CodeGen = exports2.operators = exports2.varKinds = exports2.ValueScopeName = exports2.ValueScope = exports2.Scope = exports2.Name = exports2.regexpCode = exports2.stringify = exports2.getProperty = exports2.nil = exports2.strConcat = exports2.str = exports2._ = void 0;
@@ -8635,9 +8635,9 @@ var require_codegen = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/util.js
+// node_modules/ajv/dist/compile/util.js
 var require_util = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/util.js"(exports2) {
+  "node_modules/ajv/dist/compile/util.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.checkStrictMode = exports2.getErrorPath = exports2.Type = exports2.useFunc = exports2.setEvaluated = exports2.evaluatedPropsToName = exports2.mergeEvaluated = exports2.eachItem = exports2.unescapeJsonPointer = exports2.escapeJsonPointer = exports2.escapeFragment = exports2.unescapeFragment = exports2.schemaRefOrVal = exports2.schemaHasRulesButRef = exports2.schemaHasRules = exports2.checkUnknownRules = exports2.alwaysValidSchema = exports2.toHash = void 0;
@@ -8802,9 +8802,9 @@ var require_util = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/names.js
+// node_modules/ajv/dist/compile/names.js
 var require_names = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/names.js"(exports2) {
+  "node_modules/ajv/dist/compile/names.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -8841,9 +8841,9 @@ var require_names = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/errors.js
+// node_modules/ajv/dist/compile/errors.js
 var require_errors2 = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/errors.js"(exports2) {
+  "node_modules/ajv/dist/compile/errors.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.extendErrors = exports2.resetErrorsCount = exports2.reportExtraError = exports2.reportError = exports2.keyword$DataError = exports2.keywordError = void 0;
@@ -8963,9 +8963,9 @@ var require_errors2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/validate/boolSchema.js
+// node_modules/ajv/dist/compile/validate/boolSchema.js
 var require_boolSchema = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/validate/boolSchema.js"(exports2) {
+  "node_modules/ajv/dist/compile/validate/boolSchema.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.boolOrEmptySchema = exports2.topBoolOrEmptySchema = void 0;
@@ -9014,9 +9014,9 @@ var require_boolSchema = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/rules.js
+// node_modules/ajv/dist/compile/rules.js
 var require_rules = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/rules.js"(exports2) {
+  "node_modules/ajv/dist/compile/rules.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.getRules = exports2.isJSONType = void 0;
@@ -9045,9 +9045,9 @@ var require_rules = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/validate/applicability.js
+// node_modules/ajv/dist/compile/validate/applicability.js
 var require_applicability = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/validate/applicability.js"(exports2) {
+  "node_modules/ajv/dist/compile/validate/applicability.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.shouldUseRule = exports2.shouldUseGroup = exports2.schemaHasRulesForType = void 0;
@@ -9068,9 +9068,9 @@ var require_applicability = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/validate/dataType.js
+// node_modules/ajv/dist/compile/validate/dataType.js
 var require_dataType = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/validate/dataType.js"(exports2) {
+  "node_modules/ajv/dist/compile/validate/dataType.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.reportTypeError = exports2.checkDataTypes = exports2.checkDataType = exports2.coerceAndCheckDataType = exports2.getJSONTypes = exports2.getSchemaTypes = exports2.DataType = void 0;
@@ -9252,9 +9252,9 @@ var require_dataType = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/validate/defaults.js
+// node_modules/ajv/dist/compile/validate/defaults.js
 var require_defaults = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/validate/defaults.js"(exports2) {
+  "node_modules/ajv/dist/compile/validate/defaults.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.assignDefaults = void 0;
@@ -9289,9 +9289,9 @@ var require_defaults = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/code.js
+// node_modules/ajv/dist/vocabularies/code.js
 var require_code2 = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/code.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/code.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.validateUnion = exports2.validateArray = exports2.usePattern = exports2.callValidateCode = exports2.schemaProperties = exports2.allSchemaProperties = exports2.noPropertyInData = exports2.propertyInData = exports2.isOwnProperty = exports2.hasPropFunc = exports2.reportMissingProp = exports2.checkMissingProp = exports2.checkReportMissingProp = void 0;
@@ -9422,9 +9422,9 @@ var require_code2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/validate/keyword.js
+// node_modules/ajv/dist/compile/validate/keyword.js
 var require_keyword = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/validate/keyword.js"(exports2) {
+  "node_modules/ajv/dist/compile/validate/keyword.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.validateKeywordUsage = exports2.validSchemaType = exports2.funcKeywordCode = exports2.macroKeywordCode = void 0;
@@ -9540,9 +9540,9 @@ var require_keyword = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/validate/subschema.js
+// node_modules/ajv/dist/compile/validate/subschema.js
 var require_subschema = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/validate/subschema.js"(exports2) {
+  "node_modules/ajv/dist/compile/validate/subschema.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.extendSubschemaMode = exports2.extendSubschemaData = exports2.getSubschema = void 0;
@@ -9623,9 +9623,9 @@ var require_subschema = __commonJS({
   }
 });
 
-// tools/gate/node_modules/fast-deep-equal/index.js
+// node_modules/fast-deep-equal/index.js
 var require_fast_deep_equal = __commonJS({
-  "tools/gate/node_modules/fast-deep-equal/index.js"(exports2, module2) {
+  "node_modules/fast-deep-equal/index.js"(exports2, module2) {
     "use strict";
     module2.exports = function equal(a, b) {
       if (a === b) return true;
@@ -9658,9 +9658,9 @@ var require_fast_deep_equal = __commonJS({
   }
 });
 
-// tools/gate/node_modules/json-schema-traverse/index.js
+// node_modules/json-schema-traverse/index.js
 var require_json_schema_traverse = __commonJS({
-  "tools/gate/node_modules/json-schema-traverse/index.js"(exports2, module2) {
+  "node_modules/json-schema-traverse/index.js"(exports2, module2) {
     "use strict";
     var traverse = module2.exports = function(schema, opts, cb) {
       if (typeof opts == "function") {
@@ -9746,9 +9746,9 @@ var require_json_schema_traverse = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/resolve.js
+// node_modules/ajv/dist/compile/resolve.js
 var require_resolve = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/resolve.js"(exports2) {
+  "node_modules/ajv/dist/compile/resolve.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.getSchemaRefs = exports2.resolveUrl = exports2.normalizeId = exports2._getFullPath = exports2.getFullPath = exports2.inlineRef = void 0;
@@ -9902,9 +9902,9 @@ var require_resolve = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/validate/index.js
+// node_modules/ajv/dist/compile/validate/index.js
 var require_validate = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/validate/index.js"(exports2) {
+  "node_modules/ajv/dist/compile/validate/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.getData = exports2.KeywordCxt = exports2.validateFunctionCode = void 0;
@@ -10410,9 +10410,9 @@ var require_validate = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/runtime/validation_error.js
+// node_modules/ajv/dist/runtime/validation_error.js
 var require_validation_error = __commonJS({
-  "tools/gate/node_modules/ajv/dist/runtime/validation_error.js"(exports2) {
+  "node_modules/ajv/dist/runtime/validation_error.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var ValidationError = class extends Error {
@@ -10426,9 +10426,9 @@ var require_validation_error = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/ref_error.js
+// node_modules/ajv/dist/compile/ref_error.js
 var require_ref_error = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/ref_error.js"(exports2) {
+  "node_modules/ajv/dist/compile/ref_error.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var resolve_1 = require_resolve();
@@ -10443,9 +10443,9 @@ var require_ref_error = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/compile/index.js
+// node_modules/ajv/dist/compile/index.js
 var require_compile = __commonJS({
-  "tools/gate/node_modules/ajv/dist/compile/index.js"(exports2) {
+  "node_modules/ajv/dist/compile/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.resolveSchema = exports2.getCompilingSchema = exports2.resolveRef = exports2.compileSchema = exports2.SchemaEnv = void 0;
@@ -10667,9 +10667,9 @@ var require_compile = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/refs/data.json
+// node_modules/ajv/dist/refs/data.json
 var require_data = __commonJS({
-  "tools/gate/node_modules/ajv/dist/refs/data.json"(exports2, module2) {
+  "node_modules/ajv/dist/refs/data.json"(exports2, module2) {
     module2.exports = {
       $id: "https://raw.githubusercontent.com/ajv-validator/ajv/master/lib/refs/data.json#",
       description: "Meta-schema for $data reference (JSON AnySchema extension proposal)",
@@ -10686,9 +10686,9 @@ var require_data = __commonJS({
   }
 });
 
-// tools/gate/node_modules/fast-uri/lib/utils.js
+// node_modules/fast-uri/lib/utils.js
 var require_utils = __commonJS({
-  "tools/gate/node_modules/fast-uri/lib/utils.js"(exports2, module2) {
+  "node_modules/fast-uri/lib/utils.js"(exports2, module2) {
     "use strict";
     var isUUID = RegExp.prototype.test.bind(/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu);
     var isIPv4 = RegExp.prototype.test.bind(/^(?:(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)$/u);
@@ -10845,8 +10845,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path25) {
-      let input = path25;
+    function removeDotSegments(path27) {
+      let input = path27;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -10920,11 +10920,11 @@ var require_utils = __commonJS({
       }
       return output.join("");
     }
-    function removeDotSegmentsRelative(path25) {
-      if (path25 === "" || path25[0] === "/") {
-        return removeDotSegments(path25);
+    function removeDotSegmentsRelative(path27) {
+      if (path27 === "" || path27[0] === "/") {
+        return removeDotSegments(path27);
       }
-      const segments = path25.split("/");
+      const segments = path27.split("/");
       const last = segments.length - 1;
       const output = [];
       let trailingDirectory = false;
@@ -11220,9 +11220,9 @@ var require_utils = __commonJS({
   }
 });
 
-// tools/gate/node_modules/fast-uri/lib/schemes.js
+// node_modules/fast-uri/lib/schemes.js
 var require_schemes = __commonJS({
-  "tools/gate/node_modules/fast-uri/lib/schemes.js"(exports2, module2) {
+  "node_modules/fast-uri/lib/schemes.js"(exports2, module2) {
     "use strict";
     var { isUUID } = require_utils();
     var URN_REG = /^([\da-z][\d\-a-z]{0,31}):((?:[\w!$'()*+,\-./:;=@]|%[\da-f]{2})+)$/iu;
@@ -11287,8 +11287,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path25 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path25 && path25 !== "/" ? path25 : void 0;
+        const path27 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path27 && path27 !== "/" ? path27 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -11431,9 +11431,9 @@ var require_schemes = __commonJS({
   }
 });
 
-// tools/gate/node_modules/fast-uri/index.js
+// node_modules/fast-uri/index.js
 var require_fast_uri = __commonJS({
-  "tools/gate/node_modules/fast-uri/index.js"(exports2, module2) {
+  "node_modules/fast-uri/index.js"(exports2, module2) {
     "use strict";
     var { normalizeIPv6, removeDotSegments, removeDotSegmentsRelative, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, serializePathEncoding, normalizeQueryFragmentEncoding, encodeQuery, encodeFragment, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils();
     var { SCHEMES, getSchemeHandler } = require_schemes();
@@ -11861,9 +11861,9 @@ var require_fast_uri = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/runtime/uri.js
+// node_modules/ajv/dist/runtime/uri.js
 var require_uri = __commonJS({
-  "tools/gate/node_modules/ajv/dist/runtime/uri.js"(exports2) {
+  "node_modules/ajv/dist/runtime/uri.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var uri = require_fast_uri();
@@ -11872,9 +11872,9 @@ var require_uri = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/core.js
+// node_modules/ajv/dist/core.js
 var require_core = __commonJS({
-  "tools/gate/node_modules/ajv/dist/core.js"(exports2) {
+  "node_modules/ajv/dist/core.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.CodeGen = exports2.Name = exports2.nil = exports2.stringify = exports2.str = exports2._ = exports2.KeywordCxt = void 0;
@@ -12483,9 +12483,9 @@ var require_core = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/core/id.js
+// node_modules/ajv/dist/vocabularies/core/id.js
 var require_id = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/core/id.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/core/id.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var def = {
@@ -12498,9 +12498,9 @@ var require_id = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/core/ref.js
+// node_modules/ajv/dist/vocabularies/core/ref.js
 var require_ref = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/core/ref.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/core/ref.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.callRef = exports2.getValidate = void 0;
@@ -12620,9 +12620,9 @@ var require_ref = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/core/index.js
+// node_modules/ajv/dist/vocabularies/core/index.js
 var require_core2 = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/core/index.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/core/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var id_1 = require_id();
@@ -12641,9 +12641,9 @@ var require_core2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/validation/limitNumber.js
+// node_modules/ajv/dist/vocabularies/validation/limitNumber.js
 var require_limitNumber = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/validation/limitNumber.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/validation/limitNumber.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -12673,9 +12673,9 @@ var require_limitNumber = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/validation/multipleOf.js
+// node_modules/ajv/dist/vocabularies/validation/multipleOf.js
 var require_multipleOf = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/validation/multipleOf.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/validation/multipleOf.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -12701,9 +12701,9 @@ var require_multipleOf = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/runtime/ucs2length.js
+// node_modules/ajv/dist/runtime/ucs2length.js
 var require_ucs2length = __commonJS({
-  "tools/gate/node_modules/ajv/dist/runtime/ucs2length.js"(exports2) {
+  "node_modules/ajv/dist/runtime/ucs2length.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     function ucs2length(str) {
@@ -12727,9 +12727,9 @@ var require_ucs2length = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/validation/limitLength.js
+// node_modules/ajv/dist/vocabularies/validation/limitLength.js
 var require_limitLength = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/validation/limitLength.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/validation/limitLength.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -12759,9 +12759,9 @@ var require_limitLength = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/validation/pattern.js
+// node_modules/ajv/dist/vocabularies/validation/pattern.js
 var require_pattern = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/validation/pattern.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/validation/pattern.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -12796,9 +12796,9 @@ var require_pattern = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/validation/limitProperties.js
+// node_modules/ajv/dist/vocabularies/validation/limitProperties.js
 var require_limitProperties = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/validation/limitProperties.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/validation/limitProperties.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -12825,9 +12825,9 @@ var require_limitProperties = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/validation/required.js
+// node_modules/ajv/dist/vocabularies/validation/required.js
 var require_required = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/validation/required.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/validation/required.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -12907,9 +12907,9 @@ var require_required = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/validation/limitItems.js
+// node_modules/ajv/dist/vocabularies/validation/limitItems.js
 var require_limitItems = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/validation/limitItems.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/validation/limitItems.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -12936,9 +12936,9 @@ var require_limitItems = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/runtime/equal.js
+// node_modules/ajv/dist/runtime/equal.js
 var require_equal = __commonJS({
-  "tools/gate/node_modules/ajv/dist/runtime/equal.js"(exports2) {
+  "node_modules/ajv/dist/runtime/equal.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var equal = require_fast_deep_equal();
@@ -12947,9 +12947,9 @@ var require_equal = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/validation/uniqueItems.js
+// node_modules/ajv/dist/vocabularies/validation/uniqueItems.js
 var require_uniqueItems = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/validation/uniqueItems.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/validation/uniqueItems.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var dataType_1 = require_dataType();
@@ -13014,9 +13014,9 @@ var require_uniqueItems = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/validation/const.js
+// node_modules/ajv/dist/vocabularies/validation/const.js
 var require_const = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/validation/const.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/validation/const.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -13043,9 +13043,9 @@ var require_const = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/validation/enum.js
+// node_modules/ajv/dist/vocabularies/validation/enum.js
 var require_enum = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/validation/enum.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/validation/enum.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -13092,9 +13092,9 @@ var require_enum = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/validation/index.js
+// node_modules/ajv/dist/vocabularies/validation/index.js
 var require_validation = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/validation/index.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/validation/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var limitNumber_1 = require_limitNumber();
@@ -13130,9 +13130,9 @@ var require_validation = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/additionalItems.js
+// node_modules/ajv/dist/vocabularies/applicator/additionalItems.js
 var require_additionalItems = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/additionalItems.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/additionalItems.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.validateAdditionalItems = void 0;
@@ -13183,9 +13183,9 @@ var require_additionalItems = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/items.js
+// node_modules/ajv/dist/vocabularies/applicator/items.js
 var require_items = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/items.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/items.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.validateTuple = void 0;
@@ -13240,9 +13240,9 @@ var require_items = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/prefixItems.js
+// node_modules/ajv/dist/vocabularies/applicator/prefixItems.js
 var require_prefixItems = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/prefixItems.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/prefixItems.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var items_1 = require_items();
@@ -13257,9 +13257,9 @@ var require_prefixItems = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/items2020.js
+// node_modules/ajv/dist/vocabularies/applicator/items2020.js
 var require_items2020 = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/items2020.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/items2020.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -13292,9 +13292,9 @@ var require_items2020 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/contains.js
+// node_modules/ajv/dist/vocabularies/applicator/contains.js
 var require_contains = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/contains.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/contains.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -13386,9 +13386,9 @@ var require_contains = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/dependencies.js
+// node_modules/ajv/dist/vocabularies/applicator/dependencies.js
 var require_dependencies = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/dependencies.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/dependencies.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.validateSchemaDeps = exports2.validatePropertyDeps = exports2.error = void 0;
@@ -13480,9 +13480,9 @@ var require_dependencies = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/propertyNames.js
+// node_modules/ajv/dist/vocabularies/applicator/propertyNames.js
 var require_propertyNames = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/propertyNames.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/propertyNames.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -13523,9 +13523,9 @@ var require_propertyNames = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js
+// node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js
 var require_additionalProperties = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -13629,9 +13629,9 @@ var require_additionalProperties = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/properties.js
+// node_modules/ajv/dist/vocabularies/applicator/properties.js
 var require_properties = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/properties.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/properties.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var validate_1 = require_validate();
@@ -13687,9 +13687,9 @@ var require_properties = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/patternProperties.js
+// node_modules/ajv/dist/vocabularies/applicator/patternProperties.js
 var require_patternProperties = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/patternProperties.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/patternProperties.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -13761,9 +13761,9 @@ var require_patternProperties = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/not.js
+// node_modules/ajv/dist/vocabularies/applicator/not.js
 var require_not = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/not.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/not.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var util_1 = require_util();
@@ -13792,9 +13792,9 @@ var require_not = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/anyOf.js
+// node_modules/ajv/dist/vocabularies/applicator/anyOf.js
 var require_anyOf = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/anyOf.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/anyOf.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -13809,9 +13809,9 @@ var require_anyOf = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/oneOf.js
+// node_modules/ajv/dist/vocabularies/applicator/oneOf.js
 var require_oneOf = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/oneOf.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/oneOf.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -13867,9 +13867,9 @@ var require_oneOf = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/allOf.js
+// node_modules/ajv/dist/vocabularies/applicator/allOf.js
 var require_allOf = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/allOf.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/allOf.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var util_1 = require_util();
@@ -13894,9 +13894,9 @@ var require_allOf = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/if.js
+// node_modules/ajv/dist/vocabularies/applicator/if.js
 var require_if = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/if.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/if.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -13963,9 +13963,9 @@ var require_if = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/thenElse.js
+// node_modules/ajv/dist/vocabularies/applicator/thenElse.js
 var require_thenElse = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/thenElse.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/thenElse.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var util_1 = require_util();
@@ -13981,9 +13981,9 @@ var require_thenElse = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/applicator/index.js
+// node_modules/ajv/dist/vocabularies/applicator/index.js
 var require_applicator = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/applicator/index.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/applicator/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var additionalItems_1 = require_additionalItems();
@@ -14029,9 +14029,9 @@ var require_applicator = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/format/format.js
+// node_modules/ajv/dist/vocabularies/format/format.js
 var require_format = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/format/format.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/format/format.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -14119,9 +14119,9 @@ var require_format = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/format/index.js
+// node_modules/ajv/dist/vocabularies/format/index.js
 var require_format2 = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/format/index.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/format/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var format_1 = require_format();
@@ -14130,9 +14130,9 @@ var require_format2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/metadata.js
+// node_modules/ajv/dist/vocabularies/metadata.js
 var require_metadata = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/metadata.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/metadata.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.contentVocabulary = exports2.metadataVocabulary = void 0;
@@ -14153,9 +14153,9 @@ var require_metadata = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/draft7.js
+// node_modules/ajv/dist/vocabularies/draft7.js
 var require_draft7 = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/draft7.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/draft7.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var core_1 = require_core2();
@@ -14175,9 +14175,9 @@ var require_draft7 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/discriminator/types.js
+// node_modules/ajv/dist/vocabularies/discriminator/types.js
 var require_types = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/discriminator/types.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/discriminator/types.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.DiscrError = void 0;
@@ -14189,9 +14189,9 @@ var require_types = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/vocabularies/discriminator/index.js
+// node_modules/ajv/dist/vocabularies/discriminator/index.js
 var require_discriminator = __commonJS({
-  "tools/gate/node_modules/ajv/dist/vocabularies/discriminator/index.js"(exports2) {
+  "node_modules/ajv/dist/vocabularies/discriminator/index.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -14294,9 +14294,9 @@ var require_discriminator = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/refs/json-schema-draft-07.json
+// node_modules/ajv/dist/refs/json-schema-draft-07.json
 var require_json_schema_draft_07 = __commonJS({
-  "tools/gate/node_modules/ajv/dist/refs/json-schema-draft-07.json"(exports2, module2) {
+  "node_modules/ajv/dist/refs/json-schema-draft-07.json"(exports2, module2) {
     module2.exports = {
       $schema: "http://json-schema.org/draft-07/schema#",
       $id: "http://json-schema.org/draft-07/schema#",
@@ -14451,9 +14451,9 @@ var require_json_schema_draft_07 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/ajv/dist/ajv.js
+// node_modules/ajv/dist/ajv.js
 var require_ajv = __commonJS({
-  "tools/gate/node_modules/ajv/dist/ajv.js"(exports2, module2) {
+  "node_modules/ajv/dist/ajv.js"(exports2, module2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.MissingRefError = exports2.ValidationError = exports2.CodeGen = exports2.Name = exports2.nil = exports2.stringify = exports2.str = exports2._ = exports2.KeywordCxt = exports2.Ajv = void 0;
@@ -14521,7 +14521,7 @@ var require_ajv = __commonJS({
   }
 });
 
-// tools/gate/src/cli.ts
+// src/cli.ts
 var cli_exports = {};
 __export(cli_exports, {
   EXIT_ACTION_REQUIRED: () => EXIT_ACTION_REQUIRED,
@@ -14531,11 +14531,11 @@ __export(cli_exports, {
   main: () => main
 });
 module.exports = __toCommonJS(cli_exports);
-var import_node_fs21 = __toESM(require("node:fs"));
+var import_node_fs23 = __toESM(require("node:fs"));
 var import_node_os3 = __toESM(require("node:os"));
-var import_node_path24 = __toESM(require("node:path"));
+var import_node_path26 = __toESM(require("node:path"));
 
-// contracts/meta.json
+// ../../contracts/meta.json
 var meta_default = {
   schemaVersion: 1,
   packName: "sdlc-skills",
@@ -14546,7 +14546,7 @@ var meta_default = {
   bundlePath: "docs/00-governance/scripts/sdlc-gate.cjs"
 };
 
-// contracts/conventions/id-patterns.json
+// ../../contracts/conventions/id-patterns.json
 var id_patterns_default = {
   PRD: "PRD-\\d{3}",
   MOD: "MOD-[A-Z][A-Z0-9]{1,15}",
@@ -14577,7 +14577,7 @@ var id_patterns_default = {
   EXCEPTION: "EX-\\d{4}-\\d{3}"
 };
 
-// contracts/conventions/status-machines.json
+// ../../contracts/conventions/status-machines.json
 var status_machines_default = {
   docStatusEnum: [
     "draft",
@@ -14667,32 +14667,53 @@ var status_machines_default = {
   actor: {
     fields: [
       "id",
+      "kind",
       "name",
       "roles",
+      "skills",
+      "signer_for",
       "public_key",
-      "active"
+      "active",
+      "source"
     ],
     strictActivation: ".sdlc/actors.yaml 存在或 .sdlc/config.yaml strict:true；owner 不得以角色代码代替真人。"
   },
   runLease: {
     states: [
-      "issued",
       "active",
-      "expired",
+      "completed",
       "revoked"
     ],
+    expirationDerivedFrom: "expires_at",
     requiredInStrict: true,
     fields: [
+      "schema_version",
       "run_id",
-      "actor",
+      "actor_id",
+      "actor_name",
+      "actor_kind",
       "role",
       "skill",
-      "task",
-      "output_doc",
+      "output_type",
+      "output_types",
+      "base_commit",
+      "policy_sha256",
+      "skill_sha256",
+      "skill_sha256_source",
       "issued_at",
+      "created_at",
       "expires_at",
-      "policy_sha256"
+      "nonce",
+      "local_unsigned",
+      "status",
+      "feature",
+      "task",
+      "completed_at",
+      "completion_artifact",
+      "lease_signature",
+      "lease_path"
     ],
+    note: "字段与实际 RunLease/checkLeaseForExec 对齐：status 仅 active|completed|revoked；过期由 expires_at 时间判定而非独立状态；feature/task/completed_at/completion_artifact/lease_signature 为可选或状态迁移字段。",
     rule: "strict 下 exec implement 必须持有效 lease，否则 fail-closed。"
   },
   handoff: {
@@ -14720,15 +14741,28 @@ var status_machines_default = {
     maxDays: 7,
     requiresHumanSignature: true,
     requiredFields: [
-      "id",
-      "file",
+      "schema_version",
+      "exception_id",
+      "target",
+      "file_sha256",
+      "compensating_task",
+      "compensating_task_code",
+      "emergency_type",
       "reason",
+      "granted_by",
+      "granted_by_id",
+      "granted_role",
+      "created_at",
       "expires_at",
-      "compensating_review_task",
-      "signer",
+      "compensating_review_by",
+      "allow_effective",
+      "status",
+      "compensating_task_sha256",
       "signature"
     ],
-    rule: "R10 人类签发 ≤7 天，自动生成补偿评审 TASK；Agent 环境拒签。"
+    recordPath: ".sdlc/exceptions/<exception_id>.json",
+    signaturePayload: "SDLC-EXCEPTION-v2 + 规范化 JSON（排序键）绑定 exception_id/target/file_sha256/compensating_task/compensating_task_code/compensating_task_sha256/emergency_type/expires_at/compensating_review_by/reason/granted_by/granted_by_id/granted_role/created_at/allow_effective/status",
+    rule: "R10 人类签发 ≤7 天，自动生成确定性补偿评审 TASK（变更记录日期由 created_at 按 +08:00 派生，内容字节 SHA-256 写入 compensating_task_sha256 并与签名载荷绑定）；记录 schema_version 固定为 exception/v2.1（非法/篡改即 EXCEPTION-INVALID）；Agent 环境拒签（strict 与 legacy 一致，读取 config.yaml#agent_env_vars 追加变量）；校验时记录状态必须 active、未过期、目标文档当前 computeContentHash 等于 file_sha256、补偿任务存在且文件内容哈希等于 compensating_task_sha256；strict 模式仅接受 .sdlc/exceptions/<id>.json，legacy docs/00-governance/exceptions.md 行仅 legacy 兼容。"
   },
   bugClosure: {
     requiredFields: [
@@ -14743,7 +14777,7 @@ var status_machines_default = {
   }
 };
 
-// contracts/api/contract.json
+// ../../contracts/api/contract.json
 var contract_default = {
   openApiVersion: "3.1.0",
   namingConvention: "camelCase",
@@ -14907,13 +14941,13 @@ var contract_default = {
   }
 };
 
-// contracts/uiux/states.json
+// ../../contracts/uiux/states.json
 var states_default = {
   states: ["初始加载", "加载中", "空数据", "部分数据", "加载失败", "无权限", "只读", "禁用", "长文本", "超长列表"],
   rule: "所有页面/组件状态表与 UIUX 状态稿必须逐项覆盖以下 10 个状态列：初始加载、加载中、空数据、部分数据、加载失败、无权限、只读、禁用、长文本、超长列表。不适用时在对应单元格写明不适用原因，不得删列或改列名。"
 };
 
-// contracts/db/database.json
+// ../../contracts/db/database.json
 var database_default = {
   forbiddenTablePrefixes: ["t_", "tb_"],
   tableNamePattern: "^[a-z][a-z0-9_]{1,62}$",
@@ -14938,7 +14972,7 @@ var database_default = {
   }
 };
 
-// contracts/conventions/req-layering.json
+// ../../contracts/conventions/req-layering.json
 var req_layering_default = {
   docTypes: ["PRD", "MOD", "FEAT"],
   excludedLinePrefixes: ["> 非目标：", "> 非技术范围说明："],
@@ -14954,7 +14988,7 @@ var req_layering_default = {
   ]
 };
 
-// contracts/security/secrets.json
+// ../../contracts/security/secrets.json
 var secrets_default = {
   patterns: [
     {
@@ -14992,7 +15026,7 @@ var secrets_default = {
   ]
 };
 
-// contracts/roles/business-roles.json
+// ../../contracts/roles/business-roles.json
 var business_roles_default = {
   version: "3.0.0",
   kind: "business-role-dictionary",
@@ -15007,7 +15041,7 @@ var business_roles_default = {
   roleAliases: {}
 };
 
-// contracts/roles/permissions.json
+// ../../contracts/roles/permissions.json
 var permissions_default = {
   schemaVersion: 1,
   kind: "execution-role-permissions",
@@ -15964,12 +15998,17 @@ var permissions_default = {
     ".sdlc/metrics/**",
     ".sdlc/converge/**",
     ".sdlc/approval-audit.jsonl",
+    ".sdlc/mcp-trust.json",
+    ".sdlc/cache/mcp/**",
+    ".sdlc/roles.yaml",
+    ".sdlc/exceptions/**",
     "contracts/**",
     "docs/standards/**",
     "docs/00-governance/scripts/**",
     "docs/00-governance/templates/**",
     "docs/00-governance/kit-manifest.json",
-    "docs/00-governance/gate-policy.json"
+    "docs/00-governance/gate-policy.json",
+    "docs/00-governance/exceptions.md"
   ],
   agentForbidden: [
     "approve",
@@ -16073,7 +16112,7 @@ var permissions_default = {
   }
 };
 
-// contracts/workflow/phases.json
+// ../../contracts/workflow/phases.json
 var phases_default = {
   schemaVersion: 1,
   kind: "workflow-phases",
@@ -16375,7 +16414,7 @@ var phases_default = {
   }
 };
 
-// contracts/readability/standard.json
+// ../../contracts/readability/standard.json
 var standard_default = {
   schemaVersion: 1,
   kind: "readability-standard",
@@ -16528,7 +16567,7 @@ var standard_default = {
   ]
 };
 
-// contracts/review/review.json
+// ../../contracts/review/review.json
 var review_default = {
   schemaVersion: 1,
   kind: "review-orchestration",
@@ -16548,6 +16587,7 @@ var review_default = {
   states: [
     "draft",
     "self_reviewed",
+    "self_review_failed",
     "awaiting_independent_review",
     "independent_review_passed",
     "awaiting_human_review",
@@ -16613,7 +16653,7 @@ var review_default = {
   }
 };
 
-// contracts/docs/matrix.json
+// ../../contracts/docs/matrix.json
 var matrix_default = {
   mainTableAnchor: "traceability-main",
   mainColumns: [
@@ -16684,7 +16724,7 @@ var matrix_default = {
   ]
 };
 
-// contracts/rules.json
+// ../../contracts/rules.json
 var rules_default = {
   exitCodes: {
     pass: 0,
@@ -17394,7 +17434,7 @@ var rules_default = {
   ]
 };
 
-// contracts/docs/types.json
+// ../../contracts/docs/types.json
 var types_default = {
   version: "v2.1",
   fuzzyWords: [
@@ -19621,7 +19661,7 @@ var types_default = {
   }
 };
 
-// tools/gate/src/contracts.ts
+// src/contracts.ts
 var META = meta_default;
 var ID_PATTERNS = id_patterns_default;
 var STATUS = status_machines_default;
@@ -19796,27 +19836,27 @@ function expandRangeTokens(cell, expectedKind) {
   return Array.from(new Set(out));
 }
 
-// tools/gate/src/doc-model.ts
-var import_node_fs = __toESM(require("node:fs"));
-var import_node_path2 = __toESM(require("node:path"));
-var import_yaml2 = __toESM(require_dist());
+// src/doc-model.ts
+var import_node_fs5 = __toESM(require("node:fs"));
+var import_node_path6 = __toESM(require("node:path"));
+var import_yaml4 = __toESM(require_dist());
 init_normalize();
 
-// tools/gate/node_modules/bail/index.js
+// node_modules/bail/index.js
 function bail(error) {
   if (error) {
     throw error;
   }
 }
 
-// tools/gate/node_modules/unified/lib/index.js
+// node_modules/unified/lib/index.js
 var import_extend = __toESM(require_extend(), 1);
 
-// tools/gate/node_modules/devlop/lib/default.js
+// node_modules/devlop/lib/default.js
 function ok() {
 }
 
-// tools/gate/node_modules/is-plain-obj/index.js
+// node_modules/is-plain-obj/index.js
 function isPlainObject(value) {
   if (typeof value !== "object" || value === null) {
     return false;
@@ -19825,7 +19865,7 @@ function isPlainObject(value) {
   return (prototype === null || prototype === Object.prototype || Object.getPrototypeOf(prototype) === null) && !(Symbol.toStringTag in value) && !(Symbol.iterator in value);
 }
 
-// tools/gate/node_modules/trough/lib/index.js
+// node_modules/trough/lib/index.js
 function trough() {
   const fns = [];
   const pipeline = { run, use };
@@ -19909,7 +19949,7 @@ function wrap(middleware, callback) {
   }
 }
 
-// tools/gate/node_modules/unist-util-stringify-position/lib/index.js
+// node_modules/unist-util-stringify-position/lib/index.js
 function stringifyPosition(value) {
   if (!value || typeof value !== "object") {
     return "";
@@ -19935,7 +19975,7 @@ function index(value) {
   return value && typeof value === "number" ? value : 1;
 }
 
-// tools/gate/node_modules/vfile-message/lib/index.js
+// node_modules/vfile-message/lib/index.js
 var VFileMessage = class extends Error {
   /**
    * Create a message for `reason`.
@@ -20098,16 +20138,16 @@ Object.defineProperties(VFileMessage.prototype, {
   source: { configurable: true, enumerable: true, writable: true }
 });
 
-// tools/gate/node_modules/vfile/lib/minpath.js
+// node_modules/vfile/lib/minpath.js
 var import_node_path = __toESM(require("node:path"), 1);
 
-// tools/gate/node_modules/vfile/lib/minproc.js
+// node_modules/vfile/lib/minproc.js
 var import_node_process = __toESM(require("node:process"), 1);
 
-// tools/gate/node_modules/vfile/lib/minurl.js
+// node_modules/vfile/lib/minurl.js
 var import_node_url = require("node:url");
 
-// tools/gate/node_modules/vfile/lib/minurl.shared.js
+// node_modules/vfile/lib/minurl.shared.js
 function isUrl(fileUrlOrPath) {
   return Boolean(
     fileUrlOrPath !== null && typeof fileUrlOrPath === "object" && "href" in fileUrlOrPath && fileUrlOrPath.href && "protocol" in fileUrlOrPath && fileUrlOrPath.protocol && // @ts-expect-error: indexing is fine.
@@ -20115,7 +20155,7 @@ function isUrl(fileUrlOrPath) {
   );
 }
 
-// tools/gate/node_modules/vfile/lib/index.js
+// node_modules/vfile/lib/index.js
 var order = (
   /** @type {const} */
   [
@@ -20287,13 +20327,13 @@ var VFile = class {
    * @returns {undefined}
    *   Nothing.
    */
-  set path(path25) {
-    if (isUrl(path25)) {
-      path25 = (0, import_node_url.fileURLToPath)(path25);
+  set path(path27) {
+    if (isUrl(path27)) {
+      path27 = (0, import_node_url.fileURLToPath)(path27);
     }
-    assertNonEmpty(path25, "path");
-    if (this.path !== path25) {
-      this.history.push(path25);
+    assertNonEmpty(path27, "path");
+    if (this.path !== path27) {
+      this.history.push(path27);
     }
   }
   /**
@@ -20560,8 +20600,8 @@ function assertNonEmpty(part, name) {
     throw new Error("`" + name + "` cannot be empty");
   }
 }
-function assertPath(path25, name) {
-  if (!path25) {
+function assertPath(path27, name) {
+  if (!path27) {
     throw new Error("Setting `" + name + "` requires `path` to be set too");
   }
 }
@@ -20571,7 +20611,7 @@ function isUint8Array(value) {
   );
 }
 
-// tools/gate/node_modules/unified/lib/callable-instance.js
+// node_modules/unified/lib/callable-instance.js
 var CallableInstance = (
   /**
    * @type {new <Parameters extends Array<unknown>, Result>(property: string | symbol) => (...parameters: Parameters) => Result}
@@ -20600,7 +20640,7 @@ var CallableInstance = (
   }
 );
 
-// tools/gate/node_modules/unified/lib/index.js
+// node_modules/unified/lib/index.js
 var own = {}.hasOwnProperty;
 var Processor = class _Processor extends CallableInstance {
   /**
@@ -21236,7 +21276,7 @@ function isUint8Array2(value) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-to-string/lib/index.js
+// node_modules/mdast-util-to-string/lib/index.js
 var emptyOptions = {};
 function toString(value, options) {
   const settings = options || emptyOptions;
@@ -21273,7 +21313,7 @@ function node(value) {
   return Boolean(value && typeof value === "object");
 }
 
-// tools/gate/node_modules/character-entities/index.js
+// node_modules/character-entities/index.js
 var characterEntities = {
   AElig: "Æ",
   AMP: "&",
@@ -23402,13 +23442,13 @@ var characterEntities = {
   zwnj: "‌"
 };
 
-// tools/gate/node_modules/decode-named-character-reference/index.js
+// node_modules/decode-named-character-reference/index.js
 var own2 = {}.hasOwnProperty;
 function decodeNamedCharacterReference(value) {
   return own2.call(characterEntities, value) ? characterEntities[value] : false;
 }
 
-// tools/gate/node_modules/micromark-util-chunked/index.js
+// node_modules/micromark-util-chunked/index.js
 function splice(list3, start, remove, items) {
   const end = list3.length;
   let chunkStart = 0;
@@ -23442,7 +23482,7 @@ function push(list3, items) {
   return items;
 }
 
-// tools/gate/node_modules/micromark-util-combine-extensions/index.js
+// node_modules/micromark-util-combine-extensions/index.js
 var hasOwnProperty = {}.hasOwnProperty;
 function combineExtensions(extensions) {
   const all2 = {};
@@ -23482,7 +23522,7 @@ function constructs(existing, list3) {
   splice(existing, 0, 0, before);
 }
 
-// tools/gate/node_modules/micromark-util-decode-numeric-character-reference/index.js
+// node_modules/micromark-util-decode-numeric-character-reference/index.js
 function decodeNumericCharacterReference(value, base) {
   const code3 = Number.parseInt(value, base);
   if (
@@ -23500,12 +23540,12 @@ function decodeNumericCharacterReference(value, base) {
   return String.fromCodePoint(code3);
 }
 
-// tools/gate/node_modules/micromark-util-normalize-identifier/index.js
+// node_modules/micromark-util-normalize-identifier/index.js
 function normalizeIdentifier(value) {
   return value.replace(/[\t\n\r ]+/g, " ").replace(/^ | $/g, "").toLowerCase().toUpperCase();
 }
 
-// tools/gate/node_modules/micromark-util-character/index.js
+// node_modules/micromark-util-character/index.js
 var asciiAlpha = regexCheck(/[A-Za-z]/);
 var asciiAlphanumeric = regexCheck(/[\dA-Za-z]/);
 var asciiAtext = regexCheck(/[#-'*+\--9=?A-Z^-~]/);
@@ -23537,7 +23577,7 @@ function regexCheck(regex) {
   }
 }
 
-// tools/gate/node_modules/micromark-factory-space/index.js
+// node_modules/micromark-factory-space/index.js
 function factorySpace(effects, ok3, type, max) {
   const limit = max ? max - 1 : Infinity;
   let size = 0;
@@ -23582,7 +23622,7 @@ function factorySpaceMinMax(effects, ok3, nok, type, min, max) {
   }
 }
 
-// tools/gate/node_modules/micromark/lib/initialize/content.js
+// node_modules/micromark/lib/initialize/content.js
 var content = {
   tokenize: initializeContent
 };
@@ -23632,7 +23672,7 @@ function initializeContent(effects) {
   }
 }
 
-// tools/gate/node_modules/micromark-util-edit-map/index.js
+// node_modules/micromark-util-edit-map/index.js
 var EditMap = class {
   /**
    * Create a new edit map.
@@ -23730,7 +23770,7 @@ function addImplementation(editMap, at, remove, add, before) {
   editMap.index.set(at, change);
 }
 
-// tools/gate/node_modules/micromark/lib/initialize/document.js
+// node_modules/micromark/lib/initialize/document.js
 var document = {
   tokenize: initializeDocument
 };
@@ -23924,7 +23964,7 @@ function tokenizeContainer(effects, ok3, nok) {
   return factorySpace(effects, effects.attempt(this.parser.constructs.document, ok3, nok), "linePrefix", this.parser.constructs.disable.null.includes("codeIndented") ? void 0 : 4);
 }
 
-// tools/gate/node_modules/micromark-util-classify-character/index.js
+// node_modules/micromark-util-classify-character/index.js
 function classifyCharacter(code3) {
   if (code3 === null || markdownLineEndingOrSpace(code3) || unicodeWhitespace(code3)) {
     return 1;
@@ -23934,7 +23974,7 @@ function classifyCharacter(code3) {
   }
 }
 
-// tools/gate/node_modules/micromark-util-resolve-all/index.js
+// node_modules/micromark-util-resolve-all/index.js
 function resolveAll(constructs2, events, context) {
   const called = [];
   let index2 = -1;
@@ -23948,7 +23988,7 @@ function resolveAll(constructs2, events, context) {
   return events;
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/attention.js
+// node_modules/micromark-core-commonmark/lib/attention.js
 var attention = {
   name: "attention",
   resolveAll: resolveAllAttention,
@@ -24071,7 +24111,7 @@ function movePoint(point3, offset) {
   point3._bufferIndex += offset;
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/autolink.js
+// node_modules/micromark-core-commonmark/lib/autolink.js
 var autolink = {
   name: "autolink",
   tokenize: tokenizeAutolink
@@ -24172,7 +24212,7 @@ function tokenizeAutolink(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/blank-line.js
+// node_modules/micromark-core-commonmark/lib/blank-line.js
 var blankLine = {
   partial: true,
   tokenize: tokenizeBlankLine
@@ -24187,7 +24227,7 @@ function tokenizeBlankLine(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/block-quote.js
+// node_modules/micromark-core-commonmark/lib/block-quote.js
 var blockQuote = {
   continuation: {
     tokenize: tokenizeBlockQuoteContinuation
@@ -24245,7 +24285,7 @@ function exit(effects) {
   effects.exit("blockQuote");
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/character-escape.js
+// node_modules/micromark-core-commonmark/lib/character-escape.js
 var characterEscape = {
   name: "characterEscape",
   tokenize: tokenizeCharacterEscape
@@ -24271,7 +24311,7 @@ function tokenizeCharacterEscape(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/character-reference.js
+// node_modules/micromark-core-commonmark/lib/character-reference.js
 var characterReference = {
   name: "characterReference",
   tokenize: tokenizeCharacterReference
@@ -24336,7 +24376,7 @@ function tokenizeCharacterReference(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/partial-non-lazy-continuation.js
+// node_modules/micromark-core-commonmark/lib/partial-non-lazy-continuation.js
 var nonLazyContinuation = {
   partial: true,
   tokenize: tokenizeNonLazyContinuation
@@ -24358,7 +24398,7 @@ function tokenizeNonLazyContinuation(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/code-fenced.js
+// node_modules/micromark-core-commonmark/lib/code-fenced.js
 var codeFenced = {
   concrete: true,
   name: "codeFenced",
@@ -24521,7 +24561,7 @@ function tokenizeCodeFenced(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/code-indented.js
+// node_modules/micromark-core-commonmark/lib/code-indented.js
 var codeIndented = {
   name: "codeIndented",
   tokenize: tokenizeCodeIndented
@@ -24579,7 +24619,7 @@ function tokenizeFurtherStart(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/code-text.js
+// node_modules/micromark-core-commonmark/lib/code-text.js
 var codeText = {
   name: "codeText",
   previous,
@@ -24694,7 +24734,7 @@ function tokenizeCodeText(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-util-subtokenize/lib/splice-buffer.js
+// node_modules/micromark-util-subtokenize/lib/splice-buffer.js
 var SpliceBuffer = class {
   /**
    * @param {ReadonlyArray<T> | null | undefined} [initial]
@@ -24887,7 +24927,7 @@ function chunkedPush(list3, right) {
   }
 }
 
-// tools/gate/node_modules/micromark-util-subtokenize/index.js
+// node_modules/micromark-util-subtokenize/index.js
 function subtokenize(eventsArray) {
   const jumps = {};
   let index2 = -1;
@@ -25040,7 +25080,7 @@ function subcontent(events, eventIndex) {
   return gaps;
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/content.js
+// node_modules/micromark-core-commonmark/lib/content.js
 var content2 = {
   resolve: resolveContent,
   tokenize: tokenizeContent
@@ -25111,7 +25151,7 @@ function tokenizeContinuation(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-factory-destination/index.js
+// node_modules/micromark-factory-destination/index.js
 function factoryDestination(effects, ok3, nok, type, literalType, literalMarkerType, rawType, stringType, max) {
   const limit = max || Number.POSITIVE_INFINITY;
   let balance = 0;
@@ -25203,7 +25243,7 @@ function factoryDestination(effects, ok3, nok, type, literalType, literalMarkerT
   }
 }
 
-// tools/gate/node_modules/micromark-factory-label/index.js
+// node_modules/micromark-factory-label/index.js
 function factoryLabel(effects, ok3, nok, type, markerType, stringType) {
   const self = this;
   let size = 0;
@@ -25264,7 +25304,7 @@ function factoryLabel(effects, ok3, nok, type, markerType, stringType) {
   }
 }
 
-// tools/gate/node_modules/micromark-factory-title/index.js
+// node_modules/micromark-factory-title/index.js
 function factoryTitle(effects, ok3, nok, type, markerType, stringType) {
   let marker;
   return start;
@@ -25326,7 +25366,7 @@ function factoryTitle(effects, ok3, nok, type, markerType, stringType) {
   }
 }
 
-// tools/gate/node_modules/micromark-factory-whitespace/index.js
+// node_modules/micromark-factory-whitespace/index.js
 function factoryWhitespace(effects, ok3) {
   let seen;
   return start;
@@ -25345,7 +25385,7 @@ function factoryWhitespace(effects, ok3) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/definition.js
+// node_modules/micromark-core-commonmark/lib/definition.js
 var definition = {
   name: "definition",
   tokenize: tokenizeDefinition
@@ -25431,7 +25471,7 @@ function tokenizeTitleBefore(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/hard-break-escape.js
+// node_modules/micromark-core-commonmark/lib/hard-break-escape.js
 var hardBreakEscape = {
   name: "hardBreakEscape",
   tokenize: tokenizeHardBreakEscape
@@ -25452,7 +25492,7 @@ function tokenizeHardBreakEscape(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/heading-atx.js
+// node_modules/micromark-core-commonmark/lib/heading-atx.js
 var headingAtx = {
   name: "headingAtx",
   resolve: resolveHeadingAtx,
@@ -25541,7 +25581,7 @@ function tokenizeHeadingAtx(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-util-html-tag-name/index.js
+// node_modules/micromark-util-html-tag-name/index.js
 var htmlBlockNames = [
   "address",
   "article",
@@ -25608,7 +25648,7 @@ var htmlBlockNames = [
 ];
 var htmlRawNames = ["pre", "script", "style", "textarea"];
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/html-flow.js
+// node_modules/micromark-core-commonmark/lib/html-flow.js
 var htmlFlow = {
   concrete: true,
   name: "htmlFlow",
@@ -25967,7 +26007,7 @@ function tokenizeBlankLineBefore(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/html-text.js
+// node_modules/micromark-core-commonmark/lib/html-text.js
 var htmlText = {
   name: "htmlText",
   tokenize: tokenizeHtmlText
@@ -26273,7 +26313,7 @@ function tokenizeHtmlText(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/label-end.js
+// node_modules/micromark-core-commonmark/lib/label-end.js
 var labelEnd = {
   name: "labelEnd",
   resolveAll: resolveAllLabelEnd,
@@ -26499,7 +26539,7 @@ function tokenizeReferenceCollapsed(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/label-start-image.js
+// node_modules/micromark-core-commonmark/lib/label-start-image.js
 var labelStartImage = {
   name: "labelStartImage",
   resolveAll: labelEnd.resolveAll,
@@ -26536,7 +26576,7 @@ function tokenizeLabelStartImage(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/label-start-link.js
+// node_modules/micromark-core-commonmark/lib/label-start-link.js
 var labelStartLink = {
   name: "labelStartLink",
   resolveAll: labelEnd.resolveAll,
@@ -26564,7 +26604,7 @@ function tokenizeLabelStartLink(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/line-ending.js
+// node_modules/micromark-core-commonmark/lib/line-ending.js
 var lineEnding = {
   name: "lineEnding",
   tokenize: tokenizeLineEnding
@@ -26579,7 +26619,7 @@ function tokenizeLineEnding(effects, ok3) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/thematic-break.js
+// node_modules/micromark-core-commonmark/lib/thematic-break.js
 var thematicBreak = {
   name: "thematicBreak",
   tokenize: tokenizeThematicBreak
@@ -26618,7 +26658,7 @@ function tokenizeThematicBreak(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/list.js
+// node_modules/micromark-core-commonmark/lib/list.js
 var list = {
   continuation: {
     tokenize: tokenizeListContinuation
@@ -26748,7 +26788,7 @@ function tokenizeListItemPrefixWhitespace(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/setext-underline.js
+// node_modules/micromark-core-commonmark/lib/setext-underline.js
 var setextUnderline = {
   name: "setextUnderline",
   resolveTo: resolveToSetextUnderline,
@@ -26842,7 +26882,7 @@ function tokenizeSetextUnderline(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark/lib/initialize/flow.js
+// node_modules/micromark/lib/initialize/flow.js
 var flow = {
   tokenize: initializeFlow
 };
@@ -26880,7 +26920,7 @@ function initializeFlow(effects) {
   }
 }
 
-// tools/gate/node_modules/micromark/lib/initialize/text.js
+// node_modules/micromark/lib/initialize/text.js
 var resolver = {
   resolveAll: createResolver()
 };
@@ -27022,7 +27062,7 @@ function resolveAllLineSuffixes(events, context) {
   return events;
 }
 
-// tools/gate/node_modules/micromark/lib/constructs.js
+// node_modules/micromark/lib/constructs.js
 var constructs_exports = {};
 __export(constructs_exports, {
   attentionMarkers: () => attentionMarkers,
@@ -27097,7 +27137,7 @@ var disable = {
   null: []
 };
 
-// tools/gate/node_modules/micromark/lib/create-tokenizer.js
+// node_modules/micromark/lib/create-tokenizer.js
 function createTokenizer(parser2, initialize, from) {
   let point3 = {
     _bufferIndex: -1,
@@ -27423,7 +27463,7 @@ function serializeChunks(chunks, expandTabs) {
   return result.join("");
 }
 
-// tools/gate/node_modules/micromark/lib/parse.js
+// node_modules/micromark/lib/parse.js
 function parse(options) {
   const settings = options || {};
   const constructs2 = (
@@ -27449,14 +27489,14 @@ function parse(options) {
   }
 }
 
-// tools/gate/node_modules/micromark/lib/postprocess.js
+// node_modules/micromark/lib/postprocess.js
 function postprocess(events) {
   while (!subtokenize(events)) {
   }
   return events;
 }
 
-// tools/gate/node_modules/micromark/lib/preprocess.js
+// node_modules/micromark/lib/preprocess.js
 var search = /[\0\t\n\r]/g;
 function preprocess() {
   let column = 1;
@@ -27536,7 +27576,7 @@ function preprocess() {
   }
 }
 
-// tools/gate/node_modules/micromark-util-decode-string/index.js
+// node_modules/micromark-util-decode-string/index.js
 var characterEscapeOrReference = /\\([!-/:-@[-`{-~])|&(#(?:\d{1,7}|x[\da-f]{1,6})|[\da-z]{1,31});/gi;
 function decodeString(value) {
   return value.replace(characterEscapeOrReference, decode);
@@ -27554,7 +27594,7 @@ function decode($0, $1, $2) {
   return decodeNamedCharacterReference($2) || $0;
 }
 
-// tools/gate/node_modules/mdast-util-from-markdown/lib/index.js
+// node_modules/mdast-util-from-markdown/lib/index.js
 var own3 = {}.hasOwnProperty;
 function fromMarkdown(value, encoding, options) {
   if (encoding && typeof encoding === "object") {
@@ -28324,7 +28364,7 @@ function defaultOnError(left, right) {
   }) + ") is still open");
 }
 
-// tools/gate/node_modules/remark-parse/lib/index.js
+// node_modules/remark-parse/lib/index.js
 function remarkParse(options) {
   const self = this;
   self.parser = parser2;
@@ -28341,7 +28381,7 @@ function remarkParse(options) {
   }
 }
 
-// tools/gate/node_modules/ccount/index.js
+// node_modules/ccount/index.js
 function ccount(value, character) {
   const source = String(value);
   if (typeof character !== "string") {
@@ -28356,7 +28396,7 @@ function ccount(value, character) {
   return count;
 }
 
-// tools/gate/node_modules/escape-string-regexp/index.js
+// node_modules/escape-string-regexp/index.js
 function escapeStringRegexp(string3) {
   if (typeof string3 !== "string") {
     throw new TypeError("Expected a string");
@@ -28364,7 +28404,7 @@ function escapeStringRegexp(string3) {
   return string3.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&").replace(/-/g, "\\x2d");
 }
 
-// tools/gate/node_modules/unist-util-is/lib/index.js
+// node_modules/unist-util-is/lib/index.js
 var convert = (
   // Note: overloads in JSDoc can’t yet use different `@template`s.
   /**
@@ -28463,12 +28503,12 @@ function looksLikeANode(value) {
   return value !== null && typeof value === "object" && "type" in value;
 }
 
-// tools/gate/node_modules/unist-util-visit-parents/lib/color.node.js
+// node_modules/unist-util-visit-parents/lib/color.node.js
 function color(d) {
   return "\x1B[33m" + d + "\x1B[39m";
 }
 
-// tools/gate/node_modules/unist-util-visit-parents/lib/index.js
+// node_modules/unist-util-visit-parents/lib/index.js
 var empty = [];
 var CONTINUE = true;
 var EXIT = false;
@@ -28588,7 +28628,7 @@ function toResult(value) {
   return value === null || value === void 0 ? empty : [value];
 }
 
-// tools/gate/node_modules/mdast-util-find-and-replace/lib/index.js
+// node_modules/mdast-util-find-and-replace/lib/index.js
 function findAndReplace(tree, list3, options) {
   const settings = options || {};
   const ignored = convert(settings.ignore || []);
@@ -28691,7 +28731,7 @@ function toFunction(replace2) {
   };
 }
 
-// tools/gate/node_modules/mdast-util-gfm-autolink-literal/lib/index.js
+// node_modules/mdast-util-gfm-autolink-literal/lib/index.js
 var inConstruct = "phrasing";
 var notInConstruct = ["autolink", "link", "image", "label"];
 function gfmAutolinkLiteralFromMarkdown() {
@@ -28782,7 +28822,7 @@ function transformGfmAutolinkLiterals(tree) {
     { ignore: ["link", "linkReference"] }
   );
 }
-function findUrl(_, protocol, domain2, path25, match) {
+function findUrl(_, protocol, domain2, path27, match) {
   if (!previous2(match)) {
     return false;
   }
@@ -28795,7 +28835,7 @@ function findUrl(_, protocol, domain2, path25, match) {
   if (unicodePunctuation(domain2.charCodeAt(0)) || !isCorrectDomain(domain2)) {
     return false;
   }
-  const parts = splitUrl(domain2 + path25);
+  const parts = splitUrl(domain2 + path27);
   const result = {
     type: "link",
     title: null,
@@ -28884,7 +28924,7 @@ function previous2(match) {
   return match.index === 0 || unicodeWhitespace(code3) || unicodePunctuation(code3);
 }
 
-// tools/gate/node_modules/mdast-util-gfm-footnote/lib/index.js
+// node_modules/mdast-util-gfm-footnote/lib/index.js
 footnoteReference.peek = footnoteReferencePeek;
 function enterFootnoteCallString() {
   this.buffer();
@@ -28997,7 +29037,7 @@ function mapAll(line, index2, blank) {
   return (blank ? "" : "    ") + line;
 }
 
-// tools/gate/node_modules/mdast-util-gfm-strikethrough/lib/index.js
+// node_modules/mdast-util-gfm-strikethrough/lib/index.js
 var constructsWithoutStrikethrough = [
   "autolink",
   "destinationLiteral",
@@ -29054,7 +29094,7 @@ function peekDelete() {
   return "~";
 }
 
-// tools/gate/node_modules/markdown-table/index.js
+// node_modules/markdown-table/index.js
 function defaultStringLength(value) {
   return value.length;
 }
@@ -29197,7 +29237,7 @@ function toAlignment(value) {
   return code3 === 67 || code3 === 99 ? 99 : code3 === 76 || code3 === 108 ? 108 : code3 === 82 || code3 === 114 ? 114 : 0;
 }
 
-// tools/gate/node_modules/mdast-util-phrasing/lib/index.js
+// node_modules/mdast-util-phrasing/lib/index.js
 var phrasing = (
   /** @type {(node?: unknown) => node is Exclude<PhrasingContent, Html>} */
   convert([
@@ -29225,7 +29265,7 @@ var phrasing = (
   ])
 );
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/blockquote.js
+// node_modules/mdast-util-to-markdown/lib/handle/blockquote.js
 function blockquote(node2, _, state, info) {
   const exit3 = state.enter("blockquote");
   const tracker = state.createTracker(info);
@@ -29242,7 +29282,7 @@ function map(line, _, blank) {
   return ">" + (blank ? "" : " ") + line;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/pattern-in-scope.js
+// node_modules/mdast-util-to-markdown/lib/util/pattern-in-scope.js
 function patternInScope(stack, pattern) {
   return listInScope(stack, pattern.inConstruct, true) && !listInScope(stack, pattern.notInConstruct, false);
 }
@@ -29262,7 +29302,7 @@ function listInScope(stack, list3, none) {
   return false;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/break.js
+// node_modules/mdast-util-to-markdown/lib/handle/break.js
 function hardBreak(_, _1, state, info) {
   let index2 = -1;
   while (++index2 < state.unsafe.length) {
@@ -29274,7 +29314,7 @@ function hardBreak(_, _1, state, info) {
   return "\\\n";
 }
 
-// tools/gate/node_modules/longest-streak/index.js
+// node_modules/longest-streak/index.js
 function longestStreak(value, substring) {
   const source = String(value);
   let index2 = source.indexOf(substring);
@@ -29298,7 +29338,7 @@ function longestStreak(value, substring) {
   return max;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/format-code-as-indented.js
+// node_modules/mdast-util-to-markdown/lib/util/format-code-as-indented.js
 function formatCodeAsIndented(node2, state) {
   return Boolean(
     state.options.fences === false && node2.value && // If there’s no info…
@@ -29308,7 +29348,7 @@ function formatCodeAsIndented(node2, state) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-fence.js
+// node_modules/mdast-util-to-markdown/lib/util/check-fence.js
 function checkFence(state) {
   const marker = state.options.fence || "`";
   if (marker !== "`" && marker !== "~") {
@@ -29319,7 +29359,7 @@ function checkFence(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/code.js
+// node_modules/mdast-util-to-markdown/lib/handle/code.js
 function code(node2, _, state, info) {
   const marker = checkFence(state);
   const raw = node2.value || "";
@@ -29371,7 +29411,7 @@ function map2(line, _, blank) {
   return (blank ? "" : "    ") + line;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-quote.js
+// node_modules/mdast-util-to-markdown/lib/util/check-quote.js
 function checkQuote(state) {
   const marker = state.options.quote || '"';
   if (marker !== '"' && marker !== "'") {
@@ -29382,7 +29422,7 @@ function checkQuote(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/definition.js
+// node_modules/mdast-util-to-markdown/lib/handle/definition.js
 function definition2(node2, _, state, info) {
   const quote = checkQuote(state);
   const suffix = quote === '"' ? "Quote" : "Apostrophe";
@@ -29438,7 +29478,7 @@ function definition2(node2, _, state, info) {
   return value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-emphasis.js
+// node_modules/mdast-util-to-markdown/lib/util/check-emphasis.js
 function checkEmphasis(state) {
   const marker = state.options.emphasis || "*";
   if (marker !== "*" && marker !== "_") {
@@ -29449,7 +29489,7 @@ function checkEmphasis(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/character.js
+// node_modules/mdast-util-to-markdown/lib/util/character.js
 function firstCharacter(value) {
   const code3 = value.codePointAt(0);
   return code3 === void 0 ? "" : String.fromCodePoint(code3);
@@ -29459,12 +29499,12 @@ function lastCharacter(value) {
   return code3 !== void 0 && code3 > 65535 ? value.slice(-2) : value.slice(-1);
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/encode-character-reference.js
+// node_modules/mdast-util-to-markdown/lib/util/encode-character-reference.js
 function encodeCharacterReference(code3) {
   return "&#x" + code3.toString(16).toUpperCase() + ";";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/encode-info.js
+// node_modules/mdast-util-to-markdown/lib/util/encode-info.js
 function encodeInfo(outside, inside, marker) {
   const outsideKind = classifyCharacter(outside);
   const insideKind = classifyCharacter(inside);
@@ -29506,7 +29546,7 @@ function encodeInfo(outside, inside, marker) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/html-kind.js
+// node_modules/mdast-util-to-markdown/lib/util/html-kind.js
 function htmlKind(value) {
   let index2 = 0;
   let code3 = value.charCodeAt(index2);
@@ -29537,7 +29577,7 @@ function htmlKind(value) {
   return htmlBlockNames.includes(name) ? 6 : 7;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/container-phrasing.js
+// node_modules/mdast-util-to-markdown/lib/util/container-phrasing.js
 var builtins = /* @__PURE__ */ new Map([
   ["*", false],
   ["_", true]
@@ -29921,7 +29961,7 @@ function serialize2(items, before, after) {
   return result;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/emphasis.js
+// node_modules/mdast-util-to-markdown/lib/handle/emphasis.js
 emphasis.attention = attention2;
 emphasis.peek = peek;
 function emphasis(node2, _, state, info) {
@@ -29943,7 +29983,7 @@ function peek(_, _1, state) {
   return state.options.emphasis || "*";
 }
 
-// tools/gate/node_modules/unist-util-visit/lib/index.js
+// node_modules/unist-util-visit/lib/index.js
 function visit(tree, testOrEnterOrVisitors, enterOrVisitorsOrReverse, maybeReverse) {
   let check2;
   let visitors;
@@ -29978,7 +30018,7 @@ function wrap2(visitor) {
   }
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/format-heading-as-setext.js
+// node_modules/mdast-util-to-markdown/lib/util/format-heading-as-setext.js
 function formatHeadingAsSetext(node2, state) {
   let literalWithBreak = false;
   visit(node2, function(node3) {
@@ -29992,7 +30032,7 @@ function formatHeadingAsSetext(node2, state) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/heading.js
+// node_modules/mdast-util-to-markdown/lib/handle/heading.js
 function heading(node2, _, state, info) {
   const rank = Math.max(Math.min(6, node2.depth || 1), 1);
   const tracker = state.createTracker(info);
@@ -30035,7 +30075,7 @@ function heading(node2, _, state, info) {
   return value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/html.js
+// node_modules/mdast-util-to-markdown/lib/handle/html.js
 html.peek = htmlPeek;
 function html(node2) {
   return node2.value || "";
@@ -30044,7 +30084,7 @@ function htmlPeek() {
   return "<";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/image.js
+// node_modules/mdast-util-to-markdown/lib/handle/image.js
 image.peek = imagePeek;
 function image(node2, _, state, info) {
   const quote = checkQuote(state);
@@ -30101,7 +30141,7 @@ function imagePeek() {
   return "!";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/image-reference.js
+// node_modules/mdast-util-to-markdown/lib/handle/image-reference.js
 imageReference.peek = imageReferencePeek;
 function imageReference(node2, _, state, info) {
   const type = node2.referenceType;
@@ -30142,7 +30182,7 @@ function imageReferencePeek() {
   return "!";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/inline-code.js
+// node_modules/mdast-util-to-markdown/lib/handle/inline-code.js
 inlineCode.peek = inlineCodePeek;
 function inlineCode(node2, _, state) {
   let value = node2.value || "";
@@ -30173,7 +30213,7 @@ function inlineCodePeek() {
   return "`";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/format-link-as-autolink.js
+// node_modules/mdast-util-to-markdown/lib/util/format-link-as-autolink.js
 function formatLinkAsAutolink(node2, state) {
   const raw = toString(node2);
   return Boolean(
@@ -30188,7 +30228,7 @@ function formatLinkAsAutolink(node2, state) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/link.js
+// node_modules/mdast-util-to-markdown/lib/handle/link.js
 link.peek = linkPeek;
 function link(node2, _, state, info) {
   const quote = checkQuote(state);
@@ -30277,7 +30317,7 @@ function linkPeek(node2, _, state) {
   return formatLinkAsAutolink(node2, state) ? "<" : "[";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/link-reference.js
+// node_modules/mdast-util-to-markdown/lib/handle/link-reference.js
 linkReference.peek = linkReferencePeek;
 function linkReference(node2, _, state, info) {
   const type = node2.referenceType;
@@ -30318,7 +30358,7 @@ function linkReferencePeek() {
   return "[";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-bullet.js
+// node_modules/mdast-util-to-markdown/lib/util/check-bullet.js
 function checkBullet(state) {
   const marker = state.options.bullet || "*";
   if (marker !== "*" && marker !== "+" && marker !== "-") {
@@ -30329,7 +30369,7 @@ function checkBullet(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-bullet-other.js
+// node_modules/mdast-util-to-markdown/lib/util/check-bullet-other.js
 function checkBulletOther(state) {
   const bullet = checkBullet(state);
   const bulletOther = state.options.bulletOther;
@@ -30349,7 +30389,7 @@ function checkBulletOther(state) {
   return bulletOther;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-bullet-ordered.js
+// node_modules/mdast-util-to-markdown/lib/util/check-bullet-ordered.js
 function checkBulletOrdered(state) {
   const marker = state.options.bulletOrdered || ".";
   if (marker !== "." && marker !== ")") {
@@ -30360,7 +30400,7 @@ function checkBulletOrdered(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-rule.js
+// node_modules/mdast-util-to-markdown/lib/util/check-rule.js
 function checkRule(state) {
   const marker = state.options.rule || "*";
   if (marker !== "*" && marker !== "-" && marker !== "_") {
@@ -30371,7 +30411,7 @@ function checkRule(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/list.js
+// node_modules/mdast-util-to-markdown/lib/handle/list.js
 function list2(node2, parent, state, info) {
   const exit3 = state.enter("list");
   const bulletCurrent = state.bulletCurrent;
@@ -30411,7 +30451,7 @@ function list2(node2, parent, state, info) {
   return value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-list-item-indent.js
+// node_modules/mdast-util-to-markdown/lib/util/check-list-item-indent.js
 function checkListItemIndent(state) {
   const style = state.options.listItemIndent || "one";
   if (style !== "tab" && style !== "one" && style !== "mixed") {
@@ -30422,7 +30462,7 @@ function checkListItemIndent(state) {
   return style;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/list-item.js
+// node_modules/mdast-util-to-markdown/lib/handle/list-item.js
 function listItem(node2, parent, state, info) {
   const listItemIndent = checkListItemIndent(state);
   let bullet = state.bulletCurrent || checkBullet(state);
@@ -30451,7 +30491,7 @@ function listItem(node2, parent, state, info) {
   }
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/paragraph.js
+// node_modules/mdast-util-to-markdown/lib/handle/paragraph.js
 function paragraph(node2, _, state, info) {
   const exit3 = state.enter("paragraph");
   const subexit = state.enter("phrasing");
@@ -30461,7 +30501,7 @@ function paragraph(node2, _, state, info) {
   return value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/root.js
+// node_modules/mdast-util-to-markdown/lib/handle/root.js
 function root(node2, _, state, info) {
   const hasPhrasing = node2.children.some(function(d) {
     return phrasing(d);
@@ -30473,7 +30513,7 @@ function root(node2, _, state, info) {
   return value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-strong.js
+// node_modules/mdast-util-to-markdown/lib/util/check-strong.js
 function checkStrong(state) {
   const marker = state.options.strong || "*";
   if (marker !== "*" && marker !== "_") {
@@ -30484,7 +30524,7 @@ function checkStrong(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/strong.js
+// node_modules/mdast-util-to-markdown/lib/handle/strong.js
 strong.attention = attention3;
 strong.peek = peek2;
 function strong(node2, _, state, info) {
@@ -30506,7 +30546,7 @@ function peek2(_, _1, state) {
   return state.options.strong || "*";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/text.js
+// node_modules/mdast-util-to-markdown/lib/handle/text.js
 function text3(node2, parent, state, info) {
   const siblings = parent ? parent.children : [];
   const index2 = state.indexStack[state.indexStack.length - 1];
@@ -30517,7 +30557,7 @@ function text3(node2, parent, state, info) {
   });
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-rule-repetition.js
+// node_modules/mdast-util-to-markdown/lib/util/check-rule-repetition.js
 function checkRuleRepetition(state) {
   const repetition = state.options.ruleRepetition || 3;
   if (repetition < 3) {
@@ -30528,13 +30568,13 @@ function checkRuleRepetition(state) {
   return repetition;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/thematic-break.js
+// node_modules/mdast-util-to-markdown/lib/handle/thematic-break.js
 function thematicBreak2(_, _1, state) {
   const value = (checkRule(state) + (state.options.ruleSpaces ? " " : "")).repeat(checkRuleRepetition(state));
   return state.options.ruleSpaces ? value.slice(0, -1) : value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/index.js
+// node_modules/mdast-util-to-markdown/lib/handle/index.js
 var handle = {
   blockquote,
   break: hardBreak,
@@ -30558,7 +30598,7 @@ var handle = {
   thematicBreak: thematicBreak2
 };
 
-// tools/gate/node_modules/mdast-util-gfm-table/lib/index.js
+// node_modules/mdast-util-gfm-table/lib/index.js
 function gfmTableFromMarkdown() {
   return {
     enter: {
@@ -30754,7 +30794,7 @@ function formatHeadingAsSetext2(node2, state) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-gfm-task-list-item/lib/index.js
+// node_modules/mdast-util-gfm-task-list-item/lib/index.js
 function gfmTaskListItemFromMarkdown() {
   return {
     exit: {
@@ -30844,7 +30884,7 @@ function taskListItemParagraph(node2) {
   }
 }
 
-// tools/gate/node_modules/mdast-util-gfm/lib/index.js
+// node_modules/mdast-util-gfm/lib/index.js
 function gfmFromMarkdown() {
   return [
     gfmAutolinkLiteralFromMarkdown(),
@@ -30866,7 +30906,7 @@ function gfmToMarkdown(options) {
   };
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-autolink-literal/lib/syntax.js
+// node_modules/micromark-extension-gfm-autolink-literal/lib/syntax.js
 var wwwPrefix = {
   tokenize: tokenizeWwwPrefix,
   partial: true
@@ -31208,7 +31248,7 @@ function previousUnbalanced(events) {
   return result;
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-footnote/lib/syntax.js
+// node_modules/micromark-extension-gfm-footnote/lib/syntax.js
 var indent = {
   tokenize: tokenizeIndent2,
   partial: true
@@ -31483,7 +31523,7 @@ function tokenizeIndent2(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-strikethrough/lib/syntax.js
+// node_modules/micromark-extension-gfm-strikethrough/lib/syntax.js
 function gfmStrikethrough(options) {
   const options_ = options || {};
   let single = options_.singleTilde;
@@ -31577,7 +31617,7 @@ function gfmStrikethrough(options) {
   }
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-table/lib/edit-map.js
+// node_modules/micromark-extension-gfm-table/lib/edit-map.js
 var EditMap2 = class {
   /**
    * Create a new edit map.
@@ -31663,7 +31703,7 @@ function addImplementation2(editMap, at, remove, add) {
   editMap.index.set(at, change);
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-table/lib/infer.js
+// node_modules/micromark-extension-gfm-table/lib/infer.js
 function gfmTableAlign(events, index2) {
   let inDelimiterRow = false;
   const align = [];
@@ -31690,7 +31730,7 @@ function gfmTableAlign(events, index2) {
   return align;
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-table/lib/syntax.js
+// node_modules/micromark-extension-gfm-table/lib/syntax.js
 function gfmTable() {
   return {
     flow: {
@@ -32081,7 +32121,7 @@ function getPoint(events, index2) {
   return event[1][side];
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-task-list-item/lib/syntax.js
+// node_modules/micromark-extension-gfm-task-list-item/lib/syntax.js
 var tasklistCheck = {
   name: "tasklistCheck",
   tokenize: tokenizeTasklistCheck
@@ -32155,7 +32195,7 @@ function spaceThenNonSpace(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-extension-gfm/index.js
+// node_modules/micromark-extension-gfm/index.js
 function gfm(options) {
   return combineExtensions([
     gfmAutolinkLiteral(),
@@ -32166,7 +32206,7 @@ function gfm(options) {
   ]);
 }
 
-// tools/gate/node_modules/remark-gfm/lib/index.js
+// node_modules/remark-gfm/lib/index.js
 var emptyOptions2 = {};
 function remarkGfm(options) {
   const self = (
@@ -32183,7 +32223,7 @@ function remarkGfm(options) {
   toMarkdownExtensions.push(gfmToMarkdown(settings));
 }
 
-// tools/gate/src/markdown.ts
+// src/markdown.ts
 var parser = unified().use(remarkParse).use(remarkGfm, { singleTilde: false });
 function parseAst(markdown) {
   return parser.parse(markdown);
@@ -32348,7 +32388,1149 @@ function extractSectionBySelector(body, selector) {
   return sub.trim();
 }
 
-// tools/gate/src/doc-model.ts
+// src/exception-core.ts
+var import_node_fs4 = __toESM(require("node:fs"));
+var import_node_path5 = __toESM(require("node:path"));
+var import_node_crypto5 = __toESM(require("node:crypto"));
+init_normalize();
+
+// src/approval-signature.ts
+var import_node_crypto2 = __toESM(require("node:crypto"));
+var import_node_fs = __toESM(require("node:fs"));
+var import_node_os = __toESM(require("node:os"));
+var import_node_path2 = __toESM(require("node:path"));
+var import_node_child_process = require("node:child_process");
+var import_yaml2 = __toESM(require_dist());
+function buildApprovalPayload(opts) {
+  return [
+    "SDLC-APPROVAL-v1",
+    `file:${String(opts.file || "").replace(/\\/g, "/")}`,
+    `content_sha256:${opts.contentSha256}`,
+    `signer:${opts.signerId}`,
+    `signer_name:${opts.signerName}`,
+    `role:${String(opts.role || "").toUpperCase()}`,
+    `date:${opts.date}`,
+    ""
+  ].join("\n");
+}
+function detectAgentSigningEnvironment(env = process.env, extraVars = []) {
+  const truthy = (v) => typeof v === "string" && v.trim() !== "" && v.trim() !== "0" && v.trim().toLowerCase() !== "false";
+  const contractEnvVar = String(PERMISSIONS.signature?.agentEnvVar || "SDLC_AGENT_RUN");
+  const contractVars = [contractEnvVar, ...extraVars.map((x) => String(x || "").trim()).filter(Boolean)];
+  for (const k of contractVars) {
+    if (truthy(env[k])) return `${k}=${String(env[k]).slice(0, 8)} 环境变量表明当前为 Agent 自动化会话`;
+  }
+  const direct = String(env.SDLC_INVOKER_KIND || env.SDLC_AGENT_ENV || env.SDLC_ACTOR_KIND || "").toLowerCase().trim();
+  if (["agent", "llm", "bot", "subagent", "assistant"].includes(direct)) return `SDLC_INVOKER_KIND/SDLC_AGENT_ENV=${direct}`;
+  for (const k of ["CLAUDECODE", "CODEX_AGENT", "CURSOR_AGENT", "DOUBAO_AGENT", "OPENCODE_AGENT", "AGENT_RUNTIME", "AIDER_AGENT"]) {
+    if (truthy(env[k])) return `${k} 环境变量表明当前为 Agent 自动化会话`;
+  }
+  return null;
+}
+function detectProjectAgentSigningEnvironment(repoRoot, env = process.env) {
+  let extraVars = [];
+  try {
+    const cfgAbs = import_node_path2.default.join(import_node_path2.default.resolve(repoRoot), ".sdlc", "config.yaml");
+    if (import_node_fs.default.existsSync(cfgAbs)) {
+      const cfg = import_yaml2.default.parse(import_node_fs.default.readFileSync(cfgAbs, "utf8"));
+      if (Array.isArray(cfg?.agent_env_vars)) extraVars = cfg.agent_env_vars.map((x) => String(x));
+    }
+  } catch {
+  }
+  return detectAgentSigningEnvironment(env, extraVars);
+}
+function readSignature(signatureInput) {
+  let text5 = String(signatureInput || "").trim();
+  if (!text5) return { error: "签名为空" };
+  if (import_node_fs.default.existsSync(text5)) {
+    try {
+      text5 = import_node_fs.default.readFileSync(text5, "utf8").trim();
+    } catch (e) {
+      return { error: `签名文件不可读：${e.message}` };
+    }
+  }
+  if (!text5) return { error: "签名文件为空" };
+  if (text5.startsWith("{")) {
+    try {
+      const j = JSON.parse(text5);
+      if (!j.signature || typeof j.signature !== "string") return { error: "签名 JSON 缺少 signature 字段" };
+      return { raw: j.signature.trim(), format: "json", payload: typeof j.payload === "string" ? j.payload : void 0, algorithm: j.algorithm, keyId: j.key_id || j.keyId };
+    } catch (e) {
+      return { error: `签名 JSON 解析失败：${e.message}` };
+    }
+  }
+  return { raw: text5, format: "base64" };
+}
+function verifyWithSshKeygen(opts) {
+  if (!/^-----BEGIN SSH SIGNATURE-----/.test(opts.signatureRaw)) {
+    return { ok: false, message: "SSH 公钥必须搭配 ssh-keygen -Y sign 产生的 -----BEGIN SSH SIGNATURE----- 签名（或改用 PEM 公钥配合 ed25519/rsa 原始签名）" };
+  }
+  const tmp = import_node_fs.default.mkdtempSync(import_node_path2.default.join(import_node_os.default.tmpdir(), "sdlc-approval-sig-"));
+  try {
+    const allowed = import_node_path2.default.join(tmp, "allowed_signers");
+    const sig = import_node_path2.default.join(tmp, "approval.sig");
+    const payloadFile = import_node_path2.default.join(tmp, "payload.txt");
+    const ns = opts.namespace || "sdlc-approval";
+    import_node_fs.default.writeFileSync(allowed, `${opts.actorId} namespaces="${ns}" ${opts.publicKey.trim()}
+`, "utf8");
+    import_node_fs.default.writeFileSync(sig, opts.signatureRaw + "\n", "utf8");
+    import_node_fs.default.writeFileSync(payloadFile, opts.payload, "utf8");
+    const r = (0, import_node_child_process.spawnSync)("ssh-keygen", ["-Y", "verify", "-f", allowed, "-I", opts.actorId, "-n", ns, "-s", sig], { input: opts.payload, encoding: "utf8", timeout: 15e3 });
+    if (r.error) return { ok: false, message: `SSH 验签不可用：${r.error.message}` };
+    if (r.status !== 0) return { ok: false, message: `SSH 验签失败：${(r.stderr || r.stdout || "").trim().slice(0, 300)}` };
+    return { ok: true, message: "SSH 验签通过", algorithm: "ssh" };
+  } finally {
+    try {
+      import_node_fs.default.rmSync(tmp, { recursive: true, force: true });
+    } catch {
+    }
+  }
+}
+function verifyWithGpg(opts) {
+  const pub = String(opts.publicKey || "").trim();
+  if (!pub) return { ok: false, message: "GPG 验签失败：签字 actor 未登记 public_key（必须绑定 actors.yaml 登记公钥）" };
+  const tmp = import_node_fs.default.mkdtempSync(import_node_path2.default.join(import_node_os.default.tmpdir(), "sdlc-approval-gpg-"));
+  try {
+    const homeDir = import_node_path2.default.join(tmp, "gnupg");
+    import_node_fs.default.mkdirSync(homeDir, { recursive: true });
+    try {
+      import_node_fs.default.chmodSync(homeDir, 448);
+    } catch {
+    }
+    const pubFile = import_node_path2.default.join(tmp, "registered-public.asc");
+    const payloadFile = import_node_path2.default.join(tmp, "payload.txt");
+    const sigFile = import_node_path2.default.join(tmp, "approval.asc");
+    import_node_fs.default.writeFileSync(pubFile, pub.endsWith("\n") ? pub : pub + "\n", "utf8");
+    import_node_fs.default.writeFileSync(payloadFile, opts.payload, "utf8");
+    const sigText = opts.signatureRaw.includes("BEGIN PGP SIGNATURE") ? opts.signatureRaw : Buffer.from(opts.signatureRaw, "base64").toString("utf8");
+    import_node_fs.default.writeFileSync(sigFile, sigText + "\n", "utf8");
+    const gpgEnv = { ...process.env, GNUPGHOME: homeDir };
+    const imp = (0, import_node_child_process.spawnSync)("gpg", ["--homedir", homeDir, "--batch", "--no-tty", "--yes", "--import", pubFile], { encoding: "utf8", timeout: 15e3, env: gpgEnv });
+    if (imp.error) return { ok: false, message: `GPG 验签不可用：${imp.error.message}` };
+    if (imp.status !== 0) {
+      return { ok: false, message: `GPG 验签失败：登记公钥导入临时 keyring 失败（${(imp.stderr || imp.stdout || "").trim().slice(0, 300)}）` };
+    }
+    const listed = (0, import_node_child_process.spawnSync)("gpg", ["--homedir", homeDir, "--batch", "--no-tty", "--with-colons", "--list-keys"], { encoding: "utf8", timeout: 15e3, env: gpgEnv });
+    if (listed.error) return { ok: false, message: `GPG 验签不可用：${listed.error.message}` };
+    if (listed.status !== 0 || !/^pub:/m.test(listed.stdout || "")) {
+      return { ok: false, message: `GPG 验签失败：登记公钥导入后临时 keyring 无有效公钥（${(listed.stderr || listed.stdout || "").trim().slice(0, 300) || "无输出"}）` };
+    }
+    const args = ["--homedir", homeDir, "--batch", "--no-tty", "--yes", "--verify", sigFile, payloadFile];
+    const r = (0, import_node_child_process.spawnSync)("gpg", args, { encoding: "utf8", timeout: 15e3, env: gpgEnv });
+    if (r.error) return { ok: false, message: `GPG 验签不可用：${r.error.message}` };
+    if (r.status !== 0) {
+      return { ok: false, message: `GPG 验签失败（仅使用 actors.yaml 登记公钥的临时 keyring）：${(r.stderr || r.stdout || "").trim().slice(0, 300)}` };
+    }
+    return { ok: true, message: "GPG 验签通过（登记公钥临时 keyring）", algorithm: "gpg" };
+  } finally {
+    try {
+      import_node_fs.default.rmSync(tmp, { recursive: true, force: true });
+    } catch {
+    }
+  }
+}
+function verifyApprovalSignature(opts) {
+  const parsed = readSignature(opts.signature);
+  if ("error" in parsed) return { ok: false, message: parsed.error };
+  if (parsed.payload !== void 0 && parsed.payload !== opts.payload) {
+    return { ok: false, message: "签名 JSON 内 payload 与当前文档/签字人/日期规范化载荷不一致（签名对象已被替换或日期/角色不符）" };
+  }
+  const sigRaw = parsed.raw;
+  const sigPolicy = PERMISSIONS.signature || {};
+  const defaultAlgorithm = String(sigPolicy.defaultAlgorithm || "").trim();
+  const supportedAlgorithms = Array.isArray(sigPolicy.supportedAlgorithms) ? sigPolicy.supportedAlgorithms.map(String) : [];
+  const alg = String(parsed.algorithm || opts.algorithmHint || defaultAlgorithm || "").toLowerCase();
+  const pub = String(opts.publicKey || "").trim();
+  if (!pub) return { ok: false, message: "签字 actor 未登记 public_key，无法验签" };
+  if (alg.includes("gpg") || pub.includes("BEGIN PGP PUBLIC KEY BLOCK")) {
+    return verifyWithGpg({ publicKey: pub, actorId: opts.actorId, payload: opts.payload, signatureRaw: sigRaw });
+  }
+  if (pub.startsWith("ssh-") || /^-----BEGIN SSH SIGNATURE-----/.test(sigRaw)) {
+    return verifyWithSshKeygen({ publicKey: pub, actorId: opts.actorId, payload: opts.payload, signatureRaw: sigRaw });
+  }
+  if (!pub.includes("BEGIN") && !alg) {
+    return { ok: false, message: `public_key 既非 SSH 公钥也非 PEM/GPG 公钥（或签名文件缺少 algorithm；契约默认 ${defaultAlgorithm || "ssh-ed25519"}，支持 ${supportedAlgorithms.join(" / ") || "ssh-ed25519 / openpgp"}），拒绝验签` };
+  }
+  try {
+    const key = import_node_crypto2.default.createPublicKey(pub);
+    const data = Buffer.from(opts.payload, "utf8");
+    let sig;
+    try {
+      sig = Buffer.from(sigRaw.replace(/\s+/g, ""), "base64");
+    } catch {
+      return { ok: false, message: "签名不是合法 base64" };
+    }
+    const keyType = key.asymmetricKeyType || "";
+    let ok3 = false;
+    if (keyType === "ed25519" || keyType === "ed448") ok3 = import_node_crypto2.default.verify(null, data, key, sig);
+    else ok3 = import_node_crypto2.default.verify("sha256", data, key, sig);
+    if (!ok3) return { ok: false, message: `密码学验签失败（公钥类型=${keyType}）：签名与文档内容/签字人/日期/角色不匹配` };
+    return { ok: true, message: `密码学验签通过（${keyType}）`, algorithm: keyType };
+  } catch (e) {
+    return { ok: false, message: `公钥或签名格式无法验证：${e.message}` };
+  }
+}
+
+// src/rules/role-access.ts
+var import_node_fs3 = __toESM(require("node:fs"));
+var import_node_path4 = __toESM(require("node:path"));
+var import_node_crypto4 = __toESM(require("node:crypto"));
+var import_node_child_process3 = require("node:child_process");
+var import_yaml3 = __toESM(require_dist());
+init_normalize();
+
+// src/audit.ts
+var import_node_fs2 = __toESM(require("node:fs"));
+var import_node_os2 = __toESM(require("node:os"));
+var import_node_path3 = __toESM(require("node:path"));
+var import_node_crypto3 = __toESM(require("node:crypto"));
+var import_node_child_process2 = require("node:child_process");
+function sha256(s) {
+  return import_node_crypto3.default.createHash("sha256").update(s).digest("hex");
+}
+function canonical(v) {
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
+  return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
+}
+function logPath(repoRoot) {
+  return import_node_path3.default.join(repoRoot, ".sdlc", "audit", "events.jsonl");
+}
+function verifyAnchorObject(sourceLabel, anchor, events) {
+  const count = Number(anchor?.count);
+  const rootHash = String(anchor?.root_hash || "");
+  if (!Number.isInteger(count) || count < 0 || !/^[0-9a-f]{64}$/.test(rootHash)) {
+    return `${sourceLabel} 锚点格式非法（需要非负整数 count 与 64 位十六进制 root_hash）`;
+  }
+  if (count === 0) return events.length === 0 ? null : `${sourceLabel} 锚点声明 0 条审计事件，但本地存在 ${events.length} 条（审计链被整体重写）`;
+  if (events.length < count) return `${sourceLabel} 锚点声明 ${count} 条事件，本地仅 ${events.length} 条（审计链被截断）`;
+  const at = String(events[count - 1]?.event_hash || "");
+  if (at !== rootHash) return `${sourceLabel} 锚点 root_hash=${rootHash.slice(0, 16)}… 与本地第 ${count} 条 event_hash=${at.slice(0, 16)}… 不一致（审计链被整体重写/替换）`;
+  return null;
+}
+function anchorErrorsFor(repoRoot, events, allowMissingExternalAnchor = false) {
+  const out = [];
+  const extRel = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
+  if (!extRel) return out;
+  const extAbs = import_node_path3.default.resolve(repoRoot, extRel);
+  const relToRepo = import_node_path3.default.relative(import_node_path3.default.resolve(repoRoot), extAbs);
+  if (relToRepo === "" || !relToRepo.startsWith(".." + import_node_path3.default.sep) && relToRepo !== ".." && !import_node_path3.default.isAbsolute(relToRepo)) {
+    out.push(`外部审计锚点位于仓库内：${extAbs}（同仓写者可篡改，不作为外部锚点，fail-closed）`);
+  } else if (!import_node_fs2.default.existsSync(extAbs)) {
+    if (!allowMissingExternalAnchor) out.push(`外部审计锚点文件不存在：${extAbs}（SDLC_AUDIT_ANCHOR_FILE 已配置，fail-closed）`);
+  } else {
+    try {
+      const parsed = JSON.parse(import_node_fs2.default.readFileSync(extAbs, "utf8"));
+      const err = verifyAnchorObject("外部审计锚点", parsed, events);
+      if (err) out.push(err);
+    } catch (e) {
+      out.push(`外部审计锚点无法解析：${e.message}`);
+    }
+  }
+  return out;
+}
+function appendAuditEvent(repoRoot, type, payload) {
+  const abs = logPath(repoRoot);
+  import_node_fs2.default.mkdirSync(import_node_path3.default.dirname(abs), { recursive: true });
+  let prevHash = "0".repeat(64);
+  let seq = 1;
+  if (import_node_fs2.default.existsSync(abs)) {
+    const lines = import_node_fs2.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim());
+    if (lines.length) {
+      try {
+        const last = JSON.parse(lines[lines.length - 1]);
+        prevHash = String(last.event_hash || prevHash);
+        seq = Number(last.seq || lines.length) + 1;
+      } catch {
+        return { ok: false, path: abs, message: "现有审计日志最后一行无法解析，拒绝追加（先 audit verify 处理）" };
+      }
+    }
+  }
+  const core = { schema_version: "audit-event/v2.1", seq, ts: (/* @__PURE__ */ new Date()).toISOString(), type, ...payload, prev_hash: prevHash };
+  const event = { ...core, event_hash: sha256(prevHash + "\n" + canonical(core)) };
+  try {
+    import_node_fs2.default.appendFileSync(abs, JSON.stringify(event) + "\n", "utf8");
+  } catch (e) {
+    return { ok: false, path: abs, message: `审计事件写入失败：${e.message}` };
+  }
+  return { ok: true, event, path: import_node_path3.default.relative(repoRoot, abs).replace(/\\/g, "/"), message: `审计事件已追加：seq=${seq} type=${type}` };
+}
+function verifyAuditLog(repoRoot, inputPath, opts) {
+  const abs = inputPath ? import_node_path3.default.resolve(repoRoot, inputPath) : logPath(repoRoot);
+  if (!import_node_fs2.default.existsSync(abs)) return { ok: true, exitCode: 0, total: 0, events: 0, message: "审计日志不存在（尚未有签发/例外事件）" };
+  const lines = import_node_fs2.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim());
+  const errors = [];
+  const parsedEvents = [];
+  let prev = "0".repeat(64);
+  let expectedSeq = 1;
+  lines.forEach((line, idx) => {
+    let e;
+    try {
+      e = JSON.parse(line);
+    } catch (err) {
+      errors.push(`第 ${idx + 1} 行 JSON 解析失败：${err.message}`);
+      return;
+    }
+    parsedEvents.push(e);
+    if (Number(e.seq) !== expectedSeq) errors.push(`第 ${idx + 1} 行 seq=${e.seq} 期望 ${expectedSeq}`);
+    if (String(e.prev_hash || "") !== prev) errors.push(`第 ${idx + 1} 行 prev_hash 与上一条 event_hash 不连续（链被截断/重排）`);
+    const { event_hash, ...core } = e;
+    const expect = sha256(prev + "\n" + canonical(core));
+    if (String(event_hash || "") !== expect) errors.push(`第 ${idx + 1} 行 event_hash 校验失败（内容被篡改）`);
+    prev = String(event_hash || "");
+    expectedSeq++;
+  });
+  const chainOk = errors.length === 0;
+  const externalAnchorConfigured = Boolean(String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim());
+  const anchorErrors = !inputPath && chainOk && externalAnchorConfigured ? anchorErrorsFor(repoRoot, parsedEvents, opts?.allowMissingExternalAnchor === true) : [];
+  const ok3 = chainOk && anchorErrors.length === 0;
+  const ruleId = ok3 ? void 0 : chainOk ? "AUDIT-ANCHOR-MISMATCH" : "AUDIT-CHAIN-BROKEN";
+  const anchorNote = externalAnchorConfigured ? "，外部锚点一致" : "；未配置外部审计锚点 SDLC_AUDIT_ANCHOR_FILE（仅能发现局部篡改，无法发现整链自洽重写）";
+  return {
+    ok: ok3,
+    exitCode: ok3 ? 0 : 1,
+    total: lines.length,
+    events: lines.length,
+    integrity: chainOk,
+    anchored: externalAnchorConfigured,
+    anchor_mode: externalAnchorConfigured ? "external" : "none",
+    anchors_ok: externalAnchorConfigured ? anchorErrors.length === 0 : null,
+    rule_id: ruleId,
+    errors: chainOk ? anchorErrors : errors,
+    message: ok3 ? `审计日志完整性通过（${lines.length} 条，hash chain 连续${anchorNote}）` : chainOk ? `审计链外部锚点校验失败：${anchorErrors[0]}` : `审计日志完整性失败：${errors[0]}`
+  };
+}
+function exportAuditLog(repoRoot, outPath) {
+  const src = logPath(repoRoot);
+  if (!import_node_fs2.default.existsSync(src)) return { ok: false, exitCode: 1, message: "审计日志不存在，无可导出事件" };
+  const v = verifyAuditLog(repoRoot);
+  if (!v.ok) return { ok: false, exitCode: 1, rule_id: "AUDIT-CHAIN-BROKEN", message: `导出前完整性校验失败：${v.message}`, errors: v.errors };
+  const absOut = import_node_path3.default.resolve(repoRoot, outPath);
+  import_node_fs2.default.mkdirSync(import_node_path3.default.dirname(absOut), { recursive: true });
+  const events = import_node_fs2.default.readFileSync(src, "utf8").split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l));
+  const exportedAt = (/* @__PURE__ */ new Date()).toISOString();
+  const rootHash = events.length ? String(events[events.length - 1].event_hash) : "0".repeat(64);
+  const bundle = { schema_version: "audit-export/v2.1", exported_at: exportedAt, count: events.length, root_hash: rootHash, events };
+  bundle.bundle_sha256 = sha256(canonical({ exported_at: exportedAt, count: events.length, root_hash: rootHash, events }));
+  import_node_fs2.default.writeFileSync(absOut, JSON.stringify(bundle, null, 2) + "\n", "utf8");
+  return { ok: true, exitCode: 0, path: import_node_path3.default.relative(repoRoot, absOut).replace(/\\/g, "/"), count: events.length, root_hash: rootHash, bundle_sha256: bundle.bundle_sha256, message: `审计包已导出：${events.length} 条，root_hash=${rootHash.slice(0, 16)}…` };
+}
+function pushAuditLog(opts) {
+  const extRelCheck = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
+  if (opts.initAnchor && !extRelCheck) {
+    return { ok: false, exitCode: 2, message: "audit push --init-anchor 需要同时设置 SDLC_AUDIT_ANCHOR_FILE（仓库外锚点文件路径），否则无法写入初始锚点" };
+  }
+  const v = verifyAuditLog(opts.repoRoot, void 0, { allowMissingExternalAnchor: opts.initAnchor === true });
+  if (!v.ok) return { ok: false, exitCode: 1, rule_id: "AUDIT-CHAIN-BROKEN", message: `推送前完整性校验失败：${v.message}`, errors: v.errors };
+  const abs = logPath(opts.repoRoot);
+  const events = import_node_fs2.default.existsSync(abs) ? import_node_fs2.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l)) : [];
+  const tmpDir = import_node_fs2.default.mkdtempSync(import_node_path3.default.join(import_node_os2.default.tmpdir(), "sdlc-audit-push-"));
+  const bodyFile = import_node_path3.default.join(tmpDir, "audit-push.json");
+  const body = JSON.stringify({ schema_version: "audit-push/v2.1", pushed_at: (/* @__PURE__ */ new Date()).toISOString(), events });
+  import_node_fs2.default.writeFileSync(bodyFile, body, "utf8");
+  try {
+    const args = ["-sS", "-o", import_node_path3.default.join(tmpDir, "response.txt"), "-w", "%{http_code}", "-X", "POST", "-H", "content-type: application/json"];
+    if (opts.token) args.push("-H", `authorization: Bearer ${opts.token}`);
+    args.push("--data-binary", `@${bodyFile}`, opts.url);
+    const r = (0, import_node_child_process2.spawnSync)("curl", args, { encoding: "utf8", timeout: 3e4 });
+    if (r.error) return { ok: false, exitCode: 2, message: `远端审计推送异常：curl 不可用（${r.error.message}）` };
+    const httpCode = String(r.stdout || "").trim();
+    if (r.status !== 0) return { ok: false, exitCode: 2, message: `远端审计推送失败：curl exit=${r.status} ${(r.stderr || "").slice(0, 300)}` };
+    if (!/^2\d\d$/.test(httpCode)) return { ok: false, exitCode: 1, message: `远端审计接收失败：HTTP ${httpCode}` };
+    const pushedAt = (/* @__PURE__ */ new Date()).toISOString();
+    const rootHash = events.length ? String(events[events.length - 1].event_hash) : "0".repeat(64);
+    const anchor = {
+      schema_version: "audit-anchor/v2.1",
+      url: opts.url,
+      pushed_at: pushedAt,
+      count: events.length,
+      root_hash: rootHash,
+      http_status: Number(httpCode)
+    };
+    const extRel = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
+    const anchorExistedBefore = extRel && import_node_fs2.default.existsSync(import_node_path3.default.resolve(opts.repoRoot, extRel));
+    if (extRel) {
+      const extAbs = import_node_path3.default.resolve(opts.repoRoot, extRel);
+      try {
+        import_node_fs2.default.mkdirSync(import_node_path3.default.dirname(extAbs), { recursive: true });
+        import_node_fs2.default.writeFileSync(extAbs, JSON.stringify(anchor, null, 2) + "\n", "utf8");
+      } catch (e) {
+        return { ok: false, exitCode: 1, message: `远端已接收审计事件（HTTP ${httpCode}）但外部锚点写入失败（${extAbs}）：${e.message}` };
+      }
+    }
+    const anchorNote = extRel ? `并写入外部审计锚点（${extRel}${opts.initAnchor && !anchorExistedBefore ? "，bootstrap 初始锚点" : ""}）` : "（未设置 SDLC_AUDIT_ANCHOR_FILE：未写入外部锚点，本地锚点不作为信任依据）";
+    return {
+      ok: true,
+      exitCode: 0,
+      pushed: events.length,
+      url: opts.url,
+      http_status: Number(httpCode),
+      anchored: Boolean(extRel),
+      anchor_count: events.length,
+      anchor_root_hash: rootHash,
+      anchor_bootstrapped: Boolean(extRel && opts.initAnchor && !anchorExistedBefore),
+      message: `已推送 ${events.length} 条审计事件到远端（HTTP ${httpCode}）${anchorNote}`
+    };
+  } finally {
+    try {
+      import_node_fs2.default.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+    }
+  }
+}
+
+// src/rules/role-access.ts
+function agentForbiddenActions() {
+  return Array.isArray(PERMISSIONS.agentForbidden) ? PERMISSIONS.agentForbidden.map(String) : [];
+}
+function permissionPolicySha256() {
+  return sha256Hex(JSON.stringify(PERMISSIONS));
+}
+function readSimpleYaml(abs) {
+  try {
+    return import_yaml3.default.parse(import_node_fs3.default.readFileSync(abs, "utf8")) || {};
+  } catch {
+    return null;
+  }
+}
+function isPlaceholderActor(a) {
+  const blob = `${a.id}|${a.name}|${a.public_key || ""}`;
+  return /replace-with|替换为|真实公钥|AAAA\.\.\.|TODO|FIXME/i.test(blob);
+}
+function configOptOutReason(repoRoot) {
+  const cfg = import_node_path4.default.join(repoRoot, ".sdlc", "config.yaml");
+  if (!import_node_fs3.default.existsSync(cfg)) return null;
+  const c = readSimpleYaml(cfg);
+  if (!c) return null;
+  const explicitFalse = c.strict === false || c.strictRoles === false || c.roles?.strict === false;
+  if (!explicitFalse) return null;
+  const reason = String(c.strict_reason ?? c.strictReason ?? "").trim();
+  return reason || null;
+}
+function auditAnchorPolicy(repoRoot) {
+  if (!strictActorsEnabled(repoRoot)) {
+    return { ok: true, mode: "legacy", configured: false, message: "非严格 legacy 模式不强制外部审计锚点" };
+  }
+  const cfgPath = import_node_path4.default.join(repoRoot, ".sdlc", "config.yaml");
+  const cfg = import_node_fs3.default.existsSync(cfgPath) ? readSimpleYaml(cfgPath) : null;
+  const rawMode = String(cfg?.audit_anchor ?? cfg?.auditAnchor ?? "").trim().toLowerCase();
+  if (!rawMode) {
+    return {
+      ok: false,
+      mode: "unset",
+      configured: false,
+      message: "严格模式要求 .sdlc/config.yaml 显式声明 audit_anchor：external（配合 SDLC_AUDIT_ANCHOR_FILE 外部锚点）或 not_configured + audit_anchor_reason（书面豁免）；缺失不允许以未锚定默认态运行"
+    };
+  }
+  if (rawMode === "not_configured") {
+    const reason = String(cfg?.audit_anchor_reason ?? cfg?.auditAnchorReason ?? "").trim();
+    if (!reason) {
+      return {
+        ok: false,
+        mode: "not_configured",
+        configured: false,
+        message: "audit_anchor: not_configured 必须提供非空 audit_anchor_reason 书面理由（未锚定不得静默默认）"
+      };
+    }
+    return { ok: true, mode: "not_configured", configured: false, waived: true, reason, message: `audit_anchor 显式豁免（not_configured）：${reason}` };
+  }
+  if (rawMode === "external") {
+    const ext = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
+    if (!ext) {
+      return {
+        ok: false,
+        mode: "external",
+        configured: false,
+        message: "audit_anchor: external 要求设置环境变量 SDLC_AUDIT_ANCHOR_FILE 指向仓库外不可写锚点文件（CI 产物/远端）；未设置按 fail-closed 拒绝"
+      };
+    }
+    const extAbs = import_node_path4.default.resolve(repoRoot, ext);
+    const relToRepo = import_node_path4.default.relative(import_node_path4.default.resolve(repoRoot), extAbs);
+    if (relToRepo === "" || !relToRepo.startsWith(".." + import_node_path4.default.sep) && relToRepo !== ".." && !import_node_path4.default.isAbsolute(relToRepo)) {
+      return {
+        ok: false,
+        mode: "external",
+        configured: false,
+        message: `外部审计锚点必须位于仓库外不可写位置：当前路径 ${extAbs} 在项目仓库内，同仓写者可篡改，按 fail-closed 拒绝（audit_anchor: external）`
+      };
+    }
+    if (!import_node_fs3.default.existsSync(extAbs) || !import_node_fs3.default.statSync(extAbs).isFile()) {
+      return { ok: false, mode: "external", configured: false, message: `外部审计锚点文件不存在：${extAbs}（audit_anchor: external，fail-closed）` };
+    }
+    return { ok: true, mode: "external", configured: true, message: `外部审计锚点已配置：${extAbs}` };
+  }
+  return { ok: false, mode: "invalid", configured: false, message: `未知 audit_anchor 值【${rawMode}】：仅允许 external 或 not_configured` };
+}
+function strictActorsEnabled(repoRoot) {
+  const actors = import_node_path4.default.join(repoRoot, ".sdlc", "actors.yaml");
+  if (import_node_fs3.default.existsSync(actors)) return true;
+  if (configOptOutReason(repoRoot)) return false;
+  const signaturePolicy = PERMISSIONS.signature || {};
+  return signaturePolicy.strictDefaultForNewProjects !== false;
+}
+function loadActors(repoRoot) {
+  const actorsPath = import_node_path4.default.join(repoRoot, ".sdlc", "actors.yaml");
+  if (import_node_fs3.default.existsSync(actorsPath)) {
+    const parsed2 = readSimpleYaml(actorsPath);
+    const list4 = Array.isArray(parsed2?.actors) ? parsed2.actors : [];
+    return list4.map((a) => {
+      const rawKind = String(a.kind || "").trim().toLowerCase();
+      return {
+        id: String(a.id || "").trim(),
+        kind: rawKind === "human" || rawKind === "agent" ? rawKind : "unknown",
+        name: String(a.name || "").trim(),
+        roles: Array.isArray(a.roles) ? a.roles.map((r) => String(r).toUpperCase()) : a.role ? [String(a.role).toUpperCase()] : [],
+        skills: Array.isArray(a.skills) ? a.skills.map(String) : [],
+        signer_for: Array.isArray(a.signer_for) ? a.signer_for.map((x) => String(x).toUpperCase()) : [],
+        public_key: a.public_key || a["ssh_public_key"] || a.sshPublicKey || void 0,
+        active: a.active !== false && a.status !== "disabled",
+        source: "actors"
+      };
+    }).filter((a) => a.id && a.name);
+  }
+  const ownersPath = import_node_path4.default.join(repoRoot, ".sdlc", "owners.yaml");
+  if (!import_node_fs3.default.existsSync(ownersPath) || strictActorsEnabled(repoRoot)) return [];
+  const parsed = readSimpleYaml(ownersPath);
+  const list3 = Array.isArray(parsed?.owners) ? parsed.owners : [];
+  return list3.map((o) => ({
+    id: String(o.id || "").trim(),
+    kind: "human",
+    name: String(o.name || "").trim(),
+    roles: ["R10"],
+    skills: [],
+    signer_for: [],
+    public_key: o.public_key || o.ssh_public_key || void 0,
+    active: true,
+    source: "legacy-owner"
+  })).filter((a) => a.id && a.name);
+}
+function resolveActor(repoRoot, actorArg) {
+  const strict = strictActorsEnabled(repoRoot);
+  const actors = loadActors(repoRoot);
+  const arg = String(actorArg || "").trim();
+  if (!arg) {
+    if (!strict) return { strict, legacy: true };
+    return { strict, legacy: false, error: "缺少 --actor <自然人 id|姓名>：本项目已启用研发角色注册，必须显式声明执行 Agent 的自然人归属" };
+  }
+  const hit = actors.find((a) => a.id === arg || a.name === arg);
+  if (!hit) return { strict, legacy: false, error: `actor【${arg}】未在 .sdlc/actors.yaml 注册` };
+  if (!hit.active) return { strict, legacy: false, error: `actor【${arg}】已停用（active=false），不得启动任务` };
+  if (strict) {
+    if (hit.kind !== "human" && hit.kind !== "agent") {
+      return { strict, legacy: false, error: `actor【${arg}】缺少合法 kind（必须显式声明 kind: human 或 kind: agent；禁止角色代号或匿名 actor 冒充）` };
+    }
+    if (hit.kind === "human" && !hit.public_key) {
+      return { strict, legacy: false, error: `actor【${arg}】是 human 但缺少 public_key（SSH/GPG 公钥），不得启动任务或成为签发人` };
+    }
+    if (hit.kind === "agent" && hit.skills.length === 0) {
+      return { strict, legacy: false, error: `actor【${arg}】是 agent 但缺少 skills 白名单（必须显式列出该 agent 可启动的技能）` };
+    }
+    if (isPlaceholderActor(hit)) {
+      return { strict, legacy: false, error: `actor【${arg}】仍是模板占位值（replace-with / 替换为 / 示例公钥）；必须填写真实姓名、id 与可用公钥后才能启动任务或签发` };
+    }
+  }
+  return { actor: hit, strict, legacy: hit.source === "legacy-owner" };
+}
+function normalizeOutputType(raw) {
+  const x = String(raw || "").trim();
+  if (!x) return void 0;
+  return x.toUpperCase();
+}
+function authorizeSkillStart(opts) {
+  const perms = PERMISSIONS;
+  const skill = String(opts.skill || "").trim();
+  const skillPerm = perms.skills?.[skill];
+  if (!skillPerm) return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `技能 ${skill} 未在 contracts/roles/permissions.json 注册，拒绝启动` };
+  const strict = strictActorsEnabled(opts.repoRoot);
+  let role = String(opts.role || "").trim().toUpperCase();
+  const actorRes = resolveActor(opts.repoRoot, opts.actor);
+  if (strict || opts.actor) {
+    if (actorRes.error) return { ok: false, rule_id: "ROLE-ACTOR-NOT-REGISTERED", message: actorRes.error };
+  }
+  if (!role && actorRes.actor && strict) {
+    const eligible = actorRes.actor.roles.filter((r) => (skillPerm.allowed_start_roles || []).includes(r));
+    if (eligible.length === 1) role = eligible[0];
+    else if (eligible.length > 1) {
+      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `actor【${actorRes.actor.name}】可启动 ${skill} 的角色不唯一（${eligible.join(" / ")}），必须显式 --role` };
+    } else {
+      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `actor【${actorRes.actor.name}】已登记角色 [${actorRes.actor.roles.join(", ")}] 均无权启动 ${skill}（仅允许 ${(skillPerm.allowed_start_roles || []).join(" / ")}）` };
+    }
+  }
+  if (!role) {
+    if (strict) {
+      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `缺少 --role <R1..R10>：技能 ${skill} 启动授权角色为 ${(skillPerm.allowed_start_roles || []).join(" / ")}` };
+    }
+    return { ok: true, actor: actorRes.actor, role: void 0, outputTypes: [], policySha256: permissionPolicySha256() };
+  }
+  if (!perms.roles?.[role]) return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `未知研发角色 ${role}（允许 R1..R10）` };
+  if (!(skillPerm.allowed_start_roles || []).includes(role)) {
+    return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `角色 ${role} 无权启动技能 ${skill}（仅允许 ${(skillPerm.allowed_start_roles || []).join(" / ")}）` };
+  }
+  if (actorRes.actor && !actorRes.actor.roles.includes(role)) {
+    return { ok: false, rule_id: "ROLE-ACTOR-NOT-REGISTERED", message: `actor【${actorRes.actor.name}/${actorRes.actor.id}】未登记角色 ${role}（已登记：${actorRes.actor.roles.join(", ") || "无"}）` };
+  }
+  if (strict && actorRes.actor?.kind === "agent" && !actorRes.actor.skills.includes(skill)) {
+    return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `agent actor【${actorRes.actor.name}】未在 skills 白名单登记技能 ${skill}` };
+  }
+  const overrides = perms.roles?.[role]?.skill_output_overrides?.[skill];
+  const allowedOutputs = (overrides && overrides.length ? overrides : skillPerm.output_types || []).map((x) => String(x).toUpperCase());
+  let outputType = normalizeOutputType(opts.output);
+  if (outputType) {
+    if (!allowedOutputs.includes(outputType)) {
+      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-DOC", message: `${role} 启动 ${skill} 仅允许输出 ${allowedOutputs.join(" / ") || "无受管文档"}，拒绝输出 ${outputType}` };
+    }
+    const dt = perms.docTypes?.[outputType];
+    if (dt && !(dt.authorRoles || []).includes(role)) {
+      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-DOC", message: `角色 ${role} 不能起草 ${outputType}（authorRoles=${(dt.authorRoles || []).join(" / ") || "无"}）` };
+    }
+  } else if (allowedOutputs.length === 1) {
+    outputType = allowedOutputs[0];
+    const dt = perms.docTypes?.[outputType];
+    if (dt && !(dt.authorRoles || []).includes(role)) {
+      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-DOC", message: `角色 ${role} 不能通过 ${skill} 起草 ${outputType}（authorRoles=${(dt.authorRoles || []).join(" / ")}）` };
+    }
+  } else if (strict && allowedOutputs.length > 1) {
+    return { ok: false, rule_id: "ROLE-UNAUTHORIZED-DOC", message: `技能 ${skill} 可产出多个受管类型（${allowedOutputs.join(" / ")}）；原则一次 run 只执行一个目标输出，严格模式必须显式 --output <类型>` };
+  }
+  return {
+    ok: true,
+    actor: actorRes.actor,
+    role,
+    outputType,
+    outputTypes: outputType ? [outputType] : allowedOutputs,
+    policySha256: permissionPolicySha256()
+  };
+}
+function resolveSkillSha256(skill) {
+  const envSha = String(process.env.SDLC_SKILL_SHA256 || "").trim();
+  if (/^[0-9a-f]{64}$/i.test(envSha)) return { sha: envSha.toLowerCase(), source: "env" };
+  const material = JSON.stringify({ packVersion: META.packVersion, kitVersion: META.kitVersion, skill, contract: PERMISSIONS.skills?.[skill] || null });
+  return { sha: sha256Hex(material), source: "contract" };
+}
+function resolveBaseCommit(repoRoot) {
+  try {
+    return (0, import_node_child_process3.execFileSync)("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null;
+  } catch {
+    return null;
+  }
+}
+function leaseSigningPayload(lease) {
+  const clone = { ...lease };
+  delete clone.lease_signature;
+  delete clone.lease_path;
+  return JSON.stringify(clone);
+}
+function signLeaseIfConfigured(data) {
+  const key = String(process.env.SDLC_LEASE_HMAC_KEY || "");
+  if (!key) return void 0;
+  return import_node_crypto4.default.createHmac("sha256", key).update(leaseSigningPayload(data), "utf8").digest("hex");
+}
+function leaseFingerprint(lease) {
+  const stable = {};
+  for (const k of ["schema_version", "run_id", "actor_id", "actor_name", "actor_kind", "role", "skill", "output_type", "output_types", "base_commit", "policy_sha256", "skill_sha256", "issued_at", "expires_at", "nonce", "feature", "task", "status", "completed_at", "completion_artifact"]) {
+    if (lease && lease[k] !== void 0) stable[k] = lease[k];
+  }
+  return sha256Hex(JSON.stringify(stable));
+}
+function issueRunLease(opts) {
+  if (!opts.auth.ok || !opts.auth.role) return null;
+  const runsDir = import_node_path4.default.join(opts.repoRoot, ".sdlc", "runs");
+  import_node_fs3.default.mkdirSync(runsDir, { recursive: true });
+  const now = /* @__PURE__ */ new Date();
+  const runId = `run-${now.toISOString().replace(/[-:.TZ]/g, "").slice(0, 14)}-${import_node_crypto4.default.randomBytes(4).toString("hex")}`;
+  const leasePath = import_node_path4.default.join(runsDir, `${runId}.yaml`);
+  const skillHash = resolveSkillSha256(opts.skill);
+  const lease = {
+    schema_version: 2,
+    run_id: runId,
+    actor_id: opts.auth.actor?.id || "legacy",
+    actor_name: opts.auth.actor?.name || "legacy",
+    actor_kind: opts.auth.actor?.kind || "human",
+    role: opts.auth.role,
+    skill: opts.skill,
+    output_type: opts.auth.outputType || null,
+    output_types: opts.auth.outputTypes || [],
+    base_commit: resolveBaseCommit(opts.repoRoot),
+    policy_sha256: opts.auth.policySha256 || permissionPolicySha256(),
+    skill_sha256: skillHash.sha,
+    skill_sha256_source: skillHash.source,
+    issued_at: now.toISOString(),
+    created_at: now.toISOString(),
+    expires_at: new Date(now.getTime() + 12 * 3600 * 1e3).toISOString(),
+    nonce: import_node_crypto4.default.randomBytes(12).toString("hex"),
+    local_unsigned: true,
+    status: "active",
+    lease_path: import_node_path4.default.relative(opts.repoRoot, leasePath).replace(/\\/g, "/")
+  };
+  const data = { ...lease };
+  delete data.lease_path;
+  if (opts.feature) {
+    data.feature = opts.feature;
+    lease.feature = opts.feature;
+  }
+  if (opts.task) {
+    data.task = opts.task;
+    lease.task = opts.task;
+  }
+  const sig = signLeaseIfConfigured(data);
+  if (sig) {
+    data.lease_signature = sig;
+    data.local_unsigned = false;
+    lease.lease_signature = sig;
+    lease.local_unsigned = false;
+  }
+  import_node_fs3.default.writeFileSync(leasePath, import_yaml3.default.stringify(data, { lineWidth: 0 }), "utf8");
+  const audit = appendAuditEvent(opts.repoRoot, "run_lease_issued", {
+    run_id: lease.run_id,
+    actor_id: lease.actor_id,
+    actor_name: lease.actor_name,
+    actor_kind: lease.actor_kind,
+    role: lease.role,
+    skill: lease.skill,
+    output_type: lease.output_type,
+    output_types: lease.output_types || [],
+    policy_sha256: lease.policy_sha256,
+    skill_sha256: lease.skill_sha256,
+    issued_at: lease.issued_at,
+    expires_at: lease.expires_at,
+    nonce: lease.nonce,
+    lease_fingerprint: leaseFingerprint(data)
+  });
+  if (!audit.ok) throw new Error(`Run Lease 签发审计事件写入失败（fail-closed）：${audit.message}`);
+  return lease;
+}
+function findLeaseIssuanceAudit(repoRoot, runId) {
+  const abs = import_node_path4.default.join(repoRoot, ".sdlc", "audit", "events.jsonl");
+  if (!import_node_fs3.default.existsSync(abs)) return null;
+  let hit = null;
+  for (const line of import_node_fs3.default.readFileSync(abs, "utf8").split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const e = JSON.parse(line);
+      if (e && ["run_lease_issued", "run_lease_updated"].includes(String(e.type || "")) && String(e.run_id || "") === String(runId)) hit = e;
+    } catch {
+    }
+  }
+  return hit;
+}
+function loadLease(repoRoot, runId) {
+  if (!runId) return null;
+  const p = import_node_path4.default.join(repoRoot, ".sdlc", "runs", `${runId}.yaml`);
+  if (!import_node_fs3.default.existsSync(p)) return null;
+  const l = readSimpleYaml(p);
+  if (!l) return null;
+  l.lease_path = import_node_path4.default.relative(repoRoot, p).replace(/\\/g, "/");
+  return l;
+}
+function completeRunLease(opts) {
+  const repoRoot = import_node_path4.default.resolve(opts.repoRoot);
+  const run = String(opts.run || "").trim();
+  if (!run) return { ok: false, exitCode: 2, message: "context complete 需要 --run <Run Lease ID>" };
+  const abs = import_node_path4.default.join(repoRoot, ".sdlc", "runs", `${run}.yaml`);
+  if (!import_node_fs3.default.existsSync(abs)) return { ok: false, exitCode: 1, message: `Run Lease 不存在：${run}` };
+  const lease = readSimpleYaml(abs);
+  if (!lease) return { ok: false, exitCode: 1, message: `Run Lease 解析失败：${run}` };
+  if (lease.status !== "active") return { ok: false, exitCode: 1, message: `Run Lease ${run} 当前状态=${lease.status}，只有 active 才能完结` };
+  if (lease.expires_at && Date.parse(String(lease.expires_at)) < Date.now()) return { ok: false, exitCode: 1, message: `Run Lease ${run} 已过期，不得继续宣称完成` };
+  const status = opts.status === "revoked" ? "revoked" : "completed";
+  lease.status = status;
+  lease.completed_at = (/* @__PURE__ */ new Date()).toISOString();
+  const data = { ...lease };
+  delete data.lease_path;
+  if (opts.artifact) data.completion_artifact = opts.artifact;
+  if (data.lease_signature) {
+    const { lease_signature: _old, ...unsigned } = data;
+    const sig = signLeaseIfConfigured(unsigned);
+    if (sig) data.lease_signature = sig;
+  }
+  const auditAbs = import_node_path4.default.join(repoRoot, ".sdlc", "audit", "events.jsonl");
+  const prevAuditText = import_node_fs3.default.existsSync(auditAbs) ? import_node_fs3.default.readFileSync(auditAbs, "utf8") : null;
+  const audit = appendAuditEvent(repoRoot, "run_lease_updated", {
+    run_id: data.run_id,
+    status: data.status,
+    completed_at: data.completed_at,
+    completion_artifact: data.completion_artifact || null,
+    lease_fingerprint: leaseFingerprint(data)
+  });
+  if (!audit.ok) return { ok: false, exitCode: 1, message: `Run Lease ${run} 状态=${status} 未写入：审计事件追加失败（fail-closed）：${audit.message}` };
+  try {
+    import_node_fs3.default.writeFileSync(abs, import_yaml3.default.stringify(data, { lineWidth: 0 }), "utf8");
+  } catch (e) {
+    try {
+      if (prevAuditText === null) import_node_fs3.default.rmSync(auditAbs, { force: true });
+      else import_node_fs3.default.writeFileSync(auditAbs, prevAuditText, "utf8");
+    } catch {
+    }
+    return { ok: false, exitCode: 1, message: `Run Lease ${run} 写入失败，已回滚审计事件（fail-closed）：${e.message}` };
+  }
+  lease.lease_path = import_node_path4.default.relative(repoRoot, abs).replace(/\\/g, "/");
+  return { ok: true, exitCode: 0, message: `Run Lease ${run} 已标记 ${status}`, lease };
+}
+function checkLeaseForExec(repoRoot, opts) {
+  if (!strictActorsEnabled(repoRoot)) return { ok: true };
+  if (!opts.run) return { ok: false, message: "严格模式要求 --run <Run Lease ID>（由 context build --role ... --actor ... 生成），无租约不得执行" };
+  const anchorPolicy = auditAnchorPolicy(repoRoot);
+  if (!anchorPolicy.ok) return { ok: false, message: `AUDIT-ANCHOR-POLICY：${anchorPolicy.message}` };
+  const lease = loadLease(repoRoot, opts.run);
+  if (!lease) return { ok: false, message: `Run Lease 不存在：${opts.run}` };
+  const audit = verifyAuditLog(repoRoot);
+  if (!audit.ok) return { ok: false, message: `Run Lease ${opts.run} 无法验证审计链完整性（${audit.rule_id || "AUDIT-CHAIN-BROKEN"}）：${audit.message}` };
+  const issuance = findLeaseIssuanceAudit(repoRoot, opts.run);
+  if (!issuance) return { ok: false, message: `Run Lease ${opts.run} 缺少签发审计记录（run_lease_issued / run_lease_updated），来源不明或审计日志被删除，不得执行` };
+  if (String(issuance.lease_fingerprint || "") !== leaseFingerprint(lease)) {
+    return { ok: false, message: `Run Lease ${opts.run} 内容与审计记录不一致（role/skill/actor/policy/expires/status 等字段被篡改或状态被回改），拒绝执行` };
+  }
+  if (!opts.allowCompleted && lease.status !== "active") return { ok: false, message: `Run Lease ${opts.run} 非 active 状态：${lease.status}` };
+  if (opts.allowCompleted && !["active", "completed"].includes(String(lease.status))) return { ok: false, message: `Run Lease ${opts.run} 状态非法：${lease.status}` };
+  if (!(opts.allowCompleted && lease.status === "completed") && Date.parse(String(lease.expires_at)) < Date.now()) return { ok: false, message: `Run Lease ${opts.run} 已过期（expires_at=${lease.expires_at}），请重新 context build` };
+  if (lease.policy_sha256 !== permissionPolicySha256()) return { ok: false, message: `Run Lease ${opts.run} 的 policy_sha256 已过期（权限策略变更），请重新签署/生成租约` };
+  for (const field of ["base_commit", "skill_sha256", "issued_at", "nonce", "output_type"]) {
+    if (lease[field] === void 0) return { ok: false, message: `Run Lease ${opts.run} 缺少 v2.1 必填字段 ${field}，请重新 context build 生成合规租约` };
+  }
+  if (lease.local_unsigned === true && process.env.SDLC_REQUIRE_SIGNED_LEASE === "1") {
+    return { ok: false, message: `Run Lease ${opts.run} 为 local_unsigned；CI/SDLC_REQUIRE_SIGNED_LEASE=1 必须使用 runner HMAC 签名租约` };
+  }
+  const key = String(process.env.SDLC_LEASE_HMAC_KEY || "");
+  if (lease.lease_signature && key) {
+    const expected = import_node_crypto4.default.createHmac("sha256", key).update(leaseSigningPayload(lease), "utf8").digest("hex");
+    if (expected !== String(lease.lease_signature)) return { ok: false, message: `Run Lease ${opts.run} HMAC 签名校验失败（租约被篡改或密钥不匹配）` };
+  }
+  if (opts.role && String(lease.role) !== String(opts.role).toUpperCase()) return { ok: false, message: `Run Lease 角色=${lease.role} 与 --role ${opts.role} 不一致` };
+  if (opts.actor && ![lease.actor_id, lease.actor_name].includes(opts.actor)) return { ok: false, message: `Run Lease actor=${lease.actor_id}/${lease.actor_name} 与 --actor ${opts.actor} 不一致` };
+  if (opts.task && lease.task && String(lease.task) !== opts.task) return { ok: false, message: `Run Lease 绑定任务 ${lease.task} 与当前 --task ${opts.task} 不一致` };
+  if (opts.outputType && String(lease.output_type || "").toUpperCase() !== String(opts.outputType).toUpperCase()) {
+    return { ok: false, message: `Run Lease 输出类型=${lease.output_type || "无"} 与目标产出 ${opts.outputType} 不一致（一次 run 仅允许一个角色/技能/输出，必须新建 run）` };
+  }
+  return { ok: true, lease };
+}
+function canSignDocType(opts) {
+  const perms = PERMISSIONS;
+  const dt = perms.docTypes?.[opts.docType];
+  if (!dt) return { ok: false, message: `未知文档类型 ${opts.docType}` };
+  const allowed = dt.signerRoles || [];
+  if (!allowed.length) return { ok: false, message: `${opts.docType} 按契约不进入签发流程（不得 approve）` };
+  const role = String(opts.signerRole || "").trim().toUpperCase();
+  const actors = loadActors(opts.repoRoot);
+  const actor = actors.find((a) => a.id === opts.signerIdOrName || a.name === opts.signerIdOrName);
+  if (!strictActorsEnabled(opts.repoRoot)) return { ok: true, role: role || "R10" };
+  const sigPolicy = perms.signature || {};
+  if (!actor) return { ok: false, message: `签字人 ${opts.signerIdOrName} 未在 .sdlc/actors.yaml 注册` };
+  if (!actor.active) return { ok: false, message: `签字人 ${actor.name} 已停用（active=false），不得签发` };
+  const forbidden = agentForbiddenActions();
+  if (sigPolicy.requireHumanKind !== false && actor.kind !== "human" && (forbidden.includes("approve") || forbidden.includes("sign"))) return { ok: false, message: `APPROVAL-AGENT-FORBIDDEN：actor ${actor.name} 的 kind=${actor.kind}；Agent 永远不能签发，签字人必须是 kind: human` };
+  if (sigPolicy.requireHumanKind !== false && actor.kind !== "human") return { ok: false, message: `APPROVAL-AGENT-FORBIDDEN：actor ${actor.name} 的 kind=${actor.kind}；Agent 永远不能签发，签字人必须是 kind: human` };
+  if (!actor.public_key) return { ok: false, message: `签字人 ${actor.name} 缺少 human public_key，不能完成密码学验签` };
+  if (isPlaceholderActor(actor)) return { ok: false, message: `签字人 ${actor.name} 仍是模板占位值（replace-with / 替换为 / 示例公钥），不得签发` };
+  if (actor.signer_for.length > 0 && !actor.signer_for.includes(String(opts.docType).toUpperCase())) {
+    return { ok: false, message: `签字人 ${actor.name} 的 signer_for 未授权 ${opts.docType}（当前：${actor.signer_for.join(", ")}）` };
+  }
+  const roles = role ? [role] : actor.roles;
+  if (!roles.some((r) => allowed.includes(r))) return { ok: false, message: `签字人角色 ${roles.join("/") || "无"} 不在 ${opts.docType} 允许签发角色 [${allowed.join(", ")}] 内` };
+  if (role && !actor.roles.includes(role)) return { ok: false, message: `签字人 ${actor.name} 未登记角色 ${role}（已登记：${actor.roles.join(", ")}）` };
+  const author = String(opts.author || "").replace(/\s*\(.*\)\s*/g, "").trim();
+  const requireNonAuthor = dt.signerMustBeNonAuthor === true || sigPolicy.requireNonAuthorForAllSignedDocs === true;
+  if (requireNonAuthor && author && (author === actor.name || author === actor.id || String(opts.author).endsWith(`(${actor.name})`))) {
+    return { ok: false, message: `${opts.docType} 要求非作者签发：${actor.name} 同时为起草人` };
+  }
+  return { ok: true, role: roles.find((r) => allowed.includes(r)) };
+}
+function organizationObligationsForType(docTypeRaw) {
+  const type = String(docTypeRaw || "").trim().toUpperCase();
+  const perms = PERMISSIONS;
+  const dt = type ? perms.docTypes?.[type] : null;
+  if (!type || !dt) {
+    return { ok: false, obligations: [], message: `未知文档类型【${docTypeRaw || "(空)"}】：请传 --type <PRD|MOD|FEAT|TD|ADR|API|DB|UIUX|TASK|DELIVERY|TP|TC|TR|BUG|ITER|RELEASE|RUNBOOK|INCIDENT|SECURITY|CR|REVIEW>` };
+  }
+  const decl = perms.enforcement?.declarativeOnly || {};
+  const specs = [
+    { field: "requiredUpstream", on: (v) => Array.isArray(v) && v.length > 0, value: (v) => v, action: (v) => `必需上游：${v.join(" / ")}（上游一致性与生效状态另由 doc-model/UPSTREAM-STALE/阶段门校验）` },
+    { field: "requiredWhen", on: (v) => typeof v === "string" && v.trim().length > 0, value: (v) => v, action: (v) => `条件必填：${v}（不适用时须显式记录“不涉及+理由”）` },
+    { field: "allowNotApplicable", on: (v) => v === true, value: (v) => v, action: () => "允许登记不适用，但须在正文显式说明理由，禁止留空或套话" },
+    { field: "requiresMrReview", on: (v) => v === true, value: (v) => v, action: () => "提交 MR 并完成非作者人工评审留痕（组织流程，非机器强制）" },
+    { field: "reviewedLock", on: (v) => v === true, value: (v) => v, action: () => "评审后锁定：任何修改须使旧评审失效并重新评审/重跑门禁" },
+    { field: "neverEffective", on: (v) => v === true, value: (v) => v, action: () => "永不生效：不得作为生效签发依据（由状态机/类型分支执行）" },
+    { field: "rowCloseGate", on: (v) => v === true, value: (v) => v, action: () => "行关闭门：关闭前人工核对关联测试与证据（组织流程，非机器强制）" },
+    { field: "dualSignRecommended", on: (v) => v === true, value: (v) => v, action: () => "建议双人签发（高风险变更建议，非机器强制）" },
+    { field: "toolGenerated", on: (v) => v === true, value: (v) => v, action: () => "工具生成物：不得冒充人工评审/签发证据" }
+  ];
+  const obligations = [];
+  for (const sp of specs) {
+    const raw = dt[sp.field];
+    if (!sp.on(raw)) continue;
+    obligations.push({
+      field: sp.field,
+      docType: type,
+      value: sp.value(raw),
+      enforcement: "declarative-only",
+      action: sp.action(raw),
+      note: String(decl[`docTypes.${sp.field}`]?.note || "")
+    });
+  }
+  return {
+    ok: true,
+    docType: type,
+    obligations,
+    message: obligations.length ? `${type} 声明性组织义务 ${obligations.length} 项（非机器强制，须人工核对）：${obligations.map((o) => o.field).join(", ")}` : `${type} 无额外声明性组织义务`
+  };
+}
+
+// src/exception-core.ts
+var EXCEPTION_SCHEMA_VERSION = "exception/v2.1";
+var EXCEPTION_PAYLOAD_VERSION = "SDLC-EXCEPTION-v2";
+function isValidIsoDateTime(raw) {
+  const s = String(raw || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(s)) return false;
+  return !Number.isNaN(Date.parse(s));
+}
+function isExceptionId(id) {
+  return idFullRegex("EXCEPTION").test(String(id || "").trim());
+}
+function normalizeExceptionBool(v) {
+  if (typeof v === "boolean") return v;
+  const s = String(v ?? "").trim().toLowerCase();
+  if (["true", "1", "yes", "是"].includes(s)) return true;
+  if (["false", "0", "no", "否"].includes(s)) return false;
+  return null;
+}
+function normalizeSha256(raw) {
+  const clean = String(raw || "").trim().toLowerCase().replace(/^sha256:/, "");
+  return /^[0-9a-f]{64}$/.test(clean) ? `sha256:${clean}` : "";
+}
+function compensatingTaskPathForCode(taskCode) {
+  const code3 = String(taskCode || "").trim();
+  if (!/^TASK-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{2}$/.test(code3)) return null;
+  const tail = code3.replace(/^TASK-[A-Z][A-Z0-9]{1,15}-/, "").toLowerCase();
+  return `docs/tasks/ex/ex-task-${tail}-compensating-review.md`;
+}
+function stableJson(v) {
+  const keys = Object.keys(v).sort();
+  return JSON.stringify(Object.fromEntries(keys.map((k) => [k, v[k]])));
+}
+function buildExceptionPayload(opts) {
+  const target = String(opts.target || "").replace(/\\/g, "/");
+  const fileSha = normalizeSha256(String(opts.file_sha256 || "")) || String(opts.file_sha256 || "").trim().toLowerCase();
+  const allow = normalizeExceptionBool(opts.allow_effective);
+  const binding = {
+    exception_id: String(opts.exception_id || "").trim(),
+    target,
+    file_sha256: fileSha,
+    compensating_task: String(opts.compensating_task || "").replace(/\\/g, "/"),
+    compensating_task_code: String(opts.compensating_task_code || "").trim(),
+    compensating_task_sha256: normalizeSha256(String(opts.compensating_task_sha256 || "")) || String(opts.compensating_task_sha256 || "").trim().toLowerCase(),
+    emergency_type: String(opts.emergency_type || "").trim(),
+    expires_at: String(opts.expires_at || "").trim(),
+    compensating_review_by: String(opts.compensating_review_by || "").trim(),
+    reason: String(opts.reason || ""),
+    granted_by: String(opts.granted_by || "").trim(),
+    granted_by_id: String(opts.granted_by_id || "").trim(),
+    granted_role: String(opts.granted_role || "").trim().toUpperCase(),
+    created_at: String(opts.created_at || "").trim(),
+    allow_effective: allow === true,
+    status: String(opts.status || "").trim()
+  };
+  return `${EXCEPTION_PAYLOAD_VERSION}
+${stableJson(binding)}
+`;
+}
+function validateExceptionRecord(repoRoot, recordOrPath) {
+  const root2 = import_node_path5.default.resolve(repoRoot);
+  const exDir = import_node_path5.default.join(root2, ".sdlc", "exceptions");
+  let record;
+  let relPath = "";
+  let fileAbs = null;
+  if (typeof recordOrPath === "string") {
+    const input = String(recordOrPath || "").trim();
+    if (!input) return { ok: false, rule_id: "EXCEPTION-INVALID", message: "例外记录路径为空" };
+    const candidates2 = import_node_path5.default.isAbsolute(input) ? [import_node_path5.default.resolve(input)] : [import_node_path5.default.resolve(root2, input), import_node_path5.default.join(exDir, input)];
+    const abs = candidates2.find((p) => import_node_fs4.default.existsSync(p)) || candidates2[0];
+    relPath = import_node_path5.default.relative(root2, abs).replace(/\\/g, "/");
+    if (!relPath || relPath.startsWith("..") || import_node_path5.default.isAbsolute(relPath)) {
+      return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外记录必须位于项目仓库内：${input}` };
+    }
+    if (!import_node_fs4.default.existsSync(abs)) return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外记录不存在：${relPath}` };
+    if (!relPath.startsWith(".sdlc/exceptions/") || relPath.slice(".sdlc/exceptions/".length).includes("/")) {
+      return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外记录必须位于契约路径 .sdlc/exceptions/<exception_id>.json：${relPath}` };
+    }
+    try {
+      record = JSON.parse(import_node_fs4.default.readFileSync(abs, "utf8"));
+    } catch (e) {
+      return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外记录 ${relPath} JSON 解析失败：${e.message}` };
+    }
+    fileAbs = abs;
+  } else if (recordOrPath && typeof recordOrPath === "object" && !Array.isArray(recordOrPath)) {
+    record = recordOrPath;
+    relPath = `.sdlc/exceptions/${String(record.exception_id || "unknown")}.json`;
+  } else {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: "例外记录必须是对象或记录路径" };
+  }
+  if (!record || typeof record !== "object" || Array.isArray(record)) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外记录 ${relPath} 必须是 JSON 对象` };
+  }
+  const id = String(record.exception_id || "").trim();
+  if (!isExceptionId(id)) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外编号格式非法：${id || "(空)"}（须符合契约 EX-YYYY-NNN）` };
+  }
+  if (fileAbs && import_node_path5.default.basename(fileAbs) !== `${id}.json`) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外记录文件名 ${import_node_path5.default.basename(fileAbs)} 与 exception_id=${id} 不一致` };
+  }
+  const requiredFields = [
+    "schema_version",
+    "exception_id",
+    "target",
+    "file_sha256",
+    "compensating_task",
+    "compensating_task_code",
+    "compensating_task_sha256",
+    "emergency_type",
+    "reason",
+    "granted_by",
+    "granted_by_id",
+    "granted_role",
+    "created_at",
+    "expires_at",
+    "compensating_review_by",
+    "allow_effective",
+    "status"
+  ];
+  for (const k of requiredFields) {
+    if (record[k] === void 0 || record[k] === null || typeof record[k] === "string" && record[k].trim() === "") {
+      return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} 缺少必填字段 ${k}` };
+    }
+  }
+  if (String(record.schema_version ?? "") !== EXCEPTION_SCHEMA_VERSION) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} schema_version 必须固定为 ${EXCEPTION_SCHEMA_VERSION}，实际=${record.schema_version}` };
+  }
+  const allowEffective = normalizeExceptionBool(record.allow_effective);
+  if (allowEffective === null) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} allow_effective 必须为布尔值（true/false）` };
+  }
+  if (String(record.granted_role).toUpperCase() !== "R10") {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} granted_role 必须为 R10，实际=${record.granted_role}` };
+  }
+  const status = String(record.status).trim();
+  if (!["active", "expired", "revoked", "closed"].includes(status)) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} status 非法：${record.status}` };
+  }
+  if (status !== "active") {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} 当前状态=${status}，仅 active 例外可用` };
+  }
+  const fileSha = normalizeSha256(String(record.file_sha256));
+  if (!fileSha) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} file_sha256 缺失或不是合法 SHA-256 值` };
+  }
+  const taskSha = normalizeSha256(String(record.compensating_task_sha256));
+  if (!taskSha) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} compensating_task_sha256 缺失或不是合法 SHA-256 值` };
+  }
+  if (!isValidIsoDateTime(String(record.created_at)) || !isValidIsoDateTime(String(record.expires_at)) || !isValidIsoDateTime(String(record.compensating_review_by))) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} created_at / expires_at / compensating_review_by 必须为合法 ISO 日期时间` };
+  }
+  const createdMs = Date.parse(String(record.created_at));
+  const expiresMs = Date.parse(String(record.expires_at));
+  if (!(expiresMs > createdMs)) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} expires_at 必须晚于 created_at` };
+  }
+  if (expiresMs - createdMs > 7 * 864e5 + 1e3) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} 有效期超过最长 7 天（禁止无限期豁免）` };
+  }
+  const taskCode = String(record.compensating_task_code || "").trim();
+  const expectedTaskRel = compensatingTaskPathForCode(taskCode);
+  if (!expectedTaskRel) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} compensating_task_code 不符合 TASK 编号格式：${record.compensating_task_code}` };
+  }
+  const sig = String(record.signature || "").trim();
+  if (!sig) {
+    return { ok: false, rule_id: "EXCEPTION-SIGNATURE-REQUIRED", message: `EXCEPTION-SIGNATURE-REQUIRED：例外 ${id} 缺少 signature，禁止未签名例外通过校验` };
+  }
+  const actors = loadActors(root2);
+  const actor = actors.find((a) => a.id === String(record.granted_by_id));
+  if (!actor) {
+    return { ok: false, rule_id: "EXCEPTION-SIGNATURE-INVALID", message: `例外 ${id} 登记人 ${record.granted_by_id} 未在 actors.yaml 注册，无法验证签名` };
+  }
+  if (actor.kind !== "human" || !actor.roles.includes("R10")) {
+    return { ok: false, rule_id: "EXCEPTION-SIGNATURE-INVALID", message: `例外 ${id} 登记人 ${actor.name} 必须是登记 R10 的 kind: human 自然人（当前 kind=${actor.kind}, roles=${actor.roles.join("/") || "无"}）` };
+  }
+  if (!actor.active) {
+    return { ok: false, rule_id: "EXCEPTION-SIGNATURE-INVALID", message: `例外 ${id} 登记人 ${actor.name} 已停用（active=false），签名不可采信` };
+  }
+  if (!actor.public_key || isPlaceholderActor(actor)) {
+    return { ok: false, rule_id: "EXCEPTION-SIGNATURE-INVALID", message: `例外 ${id} 登记人 ${actor.name} 未登记非占位 public_key，无法验证签名` };
+  }
+  const targetRel = String(record.target || "").replace(/\\/g, "/").trim();
+  if (!targetRel || import_node_path5.default.isAbsolute(targetRel) || /^[a-z]+:/i.test(targetRel)) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} target 必须为项目内相对路径：${record.target}` };
+  }
+  const payload = buildExceptionPayload({
+    exception_id: id,
+    target: targetRel,
+    file_sha256: fileSha,
+    compensating_task: String(record.compensating_task || "").replace(/\\/g, "/"),
+    compensating_task_code: taskCode,
+    compensating_task_sha256: taskSha,
+    emergency_type: String(record.emergency_type || ""),
+    reason: String(record.reason || ""),
+    granted_by: String(record.granted_by || ""),
+    granted_by_id: String(record.granted_by_id || ""),
+    granted_role: String(record.granted_role || ""),
+    created_at: String(record.created_at || ""),
+    expires_at: String(record.expires_at || ""),
+    compensating_review_by: String(record.compensating_review_by || ""),
+    allow_effective: allowEffective,
+    status
+  });
+  const v = verifyApprovalSignature({ actorId: actor.id, publicKey: String(actor.public_key), payload, signature: sig });
+  if (!v.ok) {
+    return { ok: false, rule_id: "EXCEPTION-SIGNATURE-INVALID", message: `EXCEPTION-SIGNATURE-INVALID：例外 ${id} 签名校验失败（字段或签名被篡改）：${v.message}` };
+  }
+  if (expiresMs <= Date.now()) {
+    return { ok: false, rule_id: "EXCEPTION-EXPIRED", message: `例外 ${id} 已过期（expires_at=${record.expires_at}），不得继续使用` };
+  }
+  const targetAbs = import_node_path5.default.resolve(root2, targetRel);
+  const targetInside = import_node_path5.default.relative(root2, targetAbs).replace(/\\/g, "/");
+  if (!targetInside || targetInside.startsWith("..") || import_node_path5.default.isAbsolute(targetInside)) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} target 越出项目仓库：${targetRel}` };
+  }
+  if (!import_node_fs4.default.existsSync(targetAbs) || !import_node_fs4.default.statSync(targetAbs).isFile()) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} 目标文档不存在：${targetRel}` };
+  }
+  let actualHash = "";
+  try {
+    actualHash = computeContentHash(import_node_fs4.default.readFileSync(targetAbs, "utf8"));
+  } catch (e) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} 目标文档无法读取：${e.message}` };
+  }
+  if (actualHash.toLowerCase() !== fileSha.toLowerCase()) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} 目标文档内容已变化（当前 computeContentHash=${actualHash}，记录 file_sha256=${fileSha}），旧例外失效` };
+  }
+  const taskRel = String(record.compensating_task || "").replace(/\\/g, "/").replace(/^\.\//, "");
+  if (taskRel !== expectedTaskRel) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} compensating_task 路径 ${taskRel || "(空)"} 与契约路径 ${expectedTaskRel} 不一致` };
+  }
+  const taskAbs = import_node_path5.default.resolve(root2, taskRel);
+  const taskInside = import_node_path5.default.relative(root2, taskAbs).replace(/\\/g, "/");
+  if (!taskInside || taskInside.startsWith("..") || import_node_path5.default.isAbsolute(taskInside) || !import_node_fs4.default.existsSync(taskAbs) || !import_node_fs4.default.statSync(taskAbs).isFile()) {
+    return { ok: false, rule_id: "EXCEPTION-NO-COMPENSATING-TASK", message: `EXCEPTION-NO-COMPENSATING-TASK：例外 ${id} 缺少补偿评审任务文件 ${taskRel}` };
+  }
+  let taskRaw = "";
+  try {
+    taskRaw = import_node_fs4.default.readFileSync(taskAbs, "utf8");
+  } catch {
+    return { ok: false, rule_id: "EXCEPTION-NO-COMPENSATING-TASK", message: `例外 ${id} 补偿评审任务无法读取：${taskRel}` };
+  }
+  const sp = splitFrontmatter(taskRaw);
+  const fmCode = String(sp.frontmatter?.code ?? "").trim();
+  const fmEx = String(sp.frontmatter?.exception_id ?? "").trim();
+  if (fmCode !== taskCode || fmEx !== id) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} 补偿评审任务 ${taskRel} 未绑定对应 code=${taskCode} 与 exception_id=${id}` };
+  }
+  const actualTaskSha = `sha256:${import_node_crypto5.default.createHash("sha256").update(Buffer.from(taskRaw, "utf8")).digest("hex")}`;
+  if (actualTaskSha !== taskSha) {
+    return { ok: false, rule_id: "EXCEPTION-INVALID", message: `例外 ${id} 补偿评审任务 ${taskRel} 内容哈希=${actualTaskSha} 与记录绑定 compensating_task_sha256=${taskSha} 不一致（任务正文/状态被篡改），例外失效` };
+  }
+  return { ok: true, message: `例外 ${id} 字段、签名、目标哈希与补偿任务校验通过`, record, path: relPath };
+}
+
+// src/doc-model.ts
 var GOVERNED_ROOTS = [
   "docs/requirements/",
   "docs/design/",
@@ -32385,20 +33567,20 @@ function toPosix(p) {
   return p.replace(/\\/g, "/");
 }
 function normalizeAbs(p) {
-  const r = import_node_path2.default.resolve(p);
+  const r = import_node_path6.default.resolve(p);
   return process.platform === "win32" ? r.toLowerCase() : r;
 }
 function walkMd(dir, out, skipExamplesStandards) {
-  if (!import_node_fs.default.existsSync(dir) || !import_node_fs.default.statSync(dir).isDirectory()) return;
-  const entries = import_node_fs.default.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, "en"));
+  if (!import_node_fs5.default.existsSync(dir) || !import_node_fs5.default.statSync(dir).isDirectory()) return;
+  const entries = import_node_fs5.default.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, "en"));
   for (const e of entries) {
     if (SKIP_SEGMENTS.has(e.name)) continue;
-    const full = import_node_path2.default.join(dir, e.name);
+    const full = import_node_path6.default.join(dir, e.name);
     if (e.isDirectory()) {
       if (skipExamplesStandards && (e.name === "templates" || e.name === "standards")) continue;
       walkMd(full, out, skipExamplesStandards);
     } else if (e.isFile() && e.name.toLowerCase().endsWith(".md")) {
-      out.push(import_node_path2.default.resolve(full));
+      out.push(import_node_path6.default.resolve(full));
     }
   }
 }
@@ -32426,7 +33608,7 @@ function isExemptExactPath(relPath) {
 }
 function classifyType(relPath, frontmatter, headerFields, absPath) {
   const rel2 = toPosix(relPath).toLowerCase();
-  const base = import_node_path2.default.basename(absPath).toLowerCase();
+  const base = import_node_path6.default.basename(absPath).toLowerCase();
   const fmType = typeof frontmatter.doc_type === "string" ? frontmatter.doc_type.toUpperCase() : "";
   if (/^docs\/00-governance\/changes\/[^/]+\.md$/.test(rel2)) return "CR";
   if (/^docs\/00-governance\/reviews\/[^/]+\.md$/.test(rel2)) return "REVIEW";
@@ -32537,7 +33719,7 @@ function parseDocFromRaw(absPath, rawInput, repoRoot, explicit = false) {
   const sp = splitFrontmatter(raw);
   const ownBodyForAst = sp.body.replace(/<!--\s*SDLC:GENERATED:BEGIN\s*-->[\s\S]*?<!--\s*SDLC:GENERATED:END\s*-->/g, (m) => m.replace(/[^\n]/g, ""));
   const parsed = analyzeBody(ownBodyForAst, sp.bodyOffsetLine);
-  const relPath = toPosix(import_node_path2.default.relative(repoRoot, absPath));
+  const relPath = toPosix(import_node_path6.default.relative(repoRoot, absPath));
   const firstH2Line = sp.body.split("\n").findIndex((l) => /^##\s/.test(l));
   const headerRegion = firstBeforeFirstH2(sp.body);
   const headerFields = parseHeaderBoldLines(headerRegion);
@@ -32600,7 +33782,7 @@ function parseDocFromRaw(absPath, rawInput, repoRoot, explicit = false) {
       code3 = cleanCodeCandidate(fields[spec.codeLabel], spec.codePatternKey);
     }
     if (type === "ADR" && !code3) {
-      const m = import_node_path2.default.basename(absPath).match(/-adr-(\d{4})-/i);
+      const m = import_node_path6.default.basename(absPath).match(/-adr-(\d{4})-/i);
       if (m) code3 = `ADR-${m[1]}`;
     }
     if (spec.codeLabel && code3) fields[spec.codeLabel] = code3;
@@ -32760,7 +33942,7 @@ function renderDocWithFrontmatter(doc, fmInput, newBodyInner) {
   const summary = expectedSummaryLines(tempDoc, fm).map((e) => `**${e.key}**：${e.value}`);
   const newHeader = [...h1Lines, "", ...summary, "", ...notesAfterSummary].join("\n").replace(/\n{3,}/g, "\n\n").trimEnd();
   const bodyOut = newHeader + "\n\n" + restPart.join("\n").replace(/^\n+/, "");
-  const yamlLines = import_yaml2.default.stringify(orderFmForWrite(fm), { lineWidth: 0 });
+  const yamlLines = import_yaml4.default.stringify(orderFmForWrite(fm), { lineWidth: 0 });
   const full = `---
 ${yamlLines}---
 
@@ -32777,17 +33959,17 @@ function orderFmForWrite(obj) {
 }
 function defaultReadFile(absPath) {
   try {
-    return import_node_fs.default.readFileSync(absPath, "utf8");
+    return import_node_fs5.default.readFileSync(absPath, "utf8");
   } catch {
     return null;
   }
 }
 function buildRepoContext(options) {
-  const repoRoot = import_node_path2.default.resolve(options.repoRoot);
-  const cwd = import_node_path2.default.resolve(options.cwd || process.cwd());
+  const repoRoot = import_node_path6.default.resolve(options.repoRoot);
+  const cwd = import_node_path6.default.resolve(options.cwd || process.cwd());
   const filesOverride = options.filesOverride || /* @__PURE__ */ new Map();
   const overrideNorm = /* @__PURE__ */ new Map();
-  for (const [k, v] of filesOverride.entries()) overrideNorm.set(normalizeAbs(k), { absPath: import_node_path2.default.resolve(k), content: v });
+  for (const [k, v] of filesOverride.entries()) overrideNorm.set(normalizeAbs(k), { absPath: import_node_path6.default.resolve(k), content: v });
   function readFile(absPath) {
     const key = normalizeAbs(absPath);
     if (overrideNorm.has(key)) {
@@ -32799,10 +33981,10 @@ function buildRepoContext(options) {
   function exists(absPath) {
     const key = normalizeAbs(absPath);
     if (overrideNorm.has(key)) {
-      return overrideNorm.get(key).content !== "" || import_node_fs.default.existsSync(absPath) && import_node_fs.default.statSync(absPath).isFile();
+      return overrideNorm.get(key).content !== "" || import_node_fs5.default.existsSync(absPath) && import_node_fs5.default.statSync(absPath).isFile();
     }
     try {
-      return import_node_fs.default.statSync(absPath).isFile();
+      return import_node_fs5.default.statSync(absPath).isFile();
     } catch {
       return false;
     }
@@ -32811,23 +33993,23 @@ function buildRepoContext(options) {
   const discovered = /* @__PURE__ */ new Set();
   const missingPaths = [];
   function absOf(p) {
-    if (import_node_path2.default.isAbsolute(p)) return import_node_path2.default.resolve(p);
-    const c1 = import_node_path2.default.resolve(cwd, p);
-    if (import_node_fs.default.existsSync(c1)) return c1;
-    return import_node_path2.default.resolve(repoRoot, p);
+    if (import_node_path6.default.isAbsolute(p)) return import_node_path6.default.resolve(p);
+    const c1 = import_node_path6.default.resolve(cwd, p);
+    if (import_node_fs5.default.existsSync(c1)) return c1;
+    return import_node_path6.default.resolve(repoRoot, p);
   }
   if (!pathsGiven) {
     const rawFiles = [];
     for (const rootRel of GOVERNED_ROOTS) {
-      walkMd(import_node_path2.default.join(repoRoot, rootRel), rawFiles, true);
+      walkMd(import_node_path6.default.join(repoRoot, rootRel), rawFiles, true);
     }
     for (const f of rawFiles) {
-      const rel2 = toPosix(import_node_path2.default.relative(repoRoot, f));
+      const rel2 = toPosix(import_node_path6.default.relative(repoRoot, f));
       if (isExemptExactPath(rel2)) continue;
-      discovered.add(import_node_path2.default.resolve(f));
+      discovered.add(import_node_path6.default.resolve(f));
     }
     for (const { absPath, content: content3 } of overrideNorm.values()) {
-      const rel2 = toPosix(import_node_path2.default.relative(repoRoot, absPath));
+      const rel2 = toPosix(import_node_path6.default.relative(repoRoot, absPath));
       if (content3 !== "" && GOVERNED_ROOTS.some((r) => rel2.startsWith(r)) && !isExemptExactPath(rel2)) {
         if (!rel2.split("/").some((seg) => seg === "templates" || seg === "standards")) discovered.add(absPath);
       }
@@ -32836,15 +34018,15 @@ function buildRepoContext(options) {
     for (const p of options.paths) {
       const abs = absOf(p);
       const isOverrideDir = Array.from(overrideNorm.values()).some((o) => toPosix(o.absPath).startsWith(toPosix(abs) + "/") && o.content !== "");
-      if (!import_node_fs.default.existsSync(abs) && !isOverrideDir) {
+      if (!import_node_fs5.default.existsSync(abs) && !isOverrideDir) {
         missingPaths.push(p);
         continue;
       }
-      if (import_node_fs.default.existsSync(abs) && import_node_fs.default.statSync(abs).isDirectory() || isOverrideDir) {
+      if (import_node_fs5.default.existsSync(abs) && import_node_fs5.default.statSync(abs).isDirectory() || isOverrideDir) {
         const sub = [];
         walkMd(abs, sub, false);
         for (const f of sub) {
-          const rel2 = toPosix(import_node_path2.default.relative(repoRoot, f));
+          const rel2 = toPosix(import_node_path6.default.relative(repoRoot, f));
           if (rel2.split("/").includes("templates") || rel2.split("/").includes("standards")) continue;
           if (isExemptExactPath(rel2)) continue;
           discovered.add(f);
@@ -32961,12 +34143,12 @@ function buildIndices(ctx) {
 }
 function loadRegistries(ctx) {
   const ownersRel = ROLES_CONTRACT.projectOwnersFile;
-  const ownersAbs = import_node_path2.default.join(ctx.repoRoot, ownersRel);
+  const ownersAbs = import_node_path6.default.join(ctx.repoRoot, ownersRel);
   const ownersRaw = ctx.readFile(ownersAbs);
   if (ownersRaw !== null) {
     ctx.ownersFileExists = true;
     try {
-      const data = import_yaml2.default.parse(ownersRaw);
+      const data = import_yaml4.default.parse(ownersRaw);
       if (data && Array.isArray(data.owners)) {
         ctx.owners = data.owners.filter((o) => o && o.id && o.name).map((o) => ({ id: String(o.id), name: String(o.name), role: o.role ? String(o.role) : void 0 }));
       }
@@ -32975,10 +34157,10 @@ function loadRegistries(ctx) {
     }
   }
   ctx.roles = /* @__PURE__ */ new Set();
-  const rolesRaw = ctx.readFile(import_node_path2.default.join(ctx.repoRoot, ROLES_CONTRACT.projectRolesFile));
+  const rolesRaw = ctx.readFile(import_node_path6.default.join(ctx.repoRoot, ROLES_CONTRACT.projectRolesFile));
   if (rolesRaw !== null) {
     try {
-      const data = import_yaml2.default.parse(rolesRaw);
+      const data = import_yaml4.default.parse(rolesRaw);
       if (data && Array.isArray(data.roles)) {
         for (const r of data.roles) {
           const name = typeof r === "string" ? r : r && r.name ? String(r.name) : "";
@@ -33006,7 +34188,7 @@ function loadRegistries(ctx) {
     }
   }
   ctx.exceptions = /* @__PURE__ */ new Map();
-  const exRaw = ctx.readFile(import_node_path2.default.join(ctx.repoRoot, "docs/00-governance/exceptions.md"));
+  const exRaw = ctx.readFile(import_node_path6.default.join(ctx.repoRoot, "docs/00-governance/exceptions.md"));
   if (exRaw !== null) {
     const parsed = analyzeBody(splitFrontmatter(exRaw).body, 0);
     for (const t of parsed.tables) {
@@ -33025,10 +34207,10 @@ function loadRegistries(ctx) {
   }
   ctx.errorCodes = /* @__PURE__ */ new Map();
   for (const c of API_CONTRACT.errorCode.standardCodes) ctx.errorCodes.set(Number(c.code), c);
-  const ecRaw = ctx.readFile(import_node_path2.default.join(ctx.repoRoot, "docs/00-governance/error-codes.yaml"));
+  const ecRaw = ctx.readFile(import_node_path6.default.join(ctx.repoRoot, "docs/00-governance/error-codes.yaml"));
   if (ecRaw !== null) {
     try {
-      const data = import_yaml2.default.parse(ecRaw);
+      const data = import_yaml4.default.parse(ecRaw);
       if (data && Array.isArray(data.codes)) {
         for (const item of data.codes) {
           if (typeof item === "number") ctx.errorCodes.set(item, { code: item });
@@ -33040,14 +34222,14 @@ function loadRegistries(ctx) {
   }
   ctx.externalInterfaces = [];
   try {
-    const polRaw = ctx.readFile(import_node_path2.default.join(ctx.repoRoot, "docs/00-governance/gate-policy.json"));
+    const polRaw = ctx.readFile(import_node_path6.default.join(ctx.repoRoot, "docs/00-governance/gate-policy.json"));
     if (polRaw) {
       const pol = JSON.parse(polRaw);
       if (Array.isArray(pol.externalInterfaces)) ctx.externalInterfaces = pol.externalInterfaces.map(String);
     }
   } catch {
   }
-  const matrixAbs = import_node_path2.default.join(ctx.repoRoot, "docs/00-governance/traceability-matrix.md");
+  const matrixAbs = import_node_path6.default.join(ctx.repoRoot, "docs/00-governance/traceability-matrix.md");
   const mRaw = ctx.readFile(matrixAbs);
   if (mRaw !== null) {
     const sp = splitFrontmatter(mRaw);
@@ -33056,7 +34238,7 @@ function loadRegistries(ctx) {
   }
   ctx.livingDocs = [];
   for (const rel2 of ["docs/00-governance/traceability-matrix.md", "docs/00-governance/ownership-matrix.md", "docs/00-governance/design-decisions.md", "docs/00-governance/ssot-rules.md"]) {
-    const abs = import_node_path2.default.join(ctx.repoRoot, rel2);
+    const abs = import_node_path6.default.join(ctx.repoRoot, rel2);
     const raw = ctx.readFile(abs);
     if (raw === null) continue;
     const sp = splitFrontmatter(raw);
@@ -33066,7 +34248,7 @@ function loadRegistries(ctx) {
     ctx.livingDocs.push({ relPath: rel2, absPath: abs, raw, fields: parseHeaderBoldLines(header), parsed: analyzeBody(sp.body, sp.bodyOffsetLine) });
   }
   ctx.kitManifest = null;
-  const kmRaw = ctx.readFile(import_node_path2.default.join(ctx.repoRoot, "docs/00-governance/kit-manifest.json"));
+  const kmRaw = ctx.readFile(import_node_path6.default.join(ctx.repoRoot, "docs/00-governance/kit-manifest.json"));
   if (kmRaw !== null) {
     try {
       ctx.kitManifest = JSON.parse(kmRaw);
@@ -33075,29 +34257,112 @@ function loadRegistries(ctx) {
     }
   }
 }
+function isConstitutionPlaceholderValue(v) {
+  const s = String(v || "").trim();
+  if (!s) return true;
+  if (/按本项目实际要求填写/.test(s)) return true;
+  if (/^<[^<>\r\n]{1,160}>$/.test(s)) return true;
+  if (/^_{2,}$/.test(s)) return true;
+  if (/^[-—/]+$/.test(s)) return true;
+  if (/^(?:TODO|TBD|FIXME)$/i.test(s)) return true;
+  if (/^(?:示例(?:项目|内容)?|样例|项目名|project|placeholder|待定|待填写|待填|占位|占位符)$/i.test(s)) return true;
+  if (/^(?:请填写|待填写|待填|待定|替换为|占位|占位符|replace-with)[:：\s]?[^。！？!?\r\n]{0,16}$/i.test(s)) return true;
+  if (/^(?:TODO|TBD|FIXME)(?:\s*[:：]\s*|\s+)?(?:待填|待填写|待定|占位|项目名|placeholder|replace-with|说明|示例|样例)?$/i.test(s)) return true;
+  if (/^(?:TODO|TBD|FIXME)[:：\s]+.{0,24}$/i.test(s) && /(待填|占位|项目名|placeholder|replace-with|填写)/i.test(s)) return true;
+  if (/^<[^<>\r\n]{0,80}(?:填写|占位|项目名|名称待|replace-with|todo|tbd)[^<>\r\n]{0,80}>$/i.test(s)) return true;
+  return false;
+}
+function validateConstitution(repoRoot) {
+  const abs = import_node_path6.default.join(import_node_path6.default.resolve(repoRoot), ".sdlc", "constitution.yaml");
+  if (!import_node_fs5.default.existsSync(abs)) {
+    return { ok: false, issues: ["missing"], message: "缺少 .sdlc/constitution.yaml（复制 governance-seeds/constitution.yaml.template 并填写真实 project 与项目级 principles/P0 红线）" };
+  }
+  let raw;
+  try {
+    raw = import_node_fs5.default.readFileSync(abs, "utf8");
+  } catch (e) {
+    return { ok: false, issues: ["unreadable"], message: `.sdlc/constitution.yaml 无法读取：${e.message}` };
+  }
+  let data;
+  try {
+    data = import_yaml4.default.parse(raw);
+  } catch (e) {
+    return { ok: false, issues: ["yaml-parse"], message: `.sdlc/constitution.yaml YAML 解析失败：${e.message}` };
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return { ok: false, issues: ["not-object"], message: ".sdlc/constitution.yaml 必须可解析为 YAML 对象" };
+  }
+  const issues = [];
+  const project = typeof data.project === "string" ? data.project.trim() : "";
+  if (!project) issues.push("project 缺失或为空");
+  else if (isConstitutionPlaceholderValue(project)) issues.push(`project 仍为模板占位值（${project}），须填写真实项目名`);
+  if (!Array.isArray(data.principles)) {
+    issues.push("principles 必须是数组");
+  } else {
+    const items = data.principles.map((x) => typeof x === "string" ? x.trim() : "").filter(Boolean);
+    if (items.length === 0) {
+      issues.push("principles 为空（至少需要 1 条非空非占位项目级原则/红线）");
+    } else {
+      if (items.some((x) => isConstitutionPlaceholderValue(x))) {
+        issues.push("principles 仍含模板填写指引/整值占位（如“按本项目实际要求填写”“替换为项目名”“请填写”“TODO/TBD/<项目名>”），须替换为项目实际红线");
+      }
+      const substantive = items.filter((x) => !isConstitutionPlaceholderValue(x));
+      if (substantive.length === 0) issues.push("principles 无任何非空非占位实质内容");
+    }
+  }
+  if (issues.length) return { ok: false, issues, message: issues.join("；"), data };
+  return { ok: true, issues: [], message: "Constitution 文件结构与非占位校验通过（P0 内容合规由人工评审与独立 Critic 核对）", data };
+}
+function isRealCalendarDate(s) {
+  const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
 function isExceptionValid(ctx, exId, requireAllowEffective) {
   const id = String(exId || "").trim();
-  if (!id || !idFullRegex("EXCEPTION").test(id)) return { ok: false, reason: `例外编号格式非法：${id || "(空)"}` };
+  if (!id || !idFullRegex("EXCEPTION").test(id)) return { ok: false, reason: `例外编号格式非法：${id || "(空)"}（须符合契约 EX-YYYY-NNN）` };
+  const recAbs = import_node_path6.default.join(ctx.repoRoot, ".sdlc", "exceptions", `${id}.json`);
+  if (import_node_fs5.default.existsSync(recAbs)) {
+    const v = validateExceptionRecord(ctx.repoRoot, recAbs);
+    if (!v.ok) return { ok: false, reason: `例外 ${id} 不可用（${v.rule_id || "EXCEPTION-INVALID"}）：${v.message}` };
+    if (requireAllowEffective) {
+      const allow = v.record?.allow_effective;
+      const allowOk = allow === true || ["true", "1", "yes", "是"].includes(String(allow ?? "").trim().toLowerCase());
+      if (!allowOk) return { ok: false, reason: `例外 ${id} 未声明 allow_effective=true（不满足开放问题放行）` };
+    }
+    return { ok: true };
+  }
+  if (strictActorsEnabled(ctx.repoRoot)) {
+    return { ok: false, reason: `例外 ${id} 未在 .sdlc/exceptions/${id}.json 登记；严格模式不接受未签名 legacy docs/00-governance/exceptions.md 行` };
+  }
   const row = ctx.exceptions.get(id);
-  if (!row) return { ok: false, reason: `例外 ${id} 未在 docs/00-governance/exceptions.md 登记` };
+  if (!row) return { ok: false, reason: `例外 ${id} 未在 .sdlc/exceptions/${id}.json 或 docs/00-governance/exceptions.md 登记` };
   const findCol = (label) => {
     const k = Object.keys(row).find((h) => colIndex([h], label) >= 0);
-    return k ? row[k].trim() : "";
+    return k ? String(row[k] ?? "").trim() : "";
   };
-  const status = findCol("状态");
-  if (["已关闭", "已撤销", "失效", "closed"].includes(status)) return { ok: false, reason: `例外 ${id} 状态已失效：${status}` };
-  const due = findCol("到期日") || findCol("有效期");
+  const statusRaw = findCol("状态");
+  const status = statusRaw.toLowerCase();
+  const activeStatuses = ["有效", "active"];
+  if (!activeStatuses.includes(status) && !activeStatuses.includes(statusRaw)) {
+    return { ok: false, reason: `例外 ${id} legacy 行状态必须为明确有效枚举（有效/active），实际=${statusRaw || "(空)"}` };
+  }
+  const dueRaw = findCol("到期日") || findCol("有效期");
+  const due = dueRaw.slice(0, 10);
+  if (!isRealCalendarDate(due)) return { ok: false, reason: `例外 ${id} legacy 行到期日不是真实合法日历日期：${dueRaw || "(空)"}` };
   const today = new Date(Date.now() + 8 * 3600 * 1e3).toISOString().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(due) || due < today) return { ok: false, reason: `例外 ${id} 到期日无效或已过期：${due}` };
+  if (due < today) return { ok: false, reason: `例外 ${id} legacy 行已过期：${due}` };
   for (const label of ["批准人", "登记人"]) {
     const v = findCol(label);
-    if (v && (v === "—" || v.includes("<") || new RegExp(STATUS.forbiddenSignerCodePattern).test(v))) {
-      return { ok: false, reason: `例外 ${id} 的 ${label} 未填写有效人员：${v}` };
+    if (!v || v === "—" || v === "-" || v.includes("<") || /_{2,}/.test(v) || /^(?:TODO|TBD|FIXME|待填写|待填|请填写|替换为|占位|占位符)$/i.test(v) || /请填写|替换为|待填写|占位/.test(v) || new RegExp(STATUS.forbiddenSignerCodePattern).test(v)) {
+      return { ok: false, reason: `例外 ${id} legacy 行的 ${label} 必须为有效自然人（非空、非占位、非角色码），实际=${v || "(空)"}` };
     }
   }
   if (requireAllowEffective) {
     const allow = findCol("allow_effective");
-    if (!["true", "TRUE", "是"].includes(allow)) return { ok: false, reason: `例外 ${id} 未声明 allow_effective=true` };
+    if (!["true", "TRUE", "是"].includes(allow)) return { ok: false, reason: `例外 ${id} legacy 行未声明 allow_effective=true（实际=${allow || "(空)"}）` };
   }
   return { ok: true };
 }
@@ -33132,1037 +34397,311 @@ function currentUpstreamSnapshot(doc, ctx) {
   return computeDirectUpstreamDocs(doc, ctx).filter((d) => d.status !== "deprecated").map((d) => ({ code: d.code, content_sha256: computeContentHash(d.raw) })).sort((a, b) => a.code.localeCompare(b.code, "en"));
 }
 
-// tools/gate/src/approval-signature.ts
-var import_node_crypto2 = __toESM(require("node:crypto"));
-var import_node_fs2 = __toESM(require("node:fs"));
-var import_node_os = __toESM(require("node:os"));
-var import_node_path3 = __toESM(require("node:path"));
-var import_node_child_process = require("node:child_process");
-function buildApprovalPayload(opts) {
+// src/exceptions.ts
+var import_node_fs8 = __toESM(require("node:fs"));
+var import_node_path9 = __toESM(require("node:path"));
+var import_node_crypto8 = __toESM(require("node:crypto"));
+
+// src/docpack.ts
+var import_node_fs7 = __toESM(require("node:fs"));
+var import_node_path8 = __toESM(require("node:path"));
+var import_node_crypto7 = __toESM(require("node:crypto"));
+
+// src/review-chain.ts
+var import_node_fs6 = __toESM(require("node:fs"));
+var import_node_path7 = __toESM(require("node:path"));
+var import_node_crypto6 = __toESM(require("node:crypto"));
+var REVIEW_CARD_PAYLOAD_VERSION = "SDLC-REVIEW-CARD-v1";
+var REVIEW_CARD_SIGNATURE_SCHEMA = "review-card-signature/v1";
+function safeReviewKey(s) {
+  return String(s || "target").replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 120);
+}
+function sha256File(p) {
+  return import_node_crypto6.default.createHash("sha256").update(import_node_fs6.default.readFileSync(p)).digest("hex");
+}
+function normRel(p) {
+  return String(p || "").replace(/\\/g, "/");
+}
+function isInsideDir(dirAbs, targetAbs) {
+  const rel2 = normRel(import_node_path7.default.relative(dirAbs, targetAbs));
+  return Boolean(rel2) && !rel2.startsWith("..") && !import_node_path7.default.isAbsolute(rel2) && rel2 !== ".";
+}
+function samePath(a, b) {
+  const ra = import_node_path7.default.resolve(a);
+  const rb = import_node_path7.default.resolve(b);
+  if (process.platform === "win32") return ra.toLowerCase() === rb.toLowerCase();
+  return ra === rb;
+}
+function loadJson(abs) {
+  if (!import_node_fs6.default.existsSync(abs)) return { ok: false, error: "不存在" };
+  try {
+    return { ok: true, value: JSON.parse(import_node_fs6.default.readFileSync(abs, "utf8")) };
+  } catch (e) {
+    return { ok: false, error: `JSON 解析失败：${e.message}` };
+  }
+}
+function isRealCalendarDate2(s) {
+  const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+function isSignerSameAsAuthor(author, signerId, signerName) {
+  const a = String(author || "").trim();
+  if (!a) return false;
+  const base = a.replace(/\s*\(.*\)\s*/g, "").trim();
+  const id = String(signerId || "").trim();
+  const name = String(signerName || "").trim();
+  return Boolean(
+    name && (name === a || name === base || a.endsWith(`(${name})`)) || id && (id === a || id === base || a.endsWith(`(${id})`))
+  );
+}
+function buildReviewCardPayload(opts) {
+  const file = normRel(String(opts.file || "").trim()).replace(/^\.\//, "");
   return [
-    "SDLC-APPROVAL-v1",
-    `file:${String(opts.file || "").replace(/\\/g, "/")}`,
-    `content_sha256:${opts.contentSha256}`,
-    `signer:${opts.signerId}`,
-    `signer_name:${opts.signerName}`,
-    `role:${String(opts.role || "").toUpperCase()}`,
-    `date:${opts.date}`,
+    REVIEW_CARD_PAYLOAD_VERSION,
+    `file:${file}`,
+    `target_hash:${String(opts.target_hash || "").trim()}`,
+    `card_sha256:${String(opts.card_sha256 || "").trim().toLowerCase()}`,
+    `request_id:${String(opts.request_id || "").trim()}`,
+    `round:${Number(opts.round)}`,
+    `prompt_sha256:${String(opts.prompt_sha256 || "").trim().toLowerCase()}`,
+    `result_sha256:${String(opts.result_sha256 || "").trim().toLowerCase()}`,
+    `signer:${String(opts.signer_id || "").trim()}`,
+    `signer_name:${String(opts.signer_name || "").trim()}`,
+    `role:${String(opts.role || "").trim().toUpperCase()}`,
+    `date:${String(opts.date || "").trim()}`,
     ""
   ].join("\n");
 }
-function detectAgentSigningEnvironment(env = process.env, extraVars = []) {
-  const truthy = (v) => typeof v === "string" && v.trim() !== "" && v.trim() !== "0" && v.trim().toLowerCase() !== "false";
-  const contractEnvVar = String(PERMISSIONS.signature?.agentEnvVar || "SDLC_AGENT_RUN");
-  const contractVars = [contractEnvVar, ...extraVars.map((x) => String(x || "").trim()).filter(Boolean)];
-  for (const k of contractVars) {
-    if (truthy(env[k])) return `${k}=${String(env[k]).slice(0, 8)} 环境变量表明当前为 Agent 自动化会话`;
-  }
-  const direct = String(env.SDLC_INVOKER_KIND || env.SDLC_AGENT_ENV || env.SDLC_ACTOR_KIND || "").toLowerCase().trim();
-  if (["agent", "llm", "bot", "subagent", "assistant"].includes(direct)) return `SDLC_INVOKER_KIND/SDLC_AGENT_ENV=${direct}`;
-  for (const k of ["CLAUDECODE", "CODEX_AGENT", "CURSOR_AGENT", "DOUBAO_AGENT", "OPENCODE_AGENT", "AGENT_RUNTIME", "AIDER_AGENT"]) {
-    if (truthy(env[k])) return `${k} 环境变量表明当前为 Agent 自动化会话`;
-  }
-  return null;
+function reviewCardPayloadSha256(payload) {
+  return import_node_crypto6.default.createHash("sha256").update(String(payload || ""), "utf8").digest("hex");
 }
-function readSignature(signatureInput) {
-  let text5 = String(signatureInput || "").trim();
-  if (!text5) return { error: "签名为空" };
-  if (import_node_fs2.default.existsSync(text5)) {
-    try {
-      text5 = import_node_fs2.default.readFileSync(text5, "utf8").trim();
-    } catch (e) {
-      return { error: `签名文件不可读：${e.message}` };
+function validateOrchestratedState(opts) {
+  const repoRoot = import_node_path7.default.resolve(opts.repoRoot);
+  const targetRel = normRel(opts.targetRel);
+  const key = safeReviewKey(opts.docCode || import_node_path7.default.basename(targetRel, ".md"));
+  const keyDir = import_node_path7.default.join(repoRoot, ".sdlc", "reviews", key);
+  const stateAbs = import_node_path7.default.join(keyDir, "state.json");
+  const stateRes = loadJson(stateAbs);
+  if (!stateRes.ok) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `缺少 .sdlc/reviews/${key}/state.json（${stateRes.error}）：严格模式评审链要求 review-self → review-prepare → 独立评审 → review-submit → review-card` };
+  }
+  const state = stateRes.value;
+  if (!state || typeof state !== "object" || Array.isArray(state)) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `.sdlc/reviews/${key}/state.json 不是 JSON 对象` };
+  }
+  if (normRel(String(state.target || "")) !== targetRel) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审状态 target=${state.target || "(空)"} 与当前目标 ${targetRel} 不一致` };
+  }
+  if (opts.targetType && state.target_type && String(state.target_type) !== String(opts.targetType)) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审状态 target_type=${state.target_type} 与当前目标类型 ${opts.targetType} 不一致` };
+  }
+  const allowedStatuses = opts.allowedStatuses && opts.allowedStatuses.length ? opts.allowedStatuses : ["awaiting_human_review"];
+  const status = String(state.status || "");
+  if (!allowedStatuses.includes(status)) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `当前评审状态=${status || "(空)"}，需要状态 ${allowedStatuses.join("/")}；请完成独立评审与人类终审卡流程` };
+  }
+  if (state.escalated === true) {
+    return { ok: false, rule_id: "REVIEW-ROUND-LIMIT", message: state.escalation_reason || "评审轮次超限已升级 R2/R10" };
+  }
+  const accepted = state.accepted;
+  if (!accepted || typeof accepted !== "object" || String(accepted.outcome || "") !== "accept") {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "尚无独立评审 accept 结果（state.accepted.outcome 必须为 accept）" };
+  }
+  if (String(accepted.target_hash || "") !== String(opts.currentHash)) {
+    return { ok: false, rule_id: "REVIEW-RESULT-STALE", message: `REVIEW-RESULT-STALE：独立评审通过哈希=${accepted.target_hash || "(空)"}，当前对象哈希=${opts.currentHash}；目标变更后旧评审失效` };
+  }
+  const round = Number(accepted.round);
+  if (!Number.isInteger(round) || round < 1) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `state.accepted.round 非法：${accepted.round}` };
+  }
+  const requestId = String(accepted.request_id || "");
+  const acceptedPromptSha = String(accepted.prompt_sha256 || "");
+  if (!requestId || !acceptedPromptSha) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "state.accepted 缺少 request_id / prompt_sha256 绑定" };
+  }
+  const resultRel = String(accepted.result_path || "");
+  if (!resultRel) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "state.accepted 缺少 result_path（需指向 .sdlc/reviews/<key>/result-rN.json）" };
+  }
+  const resultAbs = import_node_path7.default.resolve(repoRoot, resultRel);
+  if (!isInsideDir(keyDir, resultAbs)) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `result_path 必须位于 .sdlc/reviews/${key}/ 内：${resultRel}` };
+  }
+  const resultRes = loadJson(resultAbs);
+  if (!resultRes.ok) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审结果文件 ${resultRel} ${resultRes.error}` };
+  }
+  const result = resultRes.value;
+  if (!result || typeof result !== "object" || String(result.computed_outcome || "") !== "accept") {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审结果 ${resultRel} 的 computed_outcome=${result?.computed_outcome ?? "(空)"}，非 accept` };
+  }
+  if (String(result.verdict || "") !== "accept") {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审结果 ${resultRel} 的 verdict=${result.verdict ?? "(空)"}，非 accept` };
+  }
+  if (String(result.target_hash || "") !== String(opts.currentHash)) {
+    return { ok: false, rule_id: "REVIEW-RESULT-STALE", message: `REVIEW-RESULT-STALE：评审结果 ${resultRel} 的 target_hash=${result.target_hash || "(空)"} 与当前哈希=${opts.currentHash} 不一致` };
+  }
+  if (String(result.request_id || "") !== requestId || String(result.prompt_sha256 || "") !== acceptedPromptSha) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审结果 ${resultRel} 的 request_id/prompt_sha256 与 state.accepted 不一致` };
+  }
+  const resultSha = sha256File(resultAbs);
+  const reqRelRaw = String(state.request_path || "").trim() || `.sdlc/reviews/${key}/request-r${round}.json`;
+  const reqAbs = import_node_path7.default.resolve(repoRoot, reqRelRaw);
+  if (!isInsideDir(keyDir, reqAbs)) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `request_path 必须位于 .sdlc/reviews/${key}/ 内：${reqRelRaw}` };
+  }
+  const reqRes = loadJson(reqAbs);
+  if (!reqRes.ok) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审请求文件 ${reqRelRaw} ${reqRes.error}` };
+  }
+  const req = reqRes.value;
+  if (String(req.request_id || "") !== requestId || Number(req.round) !== round) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审请求 ${reqRelRaw} 的 request_id/round 与 state.accepted 不一致` };
+  }
+  if (String(req.target_hash || "") !== String(opts.currentHash)) {
+    return { ok: false, rule_id: "REVIEW-RESULT-STALE", message: `REVIEW-RESULT-STALE：评审请求 ${reqRelRaw} 的 target_hash=${req.target_hash || "(空)"} 与当前哈希=${opts.currentHash} 不一致` };
+  }
+  if (String(req.prompt_sha256 || "") !== acceptedPromptSha) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审请求 ${reqRelRaw} 的 prompt_sha256 与 state.accepted 不一致` };
+  }
+  const promptRel = String(req.prompt_path || "");
+  if (!promptRel) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审请求 ${reqRelRaw} 缺少 prompt_path` };
+  }
+  const promptAbs = import_node_path7.default.resolve(repoRoot, promptRel);
+  if (!isInsideDir(keyDir, promptAbs)) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `prompt_path 必须位于 .sdlc/reviews/${key}/ 内：${promptRel}` };
+  }
+  if (!import_node_fs6.default.existsSync(promptAbs) || !import_node_fs6.default.statSync(promptAbs).isFile()) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审 prompt 文件不存在：${promptRel}` };
+  }
+  const promptSha = sha256File(promptAbs);
+  if (promptSha !== acceptedPromptSha) {
+    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `评审 prompt 文件哈希=${promptSha} 与请求/结果声明 prompt_sha256=${acceptedPromptSha} 不一致（prompt 被篡改）` };
+  }
+  let cardPath;
+  if (opts.requireCard || opts.requireHumanCardSignature) {
+    const expectedCardAbs = import_node_path7.default.join(keyDir, "review-card.md");
+    const cardRel = String(state.card_path || "");
+    const cardAbs = cardRel ? import_node_path7.default.resolve(repoRoot, cardRel) : "";
+    if (!cardRel || !samePath(cardAbs, expectedCardAbs)) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `人类终审卡必须位于 .sdlc/reviews/${key}/review-card.md（当前 card_path=${cardRel || "(空)"}）` };
     }
-  }
-  if (!text5) return { error: "签名文件为空" };
-  if (text5.startsWith("{")) {
-    try {
-      const j = JSON.parse(text5);
-      if (!j.signature || typeof j.signature !== "string") return { error: "签名 JSON 缺少 signature 字段" };
-      return { raw: j.signature.trim(), format: "json", payload: typeof j.payload === "string" ? j.payload : void 0, algorithm: j.algorithm, keyId: j.key_id || j.keyId };
-    } catch (e) {
-      return { error: `签名 JSON 解析失败：${e.message}` };
+    if (!import_node_fs6.default.existsSync(cardAbs) || !import_node_fs6.default.statSync(cardAbs).isFile()) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `人类终审卡不存在：${cardRel}` };
     }
-  }
-  return { raw: text5, format: "base64" };
-}
-function verifyWithSshKeygen(opts) {
-  if (!/^-----BEGIN SSH SIGNATURE-----/.test(opts.signatureRaw)) {
-    return { ok: false, message: "SSH 公钥必须搭配 ssh-keygen -Y sign 产生的 -----BEGIN SSH SIGNATURE----- 签名（或改用 PEM 公钥配合 ed25519/rsa 原始签名）" };
-  }
-  const tmp = import_node_fs2.default.mkdtempSync(import_node_path3.default.join(import_node_os.default.tmpdir(), "sdlc-approval-sig-"));
-  try {
-    const allowed = import_node_path3.default.join(tmp, "allowed_signers");
-    const sig = import_node_path3.default.join(tmp, "approval.sig");
-    const payloadFile = import_node_path3.default.join(tmp, "payload.txt");
-    const ns = opts.namespace || "sdlc-approval";
-    import_node_fs2.default.writeFileSync(allowed, `${opts.actorId} namespaces="${ns}" ${opts.publicKey.trim()}
-`, "utf8");
-    import_node_fs2.default.writeFileSync(sig, opts.signatureRaw + "\n", "utf8");
-    import_node_fs2.default.writeFileSync(payloadFile, opts.payload, "utf8");
-    const r = (0, import_node_child_process.spawnSync)("ssh-keygen", ["-Y", "verify", "-f", allowed, "-I", opts.actorId, "-n", ns, "-s", sig], { input: opts.payload, encoding: "utf8", timeout: 15e3 });
-    if (r.error) return { ok: false, message: `SSH 验签不可用：${r.error.message}` };
-    if (r.status !== 0) return { ok: false, message: `SSH 验签失败：${(r.stderr || r.stdout || "").trim().slice(0, 300)}` };
-    return { ok: true, message: "SSH 验签通过", algorithm: "ssh" };
-  } finally {
-    try {
-      import_node_fs2.default.rmSync(tmp, { recursive: true, force: true });
-    } catch {
+    const declaredCardSha = String(state.card_sha256 || "").trim().toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(declaredCardSha)) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "state.card_sha256 缺失或不是合法 SHA-256" };
     }
-  }
-}
-function verifyWithGpg(opts) {
-  const tmp = import_node_fs2.default.mkdtempSync(import_node_path3.default.join(import_node_os.default.tmpdir(), "sdlc-approval-gpg-"));
-  try {
-    const payloadFile = import_node_path3.default.join(tmp, "payload.txt");
-    const sigFile = import_node_path3.default.join(tmp, "approval.asc");
-    import_node_fs2.default.writeFileSync(payloadFile, opts.payload, "utf8");
-    const sigText = opts.signatureRaw.includes("BEGIN PGP SIGNATURE") ? opts.signatureRaw : Buffer.from(opts.signatureRaw, "base64").toString("utf8");
-    import_node_fs2.default.writeFileSync(sigFile, sigText + "\n", "utf8");
-    const args = ["--batch", "--yes", "--verify", sigFile, payloadFile];
-    const r = (0, import_node_child_process.spawnSync)("gpg", args, { encoding: "utf8", timeout: 15e3 });
-    if (r.error) return { ok: false, message: `GPG 验签不可用：${r.error.message}` };
-    if (r.status !== 0) return { ok: false, message: `GPG 验签失败：${(r.stderr || r.stdout || "").trim().slice(0, 300)}` };
-    return { ok: true, message: "GPG 验签通过", algorithm: "gpg" };
-  } finally {
-    try {
-      import_node_fs2.default.rmSync(tmp, { recursive: true, force: true });
-    } catch {
+    const actualCardSha = sha256File(cardAbs);
+    if (actualCardSha !== declaredCardSha) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `人类终审卡内容被修改（实际 sha256=${actualCardSha} ≠ state.card_sha256=${declaredCardSha}）` };
     }
-  }
-}
-function verifyApprovalSignature(opts) {
-  const parsed = readSignature(opts.signature);
-  if ("error" in parsed) return { ok: false, message: parsed.error };
-  if (parsed.payload !== void 0 && parsed.payload !== opts.payload) {
-    return { ok: false, message: "签名 JSON 内 payload 与当前文档/签字人/日期规范化载荷不一致（签名对象已被替换或日期/角色不符）" };
-  }
-  const sigRaw = parsed.raw;
-  const sigPolicy = PERMISSIONS.signature || {};
-  const defaultAlgorithm = String(sigPolicy.defaultAlgorithm || "").trim();
-  const supportedAlgorithms = Array.isArray(sigPolicy.supportedAlgorithms) ? sigPolicy.supportedAlgorithms.map(String) : [];
-  const alg = String(parsed.algorithm || opts.algorithmHint || defaultAlgorithm || "").toLowerCase();
-  const pub = String(opts.publicKey || "").trim();
-  if (!pub) return { ok: false, message: "签字 actor 未登记 public_key，无法验签" };
-  if (alg.includes("gpg") || pub.includes("BEGIN PGP PUBLIC KEY BLOCK")) {
-    return verifyWithGpg({ publicKey: pub, actorId: opts.actorId, payload: opts.payload, signatureRaw: sigRaw });
-  }
-  if (pub.startsWith("ssh-") || /^-----BEGIN SSH SIGNATURE-----/.test(sigRaw)) {
-    return verifyWithSshKeygen({ publicKey: pub, actorId: opts.actorId, payload: opts.payload, signatureRaw: sigRaw });
-  }
-  if (!pub.includes("BEGIN") && !alg) {
-    return { ok: false, message: `public_key 既非 SSH 公钥也非 PEM/GPG 公钥（或签名文件缺少 algorithm；契约默认 ${defaultAlgorithm || "ssh-ed25519"}，支持 ${supportedAlgorithms.join(" / ") || "ssh-ed25519 / openpgp"}），拒绝验签` };
-  }
-  try {
-    const key = import_node_crypto2.default.createPublicKey(pub);
-    const data = Buffer.from(opts.payload, "utf8");
-    let sig;
-    try {
-      sig = Buffer.from(sigRaw.replace(/\s+/g, ""), "base64");
-    } catch {
-      return { ok: false, message: "签名不是合法 base64" };
+    if (String(state.card_target_hash || "") !== String(opts.currentHash)) {
+      return { ok: false, rule_id: "REVIEW-RESULT-STALE", message: `人类终审卡绑定哈希=${state.card_target_hash || "(空)"} 与当前对象哈希=${opts.currentHash} 不一致（目标变更需重新生成终审卡）` };
     }
-    const keyType = key.asymmetricKeyType || "";
-    let ok3 = false;
-    if (keyType === "ed25519" || keyType === "ed448") ok3 = import_node_crypto2.default.verify(null, data, key, sig);
-    else ok3 = import_node_crypto2.default.verify("sha256", data, key, sig);
-    if (!ok3) return { ok: false, message: `密码学验签失败（公钥类型=${keyType}）：签名与文档内容/签字人/日期/角色不匹配` };
-    return { ok: true, message: `密码学验签通过（${keyType}）`, algorithm: keyType };
-  } catch (e) {
-    return { ok: false, message: `公钥或签名格式无法验证：${e.message}` };
+    cardPath = normRel(import_node_path7.default.relative(repoRoot, cardAbs));
   }
-}
-
-// tools/gate/src/audit.ts
-var import_node_fs3 = __toESM(require("node:fs"));
-var import_node_os2 = __toESM(require("node:os"));
-var import_node_path4 = __toESM(require("node:path"));
-var import_node_crypto3 = __toESM(require("node:crypto"));
-var import_node_child_process2 = require("node:child_process");
-function sha256(s) {
-  return import_node_crypto3.default.createHash("sha256").update(s).digest("hex");
-}
-function canonical(v) {
-  if (v === null || typeof v !== "object") return JSON.stringify(v);
-  if (Array.isArray(v)) return "[" + v.map(canonical).join(",") + "]";
-  return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}";
-}
-function logPath(repoRoot) {
-  return import_node_path4.default.join(repoRoot, ".sdlc", "audit", "events.jsonl");
-}
-function verifyAnchorObject(sourceLabel, anchor, events) {
-  const count = Number(anchor?.count);
-  const rootHash = String(anchor?.root_hash || "");
-  if (!Number.isInteger(count) || count < 0 || !/^[0-9a-f]{64}$/.test(rootHash)) {
-    return `${sourceLabel} 锚点格式非法（需要非负整数 count 与 64 位十六进制 root_hash）`;
-  }
-  if (count === 0) return events.length === 0 ? null : `${sourceLabel} 锚点声明 0 条审计事件，但本地存在 ${events.length} 条（审计链被整体重写）`;
-  if (events.length < count) return `${sourceLabel} 锚点声明 ${count} 条事件，本地仅 ${events.length} 条（审计链被截断）`;
-  const at = String(events[count - 1]?.event_hash || "");
-  if (at !== rootHash) return `${sourceLabel} 锚点 root_hash=${rootHash.slice(0, 16)}… 与本地第 ${count} 条 event_hash=${at.slice(0, 16)}… 不一致（审计链被整体重写/替换）`;
-  return null;
-}
-function anchorErrorsFor(repoRoot, events, allowMissingExternalAnchor = false) {
-  const out = [];
-  const extRel = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
-  if (!extRel) return out;
-  const extAbs = import_node_path4.default.resolve(repoRoot, extRel);
-  const relToRepo = import_node_path4.default.relative(import_node_path4.default.resolve(repoRoot), extAbs);
-  if (relToRepo === "" || !relToRepo.startsWith(".." + import_node_path4.default.sep) && relToRepo !== ".." && !import_node_path4.default.isAbsolute(relToRepo)) {
-    out.push(`外部审计锚点位于仓库内：${extAbs}（同仓写者可篡改，不作为外部锚点，fail-closed）`);
-  } else if (!import_node_fs3.default.existsSync(extAbs)) {
-    if (!allowMissingExternalAnchor) out.push(`外部审计锚点文件不存在：${extAbs}（SDLC_AUDIT_ANCHOR_FILE 已配置，fail-closed）`);
-  } else {
-    try {
-      const parsed = JSON.parse(import_node_fs3.default.readFileSync(extAbs, "utf8"));
-      const err = verifyAnchorObject("外部审计锚点", parsed, events);
-      if (err) out.push(err);
-    } catch (e) {
-      out.push(`外部审计锚点无法解析：${e.message}`);
+  let humanSignature = void 0;
+  let payloadText;
+  if (opts.requireHumanCardSignature) {
+    const hs = state.human_signature;
+    if (!hs || typeof hs !== "object" || Array.isArray(hs)) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "缺少人类签名的终审卡：state.human_signature 不存在（须由非作者人类执行 review-card-payload → 离线签名 → review-card-sign）" };
     }
-  }
-  return out;
-}
-function appendAuditEvent(repoRoot, type, payload) {
-  const abs = logPath(repoRoot);
-  import_node_fs3.default.mkdirSync(import_node_path4.default.dirname(abs), { recursive: true });
-  let prevHash = "0".repeat(64);
-  let seq = 1;
-  if (import_node_fs3.default.existsSync(abs)) {
-    const lines = import_node_fs3.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim());
-    if (lines.length) {
+    if (String(hs.schema_version || "") !== REVIEW_CARD_SIGNATURE_SCHEMA) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `state.human_signature.schema_version 非法：${hs.schema_version || "(空)"}（需 ${REVIEW_CARD_SIGNATURE_SCHEMA}）` };
+    }
+    const signerId = String(hs.signer_id || "").trim();
+    const signerName = String(hs.signer_name || "").trim();
+    const role = String(hs.role || "").trim().toUpperCase();
+    const date = String(hs.date || "").trim();
+    const payloadSha = String(hs.payload_sha256 || "").trim().toLowerCase();
+    const signature = String(hs.signature || "").trim();
+    if (!signerId || !signerName || !/^R\d{1,2}$/.test(role) || !isRealCalendarDate2(date)) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "state.human_signature 缺少合法的 signer_id/signer_name/role(R#)/date(YYYY-MM-DD)" };
+    }
+    if (String(hs.role || "").trim() !== role) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `state.human_signature.role 必须为大写角色代码（实际=${hs.role}）` };
+    }
+    if (!/^[0-9a-f]{64}$/.test(payloadSha) || !signature) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "state.human_signature 缺少 payload_sha256 或 signature" };
+    }
+    let author = opts.docAuthor !== void 0 ? String(opts.docAuthor || "") : "";
+    if (opts.docAuthor === void 0) {
+      const targetAbs = import_node_path7.default.resolve(repoRoot, targetRel);
       try {
-        const last = JSON.parse(lines[lines.length - 1]);
-        prevHash = String(last.event_hash || prevHash);
-        seq = Number(last.seq || lines.length) + 1;
+        if (import_node_fs6.default.existsSync(targetAbs)) {
+          author = parseDocFromRaw(targetAbs, import_node_fs6.default.readFileSync(targetAbs, "utf8"), repoRoot, false).author || "";
+        }
       } catch {
-        return { ok: false, path: abs, message: "现有审计日志最后一行无法解析，拒绝追加（先 audit verify 处理）" };
+        author = "";
       }
     }
-  }
-  const core = { schema_version: "audit-event/v2.1", seq, ts: (/* @__PURE__ */ new Date()).toISOString(), type, ...payload, prev_hash: prevHash };
-  const event = { ...core, event_hash: sha256(prevHash + "\n" + canonical(core)) };
-  try {
-    import_node_fs3.default.appendFileSync(abs, JSON.stringify(event) + "\n", "utf8");
-  } catch (e) {
-    return { ok: false, path: abs, message: `审计事件写入失败：${e.message}` };
-  }
-  return { ok: true, event, path: import_node_path4.default.relative(repoRoot, abs).replace(/\\/g, "/"), message: `审计事件已追加：seq=${seq} type=${type}` };
-}
-function verifyAuditLog(repoRoot, inputPath, opts) {
-  const abs = inputPath ? import_node_path4.default.resolve(repoRoot, inputPath) : logPath(repoRoot);
-  if (!import_node_fs3.default.existsSync(abs)) return { ok: true, exitCode: 0, total: 0, events: 0, message: "审计日志不存在（尚未有签发/例外事件）" };
-  const lines = import_node_fs3.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim());
-  const errors = [];
-  const parsedEvents = [];
-  let prev = "0".repeat(64);
-  let expectedSeq = 1;
-  lines.forEach((line, idx) => {
-    let e;
-    try {
-      e = JSON.parse(line);
-    } catch (err) {
-      errors.push(`第 ${idx + 1} 行 JSON 解析失败：${err.message}`);
-      return;
+    if (isSignerSameAsAuthor(author, signerId, signerName)) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `终审卡签字人 ${signerName}（${signerId}）与文档作者 author=${author} 相同：禁止自签` };
     }
-    parsedEvents.push(e);
-    if (Number(e.seq) !== expectedSeq) errors.push(`第 ${idx + 1} 行 seq=${e.seq} 期望 ${expectedSeq}`);
-    if (String(e.prev_hash || "") !== prev) errors.push(`第 ${idx + 1} 行 prev_hash 与上一条 event_hash 不连续（链被截断/重排）`);
-    const { event_hash, ...core } = e;
-    const expect = sha256(prev + "\n" + canonical(core));
-    if (String(event_hash || "") !== expect) errors.push(`第 ${idx + 1} 行 event_hash 校验失败（内容被篡改）`);
-    prev = String(event_hash || "");
-    expectedSeq++;
-  });
-  const chainOk = errors.length === 0;
-  const externalAnchorConfigured = Boolean(String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim());
-  const anchorErrors = !inputPath && chainOk && externalAnchorConfigured ? anchorErrorsFor(repoRoot, parsedEvents, opts?.allowMissingExternalAnchor === true) : [];
-  const ok3 = chainOk && anchorErrors.length === 0;
-  const ruleId = ok3 ? void 0 : chainOk ? "AUDIT-ANCHOR-MISMATCH" : "AUDIT-CHAIN-BROKEN";
-  const anchorNote = externalAnchorConfigured ? "，外部锚点一致" : "；未配置外部审计锚点 SDLC_AUDIT_ANCHOR_FILE（仅能发现局部篡改，无法发现整链自洽重写）";
-  return {
-    ok: ok3,
-    exitCode: ok3 ? 0 : 1,
-    total: lines.length,
-    events: lines.length,
-    integrity: chainOk,
-    anchored: externalAnchorConfigured,
-    anchor_mode: externalAnchorConfigured ? "external" : "none",
-    anchors_ok: externalAnchorConfigured ? anchorErrors.length === 0 : null,
-    rule_id: ruleId,
-    errors: chainOk ? anchorErrors : errors,
-    message: ok3 ? `审计日志完整性通过（${lines.length} 条，hash chain 连续${anchorNote}）` : chainOk ? `审计链外部锚点校验失败：${anchorErrors[0]}` : `审计日志完整性失败：${errors[0]}`
-  };
-}
-function exportAuditLog(repoRoot, outPath) {
-  const src = logPath(repoRoot);
-  if (!import_node_fs3.default.existsSync(src)) return { ok: false, exitCode: 1, message: "审计日志不存在，无可导出事件" };
-  const v = verifyAuditLog(repoRoot);
-  if (!v.ok) return { ok: false, exitCode: 1, rule_id: "AUDIT-CHAIN-BROKEN", message: `导出前完整性校验失败：${v.message}`, errors: v.errors };
-  const absOut = import_node_path4.default.resolve(repoRoot, outPath);
-  import_node_fs3.default.mkdirSync(import_node_path4.default.dirname(absOut), { recursive: true });
-  const events = import_node_fs3.default.readFileSync(src, "utf8").split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l));
-  const exportedAt = (/* @__PURE__ */ new Date()).toISOString();
-  const rootHash = events.length ? String(events[events.length - 1].event_hash) : "0".repeat(64);
-  const bundle = { schema_version: "audit-export/v2.1", exported_at: exportedAt, count: events.length, root_hash: rootHash, events };
-  bundle.bundle_sha256 = sha256(canonical({ exported_at: exportedAt, count: events.length, root_hash: rootHash, events }));
-  import_node_fs3.default.writeFileSync(absOut, JSON.stringify(bundle, null, 2) + "\n", "utf8");
-  return { ok: true, exitCode: 0, path: import_node_path4.default.relative(repoRoot, absOut).replace(/\\/g, "/"), count: events.length, root_hash: rootHash, bundle_sha256: bundle.bundle_sha256, message: `审计包已导出：${events.length} 条，root_hash=${rootHash.slice(0, 16)}…` };
-}
-function pushAuditLog(opts) {
-  const extRelCheck = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
-  if (opts.initAnchor && !extRelCheck) {
-    return { ok: false, exitCode: 2, message: "audit push --init-anchor 需要同时设置 SDLC_AUDIT_ANCHOR_FILE（仓库外锚点文件路径），否则无法写入初始锚点" };
-  }
-  const v = verifyAuditLog(opts.repoRoot, void 0, { allowMissingExternalAnchor: opts.initAnchor === true });
-  if (!v.ok) return { ok: false, exitCode: 1, rule_id: "AUDIT-CHAIN-BROKEN", message: `推送前完整性校验失败：${v.message}`, errors: v.errors };
-  const abs = logPath(opts.repoRoot);
-  const events = import_node_fs3.default.existsSync(abs) ? import_node_fs3.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l)) : [];
-  const tmpDir = import_node_fs3.default.mkdtempSync(import_node_path4.default.join(import_node_os2.default.tmpdir(), "sdlc-audit-push-"));
-  const bodyFile = import_node_path4.default.join(tmpDir, "audit-push.json");
-  const body = JSON.stringify({ schema_version: "audit-push/v2.1", pushed_at: (/* @__PURE__ */ new Date()).toISOString(), events });
-  import_node_fs3.default.writeFileSync(bodyFile, body, "utf8");
-  try {
-    const args = ["-sS", "-o", import_node_path4.default.join(tmpDir, "response.txt"), "-w", "%{http_code}", "-X", "POST", "-H", "content-type: application/json"];
-    if (opts.token) args.push("-H", `authorization: Bearer ${opts.token}`);
-    args.push("--data-binary", `@${bodyFile}`, opts.url);
-    const r = (0, import_node_child_process2.spawnSync)("curl", args, { encoding: "utf8", timeout: 3e4 });
-    if (r.error) return { ok: false, exitCode: 2, message: `远端审计推送异常：curl 不可用（${r.error.message}）` };
-    const httpCode = String(r.stdout || "").trim();
-    if (r.status !== 0) return { ok: false, exitCode: 2, message: `远端审计推送失败：curl exit=${r.status} ${(r.stderr || "").slice(0, 300)}` };
-    if (!/^2\d\d$/.test(httpCode)) return { ok: false, exitCode: 1, message: `远端审计接收失败：HTTP ${httpCode}` };
-    const pushedAt = (/* @__PURE__ */ new Date()).toISOString();
-    const rootHash = events.length ? String(events[events.length - 1].event_hash) : "0".repeat(64);
-    const anchor = {
-      schema_version: "audit-anchor/v2.1",
-      url: opts.url,
-      pushed_at: pushedAt,
-      count: events.length,
-      root_hash: rootHash,
-      http_status: Number(httpCode)
-    };
-    const extRel = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
-    const anchorExistedBefore = extRel && import_node_fs3.default.existsSync(import_node_path4.default.resolve(opts.repoRoot, extRel));
-    if (extRel) {
-      const extAbs = import_node_path4.default.resolve(opts.repoRoot, extRel);
-      try {
-        import_node_fs3.default.mkdirSync(import_node_path4.default.dirname(extAbs), { recursive: true });
-        import_node_fs3.default.writeFileSync(extAbs, JSON.stringify(anchor, null, 2) + "\n", "utf8");
-      } catch (e) {
-        return { ok: false, exitCode: 1, message: `远端已接收审计事件（HTTP ${httpCode}）但外部锚点写入失败（${extAbs}）：${e.message}` };
-      }
+    const actors = loadActors(repoRoot);
+    const actor = actors.find((a) => a.id === signerId);
+    if (!actor) {
+      return { ok: false, rule_id: "APPROVAL-SIGNATURE-INVALID", message: `终审卡签字人 ${signerId} 未在 actors.yaml 注册，无法验证签名` };
     }
-    const anchorNote = extRel ? `并写入外部审计锚点（${extRel}${opts.initAnchor && !anchorExistedBefore ? "，bootstrap 初始锚点" : ""}）` : "（未设置 SDLC_AUDIT_ANCHOR_FILE：未写入外部锚点，本地锚点不作为信任依据）";
-    return {
-      ok: true,
-      exitCode: 0,
-      pushed: events.length,
-      url: opts.url,
-      http_status: Number(httpCode),
-      anchored: Boolean(extRel),
-      anchor_count: events.length,
-      anchor_root_hash: rootHash,
-      anchor_bootstrapped: Boolean(extRel && opts.initAnchor && !anchorExistedBefore),
-      message: `已推送 ${events.length} 条审计事件到远端（HTTP ${httpCode}）${anchorNote}`
-    };
-  } finally {
-    try {
-      import_node_fs3.default.rmSync(tmpDir, { recursive: true, force: true });
-    } catch {
+    if (actor.name !== signerName) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `终审卡签字人姓名 ${signerName} 与 actors.yaml 登记姓名 ${actor.name} 不一致` };
     }
-  }
-}
-
-// tools/gate/src/exceptions.ts
-var import_node_fs5 = __toESM(require("node:fs"));
-var import_node_path6 = __toESM(require("node:path"));
-var import_node_crypto5 = __toESM(require("node:crypto"));
-
-// tools/gate/src/rules/role-access.ts
-var import_node_fs4 = __toESM(require("node:fs"));
-var import_node_path5 = __toESM(require("node:path"));
-var import_node_crypto4 = __toESM(require("node:crypto"));
-var import_node_child_process3 = require("node:child_process");
-var import_yaml3 = __toESM(require_dist());
-init_normalize();
-function agentForbiddenActions() {
-  return Array.isArray(PERMISSIONS.agentForbidden) ? PERMISSIONS.agentForbidden.map(String) : [];
-}
-function permissionPolicySha256() {
-  return sha256Hex(JSON.stringify(PERMISSIONS));
-}
-function readSimpleYaml(abs) {
-  try {
-    return import_yaml3.default.parse(import_node_fs4.default.readFileSync(abs, "utf8")) || {};
-  } catch {
-    return null;
-  }
-}
-function isPlaceholderActor(a) {
-  const blob = `${a.id}|${a.name}|${a.public_key || ""}`;
-  return /replace-with|替换为|真实公钥|AAAA\.\.\.|TODO|FIXME/i.test(blob);
-}
-function configOptOutReason(repoRoot) {
-  const cfg = import_node_path5.default.join(repoRoot, ".sdlc", "config.yaml");
-  if (!import_node_fs4.default.existsSync(cfg)) return null;
-  const c = readSimpleYaml(cfg);
-  if (!c) return null;
-  const explicitFalse = c.strict === false || c.strictRoles === false || c.roles?.strict === false;
-  if (!explicitFalse) return null;
-  const reason = String(c.strict_reason ?? c.strictReason ?? "").trim();
-  return reason || null;
-}
-function auditAnchorPolicy(repoRoot) {
-  if (!strictActorsEnabled(repoRoot)) {
-    return { ok: true, mode: "legacy", configured: false, message: "非严格 legacy 模式不强制外部审计锚点" };
-  }
-  const cfgPath = import_node_path5.default.join(repoRoot, ".sdlc", "config.yaml");
-  const cfg = import_node_fs4.default.existsSync(cfgPath) ? readSimpleYaml(cfgPath) : null;
-  const rawMode = String(cfg?.audit_anchor ?? cfg?.auditAnchor ?? "").trim().toLowerCase();
-  if (!rawMode) {
-    return {
-      ok: false,
-      mode: "unset",
-      configured: false,
-      message: "严格模式要求 .sdlc/config.yaml 显式声明 audit_anchor：external（配合 SDLC_AUDIT_ANCHOR_FILE 外部锚点）或 not_configured + audit_anchor_reason（书面豁免）；缺失不允许以未锚定默认态运行"
-    };
-  }
-  if (rawMode === "not_configured") {
-    const reason = String(cfg?.audit_anchor_reason ?? cfg?.auditAnchorReason ?? "").trim();
-    if (!reason) {
-      return {
-        ok: false,
-        mode: "not_configured",
-        configured: false,
-        message: "audit_anchor: not_configured 必须提供非空 audit_anchor_reason 书面理由（未锚定不得静默默认）"
-      };
+    if (!actor.active) {
+      return { ok: false, rule_id: "APPROVAL-SIGNATURE-INVALID", message: `终审卡签字人 ${actor.name} 已停用（active=false），签名不可采信` };
     }
-    return { ok: true, mode: "not_configured", configured: false, waived: true, reason, message: `audit_anchor 显式豁免（not_configured）：${reason}` };
-  }
-  if (rawMode === "external") {
-    const ext = String(process.env.SDLC_AUDIT_ANCHOR_FILE || "").trim();
-    if (!ext) {
-      return {
-        ok: false,
-        mode: "external",
-        configured: false,
-        message: "audit_anchor: external 要求设置环境变量 SDLC_AUDIT_ANCHOR_FILE 指向仓库外不可写锚点文件（CI 产物/远端）；未设置按 fail-closed 拒绝"
-      };
+    if (actor.kind !== "human") {
+      return { ok: false, rule_id: "APPROVAL-AGENT-FORBIDDEN", message: `终审卡签字人 ${actor.name} 的 kind=${actor.kind}；必须为 kind: human 自然人` };
     }
-    const extAbs = import_node_path5.default.resolve(repoRoot, ext);
-    const relToRepo = import_node_path5.default.relative(import_node_path5.default.resolve(repoRoot), extAbs);
-    if (relToRepo === "" || !relToRepo.startsWith(".." + import_node_path5.default.sep) && relToRepo !== ".." && !import_node_path5.default.isAbsolute(relToRepo)) {
-      return {
-        ok: false,
-        mode: "external",
-        configured: false,
-        message: `外部审计锚点必须位于仓库外不可写位置：当前路径 ${extAbs} 在项目仓库内，同仓写者可篡改，按 fail-closed 拒绝（audit_anchor: external）`
-      };
+    if (!actor.public_key || isPlaceholderActor(actor)) {
+      return { ok: false, rule_id: "APPROVAL-SIGNATURE-INVALID", message: `终审卡签字人 ${actor.name} 未登记非占位 public_key，无法验签` };
     }
-    if (!import_node_fs4.default.existsSync(extAbs) || !import_node_fs4.default.statSync(extAbs).isFile()) {
-      return { ok: false, mode: "external", configured: false, message: `外部审计锚点文件不存在：${extAbs}（audit_anchor: external，fail-closed）` };
+    if (!actor.roles.includes(role)) {
+      return { ok: false, rule_id: "APPROVAL-SIGNATURE-INVALID", message: `终审卡签字人 ${actor.name} 未登记角色 ${role}（已登记：${actor.roles.join(", ") || "无"}）` };
     }
-    return { ok: true, mode: "external", configured: true, message: `外部审计锚点已配置：${extAbs}` };
-  }
-  return { ok: false, mode: "invalid", configured: false, message: `未知 audit_anchor 值【${rawMode}】：仅允许 external 或 not_configured` };
-}
-function strictActorsEnabled(repoRoot) {
-  const actors = import_node_path5.default.join(repoRoot, ".sdlc", "actors.yaml");
-  if (import_node_fs4.default.existsSync(actors)) return true;
-  if (configOptOutReason(repoRoot)) return false;
-  const signaturePolicy = PERMISSIONS.signature || {};
-  return signaturePolicy.strictDefaultForNewProjects !== false;
-}
-function loadActors(repoRoot) {
-  const actorsPath = import_node_path5.default.join(repoRoot, ".sdlc", "actors.yaml");
-  if (import_node_fs4.default.existsSync(actorsPath)) {
-    const parsed2 = readSimpleYaml(actorsPath);
-    const list4 = Array.isArray(parsed2?.actors) ? parsed2.actors : [];
-    return list4.map((a) => {
-      const rawKind = String(a.kind || "").trim().toLowerCase();
-      return {
-        id: String(a.id || "").trim(),
-        kind: rawKind === "human" || rawKind === "agent" ? rawKind : "unknown",
-        name: String(a.name || "").trim(),
-        roles: Array.isArray(a.roles) ? a.roles.map((r) => String(r).toUpperCase()) : a.role ? [String(a.role).toUpperCase()] : [],
-        skills: Array.isArray(a.skills) ? a.skills.map(String) : [],
-        signer_for: Array.isArray(a.signer_for) ? a.signer_for.map((x) => String(x).toUpperCase()) : [],
-        public_key: a.public_key || a["ssh_public_key"] || a.sshPublicKey || void 0,
-        active: a.active !== false && a.status !== "disabled",
-        source: "actors"
-      };
-    }).filter((a) => a.id && a.name);
-  }
-  const ownersPath = import_node_path5.default.join(repoRoot, ".sdlc", "owners.yaml");
-  if (!import_node_fs4.default.existsSync(ownersPath) || strictActorsEnabled(repoRoot)) return [];
-  const parsed = readSimpleYaml(ownersPath);
-  const list3 = Array.isArray(parsed?.owners) ? parsed.owners : [];
-  return list3.map((o) => ({
-    id: String(o.id || "").trim(),
-    kind: "human",
-    name: String(o.name || "").trim(),
-    roles: ["R10"],
-    skills: [],
-    signer_for: [],
-    public_key: o.public_key || o.ssh_public_key || void 0,
-    active: true,
-    source: "legacy-owner"
-  })).filter((a) => a.id && a.name);
-}
-function resolveActor(repoRoot, actorArg) {
-  const strict = strictActorsEnabled(repoRoot);
-  const actors = loadActors(repoRoot);
-  const arg = String(actorArg || "").trim();
-  if (!arg) {
-    if (!strict) return { strict, legacy: true };
-    return { strict, legacy: false, error: "缺少 --actor <自然人 id|姓名>：本项目已启用研发角色注册，必须显式声明执行 Agent 的自然人归属" };
-  }
-  const hit = actors.find((a) => a.id === arg || a.name === arg);
-  if (!hit) return { strict, legacy: false, error: `actor【${arg}】未在 .sdlc/actors.yaml 注册` };
-  if (!hit.active) return { strict, legacy: false, error: `actor【${arg}】已停用（active=false），不得启动任务` };
-  if (strict) {
-    if (hit.kind !== "human" && hit.kind !== "agent") {
-      return { strict, legacy: false, error: `actor【${arg}】缺少合法 kind（必须显式声明 kind: human 或 kind: agent；禁止角色代号或匿名 actor 冒充）` };
-    }
-    if (hit.kind === "human" && !hit.public_key) {
-      return { strict, legacy: false, error: `actor【${arg}】是 human 但缺少 public_key（SSH/GPG 公钥），不得启动任务或成为签发人` };
-    }
-    if (hit.kind === "agent" && hit.skills.length === 0) {
-      return { strict, legacy: false, error: `actor【${arg}】是 agent 但缺少 skills 白名单（必须显式列出该 agent 可启动的技能）` };
-    }
-    if (isPlaceholderActor(hit)) {
-      return { strict, legacy: false, error: `actor【${arg}】仍是模板占位值（replace-with / 替换为 / 示例公钥）；必须填写真实姓名、id 与可用公钥后才能启动任务或签发` };
-    }
-  }
-  return { actor: hit, strict, legacy: hit.source === "legacy-owner" };
-}
-function normalizeOutputType(raw) {
-  const x = String(raw || "").trim();
-  if (!x) return void 0;
-  return x.toUpperCase();
-}
-function authorizeSkillStart(opts) {
-  const perms = PERMISSIONS;
-  const skill = String(opts.skill || "").trim();
-  const skillPerm = perms.skills?.[skill];
-  if (!skillPerm) return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `技能 ${skill} 未在 contracts/roles/permissions.json 注册，拒绝启动` };
-  const strict = strictActorsEnabled(opts.repoRoot);
-  let role = String(opts.role || "").trim().toUpperCase();
-  const actorRes = resolveActor(opts.repoRoot, opts.actor);
-  if (strict || opts.actor) {
-    if (actorRes.error) return { ok: false, rule_id: "ROLE-ACTOR-NOT-REGISTERED", message: actorRes.error };
-  }
-  if (!role && actorRes.actor && strict) {
-    const eligible = actorRes.actor.roles.filter((r) => (skillPerm.allowed_start_roles || []).includes(r));
-    if (eligible.length === 1) role = eligible[0];
-    else if (eligible.length > 1) {
-      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `actor【${actorRes.actor.name}】可启动 ${skill} 的角色不唯一（${eligible.join(" / ")}），必须显式 --role` };
-    } else {
-      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `actor【${actorRes.actor.name}】已登记角色 [${actorRes.actor.roles.join(", ")}] 均无权启动 ${skill}（仅允许 ${(skillPerm.allowed_start_roles || []).join(" / ")}）` };
-    }
-  }
-  if (!role) {
-    if (strict) {
-      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `缺少 --role <R1..R10>：技能 ${skill} 启动授权角色为 ${(skillPerm.allowed_start_roles || []).join(" / ")}` };
-    }
-    return { ok: true, actor: actorRes.actor, role: void 0, outputTypes: [], policySha256: permissionPolicySha256() };
-  }
-  if (!perms.roles?.[role]) return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `未知研发角色 ${role}（允许 R1..R10）` };
-  if (!(skillPerm.allowed_start_roles || []).includes(role)) {
-    return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `角色 ${role} 无权启动技能 ${skill}（仅允许 ${(skillPerm.allowed_start_roles || []).join(" / ")}）` };
-  }
-  if (actorRes.actor && !actorRes.actor.roles.includes(role)) {
-    return { ok: false, rule_id: "ROLE-ACTOR-NOT-REGISTERED", message: `actor【${actorRes.actor.name}/${actorRes.actor.id}】未登记角色 ${role}（已登记：${actorRes.actor.roles.join(", ") || "无"}）` };
-  }
-  if (strict && actorRes.actor?.kind === "agent" && !actorRes.actor.skills.includes(skill)) {
-    return { ok: false, rule_id: "ROLE-UNAUTHORIZED-SKILL", message: `agent actor【${actorRes.actor.name}】未在 skills 白名单登记技能 ${skill}` };
-  }
-  const overrides = perms.roles?.[role]?.skill_output_overrides?.[skill];
-  const allowedOutputs = (overrides && overrides.length ? overrides : skillPerm.output_types || []).map((x) => String(x).toUpperCase());
-  let outputType = normalizeOutputType(opts.output);
-  if (outputType) {
-    if (!allowedOutputs.includes(outputType)) {
-      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-DOC", message: `${role} 启动 ${skill} 仅允许输出 ${allowedOutputs.join(" / ") || "无受管文档"}，拒绝输出 ${outputType}` };
-    }
-    const dt = perms.docTypes?.[outputType];
-    if (dt && !(dt.authorRoles || []).includes(role)) {
-      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-DOC", message: `角色 ${role} 不能起草 ${outputType}（authorRoles=${(dt.authorRoles || []).join(" / ") || "无"}）` };
-    }
-  } else if (allowedOutputs.length === 1) {
-    outputType = allowedOutputs[0];
-    const dt = perms.docTypes?.[outputType];
-    if (dt && !(dt.authorRoles || []).includes(role)) {
-      return { ok: false, rule_id: "ROLE-UNAUTHORIZED-DOC", message: `角色 ${role} 不能通过 ${skill} 起草 ${outputType}（authorRoles=${(dt.authorRoles || []).join(" / ")}）` };
-    }
-  } else if (strict && allowedOutputs.length > 1) {
-    return { ok: false, rule_id: "ROLE-UNAUTHORIZED-DOC", message: `技能 ${skill} 可产出多个受管类型（${allowedOutputs.join(" / ")}）；原则一次 run 只执行一个目标输出，严格模式必须显式 --output <类型>` };
-  }
-  return {
-    ok: true,
-    actor: actorRes.actor,
-    role,
-    outputType,
-    outputTypes: outputType ? [outputType] : allowedOutputs,
-    policySha256: permissionPolicySha256()
-  };
-}
-function resolveSkillSha256(skill) {
-  const envSha = String(process.env.SDLC_SKILL_SHA256 || "").trim();
-  if (/^[0-9a-f]{64}$/i.test(envSha)) return { sha: envSha.toLowerCase(), source: "env" };
-  const material = JSON.stringify({ packVersion: META.packVersion, kitVersion: META.kitVersion, skill, contract: PERMISSIONS.skills?.[skill] || null });
-  return { sha: sha256Hex(material), source: "contract" };
-}
-function resolveBaseCommit(repoRoot) {
-  try {
-    return (0, import_node_child_process3.execFileSync)("git", ["rev-parse", "HEAD"], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null;
-  } catch {
-    return null;
-  }
-}
-function leaseSigningPayload(lease) {
-  const clone = { ...lease };
-  delete clone.lease_signature;
-  delete clone.lease_path;
-  return JSON.stringify(clone);
-}
-function signLeaseIfConfigured(data) {
-  const key = String(process.env.SDLC_LEASE_HMAC_KEY || "");
-  if (!key) return void 0;
-  return import_node_crypto4.default.createHmac("sha256", key).update(leaseSigningPayload(data), "utf8").digest("hex");
-}
-function leaseFingerprint(lease) {
-  const stable = {};
-  for (const k of ["schema_version", "run_id", "actor_id", "actor_name", "actor_kind", "role", "skill", "output_type", "output_types", "base_commit", "policy_sha256", "skill_sha256", "issued_at", "expires_at", "nonce", "feature", "task", "status", "completed_at", "completion_artifact"]) {
-    if (lease && lease[k] !== void 0) stable[k] = lease[k];
-  }
-  return sha256Hex(JSON.stringify(stable));
-}
-function issueRunLease(opts) {
-  if (!opts.auth.ok || !opts.auth.role) return null;
-  const runsDir = import_node_path5.default.join(opts.repoRoot, ".sdlc", "runs");
-  import_node_fs4.default.mkdirSync(runsDir, { recursive: true });
-  const now = /* @__PURE__ */ new Date();
-  const runId = `run-${now.toISOString().replace(/[-:.TZ]/g, "").slice(0, 14)}-${import_node_crypto4.default.randomBytes(4).toString("hex")}`;
-  const leasePath = import_node_path5.default.join(runsDir, `${runId}.yaml`);
-  const skillHash = resolveSkillSha256(opts.skill);
-  const lease = {
-    schema_version: 2,
-    run_id: runId,
-    actor_id: opts.auth.actor?.id || "legacy",
-    actor_name: opts.auth.actor?.name || "legacy",
-    actor_kind: opts.auth.actor?.kind || "human",
-    role: opts.auth.role,
-    skill: opts.skill,
-    output_type: opts.auth.outputType || null,
-    output_types: opts.auth.outputTypes || [],
-    base_commit: resolveBaseCommit(opts.repoRoot),
-    policy_sha256: opts.auth.policySha256 || permissionPolicySha256(),
-    skill_sha256: skillHash.sha,
-    skill_sha256_source: skillHash.source,
-    issued_at: now.toISOString(),
-    created_at: now.toISOString(),
-    expires_at: new Date(now.getTime() + 12 * 3600 * 1e3).toISOString(),
-    nonce: import_node_crypto4.default.randomBytes(12).toString("hex"),
-    local_unsigned: true,
-    status: "active",
-    lease_path: import_node_path5.default.relative(opts.repoRoot, leasePath).replace(/\\/g, "/")
-  };
-  const data = { ...lease };
-  delete data.lease_path;
-  if (opts.feature) {
-    data.feature = opts.feature;
-    lease.feature = opts.feature;
-  }
-  if (opts.task) {
-    data.task = opts.task;
-    lease.task = opts.task;
-  }
-  const sig = signLeaseIfConfigured(data);
-  if (sig) {
-    data.lease_signature = sig;
-    data.local_unsigned = false;
-    lease.lease_signature = sig;
-    lease.local_unsigned = false;
-  }
-  import_node_fs4.default.writeFileSync(leasePath, import_yaml3.default.stringify(data, { lineWidth: 0 }), "utf8");
-  const audit = appendAuditEvent(opts.repoRoot, "run_lease_issued", {
-    run_id: lease.run_id,
-    actor_id: lease.actor_id,
-    actor_name: lease.actor_name,
-    actor_kind: lease.actor_kind,
-    role: lease.role,
-    skill: lease.skill,
-    output_type: lease.output_type,
-    output_types: lease.output_types || [],
-    policy_sha256: lease.policy_sha256,
-    skill_sha256: lease.skill_sha256,
-    issued_at: lease.issued_at,
-    expires_at: lease.expires_at,
-    nonce: lease.nonce,
-    lease_fingerprint: leaseFingerprint(data)
-  });
-  if (!audit.ok) throw new Error(`Run Lease 签发审计事件写入失败（fail-closed）：${audit.message}`);
-  return lease;
-}
-function findLeaseIssuanceAudit(repoRoot, runId) {
-  const abs = import_node_path5.default.join(repoRoot, ".sdlc", "audit", "events.jsonl");
-  if (!import_node_fs4.default.existsSync(abs)) return null;
-  let hit = null;
-  for (const line of import_node_fs4.default.readFileSync(abs, "utf8").split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    try {
-      const e = JSON.parse(line);
-      if (e && ["run_lease_issued", "run_lease_updated"].includes(String(e.type || "")) && String(e.run_id || "") === String(runId)) hit = e;
-    } catch {
-    }
-  }
-  return hit;
-}
-function loadLease(repoRoot, runId) {
-  if (!runId) return null;
-  const p = import_node_path5.default.join(repoRoot, ".sdlc", "runs", `${runId}.yaml`);
-  if (!import_node_fs4.default.existsSync(p)) return null;
-  const l = readSimpleYaml(p);
-  if (!l) return null;
-  l.lease_path = import_node_path5.default.relative(repoRoot, p).replace(/\\/g, "/");
-  return l;
-}
-function completeRunLease(opts) {
-  const repoRoot = import_node_path5.default.resolve(opts.repoRoot);
-  const run = String(opts.run || "").trim();
-  if (!run) return { ok: false, exitCode: 2, message: "context complete 需要 --run <Run Lease ID>" };
-  const abs = import_node_path5.default.join(repoRoot, ".sdlc", "runs", `${run}.yaml`);
-  if (!import_node_fs4.default.existsSync(abs)) return { ok: false, exitCode: 1, message: `Run Lease 不存在：${run}` };
-  const lease = readSimpleYaml(abs);
-  if (!lease) return { ok: false, exitCode: 1, message: `Run Lease 解析失败：${run}` };
-  if (lease.status !== "active") return { ok: false, exitCode: 1, message: `Run Lease ${run} 当前状态=${lease.status}，只有 active 才能完结` };
-  if (lease.expires_at && Date.parse(String(lease.expires_at)) < Date.now()) return { ok: false, exitCode: 1, message: `Run Lease ${run} 已过期，不得继续宣称完成` };
-  const status = opts.status === "revoked" ? "revoked" : "completed";
-  lease.status = status;
-  lease.completed_at = (/* @__PURE__ */ new Date()).toISOString();
-  const data = { ...lease };
-  delete data.lease_path;
-  if (opts.artifact) data.completion_artifact = opts.artifact;
-  if (data.lease_signature) {
-    const { lease_signature: _old, ...unsigned } = data;
-    const sig = signLeaseIfConfigured(unsigned);
-    if (sig) data.lease_signature = sig;
-  }
-  const auditAbs = import_node_path5.default.join(repoRoot, ".sdlc", "audit", "events.jsonl");
-  const prevAuditText = import_node_fs4.default.existsSync(auditAbs) ? import_node_fs4.default.readFileSync(auditAbs, "utf8") : null;
-  const audit = appendAuditEvent(repoRoot, "run_lease_updated", {
-    run_id: data.run_id,
-    status: data.status,
-    completed_at: data.completed_at,
-    completion_artifact: data.completion_artifact || null,
-    lease_fingerprint: leaseFingerprint(data)
-  });
-  if (!audit.ok) return { ok: false, exitCode: 1, message: `Run Lease ${run} 状态=${status} 未写入：审计事件追加失败（fail-closed）：${audit.message}` };
-  try {
-    import_node_fs4.default.writeFileSync(abs, import_yaml3.default.stringify(data, { lineWidth: 0 }), "utf8");
-  } catch (e) {
-    try {
-      if (prevAuditText === null) import_node_fs4.default.rmSync(auditAbs, { force: true });
-      else import_node_fs4.default.writeFileSync(auditAbs, prevAuditText, "utf8");
-    } catch {
-    }
-    return { ok: false, exitCode: 1, message: `Run Lease ${run} 写入失败，已回滚审计事件（fail-closed）：${e.message}` };
-  }
-  lease.lease_path = import_node_path5.default.relative(repoRoot, abs).replace(/\\/g, "/");
-  return { ok: true, exitCode: 0, message: `Run Lease ${run} 已标记 ${status}`, lease };
-}
-function checkLeaseForExec(repoRoot, opts) {
-  if (!strictActorsEnabled(repoRoot)) return { ok: true };
-  if (!opts.run) return { ok: false, message: "严格模式要求 --run <Run Lease ID>（由 context build --role ... --actor ... 生成），无租约不得执行" };
-  const anchorPolicy = auditAnchorPolicy(repoRoot);
-  if (!anchorPolicy.ok) return { ok: false, message: `AUDIT-ANCHOR-POLICY：${anchorPolicy.message}` };
-  const lease = loadLease(repoRoot, opts.run);
-  if (!lease) return { ok: false, message: `Run Lease 不存在：${opts.run}` };
-  const audit = verifyAuditLog(repoRoot);
-  if (!audit.ok) return { ok: false, message: `Run Lease ${opts.run} 无法验证审计链完整性（${audit.rule_id || "AUDIT-CHAIN-BROKEN"}）：${audit.message}` };
-  const issuance = findLeaseIssuanceAudit(repoRoot, opts.run);
-  if (!issuance) return { ok: false, message: `Run Lease ${opts.run} 缺少签发审计记录（run_lease_issued / run_lease_updated），来源不明或审计日志被删除，不得执行` };
-  if (String(issuance.lease_fingerprint || "") !== leaseFingerprint(lease)) {
-    return { ok: false, message: `Run Lease ${opts.run} 内容与审计记录不一致（role/skill/actor/policy/expires/status 等字段被篡改或状态被回改），拒绝执行` };
-  }
-  if (!opts.allowCompleted && lease.status !== "active") return { ok: false, message: `Run Lease ${opts.run} 非 active 状态：${lease.status}` };
-  if (opts.allowCompleted && !["active", "completed"].includes(String(lease.status))) return { ok: false, message: `Run Lease ${opts.run} 状态非法：${lease.status}` };
-  if (!(opts.allowCompleted && lease.status === "completed") && Date.parse(String(lease.expires_at)) < Date.now()) return { ok: false, message: `Run Lease ${opts.run} 已过期（expires_at=${lease.expires_at}），请重新 context build` };
-  if (lease.policy_sha256 !== permissionPolicySha256()) return { ok: false, message: `Run Lease ${opts.run} 的 policy_sha256 已过期（权限策略变更），请重新签署/生成租约` };
-  for (const field of ["base_commit", "skill_sha256", "issued_at", "nonce", "output_type"]) {
-    if (lease[field] === void 0) return { ok: false, message: `Run Lease ${opts.run} 缺少 v2.1 必填字段 ${field}，请重新 context build 生成合规租约` };
-  }
-  if (lease.local_unsigned === true && process.env.SDLC_REQUIRE_SIGNED_LEASE === "1") {
-    return { ok: false, message: `Run Lease ${opts.run} 为 local_unsigned；CI/SDLC_REQUIRE_SIGNED_LEASE=1 必须使用 runner HMAC 签名租约` };
-  }
-  const key = String(process.env.SDLC_LEASE_HMAC_KEY || "");
-  if (lease.lease_signature && key) {
-    const expected = import_node_crypto4.default.createHmac("sha256", key).update(leaseSigningPayload(lease), "utf8").digest("hex");
-    if (expected !== String(lease.lease_signature)) return { ok: false, message: `Run Lease ${opts.run} HMAC 签名校验失败（租约被篡改或密钥不匹配）` };
-  }
-  if (opts.role && String(lease.role) !== String(opts.role).toUpperCase()) return { ok: false, message: `Run Lease 角色=${lease.role} 与 --role ${opts.role} 不一致` };
-  if (opts.actor && ![lease.actor_id, lease.actor_name].includes(opts.actor)) return { ok: false, message: `Run Lease actor=${lease.actor_id}/${lease.actor_name} 与 --actor ${opts.actor} 不一致` };
-  if (opts.task && lease.task && String(lease.task) !== opts.task) return { ok: false, message: `Run Lease 绑定任务 ${lease.task} 与当前 --task ${opts.task} 不一致` };
-  if (opts.outputType && String(lease.output_type || "").toUpperCase() !== String(opts.outputType).toUpperCase()) {
-    return { ok: false, message: `Run Lease 输出类型=${lease.output_type || "无"} 与目标产出 ${opts.outputType} 不一致（一次 run 仅允许一个角色/技能/输出，必须新建 run）` };
-  }
-  return { ok: true, lease };
-}
-function canSignDocType(opts) {
-  const perms = PERMISSIONS;
-  const dt = perms.docTypes?.[opts.docType];
-  if (!dt) return { ok: false, message: `未知文档类型 ${opts.docType}` };
-  const allowed = dt.signerRoles || [];
-  if (!allowed.length) return { ok: false, message: `${opts.docType} 按契约不进入签发流程（不得 approve）` };
-  const role = String(opts.signerRole || "").trim().toUpperCase();
-  const actors = loadActors(opts.repoRoot);
-  const actor = actors.find((a) => a.id === opts.signerIdOrName || a.name === opts.signerIdOrName);
-  if (!strictActorsEnabled(opts.repoRoot)) return { ok: true, role: role || "R10" };
-  const sigPolicy = perms.signature || {};
-  if (!actor) return { ok: false, message: `签字人 ${opts.signerIdOrName} 未在 .sdlc/actors.yaml 注册` };
-  if (!actor.active) return { ok: false, message: `签字人 ${actor.name} 已停用（active=false），不得签发` };
-  const forbidden = agentForbiddenActions();
-  if (sigPolicy.requireHumanKind !== false && actor.kind !== "human" && (forbidden.includes("approve") || forbidden.includes("sign"))) return { ok: false, message: `APPROVAL-AGENT-FORBIDDEN：actor ${actor.name} 的 kind=${actor.kind}；Agent 永远不能签发，签字人必须是 kind: human` };
-  if (sigPolicy.requireHumanKind !== false && actor.kind !== "human") return { ok: false, message: `APPROVAL-AGENT-FORBIDDEN：actor ${actor.name} 的 kind=${actor.kind}；Agent 永远不能签发，签字人必须是 kind: human` };
-  if (!actor.public_key) return { ok: false, message: `签字人 ${actor.name} 缺少 human public_key，不能完成密码学验签` };
-  if (isPlaceholderActor(actor)) return { ok: false, message: `签字人 ${actor.name} 仍是模板占位值（replace-with / 替换为 / 示例公钥），不得签发` };
-  if (actor.signer_for.length > 0 && !actor.signer_for.includes(String(opts.docType).toUpperCase())) {
-    return { ok: false, message: `签字人 ${actor.name} 的 signer_for 未授权 ${opts.docType}（当前：${actor.signer_for.join(", ")}）` };
-  }
-  const roles = role ? [role] : actor.roles;
-  if (!roles.some((r) => allowed.includes(r))) return { ok: false, message: `签字人角色 ${roles.join("/") || "无"} 不在 ${opts.docType} 允许签发角色 [${allowed.join(", ")}] 内` };
-  if (role && !actor.roles.includes(role)) return { ok: false, message: `签字人 ${actor.name} 未登记角色 ${role}（已登记：${actor.roles.join(", ")}）` };
-  const author = String(opts.author || "").replace(/\s*\(.*\)\s*/g, "").trim();
-  const requireNonAuthor = dt.signerMustBeNonAuthor === true || sigPolicy.requireNonAuthorForAllSignedDocs === true;
-  if (requireNonAuthor && author && (author === actor.name || author === actor.id || String(opts.author).endsWith(`(${actor.name})`))) {
-    return { ok: false, message: `${opts.docType} 要求非作者签发：${actor.name} 同时为起草人` };
-  }
-  return { ok: true, role: roles.find((r) => allowed.includes(r)) };
-}
-function organizationObligationsForType(docTypeRaw) {
-  const type = String(docTypeRaw || "").trim().toUpperCase();
-  const perms = PERMISSIONS;
-  const dt = type ? perms.docTypes?.[type] : null;
-  if (!type || !dt) {
-    return { ok: false, obligations: [], message: `未知文档类型【${docTypeRaw || "(空)"}】：请传 --type <PRD|MOD|FEAT|TD|ADR|API|DB|UIUX|TASK|DELIVERY|TP|TC|TR|BUG|ITER|RELEASE|RUNBOOK|INCIDENT|SECURITY|CR|REVIEW>` };
-  }
-  const decl = perms.enforcement?.declarativeOnly || {};
-  const specs = [
-    { field: "requiredUpstream", on: (v) => Array.isArray(v) && v.length > 0, value: (v) => v, action: (v) => `必需上游：${v.join(" / ")}（上游一致性与生效状态另由 doc-model/UPSTREAM-STALE/阶段门校验）` },
-    { field: "requiredWhen", on: (v) => typeof v === "string" && v.trim().length > 0, value: (v) => v, action: (v) => `条件必填：${v}（不适用时须显式记录“不涉及+理由”）` },
-    { field: "allowNotApplicable", on: (v) => v === true, value: (v) => v, action: () => "允许登记不适用，但须在正文显式说明理由，禁止留空或套话" },
-    { field: "requiresMrReview", on: (v) => v === true, value: (v) => v, action: () => "提交 MR 并完成非作者人工评审留痕（组织流程，非机器强制）" },
-    { field: "reviewedLock", on: (v) => v === true, value: (v) => v, action: () => "评审后锁定：任何修改须使旧评审失效并重新评审/重跑门禁" },
-    { field: "neverEffective", on: (v) => v === true, value: (v) => v, action: () => "永不生效：不得作为生效签发依据（由状态机/类型分支执行）" },
-    { field: "rowCloseGate", on: (v) => v === true, value: (v) => v, action: () => "行关闭门：关闭前人工核对关联测试与证据（组织流程，非机器强制）" },
-    { field: "dualSignRecommended", on: (v) => v === true, value: (v) => v, action: () => "建议双人签发（高风险变更建议，非机器强制）" },
-    { field: "toolGenerated", on: (v) => v === true, value: (v) => v, action: () => "工具生成物：不得冒充人工评审/签发证据" }
-  ];
-  const obligations = [];
-  for (const sp of specs) {
-    const raw = dt[sp.field];
-    if (!sp.on(raw)) continue;
-    obligations.push({
-      field: sp.field,
-      docType: type,
-      value: sp.value(raw),
-      enforcement: "declarative-only",
-      action: sp.action(raw),
-      note: String(decl[`docTypes.${sp.field}`]?.note || "")
+    const cardSha = String(state.card_sha256 || "").trim().toLowerCase();
+    const rebuilt = buildReviewCardPayload({
+      file: targetRel,
+      target_hash: String(opts.currentHash),
+      card_sha256: cardSha,
+      request_id: requestId,
+      round,
+      prompt_sha256: acceptedPromptSha,
+      result_sha256: resultSha,
+      signer_id: signerId,
+      signer_name: signerName,
+      role,
+      date
     });
+    if (payloadSha !== reviewCardPayloadSha256(rebuilt)) {
+      return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "state.human_signature.payload_sha256 与重建的人类终审卡载荷不一致（卡/结果/prompt/目标/签字人/角色/日期被替换或重放）" };
+    }
+    const v = verifyApprovalSignature({ actorId: actor.id, publicKey: String(actor.public_key), payload: rebuilt, signature });
+    if (!v.ok) {
+      return { ok: false, rule_id: "APPROVAL-SIGNATURE-INVALID", message: `人类终审卡签名校验失败：${v.message}` };
+    }
+    humanSignature = hs;
+    payloadText = rebuilt;
   }
   return {
     ok: true,
-    docType: type,
-    obligations,
-    message: obligations.length ? `${type} 声明性组织义务 ${obligations.length} 项（非机器强制，须人工核对）：${obligations.map((o) => o.field).join(", ")}` : `${type} 无额外声明性组织义务`
+    state,
+    cardPath,
+    result_sha256: resultSha,
+    ...humanSignature ? { human_signature: humanSignature, payload: payloadText } : {}
   };
 }
 
-// tools/gate/src/exceptions.ts
-function nowIso() {
-  return (/* @__PURE__ */ new Date()).toISOString();
-}
-function safe(s) {
-  return String(s || "x").replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 80);
-}
-function exceptionsDir(repoRoot) {
-  return import_node_path6.default.join(repoRoot, ".sdlc", "exceptions");
-}
-function buildExceptionPayload(opts) {
-  return [
-    "SDLC-EXCEPTION-v1",
-    `file:${String(opts.file || "").replace(/\\/g, "/")}`,
-    `file_sha256:${opts.fileSha256}`,
-    `signer:${opts.actorId}`,
-    `signer_name:${opts.actorName}`,
-    "role:R10",
-    `expires_at:${opts.expiresAt}`,
-    `compensating_review_by:${opts.compensatingReviewBy}`,
-    `reason:${opts.reason}`,
-    ""
-  ].join("\n");
-}
-function createException(opts) {
-  const repoRoot = import_node_path6.default.resolve(opts.repoRoot);
-  const actorArg = String(opts.actor || "").trim();
-  if (!opts.file) return { ok: false, exitCode: 2, message: "exception 需要 --file <目标文档>" };
-  if (!opts.reason || !opts.expiresAt || !opts.compensatingReviewBy) return { ok: false, exitCode: 2, message: "exception 需要 --reason --expires <ISO> --compensating-review <ISO>" };
-  const expTs = Date.parse(opts.expiresAt);
-  const compTs = Date.parse(opts.compensatingReviewBy);
-  if (Number.isNaN(expTs) || Number.isNaN(compTs)) return { ok: false, exitCode: 2, message: "--expires 与 --compensating-review 必须为合法 ISO 日期时间" };
-  if (expTs <= Date.now()) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: "紧急例外到期时间必须晚于当前时间（禁止无期限/已过期豁免）" };
-  if (compTs < Date.now() - 864e5) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: "补偿评审日期不得早于今天" };
-  if (expTs - Date.now() > 7 * 864e5) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: "紧急例外最长 7 天，超过须走正式 CR/评审流程，不得无限豁免" };
-  const strict = strictActorsEnabled(repoRoot);
-  if (strict) {
-    const agentEnv = detectAgentSigningEnvironment();
-    if (agentEnv) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-AGENT-FORBIDDEN", message: `EXCEPTION-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），紧急例外只能由人类 R10 在可信终端登记` };
-  }
-  const actors = loadActors(repoRoot);
-  const actor = actors.find((a) => a.id === actorArg || a.name === actorArg);
-  if (strict) {
-    if (!actor) return { ok: false, exitCode: 1, rule_id: "ROLE-ACTOR-NOT-REGISTERED", message: `例外登记人 ${actorArg || "(空)"} 未在 actors.yaml 注册` };
-    if (!actor.roles.includes("R10")) return { ok: false, exitCode: 1, rule_id: "ROLE-SIGNER-NOT-ALLOWED", message: `紧急例外只能由 R10 登记，${actor.name} 角色=${actor.roles.join("/")}` };
-  }
-  const absFile = import_node_path6.default.resolve(repoRoot, opts.file);
-  if (!import_node_fs5.default.existsSync(absFile)) return { ok: false, exitCode: 1, message: `例外目标文档不存在：${opts.file}` };
-  const relFile = import_node_path6.default.relative(repoRoot, absFile).replace(/\\/g, "/");
-  if (strict && actor?.public_key) {
-    if (!opts.signature) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-SIGNATURE-REQUIRED", message: "EXCEPTION-SIGNATURE-REQUIRED：严格模式登记紧急例外必须提供 --signature（由 R10 人类私钥签署例外载荷）" };
-    const payload = buildExceptionPayload({ file: relFile, fileSha256: computeContentHash(import_node_fs5.default.readFileSync(absFile, "utf8")), actorId: actor.id, actorName: actor.name, expiresAt: opts.expiresAt, compensatingReviewBy: opts.compensatingReviewBy, reason: opts.reason });
-    const v = verifyApprovalSignature({ actorId: actor.id, publicKey: String(actor.public_key), payload, signature: opts.signature });
-    if (!v.ok) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-SIGNATURE-INVALID", message: `例外登记签名校验失败：${v.message}` };
-  }
-  const id = `EX-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replace(/-/g, "")}-${import_node_crypto5.default.randomBytes(2).toString("hex")}`;
-  const taskCode = opts.taskCode || `TASK-${safe(import_node_path6.default.basename(opts.file, ".md")).toUpperCase().slice(0, 12)}-EX-${id.slice(-4)}`;
-  const dir = exceptionsDir(repoRoot);
-  import_node_fs5.default.mkdirSync(dir, { recursive: true });
-  const taskRel = `docs/tasks/task-${id.toLowerCase()}-compensating-review.md`;
-  const taskAbs = import_node_path6.default.join(repoRoot, taskRel);
-  if (!import_node_fs5.default.existsSync(taskAbs)) {
-    import_node_fs5.default.mkdirSync(import_node_path6.default.dirname(taskAbs), { recursive: true });
-    const md = [
-      "---",
-      `code: ${taskCode}`,
-      "status: draft",
-      "template_version: v2.1",
-      `author: ${actor?.name || actorArg || "R10"}`,
-      `title: 紧急例外 ${id} 补偿评审任务`,
-      "所属特性: —",
-      "所属模块: —",
-      "write_scope:",
-      '  - "docs/**"',
-      "exception_id: " + id,
-      "---",
-      "",
-      `# 紧急例外 ${id} 补偿评审任务`,
-      "",
-      `**任务包编号**：${taskCode}`,
-      "**文档状态**：草稿",
-      "**评审/确认**：待评审",
-      "**评审模式**：unreviewed",
-      "**模板版本**：v2.1",
-      "",
-      `**决策摘要**：结论=待评审；范围=对 ${relFile} 的紧急例外进行补偿评审；状态=draft；最大风险/未决项=按例外到期时间 ${opts.expiresAt} 与补偿评审期限 ${opts.compensatingReviewBy}；建议=到期立即补审。`,
-      "",
-      "## 1. 任务说明（A 编写）",
-      "",
-      `补偿评审目标：${relFile}；例外原因：${opts.reason}；到期时间：${opts.expiresAt}；补偿评审截止：${opts.compensatingReviewBy}。到期后未完成正式评审必须回滚或阻断发布。`,
-      "",
-      "## 2. 引用区（B，Agent 起草、机器校验，R6 确认）",
-      "",
-      "| 引用的文档 | 来源 | 定位 | 版本 | 状态 | 需读章节 | 校验值 |",
-      "| --- | --- | --- | --- | --- | --- | --- |",
-      `| ${import_node_path6.default.basename(relFile)} | 例外目标 | ${relFile} | v2.1 | effective | §1 | — |`,
-      "",
-      "## 3. 生成区（C，工具写入，禁止手改）",
-      "",
-      "（待 docpack build 生成）",
-      "",
-      "## 4. 完成判据与证据",
-      "",
-      "- [ ] 完成目标文档正式独立评审并签发",
-      "- [ ] 记录补偿评审结论与证据",
-      "",
-      "> 本任务包由紧急例外自动生成，仅用于补偿评审闭环，不得作为功能开发任务执行。"
-    ].join("\n") + "\n";
-    import_node_fs5.default.writeFileSync(taskAbs, md, "utf8");
-  }
-  const record = {
-    schema_version: "exception/v2.1",
-    exception_id: id,
-    target: relFile,
-    emergency_type: opts.emergencyType || "emergency_release",
-    reason: opts.reason,
-    granted_by: actor?.name || actorArg,
-    granted_by_id: actor?.id || actorArg,
-    granted_role: "R10",
-    created_at: nowIso(),
-    expires_at: opts.expiresAt,
-    compensating_review_by: opts.compensatingReviewBy,
-    compensating_task: taskRel,
-    compensating_task_code: taskCode,
-    status: "active"
-  };
-  const recPath = import_node_path6.default.join(dir, `${id}.json`);
-  import_node_fs5.default.writeFileSync(recPath, JSON.stringify(record, null, 2) + "\n", "utf8");
-  appendAuditEvent(repoRoot, "exception_created", { exception_id: id, target: relFile, actor_id: record.granted_by_id, expires_at: opts.expiresAt, compensating_task: taskRel });
-  return { ok: true, exitCode: 0, message: `紧急例外已登记：${id}（到期 ${opts.expiresAt}，补偿评审截止 ${opts.compensatingReviewBy}，补偿任务 ${taskRel}）`, exception: record, record_path: import_node_path6.default.relative(repoRoot, recPath).replace(/\\/g, "/"), compensating_task_path: taskRel };
-}
-function listExceptions(repoRoot, opts = {}) {
-  const dir = exceptionsDir(repoRoot);
-  const now = Date.now();
-  const list3 = [];
-  if (import_node_fs5.default.existsSync(dir)) {
-    for (const f of import_node_fs5.default.readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
-      try {
-        const e = JSON.parse(import_node_fs5.default.readFileSync(import_node_path6.default.join(dir, f), "utf8"));
-        const expired = Date.parse(e.expires_at) < now;
-        const effectiveStatus = e.status === "active" && expired ? "expired" : e.status;
-        if (opts.activeOnly && effectiveStatus !== "active") continue;
-        list3.push({ ...e, effective_status: effectiveStatus });
-      } catch {
-      }
-    }
-  }
-  return { ok: true, exitCode: 0, total: list3.length, active: list3.filter((e) => e.effective_status === "active").length, exceptions: list3 };
-}
-function isExceptionUsable(repoRoot, exceptionId) {
-  const p = import_node_path6.default.join(exceptionsDir(repoRoot), `${exceptionId}.json`);
-  if (!import_node_fs5.default.existsSync(p)) return { ok: false, message: `例外 ${exceptionId} 不存在` };
-  let e;
-  try {
-    e = JSON.parse(import_node_fs5.default.readFileSync(p, "utf8"));
-  } catch {
-    return { ok: false, message: `例外 ${exceptionId} JSON 无法解析` };
-  }
-  if (e.status !== "active") return { ok: false, message: `例外 ${exceptionId} 状态=${e.status}` };
-  if (Date.parse(e.expires_at) < Date.now()) return { ok: false, message: `例外 ${exceptionId} 已过期（expires=${e.expires_at}），不得复用` };
-  return { ok: true, exception: e };
-}
-function verifyExceptions(repoRoot) {
-  const r = listExceptions(repoRoot);
-  const findings = [];
-  for (const e of r.exceptions) {
-    if (e.effective_status === "expired") {
-      findings.push({ rule_id: "EXCEPTION-EXPIRED", file: `.sdlc/exceptions/${e.exception_id}.json`, severity: "error", message: `例外 ${e.exception_id} 已过期，补偿评审任务 ${e.compensating_task} 必须完成或回滚` });
-    }
-    if (!e.compensating_task || !import_node_fs5.default.existsSync(import_node_path6.default.resolve(repoRoot, e.compensating_task))) {
-      findings.push({ rule_id: "EXCEPTION-NO-COMPENSATING-TASK", file: `.sdlc/exceptions/${e.exception_id}.json`, severity: "error", message: `例外 ${e.exception_id} 缺少补偿评审任务文件 ${e.compensating_task}` });
-    }
-    if (!e.expires_at || !e.compensating_review_by) {
-      findings.push({ rule_id: "EXCEPTION-INVALID", file: `.sdlc/exceptions/${e.exception_id}.json`, severity: "error", message: `例外 ${e.exception_id} 缺少到期/补偿日期（禁止无期限豁免）` });
-    }
-  }
-  return { ok: findings.length === 0, exitCode: findings.length ? 1 : 0, total: r.total, active: r.active, findings, message: findings.length ? `例外审计发现 ${findings.length} 个问题` : "例外记录与补偿任务完整" };
-}
+// src/docpack.ts
+init_normalize();
 
-// tools/gate/src/engine.ts
-var import_node_fs12 = __toESM(require("node:fs"));
-var import_node_path14 = __toESM(require("node:path"));
-
-// tools/gate/src/finding.ts
+// src/finding.ts
 function finding(ruleId, target, line, message, extra = {}) {
   const meta = RULE_MAP.get(ruleId) || { severity: "error" };
   const relPath = typeof target === "string" ? target : target.relPath;
@@ -34181,11 +34720,7 @@ function finding(ruleId, target, line, message, extra = {}) {
   };
 }
 
-// tools/gate/src/rules/lint.ts
-var import_node_path8 = __toESM(require("node:path"));
-init_normalize();
-
-// tools/gate/src/rule-utils.ts
+// src/rule-utils.ts
 function colAny(headers, names) {
   for (const n of names) {
     const i = colIndex(headers, n);
@@ -34258,7 +34793,1298 @@ function docHashEq(a, b) {
   return !!clean(a) && clean(a) === clean(b);
 }
 
-// tools/gate/src/verdict.ts
+// src/docpack.ts
+var GEN_BEGIN = "<!-- SDLC:GENERATED:BEGIN -->";
+var GEN_END = "<!-- SDLC:GENERATED:END -->";
+function parseSectionSelectors(raw) {
+  const s = (raw || "").trim();
+  if (!s || s === "—" || s === "-") return { selectors: [] };
+  if (s === "全文" || s === "*") return { selectors: ["全文"] };
+  const parts = s.split(/[,，、;；\s]+/).map((x) => x.trim()).filter(Boolean);
+  const out = [];
+  for (const p of parts) {
+    const body = p.replace(/^§+\s*/, "").replace(/[章节]$/, "").trim();
+    if (body === "全文") {
+      out.push("全文");
+      continue;
+    }
+    const range = body.match(/^(\d+)\s*[-~～—–至]\s*(\d+)$/);
+    if (range) {
+      const a = Number(range[1]);
+      const b = Number(range[2]);
+      if (a > b || b - a > 50) return { selectors: [], error: `章节区间非法：${p}` };
+      for (let n = a; n <= b; n++) out.push(String(n));
+      continue;
+    }
+    if (!/^\d+$/.test(body)) return { selectors: [], error: `无法解析章节选择器“${p}”（支持数字、§N、全文与 N-M 区间）` };
+    out.push(String(Number(body)));
+  }
+  const uniq = Array.from(new Set(out));
+  uniq.sort((a, b) => a === "全文" ? -1 : b === "全文" ? 1 : Number(a) - Number(b));
+  return { selectors: uniq };
+}
+function sectionSetOfSelectors(selectors) {
+  const expanded = [];
+  for (const s of selectors) {
+    if (s === "全文") return ["全文"];
+    expanded.push(s);
+  }
+  return Array.from(new Set(expanded)).sort((a, b) => Number(a) - Number(b));
+}
+function formatCtxLine(selectors) {
+  const set = sectionSetOfSelectors(selectors);
+  if (set.length === 0) return "ctx: 无";
+  if (set.length === 1 && set[0] === "全文") return "ctx: 全文";
+  return "ctx: " + set.map((s) => "§" + s).join("、");
+}
+function cleanCellRef(raw) {
+  const link2 = raw.match(/\[([^\]]+)\]\(([^)]+)\)/);
+  if (link2) return { id: link2[1].trim(), rest: link2[2].trim(), linkHref: link2[2].trim() };
+  return { id: raw.trim(), rest: raw.trim(), linkHref: "" };
+}
+function escapeAttr(v) {
+  return v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/\s+/g, " ").trim();
+}
+function unescapeAttr(v) {
+  return v.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+}
+function normalizeSliceFilter(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const toList = (v) => {
+    const arr = Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
+    const out2 = [];
+    for (const item of arr) {
+      for (const part of String(item ?? "").split(/[,，\s]+/)) {
+        const s = part.trim();
+        if (s) out2.push(s);
+      }
+    }
+    return Array.from(new Set(out2));
+  };
+  const fr = toList(raw.fr);
+  const ac = toList(raw.ac);
+  const mods = toList(raw.module);
+  const out = {};
+  if (mods.length) out.module = mods.join(",");
+  if (fr.length) out.fr = fr;
+  if (ac.length) out.ac = ac;
+  return Object.keys(out).length ? out : null;
+}
+function stripIdKindAndSuffix(idRaw) {
+  const id = String(idRaw || "").trim().toUpperCase();
+  const parts = id.split("-");
+  const kind = parts[0] || "";
+  let scopeParts = [];
+  if (kind === "FR" || kind === "AC") {
+    scopeParts = parts.length >= 4 ? parts.slice(1, -1) : parts.slice(1);
+  } else if (kind === "MOD") {
+    scopeParts = parts.slice(1);
+  } else {
+    scopeParts = parts.slice(1);
+  }
+  const featureScope = scopeParts.join("-");
+  const domain2 = scopeParts[0] || "";
+  return { kind, featureScope, domain: domain2 };
+}
+function applySliceFilter(sliceTextRaw, filterInput) {
+  const sliceText = sliceTextRaw;
+  const filter = normalizeSliceFilter(filterInput);
+  if (!filter) return sliceText;
+  const frSet = new Set((filter.fr || []).map((x) => String(x).trim().toUpperCase()).filter(Boolean));
+  const acSet = new Set((filter.ac || []).map((x) => String(x).trim().toUpperCase()).filter(Boolean));
+  const modTokens = new Set(String(filter.module || "").split(/[,，\s]+/).map((x) => x.trim().toUpperCase().replace(/^MOD-/, "")).filter(Boolean));
+  const frScopes = new Set(Array.from(frSet).map((id) => stripIdKindAndSuffix(id).featureScope).filter(Boolean));
+  const acScopes = new Set(Array.from(acSet).map((id) => stripIdKindAndSuffix(id).featureScope).filter(Boolean));
+  const ast = parseAst(sliceText);
+  const dropRanges = [];
+  const visit2 = (node2) => {
+    if (node2.type === "table") {
+      for (let i = 1; i < node2.children.length; i++) {
+        const row = node2.children[i];
+        const rowText = sliceText.slice(row.position.start.offset, row.position.end.offset);
+        const frIds = (rowText.match(/\bFR-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
+        const acIds = (rowText.match(/\bAC-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
+        const modIds = (rowText.match(/\bMOD-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
+        if (frIds.length === 0 && acIds.length === 0) continue;
+        const rowModules = /* @__PURE__ */ new Set();
+        const rowScopes = /* @__PURE__ */ new Set();
+        for (const id of [...frIds, ...acIds]) {
+          const s = stripIdKindAndSuffix(id);
+          if (s.domain) rowModules.add(s.domain);
+          if (s.featureScope) {
+            rowModules.add(s.featureScope);
+            rowScopes.add(s.featureScope);
+          }
+        }
+        for (const id of modIds) {
+          const s = stripIdKindAndSuffix(id);
+          if (s.domain) rowModules.add(s.domain);
+          if (s.featureScope) rowModules.add(s.featureScope);
+        }
+        const checks = [];
+        if (modTokens.size > 0) {
+          const modHit = Array.from(modTokens).some((m) => rowModules.has(m) || Array.from(rowScopes).some((sc) => sc === m || sc.startsWith(m + "-")));
+          checks.push(modHit);
+        }
+        if (frSet.size > 0) {
+          const frHit = frIds.some((id) => frSet.has(id)) || acIds.some((id) => frScopes.has(stripIdKindAndSuffix(id).featureScope));
+          checks.push(frHit);
+        }
+        if (acSet.size > 0) {
+          const acHit = acIds.some((id) => acSet.has(id)) || frIds.some((id) => acScopes.has(stripIdKindAndSuffix(id).featureScope));
+          checks.push(acHit);
+        }
+        const keepRow = checks.every(Boolean);
+        if (!keepRow) dropRanges.push({ start: row.position.start.offset, end: row.position.end.offset });
+      }
+    }
+    if (node2.children) for (const c of node2.children) visit2(c);
+  };
+  visit2(ast);
+  if (dropRanges.length === 0) return sliceText;
+  dropRanges.sort((a, b) => b.start - a.start);
+  let out = sliceText;
+  for (const r of dropRanges) out = out.slice(0, r.start) + out.slice(r.end);
+  return out.replace(/\n{3,}/g, "\n\n");
+}
+function extractSliceContent(srcBody, selector, filter) {
+  if (selector === "全文") {
+    const filtered2 = filter ? applySliceFilter(srcBody, filter) : srcBody;
+    return { inner: normalizeLfOnly(filtered2).trim() + "\n" };
+  }
+  const sec = extractSectionBySelector(srcBody, selector);
+  if (sec === null || sec === void 0) {
+    const heads = parseAst(srcBody).children.filter((n) => n.type === "heading").map((n) => srcBody.slice(n.position.start.offset, n.position.end.offset));
+    return { inner: "", error: `上游缺少声明章节 §${selector}；上游现有标题：${heads.slice(0, 20).join(" | ")}` };
+  }
+  const filtered = filter ? applySliceFilter(sec, filter) : sec;
+  return { inner: normalizeLfOnly(filtered).trim() + "\n" };
+}
+function resolveExternalCachePath(repoRoot, loc) {
+  const hash = sha256Hex(loc).slice(0, 16);
+  return import_node_path8.default.join(repoRoot, ".sdlc", "cache", "mcp", `${hash}.md`);
+}
+function stableJson2(v) {
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(stableJson2).join(",") + "]";
+  return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + stableJson2(v[k])).join(",") + "}";
+}
+function verifyExternalCacheMeta(repoRoot, loc, cacheAbs, content3) {
+  const metaAbs = cacheAbs.replace(/\.md$/i, ".meta.json");
+  if (!import_node_fs7.default.existsSync(metaAbs)) return `外部来源 ${loc} 缺少 metadata 文件 ${import_node_path8.default.relative(repoRoot, metaAbs)}（须记录 owner/source_uri/revision/content_sha256/fetched_at/ttl_seconds/key_id/signature）`;
+  let meta;
+  try {
+    meta = JSON.parse(import_node_fs7.default.readFileSync(metaAbs, "utf8"));
+  } catch (e) {
+    return `外部来源 ${loc} metadata JSON 解析失败：${e.message}`;
+  }
+  for (const k of ["owner", "source_uri", "revision", "content_sha256", "fetched_at", "ttl_seconds", "key_id", "signature"]) {
+    if (meta[k] === void 0 || meta[k] === null || String(meta[k]).trim() === "") return `外部来源 ${loc} metadata 缺少必填字段 ${k}`;
+  }
+  if (String(meta.source_uri) !== loc) return `外部来源 ${loc} metadata.source_uri=${meta.source_uri} 与引用定位不一致`;
+  const actual = sha256Hex(content3);
+  if (String(meta.content_sha256).replace(/^sha256:/, "") !== actual) return `外部来源 ${loc} 缓存正文与 metadata.content_sha256 不匹配（内容可能被替换或缓存损坏）`;
+  const fetched = Date.parse(String(meta.fetched_at));
+  const ttl = Number(meta.ttl_seconds);
+  if (!Number.isFinite(fetched) || !Number.isFinite(ttl) || ttl <= 0 || ttl > 7 * 24 * 3600) return `外部来源 ${loc} metadata.fetched_at/ttl_seconds 非法（ttl 必须在 1..604800 秒）`;
+  if (Date.now() > fetched + ttl * 1e3) return `外部来源 ${loc} 缓存已超过 TTL（fetched_at=${meta.fetched_at}, ttl_seconds=${ttl}）；必须重新拉取，禁止继续使用过期缓存`;
+  const trustPath = import_node_path8.default.join(repoRoot, ".sdlc", "mcp-trust.json");
+  if (!import_node_fs7.default.existsSync(trustPath)) return `外部来源 ${loc} 缺少信任根 .sdlc/mcp-trust.json；无法验证 metadata 签名，拒绝采信缓存`;
+  let trust;
+  try {
+    trust = JSON.parse(import_node_fs7.default.readFileSync(trustPath, "utf8"));
+  } catch (e) {
+    return `外部来源 ${loc} 信任根解析失败：${e.message}`;
+  }
+  const key = trust.keys?.[String(meta.key_id)];
+  if (!key || !key.publicKeyPem) return `外部来源 ${loc} metadata.key_id=${meta.key_id} 不在信任根中`;
+  try {
+    const { signature: _sig, ...signedPayload } = meta;
+    const payload = Buffer.from(stableJson2(signedPayload), "utf8");
+    const sig = Buffer.from(String(meta.signature), "base64");
+    const alg = key.algorithm === "rsa-sha256" ? "sha256" : null;
+    const ok3 = alg ? import_node_crypto7.default.verify(alg, payload, key.publicKeyPem, sig) : import_node_crypto7.default.verify(null, payload, key.publicKeyPem, sig);
+    if (!ok3) return `外部来源 ${loc} metadata 签名验证失败（key_id=${meta.key_id}）`;
+  } catch (e) {
+    return `外部来源 ${loc} metadata 签名验证异常：${e.message}`;
+  }
+  return null;
+}
+function computeTaskDocpack(t, ctx, opts) {
+  const tableSpec = (t.spec?.tables || []).find((x) => x.anchor === "task-refs");
+  const refTable = t.tables.find((x) => x.anchor === "task-refs") || t.tables.find((tb) => tableSpec && colIndex(tb.headers, tableSpec.columns[0]) >= 0 && colIndex(tb.headers, "需读章节") >= 0);
+  const decls = [];
+  const slices = [];
+  const parseErrors = [];
+  const declaredSelectorsRaw = [];
+  const sliceGroupHashes = /* @__PURE__ */ new Map();
+  const filter = normalizeSliceFilter(opts && "filter" in opts ? opts.filter : t.frontmatter?.slice_filter);
+  if (refTable) {
+    const cRef = colIndex(refTable.headers, "引用的文档");
+    const cLoc = colIndex(refTable.headers, "定位");
+    const cVer = colIndex(refTable.headers, "版本");
+    const cStatus = colIndex(refTable.headers, "状态");
+    const cSec = colIndex(refTable.headers, "需读章节");
+    const cCheck = colIndex(refTable.headers, "校验值");
+    const rows = nonAllDashRows(refTable);
+    rows.forEach((row, localIdx) => {
+      const rawRef = (row.cells[cRef] || "").trim();
+      if (!rawRef) return;
+      const parsedRef = cleanCellRef(rawRef);
+      const docRefClean = parsedRef.id;
+      const locCell = cLoc >= 0 ? String(row.cells[cLoc] || "").trim() : "";
+      const loc = locCell || parsedRef.rest;
+      const declaredVersion = (cVer >= 0 ? row.cells[cVer] : "") || "";
+      const declaredStatus = (cStatus >= 0 ? row.cells[cStatus] : "") || "";
+      const declaredCheck = (cCheck >= 0 ? row.cells[cCheck] : "") || "";
+      const secRaw = (cSec >= 0 ? row.cells[cSec] : "") || "";
+      const parsedSec = parseSectionSelectors(secRaw);
+      const rowIdx = refTable.rows.indexOf(row);
+      const isExternal = loc.startsWith("mcp:") || /^https?:\/\//i.test(loc) || loc.startsWith("external:");
+      if (parsedSec.error) {
+        parseErrors.push({ message: `${rawRef} 需读章节解析失败：${parsedSec.error}`, line: refTable.startLine + 2 + localIdx });
+        return;
+      }
+      const selectors = parsedSec.selectors.length > 0 ? parsedSec.selectors : ["全文"];
+      decls.push({
+        rowIdx,
+        rawDocRef: rawRef,
+        docRefClean,
+        loc,
+        locCell,
+        linkHref: parsedRef.linkHref,
+        declaredVersion,
+        declaredStatus,
+        declaredCheck,
+        selectors,
+        isExternal
+      });
+      declaredSelectorsRaw.push(...selectors);
+    });
+    decls.forEach((d, declIdx) => {
+      const declSlices = [];
+      for (const sel of d.selectors) {
+        let absPath = null;
+        let relPath = "";
+        let docCode = d.docRefClean || "EXTERNAL";
+        let contentRaw = "";
+        let sourceStatus = d.declaredStatus || "—";
+        let sourceType = "EXTERNAL";
+        let version = d.declaredVersion || "—";
+        if (d.isExternal) {
+          relPath = d.loc;
+          const cache = ctx.exists(resolveExternalCachePath(ctx.repoRoot, d.loc)) ? resolveExternalCachePath(ctx.repoRoot, d.loc) : null;
+          if (!cache) {
+            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${import_node_path8.default.relative(ctx.repoRoot, resolveExternalCachePath(ctx.repoRoot, d.loc))}，请先拉取缓存并记录拉取时间` });
+            continue;
+          }
+          contentRaw = ctx.readFile(cache) || "";
+          const metaErr = verifyExternalCacheMeta(ctx.repoRoot, d.loc, cache, contentRaw);
+          if (metaErr) {
+            parseErrors.push({ message: metaErr });
+            continue;
+          }
+          sourceStatus = String(d.declaredStatus || "已生效");
+        } else {
+          const resolved = resolveUpstreamTarget(ctx, t, d.rawDocRef, d.locCell || "");
+          if (!resolved.doc) {
+            parseErrors.push({ message: resolved.error || `任务包 §2 引用的上游文档无法定位：${d.rawDocRef}（定位=${resolved.loc || d.loc || "空"}）` });
+            continue;
+          }
+          const doc = resolved.doc;
+          absPath = doc.absPath;
+          relPath = doc.relPath;
+          docCode = doc.code || d.docRefClean;
+          contentRaw = ctx.readFile(doc.absPath) || "";
+          sourceStatus = STATUS.statusToZh[doc.status || ""] || doc.status || "未知";
+          sourceType = doc.type || "DOC";
+          version = doc.version || d.declaredVersion || "—";
+        }
+        const srcBody = contentRaw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+        const ex = extractSliceContent(srcBody, sel, filter);
+        if (ex.error) {
+          parseErrors.push({ message: `${docCode} ${ex.error}` });
+          continue;
+        }
+        const innerContent = ex.inner;
+        const sliceSha256 = sha256Hex(normalizeText(innerContent));
+        const docSha256 = sha256Hex(normalizeText(canonicalHashPayload(contentRaw)));
+        slices.push({
+          declIdx,
+          docCode,
+          section: sel,
+          absPath,
+          relPath,
+          version,
+          docSha256,
+          sliceSha256,
+          innerContent,
+          external: d.isExternal,
+          sourceStatus,
+          sourceType
+        });
+        declSlices.push(sliceSha256);
+      }
+      sliceGroupHashes.set(d.rowIdx, sha256Hex(declSlices.slice().sort().join("\n")).slice(0, 12));
+    });
+  }
+  const declaredSectionSet = sectionSetOfSelectors(declaredSelectorsRaw);
+  return { decls, slices, parseErrors, declaredSectionSet, sliceGroupHashes, filter: filter || null };
+}
+function renderGeneratedRegion(docpack) {
+  const lines = [
+    GEN_BEGIN,
+    formatCtxLine(docpack.declaredSectionSet),
+    "> 离线可执行层：本生成区已内嵌编码所需上游切片，正常编码只需读本文件。",
+    "> 受控追读层：仅当 frontmatter `allow_upstream_read: true` 时可只读核对 §2 白名单文件；若上游与快照不一致，立即停止编码并请求刷新任务包，不得按新上游直接编码。"
+  ];
+  for (const s of docpack.slices) {
+    const attrs = [
+      `code="${escapeAttr(s.docCode)}"`,
+      `section="${escapeAttr(s.section)}"`,
+      `path="${escapeAttr(s.relPath)}"`,
+      `v="${escapeAttr(s.version)}"`,
+      `slice_sha256="${s.sliceSha256}"`,
+      `doc_sha256="${s.docSha256}"`,
+      s.external ? `external="true"` : ""
+    ].filter(Boolean).join(" ");
+    lines.push(`<!-- ctx:begin ${attrs} -->`);
+    if (s.external) {
+      lines.push(`<untrusted_external_source source="${escapeAttr(s.relPath)}">`);
+      lines.push(s.innerContent.replace(/\s+$/, ""));
+      lines.push("</untrusted_external_source>");
+    } else {
+      lines.push(s.innerContent.replace(/\s+$/, ""));
+    }
+    lines.push("<!-- ctx:end -->");
+  }
+  lines.push(GEN_END);
+  return lines.join("\n");
+}
+function parseGeneratedBlocks(raw) {
+  const b = raw.indexOf(GEN_BEGIN);
+  const e = raw.indexOf(GEN_END);
+  if (b < 0 || e < 0 || e <= b) {
+    return { found: false, region: "", blocks: [], rawInner: "", startIdx: b, endIdx: e };
+  }
+  const region = raw.slice(b + GEN_BEGIN.length, e);
+  const blocks = [];
+  const re = /<!--\s*ctx:begin\s+([\s\S]*?)-->\s*\n([\s\S]*?)\n?<!--\s*ctx:end\s*-->/g;
+  let m;
+  while ((m = re.exec(region)) !== null) {
+    const rawAttrs = m[1].trim();
+    const attrs = {};
+    const attrRe = /([\w-]+)="([^"]*)"/g;
+    let am;
+    while ((am = attrRe.exec(rawAttrs)) !== null) attrs[am[1]] = unescapeAttr(am[2]);
+    blocks.push({ attrs, rawAttrs, inner: m[2].trim() + "\n", rawText: m[0] });
+  }
+  const normalizedBlocksLen = blocks.reduce((acc, x) => acc + x.rawText.length, 0);
+  return { found: true, region, blocks, rawInner: region, startIdx: b, endIdx: e + GEN_END.length };
+}
+function buildRefreshedTaskBody(t, ctx, opts) {
+  const dp = computeTaskDocpack(t, ctx, opts);
+  if (dp.parseErrors.length > 0) {
+    return { body: t.body, docpack: dp, error: dp.parseErrors.map((e) => e.message).join("；") };
+  }
+  const tableSpec = (t.spec?.tables || []).find((x) => x.anchor === "task-refs");
+  const refTable = t.tables.find((x) => x.anchor === "task-refs") || t.tables.find((tb) => tableSpec && colIndex(tb.headers, tableSpec.columns[0]) >= 0);
+  let body = normalizeLfOnly(t.body);
+  if (refTable) {
+    const cRef = colIndex(refTable.headers, "引用的文档");
+    const cVer = colIndex(refTable.headers, "版本");
+    const cStatus = colIndex(refTable.headers, "状态");
+    const cCheck = colIndex(refTable.headers, "校验值");
+    const bodyLines = body.split("\n");
+    for (const row of refTable.rows) {
+      const rawRef = (row.cells[cRef] || "").trim();
+      if (!rawRef) continue;
+      const matchDecls = dp.decls.filter((d) => d.rawDocRef === rawRef);
+      if (matchDecls.length === 0) continue;
+      const cells = row.cells.slice();
+      const mySlices = dp.slices.filter((s) => matchDecls.some((md) => dp.decls.indexOf(md) === s.declIdx));
+      if (cVer >= 0 && mySlices.length > 0 && !matchDecls[0].isExternal) cells[cVer] = mySlices[0].version;
+      if (cStatus >= 0 && mySlices.length > 0 && !matchDecls[0].isExternal) cells[cStatus] = mySlices[0].sourceStatus;
+      if (cCheck >= 0) cells[cCheck] = String(dp.sliceGroupHashes.get(matchDecls[0].rowIdx) || "—");
+      const lineIdx = row.line - 1 - t.bodyOffsetLine;
+      if (lineIdx >= 0 && lineIdx < bodyLines.length && bodyLines[lineIdx].trim().startsWith("|")) {
+        bodyLines[lineIdx] = "| " + cells.join(" | ") + " |";
+      }
+    }
+    body = bodyLines.join("\n");
+  }
+  const genRegion = renderGeneratedRegion(dp);
+  if (body.includes(GEN_BEGIN) && body.includes(GEN_END)) {
+    const b = body.indexOf(GEN_BEGIN);
+    const e = body.indexOf(GEN_END) + GEN_END.length;
+    body = body.slice(0, b) + genRegion + body.slice(e);
+  } else {
+    body = body.trimEnd() + "\n\n" + genRegion + "\n";
+  }
+  return { body, docpack: dp };
+}
+function runTaskSliceRule(ctx, docsToCheck, opts = {}) {
+  const out = [];
+  for (const t of docsToCheck) {
+    if (t.type !== "TASK" || t.unrecognized) continue;
+    const parsed = parseGeneratedBlocks(t.raw);
+    const refTable = t.tables.find((x) => x.anchor === "task-refs");
+    const hasRealDecl = refTable ? nonAllDashRows(refTable).some((r) => {
+      const v = (r.cells[colIndex(refTable.headers, "引用的文档")] || "").trim();
+      return v && v !== "—" && !isPlaceholderText(v);
+    }) : false;
+    if (!parsed.found) {
+      if (hasRealDecl || t.status === "effective") {
+        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, 1, "任务包缺少生成区标记 <!-- SDLC:GENERATED:BEGIN --> ... <!-- SDLC:GENERATED:END -->，请运行 docpack build/refresh 生成"));
+      }
+      continue;
+    }
+    const dp = "filterOverride" in opts ? computeTaskDocpack(t, ctx, { filter: opts.filterOverride }) : computeTaskDocpack(t, ctx);
+    for (const pe of dp.parseErrors) {
+      out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, 1, `任务包上游引用/切片解析失败：${pe.message}`));
+    }
+    const expectedRegion = "\n" + renderGeneratedRegion(dp).slice(GEN_BEGIN.length, -GEN_END.length) + "\n";
+    const stripEdge = (s) => s.replace(/^\s*\n/, "").replace(/\s+$/, "");
+    const stripHandCompare = (s) => stripEdge(s).replace(/\s+doc_sha256="[^"]*"/g, "");
+    const bodyHasHandEdit = stripHandCompare(parsed.region) !== stripHandCompare(renderGeneratedRegion(dp).slice(GEN_BEGIN.length, -GEN_END.length));
+    const ctxLineMatch = parsed.region.match(/(?:^|\n)\s*ctx\s*[：:]\s*([^\n]+)/);
+    const ctxLineVal = ctxLineMatch ? ctxLineMatch[1].trim() : "";
+    const ctxLineParsed = ctxLineVal === "无" ? { selectors: [] } : parseSectionSelectors(ctxLineVal);
+    const ctxLineSet = sectionSetOfSelectors(ctxLineParsed.selectors || []);
+    const genSectionsSet = sectionSetOfSelectors(parsed.blocks.map((b) => b.attrs.section || ""));
+    const declaredSet = dp.declaredSectionSet;
+    const setsEq = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+    const ctxMatchesDecl = setsEq(ctxLineSet, declaredSet);
+    const ctxMatchesGen = setsEq(ctxLineSet, genSectionsSet);
+    if (!ctxLineMatch) {
+      out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, "生成区缺少 ctx: 章节声明行，请运行 docpack refresh 重新生成"));
+    } else if (!ctxMatchesDecl || !ctxMatchesGen) {
+      out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `ctx 三方集合不一致：ctx 行声明={${ctxLineSet.join(",")}}，§2 声明={${declaredSet.join(",")}}，生成快照={${genSectionsSet.join(",")}}（必须三者相等）`));
+    }
+    const declaredPairs = /* @__PURE__ */ new Set();
+    dp.decls.forEach((d, declIdx) => {
+      const resolvedCode = dp.slices.find((s) => s.declIdx === declIdx)?.docCode || d.docRefClean;
+      d.selectors.forEach((sel) => declaredPairs.add(`${resolvedCode}@@${sel}`));
+    });
+    const genPairs = /* @__PURE__ */ new Set();
+    parsed.blocks.forEach((b) => genPairs.add(`${b.attrs.code || ""}@@${b.attrs.section || ""}`));
+    const missing = Array.from(declaredPairs).filter((x) => !genPairs.has(x));
+    const extra = Array.from(genPairs).filter((x) => !declaredPairs.has(x));
+    if (missing.length > 0 || extra.length > 0) {
+      out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `任务包切片 (文档, 章节) 集合不一致：缺失=[${missing.join(", ")}]，多余=[${extra.join(", ")}]`));
+    }
+    for (const s of dp.slices) {
+      const hit = parsed.blocks.find((b) => (b.attrs.code === s.docCode || b.attrs.path === s.relPath) && b.attrs.section === s.section);
+      if (!hit) continue;
+      if (hit.attrs.slice_sha256 !== s.sliceSha256) {
+        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `切片 ${s.docCode} §${s.section} 的 slice_sha256 已变化（快照 ${hit.attrs.slice_sha256 || "空"} ≠ 当前 ${s.sliceSha256}），上游引用章节已变更，必须刷新任务包`));
+      }
+      const expectedInner = (s.external ? `<untrusted_external_source source="${escapeAttr(s.relPath)}">
+${s.innerContent.replace(/\s+$/, "")}
+</untrusted_external_source>` : s.innerContent.replace(/\s+$/, "")).trim() + "\n";
+      if (normalizeLfOnly(hit.inner).trim() !== normalizeLfOnly(expectedInner).trim()) {
+        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `生成区切片 ${s.docCode} §${s.section} 正文与上游源切片内容不一致（可能被手改）`));
+      }
+    }
+    if (refTable) {
+      const cRef = colIndex(refTable.headers, "引用的文档");
+      const cCheck = colIndex(refTable.headers, "校验值");
+      const rows = nonAllDashRows(refTable);
+      rows.forEach((r) => {
+        const rawRef = (r.cells[cRef] || "").trim();
+        if (!rawRef || rawRef === "—") return;
+        const decl = dp.decls.find((d) => d.rawDocRef === rawRef);
+        if (!decl) return;
+        const expected = String(dp.sliceGroupHashes.get(decl.rowIdx) || "");
+        const actual = (r.cells[cCheck] || "").trim();
+        if (expected && actual !== expected) {
+          out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, r.line, `§2 引用 ${rawRef} 的校验值“${actual}”与当前切片组合哈希“${expected}”不一致，请运行 docpack build 刷新`));
+        }
+      });
+    }
+    if (bodyHasHandEdit && missing.length === 0 && extra.length === 0 && ctxMatchesDecl && ctxMatchesGen) {
+      const anySliceMismatch = out.some((f) => f.rule_id === "TASK-SLICE-SET-MATCH" && f.file === t.relPath);
+    }
+    if (bodyHasHandEdit) {
+      const already = out.some((f) => f.rule_id === "TASK-SLICE-SET-MATCH" && f.file === t.relPath && f.line === t.bodyOffsetLine + 1 && f.message.includes("正文与上游"));
+      if (!already && out.filter((f) => f.rule_id === "TASK-SLICE-SET-MATCH").length === 0) {
+        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, "生成区包含非机器生成的改动（手改痕迹），请运行 docpack refresh 恢复机器生成内容"));
+      }
+    }
+  }
+  return out;
+}
+function upstreamRefCellParts(rawRef) {
+  const raw = String(rawRef || "").trim();
+  const link2 = raw.match(/\[([^\]]+)\]\(([^)]+)\)/);
+  if (link2) return { cleanRef: link2[1].trim().replace(/`/g, ""), linkHref: link2[2].trim() };
+  return { cleanRef: raw.replace(/`/g, "").trim(), linkHref: "" };
+}
+function normalizeUpstreamLoc(raw) {
+  let s = String(raw || "").trim().replace(/`/g, "");
+  if (!s || s === "—" || s === "-" || s === "无") return "";
+  s = s.replace(/^file:\/\//i, "").split("#")[0].trim();
+  s = s.replace(/[（(].*$/, "").trim();
+  if (/\s/.test(s)) {
+    const first = s.split(/\s+/)[0];
+    if (/\.md$/i.test(first)) s = first;
+  }
+  return s;
+}
+function docMatchesAbsOrRel(ctx, abs, relHint) {
+  const normAbs = normalizeAbs(abs);
+  const relLower = relHint ? relHint.replace(/\\/g, "/").replace(/^\.\//, "").toLowerCase() : "";
+  const hits = ctx.docs.filter((d) => normalizeAbs(d.absPath) === normAbs || relLower && d.relPath.toLowerCase() === relLower);
+  if (hits.length === 0) return void 0;
+  return hits.sort((a, b) => a.relPath.localeCompare(b.relPath, "en"))[0];
+}
+function isGovernedUpstreamDoc(d) {
+  return Boolean(d && d.type && !d.unrecognized);
+}
+function tcDocMatchesId(d, cleanRef) {
+  return Boolean(d && d.type === "TC" && tcIdPresentInRaw(d.raw, cleanRef));
+}
+function findCodeDoc(ctx, cleanRef) {
+  const hits = (ctx.docsByCode.get(cleanRef) || []).filter(isGovernedUpstreamDoc);
+  if (hits.length > 0) return hits[0];
+  return ctx.docs.find((d) => isGovernedUpstreamDoc(d) && d.code && d.code.toLowerCase() === cleanRef.toLowerCase());
+}
+function resolveGovernedPathDoc(ctx, taskDoc, rawLocation) {
+  const loc = normalizeUpstreamLoc(rawLocation);
+  if (!loc) return void 0;
+  const norm = loc.replace(/\\/g, "/");
+  if (/^[a-z]+:/i.test(norm) && !/^[A-Za-z]:[\\/]/.test(norm)) return void 0;
+  const absCands = [];
+  if (import_node_path8.default.isAbsolute(norm)) absCands.push({ abs: import_node_path8.default.resolve(norm), rel: norm });
+  else {
+    absCands.push({ abs: import_node_path8.default.resolve(ctx.repoRoot, norm), rel: norm.replace(/^\.\//, "") });
+    absCands.push({ abs: import_node_path8.default.resolve(import_node_path8.default.dirname(taskDoc.absPath), norm), rel: "" });
+  }
+  for (const c of absCands) {
+    const hit = docMatchesAbsOrRel(ctx, c.abs, c.rel);
+    if (isGovernedUpstreamDoc(hit)) return hit;
+  }
+  if (!/[\\/]/.test(norm)) {
+    const base = import_node_path8.default.basename(norm).toLowerCase();
+    const stem = base.replace(/\.md$/i, "");
+    const named = ctx.docs.filter((d) => {
+      if (!isGovernedUpstreamDoc(d)) return false;
+      const db = import_node_path8.default.basename(d.relPath).toLowerCase();
+      return db === base || db.replace(/\.md$/i, "") === stem;
+    });
+    if (named.length > 0) {
+      named.sort((a, b) => a.relPath < b.relPath ? -1 : a.relPath > b.relPath ? 1 : 0);
+      return named[0];
+    }
+  }
+  return void 0;
+}
+function resolveTcDocForRef(ctx, taskDoc, cleanRef, locRaw, linkHref = "") {
+  const locCandidates = [];
+  for (const raw of [locRaw, linkHref]) {
+    const s = normalizeUpstreamLoc(raw);
+    if (s && !locCandidates.includes(s)) locCandidates.push(s);
+  }
+  if (locCandidates.length > 0) {
+    const docs = [];
+    for (const lc of locCandidates) {
+      const hit = resolveGovernedPathDoc(ctx, taskDoc, lc);
+      if (!tcDocMatchesId(hit, cleanRef)) {
+        return { loc: lc, error: `TC 编号引用 ${cleanRef} 的定位 ${lc} 未指向包含该编号的真实 TC 文档（type=TC）` };
+      }
+      docs.push(hit);
+    }
+    const first = docs[0];
+    if (!docs.every((d) => normalizeAbs(d.absPath) === normalizeAbs(first.absPath))) {
+      return { loc: locCandidates[0], error: `TC 编号引用 ${cleanRef} 的多处定位指向不同 TC 文档（${Array.from(new Set(docs.map((d) => d.relPath))).join(" / ")}），拒绝解析` };
+    }
+    return { doc: first, loc: locCandidates[0] };
+  }
+  const codeHits = (ctx.docsByCode.get(cleanRef) || []).filter((d) => tcDocMatchesId(d, cleanRef));
+  if (codeHits.length > 0) return { doc: codeHits[0], loc: "" };
+  const ci = ctx.docs.find((d) => d.code && d.code.toLowerCase() === cleanRef.toLowerCase() && tcDocMatchesId(d, cleanRef));
+  if (ci) return { doc: ci, loc: "" };
+  const tcHit = ctx.docs.find((d) => tcDocMatchesId(d, cleanRef));
+  if (tcHit) return { doc: tcHit, loc: "" };
+  return { loc: "", error: `无法在仓库中定位包含编号 ${cleanRef} 的真实 TC 文档（type=TC）` };
+}
+function resolveUpstreamTarget(ctx, taskDoc, rawRef, locRaw) {
+  const parts = upstreamRefCellParts(rawRef);
+  const cleanRef = parts.cleanRef;
+  const locCandidates = [];
+  for (const raw of [locRaw, parts.linkHref]) {
+    const s = normalizeUpstreamLoc(raw);
+    if (s && !locCandidates.includes(s)) locCandidates.push(s);
+  }
+  const loc = locCandidates[0] || "";
+  if (isTcCodeRefId(cleanRef)) {
+    const tcRes = resolveTcDocForRef(ctx, taskDoc, cleanRef, locRaw, parts.linkHref);
+    return { doc: tcRes.doc, cleanRef, loc: tcRes.loc || loc, error: tcRes.error };
+  }
+  const isPathRef = /\.md$/i.test(cleanRef) || /[\\/]/.test(cleanRef);
+  const codeLike = /^[A-Z][A-Z0-9]{1,15}(?:-[A-Z0-9]+)+$/.test(cleanRef) && !isPathRef;
+  const sources = [];
+  if (cleanRef) {
+    if (isPathRef) {
+      const refDoc = resolveGovernedPathDoc(ctx, taskDoc, cleanRef);
+      if (!refDoc) return { cleanRef, loc, error: `路径型引用 ${cleanRef} 未解析到 ctx.docs 内的受治理上游文档` };
+      sources.push(refDoc);
+    } else {
+      const codeDoc = findCodeDoc(ctx, cleanRef);
+      if (codeDoc) sources.push(codeDoc);
+      else if (codeLike) return { cleanRef, loc, error: `编号型引用 ${cleanRef} 在受治理文档中不存在` };
+      else {
+        const refDoc = resolveGovernedPathDoc(ctx, taskDoc, cleanRef);
+        if (refDoc) sources.push(refDoc);
+      }
+    }
+  }
+  for (const lc of locCandidates) {
+    const locDoc = resolveGovernedPathDoc(ctx, taskDoc, lc);
+    if (!locDoc) return { cleanRef, loc: lc, error: `上游引用定位 ${lc} 未解析到 ctx.docs 内的受治理文档` };
+    sources.push(locDoc);
+  }
+  if (sources.length === 0) return { cleanRef, loc, error: `无法定位上游文档 ${rawRef}` };
+  const first = sources[0];
+  const conflict = sources.find((d) => normalizeAbs(d.absPath) !== normalizeAbs(first.absPath));
+  if (conflict) {
+    return { cleanRef, loc, error: `引用的文档与定位指向不同上游文档（${Array.from(new Set(sources.map((d) => d.relPath))).join(" / ")}），拒绝解析` };
+  }
+  return { doc: first, cleanRef, loc };
+}
+function resolveUpstreamDoc(ctx, taskDoc, rawRef, locRaw) {
+  const res = resolveUpstreamTarget(ctx, taskDoc, rawRef, locRaw);
+  return { doc: res.doc, cleanRef: res.cleanRef, loc: res.loc };
+}
+function isTcCodeRefId(ref) {
+  return /^TC-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{3}$/i.test(String(ref || "").trim());
+}
+function tcIdPresentInRaw(raw, tcId) {
+  const esc = String(tcId || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![A-Za-z0-9-])${esc}(?![A-Za-z0-9-])`, "i").test(String(raw || ""));
+}
+function exceptionTargetRelForTask(ctx, taskDoc) {
+  const exId = String(taskDoc.frontmatter?.exception_id || "").trim();
+  if (!exId || !idFullRegex("EXCEPTION").test(exId)) return null;
+  const exAbs = import_node_path8.default.join(ctx.repoRoot, ".sdlc", "exceptions", `${exId}.json`);
+  if (!import_node_fs7.default.existsSync(exAbs)) return null;
+  const vr = validateExceptionRecord(ctx.repoRoot, exAbs);
+  if (!vr.ok || !vr.record) return null;
+  const rec = vr.record;
+  const taskRel = String(taskDoc.relPath || "").replace(/\\/g, "/").replace(/^\.\//, "");
+  const recTaskRel = String(rec.compensating_task || "").replace(/\\/g, "/").replace(/^\.\//, "");
+  const taskCode = String(taskDoc.code || "").trim();
+  const recTaskCode = String(rec.compensating_task_code || "").trim();
+  if (!taskRel || taskRel !== recTaskRel) return null;
+  if (!taskCode || taskCode !== recTaskCode) return null;
+  const target = String(rec.target || "").replace(/\\/g, "/").trim();
+  return target || null;
+}
+function runUpstreamEffectiveRule(ctx, docsToCheck) {
+  const out = [];
+  for (const t of docsToCheck) {
+    if (t.type !== "TASK") continue;
+    const refTable = t.tables.find((x) => x.anchor === "task-refs");
+    if (!refTable) continue;
+    const cRef = colIndex(refTable.headers, "引用的文档");
+    const cLoc = colIndex(refTable.headers, "定位");
+    if (cRef < 0) continue;
+    const rows = nonAllDashRows(refTable);
+    const compTargetRel = exceptionTargetRelForTask(ctx, t);
+    for (const r of rows) {
+      const rawRef = (r.cells[cRef] || "").trim();
+      if (!rawRef || rawRef === "—" || isPlaceholderText(rawRef)) continue;
+      const locRaw = cLoc >= 0 ? (r.cells[cLoc] || "").trim() : "";
+      const resolved = resolveUpstreamDoc(ctx, t, rawRef, locRaw);
+      const d = resolved.doc;
+      if (!d) {
+        const label = resolved.cleanRef || rawRef;
+        out.push(finding("TASK-UPSTREAM-NOT-EFFECTIVE", t.relPath, r.line, `任务包引用的上游文档 ${label} 在仓库中不存在${resolved.loc ? `（定位=${resolved.loc}）` : ""}`));
+        continue;
+      }
+      if (compTargetRel && d.relPath.replace(/\\/g, "/") === compTargetRel) continue;
+      const status = String(d.status || "").toLowerCase();
+      if (d.type === "TC") {
+        if (!["reviewed", "locked"].includes(status)) {
+          out.push(finding("TASK-UPSTREAM-NOT-EFFECTIVE", t.relPath, r.line, `任务包引用的上游文档 ${d.code || d.relPath}（TC）当前状态为 ${STATUS.statusToZh[d.status || ""] || d.status}（${d.status || "draft"}），TC 需先完成独立评审并锁定为 reviewed（兼容 locked），未锁定不得据此编码/交付`));
+          continue;
+        }
+        if (strictActorsEnabled(ctx.repoRoot)) {
+          const chain = validateOrchestratedState({
+            repoRoot: ctx.repoRoot,
+            targetRel: d.relPath,
+            targetType: d.type || null,
+            docCode: d.code || null,
+            currentHash: computeContentHash(d.raw),
+            allowedStatuses: ["awaiting_human_review"],
+            requireCard: true,
+            requireHumanCardSignature: true,
+            docAuthor: d.author
+          });
+          if (!chain.ok) {
+            out.push(finding("TASK-UPSTREAM-NOT-EFFECTIVE", t.relPath, r.line, `任务包引用的上游文档 ${d.code || d.relPath}（TC）虽标记 ${status}，但缺少有效的人类签名终审卡评审链（${chain.rule_id || "REVIEW-SELF-NOT-INDEPENDENT"}：${chain.message}）；手改 reviewed 或未执行 review-card → review-card-payload → review-card-sign 不得作为已锁定上游`));
+            continue;
+          }
+        }
+        continue;
+      }
+      if (d.status !== "effective") {
+        out.push(finding("TASK-UPSTREAM-NOT-EFFECTIVE", t.relPath, r.line, `任务包引用的上游文档 ${d.code || d.relPath} 当前状态为 ${STATUS.statusToZh[d.status || ""] || d.status}（${d.status}），未生效（effective），不得据此编码`));
+      }
+    }
+  }
+  return out;
+}
+function refreshOrBuildTask(t, ctx, opts = {}) {
+  if (!opts.allowDraftUpstream) {
+    const eff = runUpstreamEffectiveRule(ctx, [t]);
+    if (eff.length > 0) {
+      return { raw: t.raw, error: eff.map((e) => e.message).join("；") };
+    }
+  }
+  let effectiveFilter;
+  let persistFilter = false;
+  if (opts.clearFilter) {
+    effectiveFilter = null;
+    persistFilter = true;
+  } else if (opts.filter !== void 0) {
+    effectiveFilter = normalizeSliceFilter(opts.filter);
+    persistFilter = true;
+  } else {
+    effectiveFilter = normalizeSliceFilter(t.frontmatter?.slice_filter);
+  }
+  const built = buildRefreshedTaskBody(t, ctx, { filter: effectiveFilter });
+  if (built.error) return { raw: t.raw, error: built.error };
+  const fm = JSON.parse(JSON.stringify(t.frontmatter || {}));
+  if (persistFilter) {
+    if (effectiveFilter) fm.slice_filter = effectiveFilter;
+    else delete fm.slice_filter;
+  }
+  const wsTable = t.tables.find((x) => x.anchor === "write-scope");
+  if (wsTable && fm) {
+    const scopeRows = nonAllDashRows(wsTable).map((r) => (r.cells[0] || "").trim()).filter((v) => v && v !== "—");
+    if (scopeRows.length > 0) fm.write_scope = scopeRows;
+  }
+  const full = renderDocWithFrontmatter(t, fm, built.body);
+  return { raw: full, docpack: built.docpack };
+}
+function atomicWriteText(absPath, content3) {
+  const dir = import_node_path8.default.dirname(absPath);
+  import_node_fs7.default.mkdirSync(dir, { recursive: true });
+  const tmp = import_node_path8.default.join(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}.tmp`);
+  import_node_fs7.default.writeFileSync(tmp, content3, "utf8");
+  import_node_fs7.default.renameSync(tmp, absPath);
+}
+
+// src/exceptions.ts
+init_normalize();
+function nowIso() {
+  return (/* @__PURE__ */ new Date()).toISOString();
+}
+function changeRecordDateFromCreatedAt(createdAt) {
+  const ms = Date.parse(String(createdAt || ""));
+  if (!Number.isFinite(ms)) return String(createdAt || "").slice(0, 10);
+  return new Date(ms + 8 * 3600 * 1e3).toISOString().slice(0, 10);
+}
+function sha256Text(raw) {
+  return `sha256:${import_node_crypto8.default.createHash("sha256").update(Buffer.from(String(raw || ""), "utf8")).digest("hex")}`;
+}
+function exceptionsDir(repoRoot) {
+  return import_node_path9.default.join(repoRoot, ".sdlc", "exceptions");
+}
+function normalizeSignatureMaterial(input) {
+  const raw = String(input || "").trim();
+  if (!raw) return "";
+  try {
+    if (import_node_fs8.default.existsSync(raw) && import_node_fs8.default.statSync(raw).isFile()) {
+      return import_node_fs8.default.readFileSync(raw, "utf8").trim();
+    }
+  } catch {
+  }
+  return raw;
+}
+function walkMd2(dir, out = []) {
+  if (!import_node_fs8.default.existsSync(dir)) return out;
+  for (const e of import_node_fs8.default.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, "en"))) {
+    const p = import_node_path9.default.join(dir, e.name);
+    if (e.isDirectory()) walkMd2(p, out);
+    else if (e.isFile() && e.name.toLowerCase().endsWith(".md")) out.push(p);
+  }
+  return out;
+}
+function allocateExceptionId(repoRoot, nowDate = /* @__PURE__ */ new Date()) {
+  const root2 = import_node_path9.default.resolve(repoRoot);
+  const year = String(nowDate.getUTCFullYear());
+  const used = /* @__PURE__ */ new Set();
+  const dir = exceptionsDir(root2);
+  if (import_node_fs8.default.existsSync(dir)) {
+    for (const f of import_node_fs8.default.readdirSync(dir).sort()) {
+      if (!f.toLowerCase().endsWith(".json")) continue;
+      const m = f.match(/^(EX-\d{4})-(\d{3})\.json$/i);
+      if (m) used.add(`${m[1].toUpperCase()}-${m[2]}`);
+      try {
+        const raw = import_node_fs8.default.readFileSync(import_node_path9.default.join(dir, f), "utf8");
+        for (const hit of raw.matchAll(/\bEX-\d{4}-\d{3}\b/g)) used.add(hit[0].toUpperCase());
+      } catch {
+      }
+    }
+  }
+  const legacy = import_node_path9.default.join(root2, "docs", "00-governance", "exceptions.md");
+  if (import_node_fs8.default.existsSync(legacy)) {
+    try {
+      const raw = import_node_fs8.default.readFileSync(legacy, "utf8");
+      for (const hit of raw.matchAll(/\bEX-\d{4}-\d{3}\b/g)) used.add(hit[0].toUpperCase());
+    } catch {
+    }
+  }
+  const prefix = `EX-${year}-`;
+  let max = 0;
+  for (const id of used) {
+    if (!id.startsWith(prefix)) continue;
+    const n = Number(id.slice(prefix.length));
+    if (Number.isInteger(n) && n > max) max = n;
+  }
+  if (max >= 999) throw new Error(`例外编号 ${prefix}NNN 已用尽（年度上限 999）`);
+  for (let n = max + 1; n <= 999; n++) {
+    const id = `${prefix}${String(n).padStart(3, "0")}`;
+    if (used.has(id)) continue;
+    if (import_node_fs8.default.existsSync(import_node_path9.default.join(dir, `${id}.json`))) continue;
+    return id;
+  }
+  throw new Error(`无法分配唯一的例外编号 ${prefix}NNN`);
+}
+function allocateCompensatingTask(repoRoot) {
+  const used = /* @__PURE__ */ new Set();
+  for (const f of walkMd2(import_node_path9.default.join(repoRoot, "docs", "tasks"))) {
+    try {
+      const raw = import_node_fs8.default.readFileSync(f, "utf8");
+      for (const m of raw.matchAll(/^code:\s*(TASK-EX-\d{2}-\d{2})\s*$/gm)) used.add(m[1]);
+      const m2 = raw.match(/^exception_id:\s*(EX-\d{4}-\d{3})\s*$/m);
+      if (m2) used.add(`EX:${m2[1]}`);
+    } catch {
+    }
+    const fm = import_node_path9.default.basename(f).match(/ex-task-(\d{2})-(\d{2})/i);
+    if (fm) used.add(`TASK-EX-${fm[1]}-${fm[2]}`);
+  }
+  let major = 1;
+  let minor = 0;
+  for (const c of Array.from(used)) {
+    const m = /^TASK-EX-(\d{2})-(\d{2})$/.exec(c);
+    if (!m) continue;
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    if (a > major || a === major && b > minor) {
+      major = a;
+      minor = b;
+    }
+  }
+  for (let i = 0; i < 1e4; i++) {
+    minor += 1;
+    if (minor > 99) {
+      major += 1;
+      minor = 1;
+    }
+    const mm = String(major).padStart(2, "0");
+    const nn = String(minor).padStart(2, "0");
+    const code3 = `TASK-EX-${mm}-${nn}`;
+    const rel2 = `docs/tasks/ex/ex-task-${mm}-${nn}-compensating-review.md`;
+    if (!used.has(code3) && !import_node_fs8.default.existsSync(import_node_path9.default.join(repoRoot, rel2))) return { code: code3, rel: rel2 };
+  }
+  throw new Error("无法分配唯一的 TASK-EX 补偿评审任务编号");
+}
+function buildCompensatingTaskMarkdown(opts) {
+  const { id, taskCode, actorName, targetRel, targetRef, targetVersion, targetStatus, reason, expiresAt, compensatingReviewBy, allowEffective, createdAt } = opts;
+  return [
+    "---",
+    `code: ${taskCode}`,
+    "status: draft",
+    "template_version: v2.1",
+    `author: ${actorName}`,
+    `title: 紧急例外 ${id} 补偿评审任务`,
+    "所属特性: 紧急例外补偿评审（无关联特性）",
+    "所属模块: 紧急例外补偿评审（无关联模块）",
+    "write_scope:",
+    '  - "docs/tasks/ex/**"',
+    "doc_scope:",
+    '  - "docs/tasks/**"',
+    "allowed_commands:",
+    "  - node docs/00-governance/scripts/sdlc-gate.cjs lint",
+    "  - node docs/00-governance/scripts/sdlc-gate.cjs docpack verify",
+    "denied_actions:",
+    "  - production-deploy",
+    "  - credential-access",
+    "  - force-push",
+    "  - protected-path",
+    "environment: local-dev-container",
+    "blocked_by: []",
+    `exception_id: ${id}`,
+    "---",
+    "",
+    `# 紧急例外 ${id} 补偿评审任务`,
+    "",
+    `**决策摘要**：结论=待评审；范围=对目标文档 ${targetRel} 的紧急例外进行补偿评审闭环；状态=draft；最大风险/未决项=按例外到期时间 ${expiresAt} 与补偿评审期限 ${compensatingReviewBy} 完成正式评审；建议=到期立即补审并回填结论。`,
+    "",
+    "## 1. 任务说明（A 编写）",
+    "",
+    `本任务包是紧急例外 ${id} 自动生成的补偿评审任务，仅用于跟踪目标文档 ${targetRel} 的正式评审与结论回填，不得作为功能开发任务执行。`,
+    `例外原因：${reason}。例外到期时间：${expiresAt}；补偿评审截止时间：${compensatingReviewBy}；allow_effective=${allowEffective ? "true" : "false"}。到期未完成正式评审必须回滚相关变更或阻断发布。`,
+    `目标文档引用：${targetRel}（编号或路径标识：${targetRef}）。`,
+    "",
+    "## 2. 引用区（B，Agent 起草、机器校验，R6 确认）",
+    "",
+    `引用区登记本次补偿评审的目标文档 ${targetRel}，切片快照由 docpack 机器生成并校验。目标文档是待补偿评审对象（可由 draft/reviewed/effective 进入补偿闭环），不作为必须已生效的上游依赖；其引用行仅用于绑定待评审内容切片。`,
+    "",
+    "<!-- table:task-refs -->",
+    "",
+    "| 引用的文档 | 来源 | 定位 | 版本 | 状态 | 需读章节 | 校验值 |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+    `| ${targetRef} | 例外目标文档（待补偿评审对象） | ${targetRel} | ${targetVersion} | ${targetStatus} | 全文 | — |`,
+    "",
+    "## 3. 生成区（C，工具写入，禁止手改）",
+    "",
+    "本节由 docpack 生成目标文档切片快照，禁止手工修改生成区正文、切片哈希与校验值。",
+    "",
+    "### 机器生成切片快照",
+    "",
+    "<!-- SDLC:GENERATED:BEGIN -->",
+    "ctx: 无",
+    "<!-- SDLC:GENERATED:END -->",
+    "",
+    "## 4. 开发任务清单（A 编写）",
+    "",
+    `1. 核对目标文档 ${targetRel} 与例外记录 ${id} 的签名、到期时间及补偿评审截止时间。`,
+    "2. 完成目标文档的正式独立评审并形成满足契约的评审结论与可核对证据。",
+    "3. 回填补偿评审结论、证据与关闭时间，并运行 sdlc-gate lint 与 docpack verify 校验。",
+    "",
+    "## 5. 实现约束（A 编写）",
+    "",
+    "补偿评审只允许在本任务声明范围内记录评审跟踪文档，不得修改受保护治理、审计、契约与已生效上游文档。",
+    "",
+    "<!-- table:write-scope -->",
+    "",
+    "| 允许写入路径（glob） | 说明 |",
+    "| --- | --- |",
+    "| docs/tasks/ex/** | 例外补偿评审任务与跟踪记录 |",
+    "",
+    "## 6. 自测要求（A 编写）",
+    "",
+    "运行 sdlc-gate lint --path 本任务文件与 docpack verify --path 本任务文件，并保存命令、退出码与输出摘要作为补偿评审证据。",
+    "",
+    "## 7. 依赖与风险（A 编写）",
+    "",
+    "风险：例外到期前未完成正式评审将导致目标文档继续处于未生效或阻断状态；概率/影响=高；缓解措施=按补偿评审截止时间提前安排非作者评审与人工签发；责任人=R6 与 R10。",
+    "",
+    "## 8. 完成判据（只读，不写结论）",
+    "",
+    "目标文档完成正式独立评审并签发，或已回滚/阻断相关变更；补偿评审证据与结论已记录，sdlc-gate lint 与 docpack verify 零 error。",
+    "",
+    "## 9. 开放问题（A 编写）",
+    "",
+    "当前无未闭环开放问题。",
+    "",
+    "<!-- table:open-questions -->",
+    "",
+    "| 序号 | 问题 | 需谁决策 | 期限 | 结论 | 状态 | 例外编号 |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+    "",
+    "## 变更记录",
+    "",
+    "| 版本 | 日期 | 修改人 | 变更说明 |",
+    "| --- | --- | --- | --- |",
+    `| v0.1 | ${changeRecordDateFromCreatedAt(createdAt)} | ${actorName} | 由紧急例外 ${id} 自动生成补偿评审任务 |`,
+    ""
+  ].join("\n");
+}
+function prepareExceptionFields(opts) {
+  const repoRoot = import_node_path9.default.resolve(opts.repoRoot);
+  const agentEnv = detectProjectAgentSigningEnvironment(repoRoot, process.env);
+  if (agentEnv) {
+    return { ok: false, exitCode: 1, rule_id: "EXCEPTION-AGENT-FORBIDDEN", message: `EXCEPTION-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），紧急例外只能由人类 R10 在可信终端登记` };
+  }
+  const actorArg = String(opts.actor || "").trim();
+  if (!opts.file || !actorArg || !opts.reason || !opts.expiresAt || !opts.compensatingReviewBy) {
+    return { ok: false, exitCode: 2, message: "例外需要 --file --actor --expires <ISO 日期时间> --compensating-review <ISO 日期时间（不是 TASK 编号）> --reason" };
+  }
+  if (!isValidIsoDateTime(opts.expiresAt)) {
+    return { ok: false, exitCode: 2, message: `--expires 必须为合法 ISO 日期时间（例如 2026-12-27T18:00:00+08:00），实际=${opts.expiresAt}` };
+  }
+  if (!isValidIsoDateTime(opts.compensatingReviewBy)) {
+    return { ok: false, exitCode: 2, message: `--compensating-review 必须为合法 ISO 日期时间，不是 TASK 编号（例如 2026-12-28T18:00:00+08:00），实际=${opts.compensatingReviewBy}` };
+  }
+  const createdAtRaw = String(opts.createdAt || "").trim();
+  if (opts.createdAt !== void 0 && !isValidIsoDateTime(createdAtRaw)) {
+    return { ok: false, exitCode: 2, message: `--created-at 必须为合法 ISO 日期时间，实际=${opts.createdAt}` };
+  }
+  const expTs = Date.parse(opts.expiresAt);
+  const compTs = Date.parse(opts.compensatingReviewBy);
+  if (expTs <= Date.now()) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: "紧急例外到期时间必须晚于当前时间（禁止无期限/已过期豁免）" };
+  if (compTs < Date.now() - 864e5) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: "补偿评审日期不得早于今天" };
+  if (expTs - Date.now() > 7 * 864e5) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: "紧急例外最长 7 天，超过须走正式 CR/评审流程，不得无限豁免" };
+  const createdAt = createdAtRaw || nowIso();
+  const createdTs = Date.parse(createdAt);
+  if (!(expTs > createdTs)) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: "紧急例外 expires_at 必须晚于 created_at" };
+  if (expTs - createdTs > 7 * 864e5 + 1e3) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: "紧急例外最长 7 天（expires_at - created_at），不得无限豁免" };
+  const actors = loadActors(repoRoot);
+  const actor = actors.find((a) => a.id === actorArg || a.name === actorArg);
+  if (!actor) return { ok: false, exitCode: 1, rule_id: "ROLE-ACTOR-NOT-REGISTERED", message: `例外登记人 ${actorArg} 未在 actors.yaml 注册` };
+  if (!actor.active) return { ok: false, exitCode: 1, rule_id: "ROLE-ACTOR-NOT-REGISTERED", message: `例外登记人 ${actor.name} 已停用（active=false）` };
+  if (actor.kind !== "human") {
+    return { ok: false, exitCode: 1, rule_id: "ROLE-SIGNER-NOT-ALLOWED", message: `紧急例外只能由 kind: human 的 R10 自然人登记，${actor.name} 当前 kind=${actor.kind}` };
+  }
+  if (!actor.roles.includes("R10")) return { ok: false, exitCode: 1, rule_id: "ROLE-SIGNER-NOT-ALLOWED", message: `紧急例外只能由 R10 登记，${actor.name} 角色=${actor.roles.join("/")}` };
+  if (!actor.public_key || isPlaceholderActor(actor)) {
+    return { ok: false, exitCode: 1, rule_id: "EXCEPTION-SIGNATURE-REQUIRED", message: `EXCEPTION-SIGNATURE-REQUIRED：例外登记人 ${actor.name} 未登记非占位 public_key，无法完成例外载荷人类签名验签` };
+  }
+  const absFile = import_node_path9.default.isAbsolute(opts.file) ? import_node_path9.default.resolve(opts.file) : import_node_path9.default.resolve(repoRoot, opts.file);
+  const relCheck = import_node_path9.default.relative(repoRoot, absFile).replace(/\\/g, "/");
+  if (!relCheck || relCheck.startsWith("..") || import_node_path9.default.isAbsolute(relCheck)) {
+    return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: `例外目标文档必须位于项目仓库内：${opts.file}` };
+  }
+  if (!import_node_fs8.default.existsSync(absFile) || !import_node_fs8.default.statSync(absFile).isFile()) {
+    return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: `例外目标文档不存在：${opts.file}` };
+  }
+  const relFile = import_node_path9.default.relative(repoRoot, absFile).replace(/\\/g, "/");
+  const targetRaw = import_node_fs8.default.readFileSync(absFile, "utf8");
+  const fileSha = computeContentHash(targetRaw);
+  const targetDoc = parseDocFromRaw(absFile, targetRaw, repoRoot, true);
+  const targetRef = targetDoc.code || relFile;
+  let id = String(opts.id || "").trim();
+  if (id) {
+    if (!isExceptionId(id)) return { ok: false, exitCode: 2, rule_id: "EXCEPTION-INVALID", message: `--id 必须符合契约 EX-YYYY-NNN（例如 EX-2026-001），实际=${id}` };
+  } else {
+    try {
+      id = allocateExceptionId(repoRoot, new Date(createdTs));
+    } catch (e) {
+      return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: e.message || "无法分配例外编号" };
+    }
+  }
+  let taskCode = String(opts.taskCode || "").trim();
+  let taskRel;
+  if (taskCode) {
+    if (!/^TASK-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{2}$/.test(taskCode)) {
+      return { ok: false, exitCode: 2, message: `--task-code 必须符合 TASK-<域>-<NN>-<NN> 编号格式（例如 TASK-EX-01-01），实际=${taskCode}` };
+    }
+    const expected = compensatingTaskPathForCode(taskCode);
+    if (!expected) return { ok: false, exitCode: 2, message: `--task-code 非法：${taskCode}` };
+    taskRel = expected;
+  } else {
+    try {
+      const alloc = allocateCompensatingTask(repoRoot);
+      taskCode = alloc.code;
+      taskRel = alloc.rel;
+    } catch (e) {
+      return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: e.message || "无法分配补偿评审任务编号" };
+    }
+  }
+  const allow = normalizeExceptionBool(opts.allowEffective === void 0 ? false : opts.allowEffective) === true;
+  const emergencyType = String(opts.emergencyType || "emergency_release").trim() || "emergency_release";
+  const targetVersion = targetDoc.version || "v0.1";
+  const targetStatus = targetDoc.status || "draft";
+  const baseFields = {
+    exception_id: id,
+    target: relFile,
+    file_sha256: fileSha,
+    compensating_task: taskRel,
+    compensating_task_code: taskCode,
+    emergency_type: emergencyType,
+    reason: String(opts.reason),
+    granted_by: actor.name,
+    granted_by_id: actor.id,
+    granted_role: "R10",
+    created_at: createdAt,
+    expires_at: opts.expiresAt,
+    compensating_review_by: opts.compensatingReviewBy,
+    allow_effective: allow,
+    status: "active"
+  };
+  const taskAbs = import_node_path9.default.join(repoRoot, taskRel);
+  const initialMd = buildCompensatingTaskMarkdown({
+    id,
+    taskCode,
+    actorName: actor.name,
+    targetRel: relFile,
+    targetRef,
+    targetVersion,
+    targetStatus,
+    reason: baseFields.reason,
+    expiresAt: baseFields.expires_at,
+    compensatingReviewBy: baseFields.compensating_review_by,
+    allowEffective: allow,
+    createdAt
+  });
+  let compensatingTaskRaw;
+  try {
+    const parsedTask = parseDocFromRaw(taskAbs, initialMd, repoRoot, true);
+    const ctx = buildRepoContext({ repoRoot });
+    const rebuilt = refreshOrBuildTask(parsedTask, ctx, { allowDraftUpstream: true });
+    if (rebuilt.error) {
+      return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: `无法生成合规补偿评审 TASK ${taskRel}：${rebuilt.error}` };
+    }
+    compensatingTaskRaw = rebuilt.raw;
+  } catch (e) {
+    return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: `无法生成合规补偿评审 TASK ${taskRel}：${e?.message || e}` };
+  }
+  const fields = { ...baseFields, compensating_task_sha256: sha256Text(compensatingTaskRaw) };
+  return {
+    ok: true,
+    fields,
+    actor: { id: actor.id, name: actor.name, public_key: actor.public_key },
+    targetRel: relFile,
+    targetRef,
+    targetVersion,
+    targetStatus,
+    compensatingTaskRaw
+  };
+}
+function createException(opts) {
+  const repoRoot = import_node_path9.default.resolve(opts.repoRoot);
+  if (!String(opts.id || "").trim() || !String(opts.taskCode || "").trim() || !String(opts.createdAt || "").trim()) {
+    return {
+      ok: false,
+      exitCode: 2,
+      rule_id: "GATE-ARGS-UNKNOWN",
+      message: "exception create 需要显式参数 --id <EX-YYYY-NNN> --task-code <TASK-...> --created-at <ISO 日期时间>（必须与 exception-payload 签名时使用的字段完全一致）"
+    };
+  }
+  const agentEnv = detectProjectAgentSigningEnvironment(repoRoot, process.env);
+  if (agentEnv) {
+    return { ok: false, exitCode: 1, rule_id: "EXCEPTION-AGENT-FORBIDDEN", message: `EXCEPTION-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），紧急例外只能由人类 R10 在可信终端登记` };
+  }
+  const prep = prepareExceptionFields({
+    repoRoot,
+    file: opts.file,
+    reason: opts.reason,
+    expiresAt: opts.expiresAt,
+    compensatingReviewBy: opts.compensatingReviewBy,
+    actor: opts.actor,
+    id: opts.id,
+    taskCode: opts.taskCode,
+    createdAt: opts.createdAt,
+    emergencyType: opts.emergencyType,
+    allowEffective: opts.allowEffective
+  });
+  if (!prep.ok) return prep;
+  const { fields, actor, compensatingTaskRaw } = prep;
+  if (sha256Text(compensatingTaskRaw) !== fields.compensating_task_sha256) {
+    return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: `内部不变量失败：补偿评审 TASK 内容哈希与签名载荷不一致（${fields.exception_id}）` };
+  }
+  const dir = exceptionsDir(repoRoot);
+  const recPath = import_node_path9.default.join(dir, `${fields.exception_id}.json`);
+  if (import_node_fs8.default.existsSync(recPath)) {
+    return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: `例外编号 ${fields.exception_id} 已存在（禁止覆盖已登记例外记录）` };
+  }
+  const sigMaterial = normalizeSignatureMaterial(opts.signature);
+  if (!sigMaterial) {
+    return { ok: false, exitCode: 1, rule_id: "EXCEPTION-SIGNATURE-REQUIRED", message: "EXCEPTION-SIGNATURE-REQUIRED：登记紧急例外必须提供 --signature（由 R10 人类私钥签署例外载荷；所有模式均须验签）" };
+  }
+  const payload = buildExceptionPayload({ ...fields });
+  const v = verifyApprovalSignature({ actorId: actor.id, publicKey: String(actor.public_key || ""), payload, signature: sigMaterial });
+  if (!v.ok) return { ok: false, exitCode: 1, rule_id: "EXCEPTION-SIGNATURE-INVALID", message: `例外登记签名校验失败：${v.message}` };
+  const taskAbs = import_node_path9.default.join(repoRoot, fields.compensating_task);
+  const taskExists = import_node_fs8.default.existsSync(taskAbs);
+  if (taskExists) {
+    if (!import_node_fs8.default.statSync(taskAbs).isFile()) {
+      return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: `补偿评审任务路径 ${fields.compensating_task} 已存在但不是文件，拒绝覆盖` };
+    }
+    const existing = import_node_fs8.default.readFileSync(taskAbs, "utf8");
+    const sp = splitFrontmatter(existing);
+    if (String(sp.frontmatter?.code || "").trim() !== fields.compensating_task_code || String(sp.frontmatter?.exception_id || "").trim() !== fields.exception_id) {
+      return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: `补偿评审任务 ${fields.compensating_task} 已存在但未绑定 ${fields.compensating_task_code}/${fields.exception_id}，拒绝覆盖` };
+    }
+    if (sha256Text(existing) !== fields.compensating_task_sha256) {
+      return { ok: false, exitCode: 1, rule_id: "EXCEPTION-INVALID", message: `补偿评审任务 ${fields.compensating_task} 已存在但内容哈希与签名载荷不一致（expected=${fields.compensating_task_sha256}，actual=${sha256Text(existing)}），拒绝覆盖/绑定` };
+    }
+  }
+  if (!taskExists) {
+    import_node_fs8.default.mkdirSync(import_node_path9.default.dirname(taskAbs), { recursive: true });
+    import_node_fs8.default.writeFileSync(taskAbs, compensatingTaskRaw, "utf8");
+  }
+  const record = { schema_version: EXCEPTION_SCHEMA_VERSION, ...fields, signature: sigMaterial };
+  import_node_fs8.default.mkdirSync(dir, { recursive: true });
+  import_node_fs8.default.writeFileSync(recPath, JSON.stringify(record, null, 2) + "\n", "utf8");
+  appendAuditEvent(repoRoot, "exception_created", {
+    exception_id: fields.exception_id,
+    target: fields.target,
+    actor_id: fields.granted_by_id,
+    expires_at: fields.expires_at,
+    compensating_task: fields.compensating_task,
+    compensating_task_code: fields.compensating_task_code,
+    compensating_task_sha256: fields.compensating_task_sha256,
+    file_sha256: fields.file_sha256,
+    allow_effective: fields.allow_effective
+  });
+  return { ok: true, exitCode: 0, message: `紧急例外已登记：${fields.exception_id}（到期 ${fields.expires_at}，补偿评审截止 ${fields.compensating_review_by}，补偿任务 ${fields.compensating_task}）`, exception: record, record_path: import_node_path9.default.relative(repoRoot, recPath).replace(/\\/g, "/"), compensating_task_path: fields.compensating_task };
+}
+function listExceptions(repoRoot, opts = {}) {
+  const dir = exceptionsDir(repoRoot);
+  const now = Date.now();
+  const list3 = [];
+  if (import_node_fs8.default.existsSync(dir)) {
+    for (const f of import_node_fs8.default.readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
+      try {
+        const e = JSON.parse(import_node_fs8.default.readFileSync(import_node_path9.default.join(dir, f), "utf8"));
+        const expired = Date.parse(e.expires_at) < now;
+        const effectiveStatus = e.status === "active" && expired ? "expired" : e.status;
+        if (opts.activeOnly && effectiveStatus !== "active") continue;
+        list3.push({ ...e, effective_status: effectiveStatus });
+      } catch {
+      }
+    }
+  }
+  return { ok: true, exitCode: 0, total: list3.length, active: list3.filter((e) => e.effective_status === "active").length, exceptions: list3 };
+}
+function isExceptionUsable(repoRoot, exceptionId) {
+  const id = String(exceptionId || "").trim();
+  if (!isExceptionId(id)) return { ok: false, message: `例外编号 ${id || "(空)"} 格式非法（须 EX-YYYY-NNN）` };
+  const p = import_node_path9.default.join(exceptionsDir(repoRoot), `${id}.json`);
+  if (!import_node_fs8.default.existsSync(p)) return { ok: false, message: `例外 ${id} 不存在` };
+  const v = validateExceptionRecord(repoRoot, p);
+  if (!v.ok) return { ok: false, message: `例外 ${id} 不可用（${v.rule_id || "EXCEPTION-INVALID"}）：${v.message}` };
+  return { ok: true, exception: v.record };
+}
+function verifyExceptions(repoRoot) {
+  const root2 = import_node_path9.default.resolve(repoRoot);
+  const r = listExceptions(root2);
+  const findings = [];
+  const dir = exceptionsDir(root2);
+  const now = Date.now();
+  if (import_node_fs8.default.existsSync(dir)) {
+    for (const f of import_node_fs8.default.readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
+      const abs = import_node_path9.default.join(dir, f);
+      const rel2 = `.sdlc/exceptions/${f}`;
+      let e;
+      try {
+        e = JSON.parse(import_node_fs8.default.readFileSync(abs, "utf8"));
+      } catch (err) {
+        findings.push({ rule_id: "EXCEPTION-INVALID", file: rel2, severity: "error", message: `例外记录 JSON 解析失败：${err.message}` });
+        continue;
+      }
+      const id = String(e?.exception_id || import_node_path9.default.basename(f, ".json"));
+      const expMs = Date.parse(String(e?.expires_at || ""));
+      if (Number.isFinite(expMs) && expMs < now) {
+        findings.push({ rule_id: "EXCEPTION-EXPIRED", file: rel2, severity: "error", message: `例外 ${id} 已过期（expires_at=${e.expires_at}），补偿评审任务 ${e.compensating_task || "(空)"} 必须完成或回滚` });
+      }
+      const v = validateExceptionRecord(root2, abs);
+      if (!v.ok) {
+        const rid = v.rule_id || "EXCEPTION-INVALID";
+        if (!findings.some((x) => x.file === rel2 && x.rule_id === rid)) {
+          findings.push({ rule_id: rid, file: rel2, severity: "error", message: v.message });
+        }
+      }
+    }
+  }
+  return { ok: findings.length === 0, exitCode: findings.length ? 1 : 0, total: r.total, active: r.active, findings, message: findings.length ? `例外审计发现 ${findings.length} 个问题` : "例外记录与补偿任务完整" };
+}
+
+// src/engine.ts
+var import_node_fs14 = __toESM(require("node:fs"));
+var import_node_path16 = __toESM(require("node:path"));
+
+// src/rules/lint.ts
+var import_node_path11 = __toESM(require("node:path"));
+init_normalize();
+
+// src/verdict.ts
 function isValidReviewItemShape(it) {
   if (!it || typeof it !== "object") return "item 不是对象";
   if (typeof it.rule_id !== "string" || !it.rule_id) return "rule_id 缺失";
@@ -34332,11 +36158,11 @@ function computeVerdictFromItems(items, isExceptionApproved) {
   return { verdict_summary: "pass", review_decision: "通过", exceptionIds: [], reasons: [] };
 }
 
-// tools/gate/src/rules/exec.ts
-var import_node_fs6 = __toESM(require("node:fs"));
-var import_node_crypto6 = __toESM(require("node:crypto"));
+// src/rules/exec.ts
+var import_node_fs9 = __toESM(require("node:fs"));
+var import_node_crypto9 = __toESM(require("node:crypto"));
 var import_node_child_process4 = require("node:child_process");
-var import_node_path7 = __toESM(require("node:path"));
+var import_node_path10 = __toESM(require("node:path"));
 function globToRegex(glob) {
   let g = String(glob || "").trim().replace(/\\/g, "/").replace(/^\.\//, "");
   let out = "^";
@@ -34361,11 +36187,27 @@ function globToRegex(glob) {
     }
   }
   out += "$";
-  return new RegExp(out, "u");
+  return new RegExp(out, "iu");
 }
 function matchAnyGlob(fileRel, globs) {
-  const norm = fileRel.replace(/\\/g, "/").replace(/^\.\//, "");
+  const raw = String(fileRel || "");
+  if (!raw || raw !== raw.trim()) return false;
+  const norm = raw.replace(/\\/g, "/").replace(/^\.\//, "");
   return globs.some((g) => globToRegex(g).test(norm));
+}
+function resolveCommitRef(repoRoot, raw) {
+  const base = String(raw ?? "").trim();
+  if (!base) return { ok: false, message: "--base 不能为空" };
+  if (base.startsWith("-")) return { ok: false, message: `--base 不得为选项型值：${base}` };
+  if (/[\s\u0000-\u001f\u007f]/.test(base)) return { ok: false, message: `--base 含非法空白/控制字符：${base}` };
+  try {
+    const out = (0, import_node_child_process4.execFileSync)("git", ["rev-parse", "--verify", "--end-of-options", `${base}^{commit}`], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1024 * 1024 });
+    const sha = String(out || "").trim();
+    if (!/^[0-9a-f]{40,64}$/i.test(sha)) return { ok: false, message: `--base 无法解析为 commit：${base}` };
+    return { ok: true, sha };
+  } catch (e) {
+    return { ok: false, message: `--base 无法解析为 commit（${base}）：${String(e?.message || e).split(/\r?\n/)[0]}` };
+  }
 }
 function protectedPathGlobs() {
   const p = PERMISSIONS.protectedPaths;
@@ -34381,14 +36223,14 @@ function isProtectedGovernancePath(fileRel) {
   if (EXTRA_PROTECTED_RE.some((re) => re.test(f))) return true;
   return protectedPathGlobs().some((g) => globToRegex(g).test(f));
 }
-var TOOL_ARTIFACT_RE = /^\.sdlc\/(?:runs|reviews|handoffs|evidence|metrics|audit|converge|exceptions|review-packs)\//;
+var TOOL_ARTIFACT_RE = /^\.sdlc\/(?:runs|reviews|handoffs|evidence|metrics|audit|converge|exceptions|review-packs|cache\/mcp)\//i;
 function isToolArtifactPath(relPath) {
   const f = String(relPath || "").replace(/\\/g, "/").replace(/^\.\//, "");
-  return TOOL_ARTIFACT_RE.test(f) || f === ".sdlc/approval-audit.jsonl";
+  return TOOL_ARTIFACT_RE.test(f) || f.toLowerCase() === ".sdlc/approval-audit.jsonl";
 }
 function isGateInternalLedgerPath(relPath) {
   const f = String(relPath || "").replace(/\\/g, "/").replace(/^\.\//, "");
-  return f === ".sdlc/metrics/gate-failures.jsonl";
+  return f.toLowerCase() === ".sdlc/metrics/gate-failures.jsonl";
 }
 function isUnchangedKitBaselineFile(repoRoot, relPath, cache) {
   const f = String(relPath || "").replace(/\\/g, "/");
@@ -34399,9 +36241,9 @@ function isUnchangedKitBaselineFile(repoRoot, relPath, cache) {
   } else {
     files = null;
     try {
-      const manifestAbs = import_node_path7.default.join(repoRoot, "docs/00-governance/kit-manifest.json");
-      if (import_node_fs6.default.existsSync(manifestAbs)) {
-        const parsed = JSON.parse(import_node_fs6.default.readFileSync(manifestAbs, "utf8"));
+      const manifestAbs = import_node_path10.default.join(repoRoot, "docs/00-governance/kit-manifest.json");
+      if (import_node_fs9.default.existsSync(manifestAbs)) {
+        const parsed = JSON.parse(import_node_fs9.default.readFileSync(manifestAbs, "utf8"));
         if (parsed && parsed.files && typeof parsed.files === "object") files = parsed.files;
       }
     } catch {
@@ -34410,12 +36252,17 @@ function isUnchangedKitBaselineFile(repoRoot, relPath, cache) {
     cache.set(repoRoot, files);
   }
   if (!files) return false;
-  const entry = files[f];
+  let entry = files[f];
+  if (!entry) {
+    const lf = f.toLowerCase();
+    const key = Object.keys(files).find((k) => k.toLowerCase() === lf);
+    if (key) entry = files[key];
+  }
   if (!entry || !entry.kitSha256) return false;
   try {
-    const abs = import_node_path7.default.join(repoRoot, f);
-    if (!import_node_fs6.default.existsSync(abs) || !import_node_fs6.default.statSync(abs).isFile()) return false;
-    const sha = import_node_crypto6.default.createHash("sha256").update(import_node_fs6.default.readFileSync(abs)).digest("hex");
+    const abs = import_node_path10.default.join(repoRoot, f);
+    if (!import_node_fs9.default.existsSync(abs) || !import_node_fs9.default.statSync(abs).isFile()) return false;
+    const sha = import_node_crypto9.default.createHash("sha256").update(import_node_fs9.default.readFileSync(abs)).digest("hex");
     return String(entry.kitSha256).toLowerCase() === sha;
   } catch {
     return false;
@@ -34446,24 +36293,26 @@ function normalizeSeedText(text5) {
 }
 function isUnchangedGovernanceSeed(repoRoot, relPath) {
   const f = String(relPath || "").replace(/\\/g, "/");
-  const tplName = GOVERNANCE_SEED_TEMPLATES[f];
+  const fl = f.toLowerCase();
+  const seedKey = Object.keys(GOVERNANCE_SEED_TEMPLATES).find((k) => k.toLowerCase() === fl);
+  const tplName = seedKey ? GOVERNANCE_SEED_TEMPLATES[seedKey] : "";
   if (!tplName) return false;
-  const abs = import_node_path7.default.join(repoRoot, f);
-  if (!import_node_fs6.default.existsSync(abs) || !import_node_fs6.default.statSync(abs).isFile()) return false;
+  const abs = import_node_path10.default.join(repoRoot, f);
+  if (!import_node_fs9.default.existsSync(abs) || !import_node_fs9.default.statSync(abs).isFile()) return false;
   let actual;
   try {
-    actual = normalizeSeedText(import_node_fs6.default.readFileSync(abs, "utf8"));
+    actual = normalizeSeedText(import_node_fs9.default.readFileSync(abs, "utf8"));
   } catch {
     return false;
   }
   const candidates2 = [normalizeSeedText(INIT_DEFAULT_CONFIG_TEXT)];
   const tplCandidates = [
-    import_node_path7.default.join(repoRoot, "docs", "00-governance", "governance-seeds", tplName),
-    import_node_path7.default.join(repoRoot, "docs", "00-governance", "governance-seeds", tplName.replace(/\.template$/, ""))
+    import_node_path10.default.join(repoRoot, "docs", "00-governance", "governance-seeds", tplName),
+    import_node_path10.default.join(repoRoot, "docs", "00-governance", "governance-seeds", tplName.replace(/\.template$/, ""))
   ];
   for (const p of tplCandidates) {
     try {
-      if (import_node_fs6.default.existsSync(p) && import_node_fs6.default.statSync(p).isFile()) candidates2.push(normalizeSeedText(import_node_fs6.default.readFileSync(p, "utf8")));
+      if (import_node_fs9.default.existsSync(p) && import_node_fs9.default.statSync(p).isFile()) candidates2.push(normalizeSeedText(import_node_fs9.default.readFileSync(p, "utf8")));
     } catch {
     }
   }
@@ -34491,10 +36340,10 @@ function isAppendOnlyText(first, second) {
   return true;
 }
 function isLeaseFileConsistentWithAudit(repoRoot, rel2) {
-  const m = /^\.sdlc\/runs\/([^/]+)\.yaml$/.exec(rel2);
+  const m = /^\.sdlc\/runs\/([^/]+)\.yaml$/i.exec(rel2);
   if (!m) return { ok: false, reason: "非租约文件写入 .sdlc/runs（受保护工具产物目录）" };
   const runId = m[1];
-  const lease = readSimpleYaml(import_node_path7.default.join(repoRoot, rel2));
+  const lease = readSimpleYaml(import_node_path10.default.join(repoRoot, rel2));
   if (!lease) return { ok: false, reason: `租约文件 ${rel2} 无法解析` };
   if (String(lease.run_id || "") !== runId) return { ok: false, reason: `租约 run_id=${lease.run_id || "(空)"} 与文件名不一致` };
   const ev = findLeaseIssuanceAudit(repoRoot, runId);
@@ -34506,52 +36355,69 @@ function isLeaseFileConsistentWithAudit(repoRoot, rel2) {
 }
 function verifyToolArtifactChange(repoRoot, rel2, opts) {
   const f = rel2.replace(/\\/g, "/");
+  const fl = f.toLowerCase();
   if (isGateInternalLedgerPath(f)) return { exempt: true };
   const getAudit = () => {
     if (!opts.auditCache.value) opts.auditCache.value = verifyAuditLog(repoRoot);
     return opts.auditCache.value;
   };
-  if (f === ".sdlc/approval-audit.jsonl") {
+  if (fl.startsWith(".sdlc/exceptions/")) {
+    if (!/^\.sdlc\/exceptions\/[^/]+\.json$/i.test(f)) {
+      return { exempt: false, reason: "例外目录仅允许经签名的例外记录 JSON（.sdlc/exceptions/EX-*.json）" };
+    }
+    const abs = import_node_path10.default.join(repoRoot, f);
+    if (!import_node_fs9.default.existsSync(abs)) return { exempt: false, reason: "例外记录文件不存在或无法校验" };
+    const vr = validateExceptionRecord(repoRoot, abs);
+    if (!vr.ok) return { exempt: false, reason: `例外记录校验失败（${vr.rule_id || "EXCEPTION-INVALID"}）：${vr.message}` };
+    return { exempt: true };
+  }
+  if (fl === ".sdlc/approval-audit.jsonl") {
     if (opts.newFile) return { exempt: true };
-    const abs = import_node_path7.default.join(repoRoot, f);
-    if (!import_node_fs6.default.existsSync(abs)) return { exempt: true };
+    const abs = import_node_path10.default.join(repoRoot, f);
+    if (!import_node_fs9.default.existsSync(abs)) return { exempt: true };
     const baseText = gitRefFileText(repoRoot, opts.ref || "HEAD", f, opts.gitRefCache);
-    if (baseText !== null && !isAppendOnlyText(baseText, import_node_fs6.default.readFileSync(abs, "utf8"))) {
+    if (baseText !== null && !isAppendOnlyText(baseText, import_node_fs9.default.readFileSync(abs, "utf8"))) {
       return { exempt: false, reason: "批准审计日志相对基线非追加式修改（被重写/截断）" };
     }
     return { exempt: true };
   }
-  if (f === ".sdlc/audit/events.jsonl") {
+  if (fl === ".sdlc/audit/events.jsonl") {
     const audit = getAudit();
     if (!audit.ok) return { exempt: false, reason: `审计链/锚点校验失败：${audit.message}` };
     if (!opts.newFile) {
-      const abs = import_node_path7.default.join(repoRoot, f);
+      const abs = import_node_path10.default.join(repoRoot, f);
       const baseText = gitRefFileText(repoRoot, opts.ref || "HEAD", f, opts.gitRefCache);
-      if (baseText !== null && import_node_fs6.default.existsSync(abs) && !isAppendOnlyText(baseText, import_node_fs6.default.readFileSync(abs, "utf8"))) {
+      if (baseText !== null && import_node_fs9.default.existsSync(abs) && !isAppendOnlyText(baseText, import_node_fs9.default.readFileSync(abs, "utf8"))) {
         return { exempt: false, reason: "审计日志相对基线非追加式修改（历史事件被重写/截断）" };
       }
     }
     return { exempt: true };
   }
-  if (f.startsWith(".sdlc/audit/")) {
+  if (fl.startsWith(".sdlc/audit/")) {
     const audit = getAudit();
     if (!audit.ok) return { exempt: false, reason: `审计链/锚点校验失败：${audit.message}` };
     if (!opts.newFile) return { exempt: false, reason: "已跟踪审计产物被修改（工作区与基线不一致）" };
     return { exempt: true };
   }
-  if (f.startsWith(".sdlc/runs/")) {
+  if (fl.startsWith(".sdlc/runs/")) {
     const audit = getAudit();
     if (!audit.ok) return { exempt: false, reason: `审计链/锚点校验失败：${audit.message}` };
     const leaseRes = isLeaseFileConsistentWithAudit(repoRoot, f);
     if (!leaseRes.ok) return { exempt: false, reason: leaseRes.reason };
     return { exempt: true };
   }
+  if (fl.startsWith(".sdlc/cache/mcp/")) {
+    if (opts.newFile) return { exempt: true };
+    const baseText = gitRefFileText(repoRoot, opts.ref || "HEAD", f, opts.gitRefCache);
+    if (baseText === null) return { exempt: true };
+    return { exempt: false, reason: "已跟踪 MCP 缓存文件被修改（缓存目录应加入 .gitignore，不得作为事实来源提交）" };
+  }
   if (/\.jsonl$/i.test(f)) {
     if (opts.newFile) return { exempt: true };
-    const abs = import_node_path7.default.join(repoRoot, f);
-    if (!import_node_fs6.default.existsSync(abs)) return { exempt: true };
+    const abs = import_node_path10.default.join(repoRoot, f);
+    if (!import_node_fs9.default.existsSync(abs)) return { exempt: true };
     const baseText = gitRefFileText(repoRoot, opts.ref || "HEAD", f, opts.gitRefCache);
-    if (baseText !== null && !isAppendOnlyText(baseText, import_node_fs6.default.readFileSync(abs, "utf8"))) {
+    if (baseText !== null && !isAppendOnlyText(baseText, import_node_fs9.default.readFileSync(abs, "utf8"))) {
       return { exempt: false, reason: "已跟踪工具产物 jsonl 账本相对基线非追加式修改（历史记录被重写/截断）" };
     }
     return { exempt: true };
@@ -34825,7 +36691,7 @@ function runScopeGateRules(ctx, opts = {}) {
     const cands = ctx.docsByCode.get(tcArg) || [];
     taskDoc = cands.find((d) => d.type === "TASK");
     if (!taskDoc) {
-      taskDoc = ctx.docs.find((d) => d.type === "TASK" && (d.relPath === opts.taskCode || import_node_path7.default.resolve(ctx.repoRoot, d.relPath) === import_node_path7.default.resolve(ctx.repoRoot, tcArg)));
+      taskDoc = ctx.docs.find((d) => d.type === "TASK" && (d.relPath === opts.taskCode || import_node_path10.default.resolve(ctx.repoRoot, d.relPath) === import_node_path10.default.resolve(ctx.repoRoot, tcArg)));
     }
   } else {
     push2(ctx.docs.find((d) => d.type === "TASK") || "docs/tasks", 1, "EXEC-SCOPE-GATE 必须通过 --task 显式指定任务包编号或路径（存在多个任务包时禁止默认取第一个 TASK）");
@@ -34852,9 +36718,10 @@ function runScopeGateRules(ctx, opts = {}) {
   const normalizeGlobSet = (arr) => Array.from(new Set(arr.map((g) => g.replace(/\\/g, "/").replace(/^\.\//, "").trim()))).sort();
   const fmN = normalizeGlobSet(fmScopes);
   const tbN = normalizeGlobSet(tableScopes);
+  const globSetKey = (arr) => JSON.stringify(arr.map((g) => g.toLowerCase()).sort());
   if (fmN.length === 0 || tbN.length === 0) {
     push2(taskDoc, 1, "任务包必须同时提供非空 frontmatter write_scope 数组与 §5 允许写入范围表（禁止无写权限边界执行）");
-  } else if (JSON.stringify(fmN) !== JSON.stringify(tbN)) {
+  } else if (globSetKey(fmN) !== globSetKey(tbN)) {
     push2(taskDoc, 1, `frontmatter write_scope（${fmN.join(", ")}）与 §5 写权限表（${tbN.join(", ")}）不一致（需由生成器/起草者保持同步）`);
   }
   const allowedGlobs = fmN.length > 0 ? fmN : tbN;
@@ -34869,11 +36736,11 @@ function runScopeGateRules(ctx, opts = {}) {
   const allowedCommandsRaw = taskDoc.frontmatter.allowed_commands;
   const deniedActionsRaw = taskDoc.frontmatter.denied_actions;
   const envRaw = taskDoc.frontmatter.environment;
-  const strictShape = import_node_fs6.default.existsSync(import_node_path7.default.join(ctx.repoRoot, ".sdlc", "actors.yaml"));
+  const strictShape = import_node_fs9.default.existsSync(import_node_path10.default.join(ctx.repoRoot, ".sdlc", "actors.yaml"));
   if (strictShape) {
     if (docScopes.length === 0) push2(taskDoc, 1, "TASK 缺少非空 frontmatter doc_scope（允许写入的文档 glob，例如 docs/tasks/**）；文档写入同样受约束");
     for (const g of docScopes) {
-      if (!/^docs\//.test(g)) push2(taskDoc, 1, `doc_scope 仅允许指向 docs/ 下的文档路径，非法 glob：${g}`);
+      if (!/^docs\//i.test(g)) push2(taskDoc, 1, `doc_scope 仅允许指向 docs/ 下的文档路径，非法 glob：${g}`);
     }
     if (!Array.isArray(allowedCommandsRaw) || allowedCommandsRaw.length === 0) push2(taskDoc, 1, "TASK 缺少非空 allowed_commands（允许执行命令白名单/前缀，例如 npm test、node --test）");
     if (!Array.isArray(deniedActionsRaw) || deniedActionsRaw.length === 0) push2(taskDoc, 1, "TASK 缺少非空 denied_actions（禁止动作清单，例如 production-deploy、credential-access）");
@@ -34886,70 +36753,100 @@ function runScopeGateRules(ctx, opts = {}) {
   const tamperReasons = /* @__PURE__ */ new Map();
   const auditCache = {};
   const gitRefCache = /* @__PURE__ */ new Map();
+  const relPosix = (abs) => {
+    const relRaw = import_node_path10.default.relative(ctx.repoRoot, abs);
+    return import_node_path10.default.sep === "\\" ? relRaw.replace(/\\/g, "/") : relRaw;
+  };
   const addChanged = (raw) => {
-    const rawStr = String(raw || "").trim();
-    if (!rawStr) return;
-    const abs = import_node_path7.default.isAbsolute(rawStr) ? import_node_path7.default.resolve(rawStr) : import_node_path7.default.resolve(ctx.repoRoot, rawStr);
-    const rel2 = import_node_path7.default.relative(ctx.repoRoot, abs).replace(/\\/g, "/");
-    if (!rel2 || rel2.startsWith("..") || import_node_path7.default.isAbsolute(rel2)) {
+    const rawStr = String(raw ?? "");
+    if (rawStr === "") return;
+    const abs = import_node_path10.default.isAbsolute(rawStr) ? import_node_path10.default.resolve(rawStr) : import_node_path10.default.resolve(ctx.repoRoot, rawStr);
+    const rel2 = relPosix(abs);
+    if (!rel2 || rel2.startsWith("..") || import_node_path10.default.isAbsolute(rel2)) {
       push2(taskDoc, 1, `改动文件【${rawStr}】不在项目仓库内（拒绝越界路径匹配）`);
       return;
     }
     changedSet.add(rel2);
   };
-  for (const f of opts.changedFiles || []) addChanged(f);
-  if (opts.base && changedSet.size === 0) {
-    try {
-      const outTxt = (0, import_node_child_process4.execFileSync)("git", ["diff", "--name-only", opts.base], { cwd: ctx.repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-      for (const l of outTxt.split(/\r?\n/)) {
-        if (!l.trim()) continue;
-        const f = l.trim().replace(/\\/g, "/");
-        if (isToolArtifactPath(f)) {
-          const verdict = verifyToolArtifactChange(ctx.repoRoot, f, { newFile: false, ref: opts.base, auditCache, gitRefCache });
-          if (verdict.exempt) continue;
-          tamperReasons.set(f, verdict.reason || "与审计/签发记录或基线不一致");
-          changedSet.add(f);
-          continue;
-        }
-        if (isGateInternalLedgerPath(f)) continue;
-        changedSet.add(f);
-      }
-    } catch (e) {
-      push2(taskDoc, 1, `git diff --name-only ${opts.base} 执行失败：${e.message}`);
+  const recordDiscoveredPath = (rawPath, opts2) => {
+    const f0 = String(rawPath ?? "");
+    if (!f0) return;
+    const abs = import_node_path10.default.resolve(ctx.repoRoot, f0);
+    const rel2 = relPosix(abs);
+    if (!rel2 || rel2.startsWith("..") || import_node_path10.default.isAbsolute(rel2)) {
+      push2(taskDoc, 1, `改动文件【${rawPath}】不在项目仓库内（拒绝越界路径匹配）`);
+      return;
     }
-  }
-  if (!opts.base && (!opts.changedFiles || opts.changedFiles.length === 0)) {
-    try {
-      const outTxt = (0, import_node_child_process4.execFileSync)("git", ["status", "--porcelain=v1", "--untracked-files=all"], { cwd: ctx.repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-      for (const l of outTxt.split(/\r?\n/)) {
-        if (!l.trim()) continue;
-        const statusCode = l.slice(0, 2);
-        let f = l.slice(3).trim();
-        if (f.includes(" -> ")) f = f.split(" -> ").pop().trim();
-        if (f.startsWith('"') && f.endsWith('"') || f.includes("\\")) {
-          try {
-            f = JSON.parse('"' + f.replace(/^"|"$/g, "").replace(/\\/g, "\\\\") + '"');
-          } catch {
+    const f = rel2;
+    if (opts2.source === "status") {
+      if (opts2.untracked && isUnchangedGovernanceSeed(ctx.repoRoot, f)) return;
+      if (isToolArtifactPath(f)) {
+        const verdict = verifyToolArtifactChange(ctx.repoRoot, f, { newFile: opts2.isNewFile, auditCache, gitRefCache });
+        if (verdict.exempt) return;
+        tamperReasons.set(f, verdict.reason || "与审计/签发记录或基线不一致");
+        changedSet.add(f);
+        return;
+      }
+      if (isGateInternalLedgerPath(f)) return;
+      if (opts2.untracked && isUnchangedKitBaselineFile(ctx.repoRoot, f, KIT_BASELINE_CACHE)) return;
+      changedSet.add(f);
+      return;
+    }
+    if (isToolArtifactPath(f)) {
+      const verdict = verifyToolArtifactChange(ctx.repoRoot, f, { newFile: opts2.isNewFile, ref: opts2.baseRef, auditCache, gitRefCache });
+      if (verdict.exempt) return;
+      tamperReasons.set(f, verdict.reason || "与审计/签发记录或基线不一致");
+      changedSet.add(f);
+      return;
+    }
+    if (isGateInternalLedgerPath(f)) return;
+    changedSet.add(f);
+  };
+  for (const f of opts.changedFiles || []) addChanged(f);
+  if (opts.base !== void 0) {
+    const resolvedBase = resolveCommitRef(ctx.repoRoot, opts.base);
+    if (!resolvedBase.ok) {
+      push2(taskDoc, 1, `EXEC-SCOPE-GATE --base 校验失败（fail-closed）：${resolvedBase.message}`);
+    } else {
+      const baseSha = resolvedBase.sha;
+      try {
+        const outTxt = (0, import_node_child_process4.execFileSync)("git", ["diff", "--name-status", "-z", "--find-renames", baseSha], { cwd: ctx.repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 32 * 1024 * 1024 });
+        const tokens = String(outTxt || "").split("\0");
+        for (let i = 0; i < tokens.length; ) {
+          const statusTok = tokens[i++];
+          if (!statusTok) continue;
+          const code3 = statusTok[0];
+          const p1 = tokens[i++] || "";
+          if (code3 === "R" || code3 === "C") {
+            const p2 = tokens[i++] || "";
+            if (p1) recordDiscoveredPath(p1, { source: "base", baseRef: baseSha, statusCode: statusTok, isNewFile: false });
+            if (p2) recordDiscoveredPath(p2, { source: "base", baseRef: baseSha, statusCode: statusTok, isNewFile: true });
+          } else if (p1) {
+            recordDiscoveredPath(p1, { source: "base", baseRef: baseSha, statusCode: statusTok, isNewFile: code3 === "A" });
           }
         }
-        if (!f) continue;
-        const rel2 = f.replace(/\\/g, "/");
-        const isNewFile = statusCode === "??" || statusCode.startsWith("A");
-        if (statusCode === "??" && isUnchangedGovernanceSeed(ctx.repoRoot, rel2)) continue;
-        if (isToolArtifactPath(rel2)) {
-          const verdict = verifyToolArtifactChange(ctx.repoRoot, rel2, { newFile: isNewFile, auditCache, gitRefCache });
-          if (verdict.exempt) continue;
-          tamperReasons.set(rel2, verdict.reason || "与审计/签发记录或基线不一致");
-          changedSet.add(rel2);
-          continue;
-        }
-        if (isGateInternalLedgerPath(rel2)) continue;
-        if (statusCode === "??" && isUnchangedKitBaselineFile(ctx.repoRoot, rel2, KIT_BASELINE_CACHE)) continue;
-        changedSet.add(rel2);
+      } catch (e) {
+        push2(taskDoc, 1, `git diff --name-status -z --find-renames 执行失败（base=${baseSha}）：${e.message}`);
       }
-    } catch {
-      push2(taskDoc, 1, "无法读取 git status 工作区改动；fail-closed 拒绝在无法确认改动范围时放行 preflight（请提供基线或修复 Git 元数据）");
     }
+  }
+  try {
+    const outTxt = (0, import_node_child_process4.execFileSync)("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all"], { cwd: ctx.repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 32 * 1024 * 1024 });
+    const tokens = String(outTxt || "").split("\0");
+    for (let i = 0; i < tokens.length; ) {
+      const entry = tokens[i++];
+      if (!entry) continue;
+      const statusCode = entry.slice(0, 2);
+      const rawPath = entry.slice(3);
+      if (!rawPath) continue;
+      const isRenameCopy = statusCode.includes("R") || statusCode.includes("C");
+      const oldPath = isRenameCopy ? tokens[i++] || "" : "";
+      const isNewFile = statusCode === "??" || statusCode.startsWith("A");
+      recordDiscoveredPath(rawPath, { source: "status", statusCode, isNewFile, untracked: statusCode === "??" });
+      if (oldPath) recordDiscoveredPath(oldPath, { source: "status", statusCode, isNewFile: false, untracked: false });
+    }
+  } catch (e) {
+    push2(taskDoc, 1, "无法读取 git status 工作区改动；fail-closed 拒绝在无法确认改动范围时放行 preflight（即使提供 --files/--base 也不得豁免；请修复 Git 元数据）");
   }
   const upstreamPaths = /* @__PURE__ */ new Set();
   for (const t of taskDoc.tables) {
@@ -34958,14 +36855,33 @@ function runScopeGateRules(ctx, opts = {}) {
       if (li < 0) continue;
       for (const r of t.rows) {
         const loc = (r.cells[li] || "").trim().replace(/`/g, "").split(/[（(]/)[0].trim();
-        if (loc.startsWith("docs/") || loc.startsWith("src/")) upstreamPaths.add(import_node_path7.default.normalize(loc).replace(/\\/g, "/"));
+        const locNorm = loc.replace(/\\/g, "/");
+        if (/^docs\//i.test(locNorm) || /^src\//i.test(locNorm)) upstreamPaths.add(import_node_path10.default.normalize(locNorm).replace(/\\/g, "/").toLowerCase());
       }
     }
   }
   for (const f of Array.from(changedSet).sort()) {
+    const fl = f.toLowerCase();
     if (isGateInternalLedgerPath(f)) continue;
     if (tamperReasons.has(f)) {
-      push2(taskDoc, 1, `改动文件【${f}】属于受保护工具产物/审计目录且未通过一致性校验（${tamperReasons.get(f)}），禁止任务写入或篡改`);
+      push2(taskDoc, 1, `改动文件【${f}】属于受保护工具产物/审计目录（禁改区）且未通过一致性校验（${tamperReasons.get(f)}），禁止任务写入或篡改`);
+      continue;
+    }
+    if (fl.startsWith(".sdlc/cache/mcp/")) {
+      let tracked = false;
+      try {
+        (0, import_node_child_process4.execFileSync)("git", ["ls-files", "--error-unmatch", f], { cwd: ctx.repoRoot, stdio: "ignore" });
+        tracked = true;
+      } catch {
+        tracked = false;
+      }
+      if (!tracked) continue;
+    }
+    if (fl.startsWith(".sdlc/exceptions/")) {
+      const abs = import_node_path10.default.join(ctx.repoRoot, f);
+      const vr = import_node_fs9.default.existsSync(abs) ? validateExceptionRecord(ctx.repoRoot, abs) : { ok: false, rule_id: "EXCEPTION-INVALID", message: "例外记录文件不存在" };
+      if (vr.ok) continue;
+      push2(taskDoc, 1, `改动文件【${f}】属于受保护例外目录且未通过异常记录校验（${vr.rule_id || "EXCEPTION-INVALID"}：${vr.message}），禁止任务写入或篡改`);
       continue;
     }
     if (isProtectedGovernancePath(f)) {
@@ -34976,7 +36892,7 @@ function runScopeGateRules(ctx, opts = {}) {
       push2(taskDoc, 1, `改动文件【${f}】属于受保护工具产物/审计目录（默认变更集仅豁免与审计/签发记录一致的产物），任务包不得写入或篡改`);
       continue;
     }
-    if (upstreamPaths.has(import_node_path7.default.normalize(f).replace(/\\/g, "/"))) {
+    if (upstreamPaths.has(import_node_path10.default.normalize(f).replace(/\\/g, "/").toLowerCase())) {
       const upDoc = ctx.docs.find((u) => u.relPath.toLowerCase() === f.toLowerCase());
       if (upDoc && upDoc.status === "effective") {
         push2(taskDoc, 1, `任务执行期间禁止直接修改已生效上游文档【${f}】（须通过 CR 变更请求审批后由签发器修改）`);
@@ -35042,8 +36958,8 @@ function runTaskBlockedByRule(ctx, taskDoc) {
   const out = [];
   const raw = taskDoc.frontmatter?.blocked_by;
   const deps = asStringList(raw).map((s) => s.trim()).filter(Boolean);
-  const runsDir = import_node_path7.default.join(ctx.repoRoot, ".sdlc", "runs");
-  const leases = import_node_fs6.default.existsSync(runsDir) ? import_node_fs6.default.readdirSync(runsDir).filter((f) => f.endsWith(".yaml")).map((f) => readSimpleYaml(import_node_path7.default.join(runsDir, f))).filter(Boolean) : [];
+  const runsDir = import_node_path10.default.join(ctx.repoRoot, ".sdlc", "runs");
+  const leases = import_node_fs9.default.existsSync(runsDir) ? import_node_fs9.default.readdirSync(runsDir).filter((f) => f.endsWith(".yaml")).map((f) => readSimpleYaml(import_node_path10.default.join(runsDir, f))).filter(Boolean) : [];
   for (const dep of deps) {
     if (!matchesIdKind(dep, "TASK")) {
       out.push(finding("EXEC-TASK-BLOCKED", taskDoc, taskDoc.lineOfKey("blocked_by"), `blocked_by 含非法 TASK 编号：${dep}`));
@@ -35070,7 +36986,7 @@ function runTaskBlockedByRule(ctx, taskDoc) {
   return out;
 }
 
-// tools/gate/src/rules/lint.ts
+// src/rules/lint.ts
 var TYPE_KEYS = Object.keys(DOC_TYPES);
 var COLUMN_KIND_MAP = {
   "对应 FR": ["FR"],
@@ -35161,18 +37077,18 @@ function runLintRules(ctx, docsToCheck, opts) {
       }
     }
     if (spec.filePattern && d.type !== "REVIEW") {
-      const base = import_node_path8.default.basename(d.absPath);
+      const base = import_node_path11.default.basename(d.absPath);
       if (!new RegExp(spec.filePattern, "i").test(base)) {
         push2("LINT-ID-CONSISTENCY", d, 1, `文件名不符合 ${d.type} 命名规则：${base}`, { expected: spec.filePattern, actual: base });
       }
     } else if (spec.filePattern && d.type === "REVIEW") {
-      const base = import_node_path8.default.basename(d.absPath);
+      const base = import_node_path11.default.basename(d.absPath);
       if (!new RegExp(spec.filePattern, "i").test(base)) {
         push2("LINT-ID-CONSISTENCY", d, 1, `评审报告文件名不符合规则：${base}`, { expected: spec.filePattern, actual: base });
       }
     }
     if (spec.idFromFile && d.code) {
-      const base = import_node_path8.default.basename(d.absPath).toLowerCase();
+      const base = import_node_path11.default.basename(d.absPath).toLowerCase();
       const m = new RegExp(spec.idFromFile.regex, "i").exec(base);
       if (m) {
         let expected = String(spec.idFromFile.template).replace(/\{(\d+)U\}/g, (_, n) => (m[Number(n)] || "").toUpperCase()).replace(/\{(\d+)\}/g, (_, n) => m[Number(n)] || "");
@@ -35454,7 +37370,7 @@ function runLintRules(ctx, docsToCheck, opts) {
           if (new RegExp(STATUS.forbiddenSignerCodePattern).test(s.name) || /^[A-Z]{1,5}$/.test(s.name)) {
             push2("LINT-SIGNER-HUMAN", d, d.lineOfKey("评审/确认"), `评审确认人是角色代码/岗位代号（${s.name}）而非自然人姓名`, { expected: "自然人真实姓名（且在 owners.yaml 注册）", actual: s.name });
           }
-          if (!isRealCalendarDate(s.date)) {
+          if (!isRealCalendarDate3(s.date)) {
             push2("LINT-SIGNER-HUMAN", d, d.lineOfKey("评审/确认"), `评审确认日期非法：${s.date}`);
           } else {
             const today = new Date(Date.now() + 8 * 3600 * 1e3).toISOString().slice(0, 10);
@@ -35517,6 +37433,22 @@ function runLintRules(ctx, docsToCheck, opts) {
         checkEffectiveApprovalBinding(d, ctx, push2);
       }
     }
+    if ((d.type === "TC" || d.type === "BUG") && ["reviewed", "locked"].includes(String(d.status || "").toLowerCase()) && strictActorsEnabled(ctx.repoRoot)) {
+      const chain = validateOrchestratedState({
+        repoRoot: ctx.repoRoot,
+        targetRel: d.relPath,
+        targetType: d.type || null,
+        docCode: d.code || null,
+        currentHash: computeContentHash(d.raw),
+        allowedStatuses: ["awaiting_human_review"],
+        requireCard: true,
+        requireHumanCardSignature: true,
+        docAuthor: d.author
+      });
+      if (!chain.ok) {
+        push2("LINT-APPROVAL-STATE", d, d.lineOfKey(spec.statusLabel || "状态"), `${d.type} 状态为 ${d.status} 锁定，但缺少有效的人类签名终审卡评审链（${chain.rule_id || "REVIEW-SELF-NOT-INDEPENDENT"}：${chain.message}）；禁止手改状态为 reviewed，须走 review-submit accept → review-card → review-card-payload → review-card-sign`);
+      }
+    }
     if (d.status === "effective" && Array.isArray(d.frontmatter.upstream)) {
       for (const u of d.frontmatter.upstream) {
         if (!u || typeof u.code !== "string") continue;
@@ -35572,7 +37504,7 @@ function extractAllMatches(text5, kind) {
   for (const m of text5.matchAll(re)) s.add(m[1]);
   return Array.from(s);
 }
-function isRealCalendarDate(s) {
+function isRealCalendarDate3(s) {
   const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return false;
   const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
@@ -35640,9 +37572,9 @@ function checkEffectiveApprovalBinding(d, ctx, push2) {
   if (!reviewRel) {
     push2("GATE-INVALID-APPROVAL", d, 1, "缺少评审报告绑定（frontmatter review.report 为空）");
   } else {
-    const abs = import_node_path8.default.resolve(ctx.repoRoot, reviewRel);
-    const relToRoot = import_node_path8.default.relative(import_node_path8.default.resolve(ctx.repoRoot), abs).replace(/\\/g, "/");
-    if (!relToRoot || relToRoot.startsWith("..") || import_node_path8.default.isAbsolute(relToRoot)) {
+    const abs = import_node_path11.default.resolve(ctx.repoRoot, reviewRel);
+    const relToRoot = import_node_path11.default.relative(import_node_path11.default.resolve(ctx.repoRoot), abs).replace(/\\/g, "/");
+    if (!relToRoot || relToRoot.startsWith("..") || import_node_path11.default.isAbsolute(relToRoot)) {
       push2("GATE-INVALID-APPROVAL", d, 1, `绑定的评审报告路径越出项目仓库：${reviewRel}`);
       return;
     }
@@ -35798,23 +37730,290 @@ function checkReviewReportDoc(d, ctx, push2) {
   }
 }
 
-// tools/gate/src/rules/trace.ts
-var import_node_fs7 = __toESM(require("node:fs"));
-var import_node_path9 = __toESM(require("node:path"));
+// src/rules/trace.ts
+var import_node_fs10 = __toESM(require("node:fs"));
+var import_node_path12 = __toESM(require("node:path"));
 var import_node_child_process5 = require("node:child_process");
-function parseJUnitProvenance(xmlRaw) {
-  const xml = String(xmlRaw || "").replace(/<!--[\s\S]*?-->/g, "");
-  const props = {};
-  for (const m of xml.matchAll(/<property\s+([^>]*?)\/?\s*>/g)) {
-    const attrs = {};
-    for (const am of (m[1] || "").matchAll(/([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*["']([^"']*)["']/g)) attrs[am[1].toLowerCase()] = decodeXml(am[2]).trim();
-    if (attrs.name) props[attrs.name.toLowerCase()] = attrs.value || "";
+function parseXmlTagAttrs(attrRaw) {
+  const attrs = {};
+  const re = /([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  let m;
+  while ((m = re.exec(String(attrRaw || ""))) !== null) {
+    const val = m[2] !== void 0 ? m[2] : m[3] !== void 0 ? m[3] : "";
+    attrs[m[1].toLowerCase()] = decodeXml(val);
   }
+  return attrs;
+}
+function localNameOf(qname) {
+  const s = String(qname || "");
+  return s.slice(s.lastIndexOf(":") + 1).toLowerCase();
+}
+function validateXmlAttrs(attrsRaw, tagPos) {
+  let j = 0;
+  const s = attrsRaw;
+  while (j < s.length) {
+    while (j < s.length && /\s/.test(s[j])) j++;
+    if (j >= s.length) break;
+    const am = /^([A-Za-z_:][A-Za-z0-9_.:-]*)/.exec(s.slice(j));
+    if (!am) return { ok: false, reason: `XML 属性无法解析（位置 ${tagPos} 附近）` };
+    j += am[0].length;
+    while (j < s.length && /\s/.test(s[j])) j++;
+    if (s[j] !== "=") return { ok: false, reason: `XML 属性缺少 =（位置 ${tagPos} 附近）` };
+    j++;
+    while (j < s.length && /\s/.test(s[j])) j++;
+    const q = s[j];
+    if (q !== '"' && q !== "'") return { ok: false, reason: `XML 属性值必须加引号（位置 ${tagPos} 附近）` };
+    const endQ = s.indexOf(q, j + 1);
+    if (endQ < 0) return { ok: false, reason: `XML 属性值引号未闭合（位置 ${tagPos} 附近）` };
+    const val = s.slice(j + 1, endQ);
+    if (/<!--|<!\[CDATA\[|<!DOCTYPE|<\?/i.test(val)) {
+      return { ok: false, reason: `XML 属性值不得包含注释/CDATA/PI/DOCTYPE（位置 ${tagPos} 附近）` };
+    }
+    j = endQ + 1;
+  }
+  return { ok: true };
+}
+function scanDoctype(xml, start) {
+  const n = xml.length;
+  let i = start + "<!DOCTYPE".length;
+  if (!/\s/.test(xml[i] || "")) return { ok: false, end: start, reason: `DOCTYPE 声明缺少空白（位置 ${start} 附近）` };
+  let quote = null;
+  let subsetDepth = 0;
+  let subsetSeen = false;
+  let nameSeen = false;
+  while (i < n) {
+    const ch = xml[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      i++;
+      continue;
+    }
+    if (subsetDepth > 0) {
+      if (ch === "[") {
+        subsetDepth++;
+        i++;
+        continue;
+      }
+      if (ch === "]") {
+        subsetDepth--;
+        i++;
+        if (subsetDepth === 0) subsetSeen = true;
+        continue;
+      }
+      if (ch === "<") {
+        if (xml.startsWith("<!--", i)) {
+          const end = xml.indexOf("-->", i + 4);
+          if (end < 0) return { ok: false, end: start, reason: `DOCTYPE 内注释未闭合（位置 ${i} 附近）` };
+          i = end + 3;
+          continue;
+        }
+        if (xml.startsWith("<?", i)) {
+          const end = xml.indexOf("?>", i + 2);
+          if (end < 0) return { ok: false, end: start, reason: `DOCTYPE 内处理指令未闭合（位置 ${i} 附近）` };
+          i = end + 2;
+          continue;
+        }
+        if (xml.startsWith("<!", i)) {
+          let j = i + 2;
+          let q = null;
+          let innerDepth = 0;
+          let found = false;
+          while (j < n) {
+            const c = xml[j];
+            if (q) {
+              if (c === q) q = null;
+              j++;
+              continue;
+            }
+            if (c === '"' || c === "'") {
+              q = c;
+              j++;
+              continue;
+            }
+            if (c === "<") return { ok: false, end: start, reason: `DOCTYPE 内部声明包含非法 '<'（位置 ${j} 附近）` };
+            if (c === "[") {
+              innerDepth++;
+              j++;
+              continue;
+            }
+            if (c === "]") {
+              if (innerDepth === 0) return { ok: false, end: start, reason: `DOCTYPE 内部声明括号不平衡（位置 ${j} 附近）` };
+              innerDepth--;
+              j++;
+              continue;
+            }
+            if (c === ">" && innerDepth === 0) {
+              found = true;
+              j++;
+              break;
+            }
+            j++;
+          }
+          if (!found) return { ok: false, end: start, reason: `DOCTYPE 内部声明未闭合（位置 ${i} 附近）` };
+          i = j;
+          continue;
+        }
+        return { ok: false, end: start, reason: `DOCTYPE 内部子集包含非法 '<'（位置 ${i} 附近）` };
+      }
+      i++;
+      continue;
+    }
+    if (subsetSeen) {
+      if (ch === ">") return { ok: true, end: i + 1 };
+      if (!/\s/.test(ch)) return { ok: false, end: start, reason: `DOCTYPE 内部子集之后存在非法字符（位置 ${i} 附近）` };
+      i++;
+      continue;
+    }
+    if (!nameSeen) {
+      if (/\s/.test(ch)) {
+        i++;
+        continue;
+      }
+      const nm = /^([A-Za-z_:][A-Za-z0-9_.:-]*)/.exec(xml.slice(i));
+      if (!nm) return { ok: false, end: start, reason: `DOCTYPE 缺少合法根元素名（位置 ${i} 附近）` };
+      nameSeen = true;
+      i += nm[0].length;
+      continue;
+    }
+    if (ch === "[") {
+      if (subsetSeen) return { ok: false, end: start, reason: `DOCTYPE 内部子集重复（位置 ${i} 附近）` };
+      subsetDepth = 1;
+      i++;
+      continue;
+    }
+    if (ch === "]") return { ok: false, end: start, reason: `DOCTYPE 出现多余 ']'（位置 ${i} 附近）` };
+    if (ch === "<") return { ok: false, end: start, reason: `DOCTYPE 内出现非法 '<'（位置 ${i} 附近）` };
+    if (ch === ">") return { ok: true, end: i + 1 };
+    i++;
+  }
+  return { ok: false, end: start, reason: `DOCTYPE 未闭合（位置 ${start} 附近）` };
+}
+function scanXmlDocument(xmlRaw) {
+  const xml = String(xmlRaw || "").replace(/^\uFEFF/, "");
+  const tokens = [];
+  if (!xml.trim()) return { ok: false, reason: "XML 为空", tokens };
+  if (!/<[A-Za-z_]/.test(xml)) return { ok: false, reason: "不是 XML 文本（未发现标签）", tokens };
+  const stack = [];
+  let rootName = "";
+  let rootStarted = false;
+  let rootClosed = false;
+  let seenDoctype = false;
+  let i = 0;
+  const n = xml.length;
+  const fail = (reason) => ({ ok: false, reason, tokens, rootName });
+  while (i < n) {
+    if (xml[i] !== "<") {
+      const nextLt = xml.indexOf("<", i);
+      const chunk = nextLt < 0 ? xml.slice(i) : xml.slice(i, nextLt);
+      if (stack.length === 0 && chunk.trim()) {
+        return fail(rootStarted ? "XML 根元素之后存在多余内容" : "XML 根元素之前存在非法文本");
+      }
+      if (nextLt < 0) break;
+      i = nextLt;
+    }
+    if (xml.startsWith("<!--", i)) {
+      const end2 = xml.indexOf("-->", i + 4);
+      if (end2 < 0) return fail(`XML 注释未闭合（位置 ${i} 附近）`);
+      i = end2 + 3;
+      continue;
+    }
+    if (xml.startsWith("<![CDATA[", i)) {
+      if (stack.length === 0) return fail(`CDATA 仅允许出现在根元素内部（位置 ${i} 附近）`);
+      const end2 = xml.indexOf("]]>", i + 9);
+      if (end2 < 0) return fail(`XML CDATA 未闭合（位置 ${i} 附近）`);
+      i = end2 + 3;
+      continue;
+    }
+    if (xml.startsWith("<?", i)) {
+      const end2 = xml.indexOf("?>", i + 2);
+      if (end2 < 0) return fail(`XML 处理指令未闭合（位置 ${i} 附近）`);
+      i = end2 + 2;
+      continue;
+    }
+    if (xml.startsWith("<!DOCTYPE", i)) {
+      if (stack.length > 0) return fail(`DOCTYPE 仅允许出现在根元素之前的 prolog（位置 ${i} 附近）`);
+      if (rootStarted || rootClosed) return fail(`DOCTYPE 仅允许出现在根元素之前（位置 ${i} 附近）`);
+      if (seenDoctype) return fail(`XML DOCTYPE 重复声明（位置 ${i} 附近）`);
+      const doc = scanDoctype(xml, i);
+      if (!doc.ok) return fail(doc.reason || "DOCTYPE 声明非法");
+      seenDoctype = true;
+      i = doc.end;
+      continue;
+    }
+    if (xml.startsWith("<!", i)) return fail(`XML 声明无法解析（位置 ${i} 附近）`);
+    if (xml[i + 1] === "/") {
+      if (rootClosed) return fail(`XML 根元素之后存在多余标签（位置 ${i} 附近）`);
+      const cm = /^<\/([A-Za-z_:][A-Za-z0-9_.:-]*)\s*>/.exec(xml.slice(i));
+      if (!cm) return fail(`XML 标签无法解析（位置 ${i} 附近）`);
+      const name2 = cm[1];
+      if (!stack.length) return fail(`XML 标签不匹配：</${name2}>`);
+      if (stack[stack.length - 1] !== name2) return fail(`XML 标签不匹配：</${name2}>`);
+      stack.pop();
+      tokens.push({ kind: "close", name: name2, localName: localNameOf(name2), attrsRaw: "", attrs: {}, start: i, end: i + cm[0].length });
+      i += cm[0].length;
+      if (!stack.length) rootClosed = true;
+      continue;
+    }
+    if (rootClosed) return fail(`XML 根元素之后存在多余标签（位置 ${i} 附近）`);
+    const om = /^<([A-Za-z_:][A-Za-z0-9_.:-]*)/.exec(xml.slice(i));
+    if (!om) return fail(`XML 标签无法解析（位置 ${i} 附近）`);
+    const name = om[1];
+    const end = findTagEnd(xml, i);
+    if (end < 0) return fail(`XML 标签未闭合或包含非法标记（位置 ${i} 附近）`);
+    const inner = xml.slice(i + om[0].length, end);
+    if (/<!--|<!\[CDATA\[|<!DOCTYPE|<\?/i.test(name) || /<!--|<!\[CDATA\[|<!DOCTYPE|<\?/i.test(inner)) {
+      return fail(`XML 标签内不得包含注释/CDATA/PI/DOCTYPE（位置 ${i} 附近）`);
+    }
+    const selfClosing = /\/\s*$/.test(inner);
+    const attrsRaw = selfClosing ? inner.replace(/\/\s*$/, "") : inner;
+    const attrCheck = validateXmlAttrs(attrsRaw, i);
+    if (!attrCheck.ok) return fail(attrCheck.reason || `XML 属性非法（位置 ${i} 附近）`);
+    const attrs = parseXmlTagAttrs(attrsRaw);
+    if (!rootStarted) {
+      rootStarted = true;
+      rootName = name;
+      if (!/^(testsuite|testsuites)$/.test(rootName)) return fail("XML 根元素必须为 testsuite 或 testsuites");
+    }
+    tokens.push({ kind: selfClosing ? "selfclose" : "open", name, localName: localNameOf(name), attrsRaw, attrs, start: i, end: end + 1 });
+    if (selfClosing) {
+      if (!stack.length) rootClosed = true;
+    } else {
+      stack.push(name);
+    }
+    i = end + 1;
+  }
+  if (stack.length) return fail(`XML 标签未闭合：<${stack[stack.length - 1]}>`);
+  if (!rootStarted || !rootName) return fail("XML 根元素必须为 testsuite 或 testsuites");
+  if (!rootClosed) return fail("XML 未正常闭合根元素");
+  return { ok: true, tokens, rootName };
+}
+function junitBadTags(xmlRaw) {
+  const out = /* @__PURE__ */ new Set();
+  for (const tok of scanXmlDocument(xmlRaw).tokens) {
+    if (tok.kind === "close") continue;
+    if (tok.localName === "failure" || tok.localName === "error" || tok.localName === "skipped") out.add(tok.localName);
+  }
+  return Array.from(out);
+}
+function parseJUnitProvenance(xmlRaw) {
+  const scan = scanXmlDocument(xmlRaw);
+  const props = {};
   const suiteAttrs = {};
-  for (const m of xml.matchAll(/<(?:testsuite|testsuites)\s+([^>]*?)>/g)) {
-    for (const am of (m[1] || "").matchAll(/([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*["']([^"']*)["']/g)) {
-      const k = am[1].toLowerCase();
-      if (!(k in suiteAttrs)) suiteAttrs[k] = decodeXml(am[2]).trim();
+  if (scan.ok) {
+    for (const tok of scan.tokens) {
+      if (tok.kind === "close") continue;
+      if (tok.localName === "property") {
+        if (tok.attrs.name) props[String(tok.attrs.name).trim().toLowerCase()] = String(tok.attrs.value || "").trim();
+      } else if (tok.localName === "testsuite" || tok.localName === "testsuites") {
+        for (const [k, v] of Object.entries(tok.attrs)) {
+          if (!(k in suiteAttrs)) suiteAttrs[k] = String(v).trim();
+        }
+      }
     }
   }
   const pick = (...keys) => {
@@ -35855,13 +38054,90 @@ function evaluateJunitProvenance(xmlRaw, expectedCommit, requireCi = true) {
   if (!compatible) return { ok: false, rule_id: "TRACE-EVIDENCE-COMMIT-MISMATCH", message: `JUnit 证据的 commit=${prov.commit} 与当前待验证 commit=${expectedCommit} 不一致（过时或非同一次构建的测试证据）`, provenance: prov };
   return { ok: true, provenance: prov };
 }
+function findTagEnd(xml, start) {
+  let quote = null;
+  for (let i = start + 1; i < xml.length; i++) {
+    const ch = xml[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i;
+    } else if (ch === "<") {
+      return -1;
+    }
+  }
+  return -1;
+}
+function checkWellFormedXml(xmlRaw) {
+  const scan = scanXmlDocument(xmlRaw);
+  return scan.ok ? { ok: true } : { ok: false, reason: scan.reason };
+}
+function validateJunitLintEvidence(ctx, opts, targetDocs = []) {
+  const out = [];
+  const source = String(opts.junit || "").trim();
+  if (!source) return out;
+  const anchor = targetDocs[0] || ctx.docs[0] || "docs";
+  const relLabel = import_node_path12.default.isAbsolute(source) ? import_node_path12.default.relative(ctx.repoRoot, source).replace(/\\/g, "/") : source.replace(/\\/g, "/");
+  const push2 = (ruleId, msg, extra = {}) => out.push(finding(ruleId, anchor, 1, msg, extra));
+  const abs = import_node_path12.default.resolve(import_node_path12.default.isAbsolute(source) ? source : import_node_path12.default.resolve(ctx.repoRoot, source));
+  if (!import_node_fs10.default.existsSync(abs)) {
+    push2("TRACE-COVERAGE-JUNIT", `--junit 指定文件不存在：${relLabel}`);
+    return out;
+  }
+  try {
+    if (!import_node_fs10.default.statSync(abs).isFile()) {
+      push2("TRACE-COVERAGE-JUNIT", `--junit 指定路径不是 XML 文件：${relLabel}`);
+      return out;
+    }
+  } catch (e) {
+    push2("TRACE-COVERAGE-JUNIT", `--junit 无法读取：${relLabel}（${e.message}）`);
+    return out;
+  }
+  let raw = "";
+  try {
+    raw = import_node_fs10.default.readFileSync(abs, "utf8");
+  } catch (e) {
+    push2("TRACE-COVERAGE-JUNIT", `--junit 无法读取：${relLabel}（${e.message}）`);
+    return out;
+  }
+  if (!raw.trim()) {
+    push2("TRACE-COVERAGE-JUNIT", `--junit 文件为空：${relLabel}`);
+    return out;
+  }
+  const wf = checkWellFormedXml(raw);
+  if (!wf.ok) {
+    push2("TRACE-COVERAGE-JUNIT", `--junit XML 无法解析：${relLabel}（${wf.reason}）`);
+    return out;
+  }
+  const cases = parseJUnitXml(raw);
+  if (cases.length === 0) {
+    push2("TRACE-COVERAGE-JUNIT", `--junit XML 中无 testcase：${relLabel}`);
+    return out;
+  }
+  const badTags = junitBadTags(raw);
+  const failedCount = cases.filter((c) => !c.passed).length;
+  if (badTags.length > 0 || failedCount > 0) {
+    const reason = badTags.length > 0 ? `包含 ${badTags.join("/")} 标签（失败/错误/跳过数=${failedCount}/${cases.length}）` : `存在未通过 testcase（${failedCount}/${cases.length}）`;
+    push2("TRACE-COVERAGE-JUNIT", `--junit 测试结果未通过：${relLabel} ${reason}`);
+  }
+  if (opts.requireJunitProvenance || opts.requireCi) {
+    const expected = resolveExpectedCommit(ctx, opts);
+    const prov = evaluateJunitProvenance(raw, expected, opts.requireCi !== false);
+    if (!prov.ok) {
+      push2(prov.rule_id || "TRACE-JUNIT-UNATTESTED", `${prov.message}（证据文件 ${relLabel}）`);
+    }
+  }
+  return out;
+}
 function verifyJunitProvenance(ctx, files, opts, anchor, line, pushOn) {
   const expected = resolveExpectedCommit(ctx, opts);
   for (const f of files) {
-    const rel2 = import_node_path9.default.relative(ctx.repoRoot, f).replace(/\\/g, "/");
+    const rel2 = import_node_path12.default.relative(ctx.repoRoot, f).replace(/\\/g, "/");
     let xml = "";
     try {
-      xml = import_node_fs7.default.readFileSync(f, "utf8");
+      xml = import_node_fs10.default.readFileSync(f, "utf8");
     } catch {
       continue;
     }
@@ -35879,7 +38155,7 @@ function resolveTrDocs(cell, ctx) {
   }
   for (const d of ctx.docs) {
     if (d.type !== "TR") continue;
-    const base = import_node_path9.default.basename(d.relPath);
+    const base = import_node_path12.default.basename(d.relPath);
     if (s.includes(base) || d.code && s.includes(d.code)) found.set(d.absPath, d);
   }
   return Array.from(found.values());
@@ -35916,30 +38192,30 @@ function runTraceRules(ctx, opts = {}) {
       { field: "关联技术方案", kinds: ["TD"], docCodeKind: true },
       { field: "关联接口项", kinds: ["IF"], docCodeKind: false, tableRowKind: "IF" }
     ];
-    for (const fs22 of fieldSpecs) {
-      const specRequires = (d.spec?.requiredFields || {})[fs22.field] !== void 0;
-      const val = d.fields[fs22.field];
+    for (const fs24 of fieldSpecs) {
+      const specRequires = (d.spec?.requiredFields || {})[fs24.field] !== void 0;
+      const val = d.fields[fs24.field];
       if (val === void 0 && !specRequires) continue;
       const vals = Array.isArray(val) ? val : [val ?? ""];
       const joined = vals.map((x) => String(x ?? "")).join(" ");
       if (!joined.trim()) continue;
       const canonical3 = [];
-      for (const k of fs22.kinds) canonical3.push(...extractIds(joined, k));
+      for (const k of fs24.kinds) canonical3.push(...extractIds(joined, k));
       const uniq = Array.from(new Set(canonical3));
       if (uniq.length === 0) {
-        pushOn("TRACE-GRAPH-FIELDS-ONLY", d, d.lineOfKey(fs22.field), `结构化上游字段【${fs22.field}】未包含合法的 ${fs22.kinds.join("/")} 编号：实际=${joined}`, { expected: fs22.kinds.join("/"), actual: joined });
+        pushOn("TRACE-GRAPH-FIELDS-ONLY", d, d.lineOfKey(fs24.field), `结构化上游字段【${fs24.field}】未包含合法的 ${fs24.kinds.join("/")} 编号：实际=${joined}`, { expected: fs24.kinds.join("/"), actual: joined });
         continue;
       }
       for (const id of uniq) {
         let exists = false;
-        if (fs22.docCodeKind) {
+        if (fs24.docCodeKind) {
           const docs = ctx.docsByCode.get(id) || [];
           exists = docs.some((x) => x.status !== "deprecated");
         } else {
-          exists = (ctx.rowDefs.get(id) || []).some((o) => !fs22.tableRowKind || o.kind === fs22.tableRowKind) || ctx.validIds.has(id);
+          exists = (ctx.rowDefs.get(id) || []).some((o) => !fs24.tableRowKind || o.kind === fs24.tableRowKind) || ctx.validIds.has(id);
         }
         if (!exists) {
-          pushOn("TRACE-GRAPH-FIELDS-ONLY", d, d.lineOfKey(fs22.field), `字段【${fs22.field}】引用的上游编号 ${id} 不存在或已废弃（结构化字段引用解析失败）`, { expected: "存在的上游编号", actual: id });
+          pushOn("TRACE-GRAPH-FIELDS-ONLY", d, d.lineOfKey(fs24.field), `字段【${fs24.field}】引用的上游编号 ${id} 不存在或已废弃（结构化字段引用解析失败）`, { expected: "存在的上游编号", actual: id });
         }
       }
     }
@@ -36179,56 +38455,62 @@ function decodeXml(s) {
   return s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 function parseJUnitXml(xmlRaw) {
-  const xml = xmlRaw.replace(/<!--[\s\S]*?-->/g, "");
-  const tagRe = /<\/?([A-Za-z_:][A-Za-z0-9_.:-]*)(\s[^>]*)?(\/?)>/g;
-  const suiteStack = [];
+  const scan = scanXmlDocument(xmlRaw);
+  if (!scan.ok) return [];
+  const xml = String(xmlRaw || "").replace(/^\uFEFF/, "");
   const cases = [];
-  let m;
-  while ((m = tagRe.exec(xml)) !== null) {
-    const tagName = m[1];
-    const closing = m[0].startsWith("</");
-    const selfClosing = m[3] === "/";
-    const attrStr = m[2] || "";
-    const attrs = {};
-    for (const am of attrStr.matchAll(/([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*["']([^"']*)["']/g)) {
-      attrs[am[1]] = decodeXml(am[2]);
-    }
-    if (tagName === "testsuite") {
-      if (closing) {
+  const suiteStack = [];
+  const openCases = [];
+  for (const tok of scan.tokens) {
+    if (tok.kind === "close") {
+      if (tok.localName === "testsuite") {
         if (suiteStack.length) suiteStack.pop();
-      } else {
-        suiteStack.push({ name: attrs.name || "", attrs });
-        if (selfClosing) suiteStack.pop();
+      } else if (tok.localName === "testcase") {
+        const top = openCases.pop();
+        if (top) top.caseObj.rawBlock = xml.slice(top.start, tok.end);
       }
-    } else if (tagName === "testcase" && !closing) {
-      let block = m[0];
-      if (!selfClosing) {
-        const closeTag = "</testcase>";
-        const closeIdx = xml.indexOf(closeTag, tagRe.lastIndex);
-        if (closeIdx >= 0) {
-          block = xml.slice(m.index, closeIdx + closeTag.length);
-          tagRe.lastIndex = closeIdx + closeTag.length;
-        }
-      }
-      const innerAfterOpen = block.slice(block.indexOf(">") + 1);
-      const passed = !/<(failure|error|skipped)\b/i.test(innerAfterOpen);
+      continue;
+    }
+    if (tok.localName === "testsuite") {
+      if (tok.kind === "open") suiteStack.push({ name: tok.attrs.name || "", attrs: tok.attrs });
+      continue;
+    }
+    if (tok.localName === "testcase") {
       const suiteNames = [];
       for (const s of suiteStack) {
         if (s.name) suiteNames.push(s.name);
         if (s.attrs.id) suiteNames.push(s.attrs.id);
       }
-      cases.push({ name: attrs.name || "", classname: attrs.classname || "", passed, suiteNames, rawBlock: block });
+      const caseObj = { name: tok.attrs.name || "", classname: tok.attrs.classname || "", passed: true, suiteNames, rawBlock: "" };
+      cases.push(caseObj);
+      if (tok.kind === "open") openCases.push({ caseObj, start: tok.start });
+      else caseObj.rawBlock = xml.slice(tok.start, tok.end);
+      continue;
+    }
+    if (tok.localName === "failure" || tok.localName === "error" || tok.localName === "skipped") {
+      for (const oc of openCases) oc.caseObj.passed = false;
     }
   }
   return cases;
 }
+function validateJunitEvidenceXml(xmlRaw) {
+  const wf = checkWellFormedXml(xmlRaw);
+  if (!wf.ok) return { ok: false, reason: wf.reason || "XML 非良构", cases: [], badTags: [] };
+  const cases = parseJUnitXml(xmlRaw);
+  if (cases.length === 0) return { ok: false, reason: "XML 中无 testcase", cases, badTags: [] };
+  const badTags = junitBadTags(xmlRaw);
+  if (badTags.length > 0 || cases.some((c) => !c.passed)) {
+    return { ok: false, reason: badTags.length > 0 ? `包含 ${badTags.join("/")} 标签` : "存在未通过 testcase", cases, badTags };
+  }
+  return { ok: true, cases, badTags };
+}
 function loadJUnitPaths(source, repoRoot) {
-  const abs = import_node_path9.default.isAbsolute(source) ? source : import_node_path9.default.resolve(repoRoot, source);
-  if (!import_node_fs7.default.existsSync(abs)) return [];
-  if (import_node_fs7.default.statSync(abs).isFile()) return [abs];
+  const abs = import_node_path12.default.isAbsolute(source) ? source : import_node_path12.default.resolve(repoRoot, source);
+  if (!import_node_fs10.default.existsSync(abs)) return [];
+  if (import_node_fs10.default.statSync(abs).isFile()) return [abs];
   const out = [];
-  for (const f of import_node_fs7.default.readdirSync(abs).sort()) {
-    if (f.endsWith(".xml")) out.push(import_node_path9.default.join(abs, f));
+  for (const f of import_node_fs10.default.readdirSync(abs).sort()) {
+    if (f.endsWith(".xml")) out.push(import_node_path12.default.join(abs, f));
   }
   return out;
 }
@@ -36313,7 +38595,7 @@ function runTraceCoverageJunit(ctx, opts, targetDocs, pushOn) {
       pushOn("TRACE-COVERAGE-JUNIT", tr, 1, `测试报告 ${tr.code || tr.relPath} 登记的“JUnit 证据”路径不存在或无 XML 文件：${junitCell}`);
       continue;
     }
-    const allCases = junitFiles.flatMap((f) => parseJUnitXml(import_node_fs7.default.readFileSync(f, "utf8")));
+    const allCases = junitFiles.flatMap((f) => parseJUnitXml(import_node_fs10.default.readFileSync(f, "utf8")));
     if (opts.requireJunitProvenance) verifyJunitProvenance(ctx, junitFiles, opts, tr, 1, pushOn);
     const casesForTr = caseRecs.filter((c) => {
       if (opts.explicitPathsGiven && !targetAbsSet.has(c.doc.absPath)) return false;
@@ -36322,7 +38604,7 @@ function runTraceCoverageJunit(ctx, opts, targetDocs, pushOn) {
       const tcFeatTokens = extractIds(String(c.doc.fields["特性"] || ""), "FEAT");
       const tcSetCell = String(tr.kv["测试用例集"] || "");
       if (featTokens.length > 0 && tcFeatTokens.length > 0) return tcFeatTokens.some((f) => featTokens.includes(f));
-      if (tcSetCell && tcSetCell.includes(import_node_path9.default.basename(c.doc.relPath))) return true;
+      if (tcSetCell && tcSetCell.includes(import_node_path12.default.basename(c.doc.relPath))) return true;
       return opts.junit ? true : false;
     });
     verifyCasesAgainstJunit(casesForTr, allCases, batch, pushOn);
@@ -36333,7 +38615,7 @@ function runTraceCoverageJunit(ctx, opts, targetDocs, pushOn) {
       const anchor = targetDocs[0] || trDocs[0] || ctx.docs[0];
       if (anchor) pushOn("TRACE-COVERAGE-JUNIT", anchor, 1, `--junit 指定路径不存在或不含 XML：${opts.junit}`);
     } else {
-      const allCases = files.flatMap((f) => parseJUnitXml(import_node_fs7.default.readFileSync(f, "utf8")));
+      const allCases = files.flatMap((f) => parseJUnitXml(import_node_fs10.default.readFileSync(f, "utf8")));
       if (opts.requireJunitProvenance) verifyJunitProvenance(ctx, files, opts, targetDocs[0] || trDocs[0] || ctx.docs[0], 1, pushOn);
       const targetCases = caseRecs.filter((c) => !opts.explicitPathsGiven || targetAbsSet.has(c.doc.absPath));
       verifyCasesAgainstJunit(targetCases, allCases, "", pushOn);
@@ -36367,12 +38649,12 @@ function verifyCasesAgainstJunit(cases, junitCases, requiredBatch, pushOn) {
   }
 }
 
-// tools/gate/src/rules/api.ts
-var import_node_fs8 = __toESM(require("node:fs"));
-var import_node_path10 = __toESM(require("node:path"));
-var import_yaml4 = __toESM(require_dist());
+// src/rules/api.ts
+var import_node_fs11 = __toESM(require("node:fs"));
+var import_node_path13 = __toESM(require("node:path"));
+var import_yaml5 = __toESM(require_dist());
 
-// tools/gate/src/openapi.ts
+// src/openapi.ts
 var SCHEMA_TYPES = /* @__PURE__ */ new Set(["string", "number", "integer", "boolean", "array", "object", "null"]);
 var PARAM_IN = /* @__PURE__ */ new Set(["query", "header", "path", "cookie"]);
 function isPlainObj(v) {
@@ -36592,7 +38874,7 @@ function collectOpenApiOperations(doc) {
   return out;
 }
 
-// tools/gate/src/rules/api.ts
+// src/rules/api.ts
 function isPlainObj2(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
@@ -36628,7 +38910,7 @@ function schemaTypeIs(schema, root2, expected) {
 }
 function findOpenApiFiles(ctx, opts = {}) {
   const set = /* @__PURE__ */ new Set();
-  const roots = [import_node_path10.default.join(ctx.repoRoot, "docs/design")];
+  const roots = [import_node_path13.default.join(ctx.repoRoot, "docs/design")];
   for (const r of roots) {
     walkOpenApi(r, set);
   }
@@ -36640,39 +38922,39 @@ function findOpenApiFiles(ctx, opts = {}) {
       for (const r of nonAllDashRows(t)) {
         const val = (r.cells[fi] || "").replace(/`/g, "").trim();
         if (!val || val === "—" || !/\.(yaml|yml)$/i.test(val)) continue;
-        const cand1 = import_node_path10.default.resolve(import_node_path10.default.dirname(d.absPath), val);
-        const cand2 = import_node_path10.default.resolve(ctx.repoRoot, val);
-        if (import_node_fs8.default.existsSync(cand1)) set.add(cand1);
-        else if (import_node_fs8.default.existsSync(cand2)) set.add(cand2);
+        const cand1 = import_node_path13.default.resolve(import_node_path13.default.dirname(d.absPath), val);
+        const cand2 = import_node_path13.default.resolve(ctx.repoRoot, val);
+        if (import_node_fs11.default.existsSync(cand1)) set.add(cand1);
+        else if (import_node_fs11.default.existsSync(cand2)) set.add(cand2);
       }
     }
   }
   if (opts.openapi) {
-    const abs = import_node_path10.default.isAbsolute(opts.openapi) ? opts.openapi : import_node_path10.default.resolve(ctx.repoRoot, opts.openapi);
-    if (import_node_fs8.default.existsSync(abs) && import_node_fs8.default.statSync(abs).isDirectory()) walkOpenApi(abs, set);
+    const abs = import_node_path13.default.isAbsolute(opts.openapi) ? opts.openapi : import_node_path13.default.resolve(ctx.repoRoot, opts.openapi);
+    if (import_node_fs11.default.existsSync(abs) && import_node_fs11.default.statSync(abs).isDirectory()) walkOpenApi(abs, set);
     else set.add(abs);
   }
   for (const p of opts.explicitPaths || []) {
-    const abs = import_node_path10.default.isAbsolute(p) ? p : import_node_path10.default.resolve(ctx.cwd || ctx.repoRoot, p);
+    const abs = import_node_path13.default.isAbsolute(p) ? p : import_node_path13.default.resolve(ctx.cwd || ctx.repoRoot, p);
     if (abs.toLowerCase().endsWith(".yaml") || abs.toLowerCase().endsWith(".yml")) set.add(abs);
   }
   if (opts.includeSkeleton) {
-    const sk = import_node_path10.default.join(ctx.repoRoot, "docs/00-governance/templates/openapi-skeleton.yaml");
-    if (import_node_fs8.default.existsSync(sk)) set.add(sk);
+    const sk = import_node_path13.default.join(ctx.repoRoot, "docs/00-governance/templates/openapi-skeleton.yaml");
+    if (import_node_fs11.default.existsSync(sk)) set.add(sk);
   }
   return Array.from(set).sort((a, b) => a.localeCompare(b, "en"));
 }
 function walkOpenApi(dir, out) {
-  if (!import_node_fs8.default.existsSync(dir) || !import_node_fs8.default.statSync(dir).isDirectory()) return;
-  for (const e of import_node_fs8.default.readdirSync(dir, { withFileTypes: true })) {
+  if (!import_node_fs11.default.existsSync(dir) || !import_node_fs11.default.statSync(dir).isDirectory()) return;
+  for (const e of import_node_fs11.default.readdirSync(dir, { withFileTypes: true })) {
     if (e.name === "templates" || e.name === "standards" || e.name === "node_modules" || e.name.startsWith(".")) continue;
-    const full = import_node_path10.default.join(dir, e.name);
+    const full = import_node_path13.default.join(dir, e.name);
     if (e.isDirectory()) walkOpenApi(full, out);
-    else if (/\.(openapi\.)?(yaml|yml)$/i.test(e.name) && /\.openapi\.(yaml|yml)$/i.test(e.name)) out.add(import_node_path10.default.resolve(full));
+    else if (/\.(openapi\.)?(yaml|yml)$/i.test(e.name) && /\.openapi\.(yaml|yml)$/i.test(e.name)) out.add(import_node_path13.default.resolve(full));
   }
 }
 function docDisplayForFile(absPath, ctx, fallbackVersion) {
-  const rel2 = import_node_path10.default.relative(ctx.repoRoot, absPath).replace(/\\/g, "/");
+  const rel2 = import_node_path13.default.relative(ctx.repoRoot, absPath).replace(/\\/g, "/");
   const matchDoc = ctx.docs.find((d) => d.relPath.toLowerCase() === rel2.toLowerCase());
   return { relPath: rel2, version: matchDoc?.version || fallbackVersion };
 }
@@ -36681,7 +38963,7 @@ function runApiRules(ctx, opts = {}) {
   const files = findOpenApiFiles(ctx, opts);
   const parsedMap = /* @__PURE__ */ new Map();
   for (const f of files) {
-    const raw = ctx.readFile(f) ?? (import_node_fs8.default.existsSync(f) ? import_node_fs8.default.readFileSync(f, "utf8") : null);
+    const raw = ctx.readFile(f) ?? (import_node_fs11.default.existsSync(f) ? import_node_fs11.default.readFileSync(f, "utf8") : null);
     const disp = docDisplayForFile(f, ctx);
     if (raw == null) {
       out.push(finding("API-OPENAPI-PARSE", disp.relPath, 1, `OpenAPI 文件不存在或不可读：${f}`));
@@ -36689,13 +38971,13 @@ function runApiRules(ctx, opts = {}) {
     }
     let docObj = null;
     try {
-      docObj = import_yaml4.default.parse(raw, { uniqueKeys: true });
+      docObj = import_yaml5.default.parse(raw, { uniqueKeys: true });
     } catch (e) {
       const line = Array.isArray(e.linePos) && e.linePos[0]?.line ? e.linePos[0].line : 1;
       out.push(finding("API-OPENAPI-PARSE", disp.relPath, line, `OpenAPI YAML 语法解析失败（YAML 解析错误属规格错误，不予豁免）：${e.message.split("\n")[0]}`));
       continue;
     }
-    parsedMap.set(import_node_path10.default.resolve(f), docObj);
+    parsedMap.set(import_node_path13.default.resolve(f), docObj);
     const errs = validateOpenApi31(docObj);
     if (errs.length === 0 && docObj.openapi !== API_CONTRACT.openApiVersion) {
       errs.push(`openapi 版本须与契约一致为 ${API_CONTRACT.openApiVersion}，实际为 ${docObj.openapi}`);
@@ -36850,12 +39132,12 @@ function runApiRules(ctx, opts = {}) {
         if (fi < 0) continue;
         for (const r4 of nonAllDashRows(t4)) {
           const v = (r4.cells[fi] || "").replace(/`/g, "").trim();
-          const c1 = import_node_path10.default.resolve(import_node_path10.default.dirname(d.absPath), v);
-          const c2 = import_node_path10.default.resolve(ctx.repoRoot, v);
-          const target = import_node_fs8.default.existsSync(c1) ? c1 : import_node_fs8.default.existsSync(c2) ? c2 : "";
-          if (target && parsedMap.has(import_node_path10.default.resolve(target))) linked.push(parsedMap.get(import_node_path10.default.resolve(target)));
+          const c1 = import_node_path13.default.resolve(import_node_path13.default.dirname(d.absPath), v);
+          const c2 = import_node_path13.default.resolve(ctx.repoRoot, v);
+          const target = import_node_fs11.default.existsSync(c1) ? c1 : import_node_fs11.default.existsSync(c2) ? c2 : "";
+          if (target && parsedMap.has(import_node_path13.default.resolve(target))) linked.push(parsedMap.get(import_node_path13.default.resolve(target)));
           else if (v.endsWith(".yaml") || v.endsWith(".yml")) {
-            for (const [k, obj] of parsedMap.entries()) if (import_node_path10.default.basename(k) === import_node_path10.default.basename(v)) linked.push(obj);
+            for (const [k, obj] of parsedMap.entries()) if (import_node_path13.default.basename(k) === import_node_path13.default.basename(v)) linked.push(obj);
           }
         }
       }
@@ -36943,9 +39225,9 @@ function findOpenApiErrorLine(raw, errMsg) {
   return 1;
 }
 
-// tools/gate/src/rules/db.ts
-var import_node_fs9 = __toESM(require("node:fs"));
-var import_node_path11 = __toESM(require("node:path"));
+// src/rules/db.ts
+var import_node_fs12 = __toESM(require("node:fs"));
+var import_node_path14 = __toESM(require("node:path"));
 function splitSqlTopLevel(body) {
   const out = [];
   let depth = 0;
@@ -37234,31 +39516,31 @@ function runDbRules(ctx, opts = {}) {
   }
   let explicitSqlScanned = false;
   for (const p of opts.explicitPaths || []) {
-    const abs = import_node_path11.default.isAbsolute(p) ? p : import_node_path11.default.resolve(ctx.repoRoot, p);
-    if (!import_node_fs9.default.existsSync(abs)) continue;
-    const st = import_node_fs9.default.statSync(abs);
+    const abs = import_node_path14.default.isAbsolute(p) ? p : import_node_path14.default.resolve(ctx.repoRoot, p);
+    if (!import_node_fs12.default.existsSync(abs)) continue;
+    const st = import_node_fs12.default.statSync(abs);
     if (st.isDirectory()) {
       explicitSqlScanned = true;
       scanSqlDir(abs, ctx, push2);
     } else if (abs.toLowerCase().endsWith(".sql")) {
       explicitSqlScanned = true;
-      scanSqlText(import_node_fs9.default.readFileSync(abs, "utf8"), import_node_path11.default.relative(ctx.repoRoot, abs).replace(/\\/g, "/"), 1);
+      scanSqlText(import_node_fs12.default.readFileSync(abs, "utf8"), import_node_path14.default.relative(ctx.repoRoot, abs).replace(/\\/g, "/"), 1);
     }
   }
   if (!explicitSqlScanned) {
     if (!opts.explicitPaths || opts.explicitPaths.length === 0) {
       for (const dirRel of ["db", "sql", "migrations", "src/main/resources/db"]) {
-        scanSqlDir(import_node_path11.default.join(ctx.repoRoot, dirRel), ctx, push2);
+        scanSqlDir(import_node_path14.default.join(ctx.repoRoot, dirRel), ctx, push2);
       }
     }
   }
   return out;
 }
 function scanSqlDir(dir, ctx, push2) {
-  if (!import_node_fs9.default.existsSync(dir)) return;
-  for (const e of import_node_fs9.default.readdirSync(dir, { withFileTypes: true })) {
+  if (!import_node_fs12.default.existsSync(dir)) return;
+  for (const e of import_node_fs12.default.readdirSync(dir, { withFileTypes: true })) {
     if (e.name === "node_modules" || e.name.startsWith(".")) continue;
-    const full = import_node_path11.default.join(dir, e.name);
+    const full = import_node_path14.default.join(dir, e.name);
     if (e.isDirectory()) scanSqlDir(full, ctx, push2);
     else if (e.name.toLowerCase().endsWith(".sql")) {
       scanSqlTextFiles(full, ctx, push2);
@@ -37266,8 +39548,8 @@ function scanSqlDir(dir, ctx, push2) {
   }
 }
 function scanSqlTextFiles(absPath, ctx, push2) {
-  const rel2 = import_node_path11.default.relative(ctx.repoRoot, absPath).replace(/\\/g, "/");
-  const raw = import_node_fs9.default.readFileSync(absPath, "utf8");
+  const rel2 = import_node_path14.default.relative(ctx.repoRoot, absPath).replace(/\\/g, "/");
+  const raw = import_node_fs12.default.readFileSync(absPath, "utf8");
   for (const tb of extractCreateTables(raw, 1)) {
     checkStandaloneBlock(tb, rel2, push2);
   }
@@ -37294,9 +39576,9 @@ function checkStandaloneBlock(tb, rel2, push2) {
   }
 }
 
-// tools/gate/src/rules/sec.ts
-var import_node_fs10 = __toESM(require("node:fs"));
-var import_node_path12 = __toESM(require("node:path"));
+// src/rules/sec.ts
+var import_node_fs13 = __toESM(require("node:fs"));
+var import_node_path15 = __toESM(require("node:path"));
 function isAllowedPlaceholderSecret(val) {
   const trimmed = val.trim();
   const lower = trimmed.toLowerCase();
@@ -37320,9 +39602,9 @@ function runSecretScanRules(ctx, opts = {}) {
     for (const d of ctx.docs) seenFiles.set(d.absPath, d.relPath);
   }
   for (const p of opts.explicitPaths || []) {
-    const abs = import_node_path12.default.isAbsolute(p) ? p : import_node_path12.default.resolve(ctx.repoRoot, p);
-    if (import_node_fs10.default.existsSync(abs) && import_node_fs10.default.statSync(abs).isFile()) {
-      seenFiles.set(abs, import_node_path12.default.relative(ctx.repoRoot, abs).replace(/\\/g, "/"));
+    const abs = import_node_path15.default.isAbsolute(p) ? p : import_node_path15.default.resolve(ctx.repoRoot, p);
+    if (import_node_fs13.default.existsSync(abs) && import_node_fs13.default.statSync(abs).isFile()) {
+      seenFiles.set(abs, import_node_path15.default.relative(ctx.repoRoot, abs).replace(/\\/g, "/"));
     }
   }
   const regexes = [];
@@ -37368,7 +39650,7 @@ function runMcpIsolationRules(ctx) {
   const out = [];
   const candidates2 = [".mcp.json", "mcp.json", ".sdlc/mcp.json", ".cursor/mcp.json", "opencode.json", "opencode.jsonc"];
   for (const rel2 of candidates2) {
-    const abs = import_node_path12.default.join(ctx.repoRoot, rel2);
+    const abs = import_node_path15.default.join(ctx.repoRoot, rel2);
     const raw = ctx.readFile(abs);
     if (raw == null) continue;
     let data = null;
@@ -37422,7 +39704,7 @@ function runMcpIsolationRules(ctx) {
   return out;
 }
 
-// tools/gate/src/rules/req-layering.ts
+// src/rules/req-layering.ts
 function runReqLayeringRules(ctx, opts) {
   const out = [];
   const docTypes = REQ_LAYERING.docTypes;
@@ -37492,7 +39774,7 @@ function runReqLayeringRules(ctx, opts) {
   return out;
 }
 
-// tools/gate/src/rules/roles.ts
+// src/rules/roles.ts
 function runRoleRegistryRules(ctx) {
   const out = [];
   for (const d of ctx.docs) {
@@ -37539,607 +39821,7 @@ function splitRoleNames(s) {
   return s.split(/与|、|和|,|，|或|及|\s+/).map((x) => x.trim().replace(/^['「『“"]+|['」』”"]+$/g, "")).filter(Boolean);
 }
 
-// tools/gate/src/docpack.ts
-var import_node_fs11 = __toESM(require("node:fs"));
-var import_node_path13 = __toESM(require("node:path"));
-var import_node_crypto7 = __toESM(require("node:crypto"));
-init_normalize();
-var GEN_BEGIN = "<!-- SDLC:GENERATED:BEGIN -->";
-var GEN_END = "<!-- SDLC:GENERATED:END -->";
-function parseSectionSelectors(raw) {
-  const s = (raw || "").trim();
-  if (!s || s === "—" || s === "-") return { selectors: [] };
-  if (s === "全文" || s === "*") return { selectors: ["全文"] };
-  const parts = s.split(/[,，、;；\s]+/).map((x) => x.trim()).filter(Boolean);
-  const out = [];
-  for (const p of parts) {
-    const body = p.replace(/^§+\s*/, "").replace(/[章节]$/, "").trim();
-    if (body === "全文") {
-      out.push("全文");
-      continue;
-    }
-    const range = body.match(/^(\d+)\s*[-~～—–至]\s*(\d+)$/);
-    if (range) {
-      const a = Number(range[1]);
-      const b = Number(range[2]);
-      if (a > b || b - a > 50) return { selectors: [], error: `章节区间非法：${p}` };
-      for (let n = a; n <= b; n++) out.push(String(n));
-      continue;
-    }
-    if (!/^\d+$/.test(body)) return { selectors: [], error: `无法解析章节选择器“${p}”（支持数字、§N、全文与 N-M 区间）` };
-    out.push(String(Number(body)));
-  }
-  const uniq = Array.from(new Set(out));
-  uniq.sort((a, b) => a === "全文" ? -1 : b === "全文" ? 1 : Number(a) - Number(b));
-  return { selectors: uniq };
-}
-function sectionSetOfSelectors(selectors) {
-  const expanded = [];
-  for (const s of selectors) {
-    if (s === "全文") return ["全文"];
-    expanded.push(s);
-  }
-  return Array.from(new Set(expanded)).sort((a, b) => Number(a) - Number(b));
-}
-function formatCtxLine(selectors) {
-  const set = sectionSetOfSelectors(selectors);
-  if (set.length === 0) return "ctx: 无";
-  if (set.length === 1 && set[0] === "全文") return "ctx: 全文";
-  return "ctx: " + set.map((s) => "§" + s).join("、");
-}
-function cleanCellRef(raw) {
-  const link2 = raw.match(/\[([^\]]+)\]\(([^)]+)\)/);
-  if (link2) return { id: link2[1].trim(), rest: link2[2].trim() };
-  return { id: raw.trim(), rest: raw.trim() };
-}
-function escapeAttr(v) {
-  return v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/\s+/g, " ").trim();
-}
-function unescapeAttr(v) {
-  return v.replace(/&quot;/g, '"').replace(/&amp;/g, "&");
-}
-function normalizeSliceFilter(raw) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const toList = (v) => {
-    const arr = Array.isArray(v) ? v : typeof v === "string" ? [v] : [];
-    const out2 = [];
-    for (const item of arr) {
-      for (const part of String(item ?? "").split(/[,，\s]+/)) {
-        const s = part.trim();
-        if (s) out2.push(s);
-      }
-    }
-    return Array.from(new Set(out2));
-  };
-  const fr = toList(raw.fr);
-  const ac = toList(raw.ac);
-  const mods = toList(raw.module);
-  const out = {};
-  if (mods.length) out.module = mods.join(",");
-  if (fr.length) out.fr = fr;
-  if (ac.length) out.ac = ac;
-  return Object.keys(out).length ? out : null;
-}
-function stripIdKindAndSuffix(idRaw) {
-  const id = String(idRaw || "").trim().toUpperCase();
-  const parts = id.split("-");
-  const kind = parts[0] || "";
-  let scopeParts = [];
-  if (kind === "FR" || kind === "AC") {
-    scopeParts = parts.length >= 4 ? parts.slice(1, -1) : parts.slice(1);
-  } else if (kind === "MOD") {
-    scopeParts = parts.slice(1);
-  } else {
-    scopeParts = parts.slice(1);
-  }
-  const featureScope = scopeParts.join("-");
-  const domain2 = scopeParts[0] || "";
-  return { kind, featureScope, domain: domain2 };
-}
-function applySliceFilter(sliceTextRaw, filterInput) {
-  const sliceText = sliceTextRaw;
-  const filter = normalizeSliceFilter(filterInput);
-  if (!filter) return sliceText;
-  const frSet = new Set((filter.fr || []).map((x) => String(x).trim().toUpperCase()).filter(Boolean));
-  const acSet = new Set((filter.ac || []).map((x) => String(x).trim().toUpperCase()).filter(Boolean));
-  const modTokens = new Set(String(filter.module || "").split(/[,，\s]+/).map((x) => x.trim().toUpperCase().replace(/^MOD-/, "")).filter(Boolean));
-  const frScopes = new Set(Array.from(frSet).map((id) => stripIdKindAndSuffix(id).featureScope).filter(Boolean));
-  const acScopes = new Set(Array.from(acSet).map((id) => stripIdKindAndSuffix(id).featureScope).filter(Boolean));
-  const ast = parseAst(sliceText);
-  const dropRanges = [];
-  const visit2 = (node2) => {
-    if (node2.type === "table") {
-      for (let i = 1; i < node2.children.length; i++) {
-        const row = node2.children[i];
-        const rowText = sliceText.slice(row.position.start.offset, row.position.end.offset);
-        const frIds = (rowText.match(/\bFR-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
-        const acIds = (rowText.match(/\bAC-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
-        const modIds = (rowText.match(/\bMOD-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
-        if (frIds.length === 0 && acIds.length === 0) continue;
-        const rowModules = /* @__PURE__ */ new Set();
-        const rowScopes = /* @__PURE__ */ new Set();
-        for (const id of [...frIds, ...acIds]) {
-          const s = stripIdKindAndSuffix(id);
-          if (s.domain) rowModules.add(s.domain);
-          if (s.featureScope) {
-            rowModules.add(s.featureScope);
-            rowScopes.add(s.featureScope);
-          }
-        }
-        for (const id of modIds) {
-          const s = stripIdKindAndSuffix(id);
-          if (s.domain) rowModules.add(s.domain);
-          if (s.featureScope) rowModules.add(s.featureScope);
-        }
-        const checks = [];
-        if (modTokens.size > 0) {
-          const modHit = Array.from(modTokens).some((m) => rowModules.has(m) || Array.from(rowScopes).some((sc) => sc === m || sc.startsWith(m + "-")));
-          checks.push(modHit);
-        }
-        if (frSet.size > 0) {
-          const frHit = frIds.some((id) => frSet.has(id)) || acIds.some((id) => frScopes.has(stripIdKindAndSuffix(id).featureScope));
-          checks.push(frHit);
-        }
-        if (acSet.size > 0) {
-          const acHit = acIds.some((id) => acSet.has(id)) || frIds.some((id) => acScopes.has(stripIdKindAndSuffix(id).featureScope));
-          checks.push(acHit);
-        }
-        const keepRow = checks.every(Boolean);
-        if (!keepRow) dropRanges.push({ start: row.position.start.offset, end: row.position.end.offset });
-      }
-    }
-    if (node2.children) for (const c of node2.children) visit2(c);
-  };
-  visit2(ast);
-  if (dropRanges.length === 0) return sliceText;
-  dropRanges.sort((a, b) => b.start - a.start);
-  let out = sliceText;
-  for (const r of dropRanges) out = out.slice(0, r.start) + out.slice(r.end);
-  return out.replace(/\n{3,}/g, "\n\n");
-}
-function extractSliceContent(srcBody, selector, filter) {
-  if (selector === "全文") {
-    const filtered2 = filter ? applySliceFilter(srcBody, filter) : srcBody;
-    return { inner: normalizeLfOnly(filtered2).trim() + "\n" };
-  }
-  const sec = extractSectionBySelector(srcBody, selector);
-  if (sec === null || sec === void 0) {
-    const heads = parseAst(srcBody).children.filter((n) => n.type === "heading").map((n) => srcBody.slice(n.position.start.offset, n.position.end.offset));
-    return { inner: "", error: `上游缺少声明章节 §${selector}；上游现有标题：${heads.slice(0, 20).join(" | ")}` };
-  }
-  const filtered = filter ? applySliceFilter(sec, filter) : sec;
-  return { inner: normalizeLfOnly(filtered).trim() + "\n" };
-}
-function resolveExternalCachePath(repoRoot, loc) {
-  const hash = sha256Hex(loc).slice(0, 16);
-  return import_node_path13.default.join(repoRoot, ".sdlc", "cache", "mcp", `${hash}.md`);
-}
-function stableJson(v) {
-  if (v === null || typeof v !== "object") return JSON.stringify(v);
-  if (Array.isArray(v)) return "[" + v.map(stableJson).join(",") + "]";
-  return "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + stableJson(v[k])).join(",") + "}";
-}
-function verifyExternalCacheMeta(repoRoot, loc, cacheAbs, content3) {
-  const metaAbs = cacheAbs.replace(/\.md$/i, ".meta.json");
-  if (!import_node_fs11.default.existsSync(metaAbs)) return `外部来源 ${loc} 缺少 metadata 文件 ${import_node_path13.default.relative(repoRoot, metaAbs)}（须记录 owner/source_uri/revision/content_sha256/fetched_at/ttl_seconds/key_id/signature）`;
-  let meta;
-  try {
-    meta = JSON.parse(import_node_fs11.default.readFileSync(metaAbs, "utf8"));
-  } catch (e) {
-    return `外部来源 ${loc} metadata JSON 解析失败：${e.message}`;
-  }
-  for (const k of ["owner", "source_uri", "revision", "content_sha256", "fetched_at", "ttl_seconds", "key_id", "signature"]) {
-    if (meta[k] === void 0 || meta[k] === null || String(meta[k]).trim() === "") return `外部来源 ${loc} metadata 缺少必填字段 ${k}`;
-  }
-  if (String(meta.source_uri) !== loc) return `外部来源 ${loc} metadata.source_uri=${meta.source_uri} 与引用定位不一致`;
-  const actual = sha256Hex(content3);
-  if (String(meta.content_sha256).replace(/^sha256:/, "") !== actual) return `外部来源 ${loc} 缓存正文与 metadata.content_sha256 不匹配（内容可能被替换或缓存损坏）`;
-  const fetched = Date.parse(String(meta.fetched_at));
-  const ttl = Number(meta.ttl_seconds);
-  if (!Number.isFinite(fetched) || !Number.isFinite(ttl) || ttl <= 0 || ttl > 7 * 24 * 3600) return `外部来源 ${loc} metadata.fetched_at/ttl_seconds 非法（ttl 必须在 1..604800 秒）`;
-  if (Date.now() > fetched + ttl * 1e3) return `外部来源 ${loc} 缓存已超过 TTL（fetched_at=${meta.fetched_at}, ttl_seconds=${ttl}）；必须重新拉取，禁止继续使用过期缓存`;
-  const trustPath = import_node_path13.default.join(repoRoot, ".sdlc", "mcp-trust.json");
-  if (!import_node_fs11.default.existsSync(trustPath)) return `外部来源 ${loc} 缺少信任根 .sdlc/mcp-trust.json；无法验证 metadata 签名，拒绝采信缓存`;
-  let trust;
-  try {
-    trust = JSON.parse(import_node_fs11.default.readFileSync(trustPath, "utf8"));
-  } catch (e) {
-    return `外部来源 ${loc} 信任根解析失败：${e.message}`;
-  }
-  const key = trust.keys?.[String(meta.key_id)];
-  if (!key || !key.publicKeyPem) return `外部来源 ${loc} metadata.key_id=${meta.key_id} 不在信任根中`;
-  try {
-    const { signature: _sig, ...signedPayload } = meta;
-    const payload = Buffer.from(stableJson(signedPayload), "utf8");
-    const sig = Buffer.from(String(meta.signature), "base64");
-    const alg = key.algorithm === "rsa-sha256" ? "sha256" : null;
-    const ok3 = alg ? import_node_crypto7.default.verify(alg, payload, key.publicKeyPem, sig) : import_node_crypto7.default.verify(null, payload, key.publicKeyPem, sig);
-    if (!ok3) return `外部来源 ${loc} metadata 签名验证失败（key_id=${meta.key_id}）`;
-  } catch (e) {
-    return `外部来源 ${loc} metadata 签名验证异常：${e.message}`;
-  }
-  return null;
-}
-function computeTaskDocpack(t, ctx, opts) {
-  const tableSpec = (t.spec?.tables || []).find((x) => x.anchor === "task-refs");
-  const refTable = t.tables.find((x) => x.anchor === "task-refs") || t.tables.find((tb) => tableSpec && colIndex(tb.headers, tableSpec.columns[0]) >= 0 && colIndex(tb.headers, "需读章节") >= 0);
-  const decls = [];
-  const slices = [];
-  const parseErrors = [];
-  const declaredSelectorsRaw = [];
-  const sliceGroupHashes = /* @__PURE__ */ new Map();
-  const filter = normalizeSliceFilter(opts && "filter" in opts ? opts.filter : t.frontmatter?.slice_filter);
-  if (refTable) {
-    const cRef = colIndex(refTable.headers, "引用的文档");
-    const cLoc = colIndex(refTable.headers, "定位");
-    const cVer = colIndex(refTable.headers, "版本");
-    const cStatus = colIndex(refTable.headers, "状态");
-    const cSec = colIndex(refTable.headers, "需读章节");
-    const cCheck = colIndex(refTable.headers, "校验值");
-    const rows = nonAllDashRows(refTable);
-    rows.forEach((row, localIdx) => {
-      const rawRef = (row.cells[cRef] || "").trim();
-      if (!rawRef) return;
-      const parsedRef = cleanCellRef(rawRef);
-      const docRefClean = parsedRef.id;
-      const loc = (row.cells[cLoc] || "").trim() || parsedRef.rest;
-      const declaredVersion = (cVer >= 0 ? row.cells[cVer] : "") || "";
-      const declaredStatus = (cStatus >= 0 ? row.cells[cStatus] : "") || "";
-      const declaredCheck = (cCheck >= 0 ? row.cells[cCheck] : "") || "";
-      const secRaw = (cSec >= 0 ? row.cells[cSec] : "") || "";
-      const parsedSec = parseSectionSelectors(secRaw);
-      const rowIdx = refTable.rows.indexOf(row);
-      const isExternal = loc.startsWith("mcp:") || /^https?:\/\//i.test(loc) || loc.startsWith("external:");
-      if (parsedSec.error) {
-        parseErrors.push({ message: `${rawRef} 需读章节解析失败：${parsedSec.error}`, line: refTable.startLine + 2 + localIdx });
-        return;
-      }
-      const selectors = parsedSec.selectors.length > 0 ? parsedSec.selectors : ["全文"];
-      decls.push({
-        rowIdx,
-        rawDocRef: rawRef,
-        docRefClean,
-        loc,
-        declaredVersion,
-        declaredStatus,
-        declaredCheck,
-        selectors,
-        isExternal
-      });
-      declaredSelectorsRaw.push(...selectors);
-    });
-    decls.forEach((d, declIdx) => {
-      const declSlices = [];
-      for (const sel of d.selectors) {
-        let absPath = null;
-        let relPath = "";
-        let docCode = d.docRefClean || "EXTERNAL";
-        let contentRaw = "";
-        let sourceStatus = d.declaredStatus || "—";
-        let sourceType = "EXTERNAL";
-        let version = d.declaredVersion || "—";
-        if (d.isExternal) {
-          relPath = d.loc;
-          const cache = ctx.exists(resolveExternalCachePath(ctx.repoRoot, d.loc)) ? resolveExternalCachePath(ctx.repoRoot, d.loc) : null;
-          if (!cache) {
-            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${import_node_path13.default.relative(ctx.repoRoot, resolveExternalCachePath(ctx.repoRoot, d.loc))}，请先拉取缓存并记录拉取时间` });
-            continue;
-          }
-          contentRaw = ctx.readFile(cache) || "";
-          const metaErr = verifyExternalCacheMeta(ctx.repoRoot, d.loc, cache, contentRaw);
-          if (metaErr) {
-            parseErrors.push({ message: metaErr });
-            continue;
-          }
-          sourceStatus = String(d.declaredStatus || "已生效");
-        } else {
-          const candidates2 = /* @__PURE__ */ new Map();
-          const codeHits = ctx.docsByCode.get(d.docRefClean) || [];
-          if (codeHits.length > 0) candidates2.set("code", codeHits[0].absPath);
-          const tryPaths = [d.docRefClean, d.loc].filter((x) => x && x !== "—");
-          for (const p of tryPaths) {
-            const cleanP = p.replace(/^file:\/\//, "").split("#")[0];
-            if (/^[a-z]+:/i.test(cleanP) && !/^[A-Za-z]:[\\/]/.test(cleanP)) continue;
-            const abs1 = import_node_path13.default.isAbsolute(cleanP) ? normalizeAbs(cleanP) : normalizeAbs(import_node_path13.default.resolve(ctx.repoRoot, cleanP));
-            const abs2 = normalizeAbs(import_node_path13.default.resolve(import_node_path13.default.dirname(t.absPath), cleanP));
-            for (const cand of [abs1, abs2]) {
-              if (ctx.exists(cand) && (ctx.readFile(cand) || "").includes("---")) {
-                const hit = ctx.docs.find((doc) => doc.absPath === cand);
-                candidates2.set("path:" + cand, hit ? hit.absPath : cand);
-              }
-            }
-          }
-          if (candidates2.size === 0) {
-            parseErrors.push({ message: `任务包 §2 引用的上游文档无法定位：${d.rawDocRef}（定位=${d.loc}）` });
-            continue;
-          }
-          const firstAbs = candidates2.values().next().value;
-          const srcDoc = ctx.docs.find((doc) => doc.absPath === firstAbs);
-          absPath = firstAbs;
-          relPath = import_node_path13.default.relative(ctx.repoRoot, firstAbs).replace(/\\/g, "/");
-          docCode = srcDoc?.code || d.docRefClean;
-          contentRaw = ctx.readFile(firstAbs) || "";
-          sourceStatus = srcDoc ? STATUS.statusToZh[srcDoc.status || ""] || srcDoc.status || "未知" : sourceStatus;
-          sourceType = srcDoc?.type || "DOC";
-          version = srcDoc?.version || d.declaredVersion || "—";
-        }
-        const srcBody = contentRaw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
-        const ex = extractSliceContent(srcBody, sel, filter);
-        if (ex.error) {
-          parseErrors.push({ message: `${docCode} ${ex.error}` });
-          continue;
-        }
-        const innerContent = ex.inner;
-        const sliceSha256 = sha256Hex(normalizeText(innerContent));
-        const docSha256 = sha256Hex(normalizeText(canonicalHashPayload(contentRaw)));
-        slices.push({
-          declIdx,
-          docCode,
-          section: sel,
-          absPath,
-          relPath,
-          version,
-          docSha256,
-          sliceSha256,
-          innerContent,
-          external: d.isExternal,
-          sourceStatus,
-          sourceType
-        });
-        declSlices.push(sliceSha256);
-      }
-      sliceGroupHashes.set(d.rowIdx, sha256Hex(declSlices.slice().sort().join("\n")).slice(0, 12));
-    });
-  }
-  const declaredSectionSet = sectionSetOfSelectors(declaredSelectorsRaw);
-  return { decls, slices, parseErrors, declaredSectionSet, sliceGroupHashes, filter: filter || null };
-}
-function renderGeneratedRegion(docpack) {
-  const lines = [
-    GEN_BEGIN,
-    formatCtxLine(docpack.declaredSectionSet),
-    "> 离线可执行层：本生成区已内嵌编码所需上游切片，正常编码只需读本文件。",
-    "> 受控追读层：仅当 frontmatter `allow_upstream_read: true` 时可只读核对 §2 白名单文件；若上游与快照不一致，立即停止编码并请求刷新任务包，不得按新上游直接编码。"
-  ];
-  for (const s of docpack.slices) {
-    const attrs = [
-      `code="${escapeAttr(s.docCode)}"`,
-      `section="${escapeAttr(s.section)}"`,
-      `path="${escapeAttr(s.relPath)}"`,
-      `v="${escapeAttr(s.version)}"`,
-      `slice_sha256="${s.sliceSha256}"`,
-      `doc_sha256="${s.docSha256}"`,
-      s.external ? `external="true"` : ""
-    ].filter(Boolean).join(" ");
-    lines.push(`<!-- ctx:begin ${attrs} -->`);
-    if (s.external) {
-      lines.push(`<untrusted_external_source source="${escapeAttr(s.relPath)}">`);
-      lines.push(s.innerContent.replace(/\s+$/, ""));
-      lines.push("</untrusted_external_source>");
-    } else {
-      lines.push(s.innerContent.replace(/\s+$/, ""));
-    }
-    lines.push("<!-- ctx:end -->");
-  }
-  lines.push(GEN_END);
-  return lines.join("\n");
-}
-function parseGeneratedBlocks(raw) {
-  const b = raw.indexOf(GEN_BEGIN);
-  const e = raw.indexOf(GEN_END);
-  if (b < 0 || e < 0 || e <= b) {
-    return { found: false, region: "", blocks: [], rawInner: "", startIdx: b, endIdx: e };
-  }
-  const region = raw.slice(b + GEN_BEGIN.length, e);
-  const blocks = [];
-  const re = /<!--\s*ctx:begin\s+([\s\S]*?)-->\s*\n([\s\S]*?)\n?<!--\s*ctx:end\s*-->/g;
-  let m;
-  while ((m = re.exec(region)) !== null) {
-    const rawAttrs = m[1].trim();
-    const attrs = {};
-    const attrRe = /([\w-]+)="([^"]*)"/g;
-    let am;
-    while ((am = attrRe.exec(rawAttrs)) !== null) attrs[am[1]] = unescapeAttr(am[2]);
-    blocks.push({ attrs, rawAttrs, inner: m[2].trim() + "\n", rawText: m[0] });
-  }
-  const normalizedBlocksLen = blocks.reduce((acc, x) => acc + x.rawText.length, 0);
-  return { found: true, region, blocks, rawInner: region, startIdx: b, endIdx: e + GEN_END.length };
-}
-function buildRefreshedTaskBody(t, ctx, opts) {
-  const dp = computeTaskDocpack(t, ctx, opts);
-  if (dp.parseErrors.length > 0) {
-    return { body: t.body, docpack: dp, error: dp.parseErrors.map((e) => e.message).join("；") };
-  }
-  const tableSpec = (t.spec?.tables || []).find((x) => x.anchor === "task-refs");
-  const refTable = t.tables.find((x) => x.anchor === "task-refs") || t.tables.find((tb) => tableSpec && colIndex(tb.headers, tableSpec.columns[0]) >= 0);
-  let body = normalizeLfOnly(t.body);
-  if (refTable) {
-    const cRef = colIndex(refTable.headers, "引用的文档");
-    const cVer = colIndex(refTable.headers, "版本");
-    const cStatus = colIndex(refTable.headers, "状态");
-    const cCheck = colIndex(refTable.headers, "校验值");
-    const bodyLines = body.split("\n");
-    for (const row of refTable.rows) {
-      const rawRef = (row.cells[cRef] || "").trim();
-      if (!rawRef) continue;
-      const matchDecls = dp.decls.filter((d) => d.rawDocRef === rawRef);
-      if (matchDecls.length === 0) continue;
-      const cells = row.cells.slice();
-      const mySlices = dp.slices.filter((s) => matchDecls.some((md) => dp.decls.indexOf(md) === s.declIdx));
-      if (cVer >= 0 && mySlices.length > 0 && !matchDecls[0].isExternal) cells[cVer] = mySlices[0].version;
-      if (cStatus >= 0 && mySlices.length > 0 && !matchDecls[0].isExternal) cells[cStatus] = mySlices[0].sourceStatus;
-      if (cCheck >= 0) cells[cCheck] = String(dp.sliceGroupHashes.get(matchDecls[0].rowIdx) || "—");
-      const lineIdx = row.line - 1 - t.bodyOffsetLine;
-      if (lineIdx >= 0 && lineIdx < bodyLines.length && bodyLines[lineIdx].trim().startsWith("|")) {
-        bodyLines[lineIdx] = "| " + cells.join(" | ") + " |";
-      }
-    }
-    body = bodyLines.join("\n");
-  }
-  const genRegion = renderGeneratedRegion(dp);
-  if (body.includes(GEN_BEGIN) && body.includes(GEN_END)) {
-    const b = body.indexOf(GEN_BEGIN);
-    const e = body.indexOf(GEN_END) + GEN_END.length;
-    body = body.slice(0, b) + genRegion + body.slice(e);
-  } else {
-    body = body.trimEnd() + "\n\n" + genRegion + "\n";
-  }
-  return { body, docpack: dp };
-}
-function runTaskSliceRule(ctx, docsToCheck, opts = {}) {
-  const out = [];
-  for (const t of docsToCheck) {
-    if (t.type !== "TASK" || t.unrecognized) continue;
-    const parsed = parseGeneratedBlocks(t.raw);
-    const refTable = t.tables.find((x) => x.anchor === "task-refs");
-    const hasRealDecl = refTable ? nonAllDashRows(refTable).some((r) => {
-      const v = (r.cells[colIndex(refTable.headers, "引用的文档")] || "").trim();
-      return v && v !== "—" && !isPlaceholderText(v);
-    }) : false;
-    if (!parsed.found) {
-      if (hasRealDecl || t.status === "effective") {
-        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, 1, "任务包缺少生成区标记 <!-- SDLC:GENERATED:BEGIN --> ... <!-- SDLC:GENERATED:END -->，请运行 docpack build/refresh 生成"));
-      }
-      continue;
-    }
-    const dp = "filterOverride" in opts ? computeTaskDocpack(t, ctx, { filter: opts.filterOverride }) : computeTaskDocpack(t, ctx);
-    for (const pe of dp.parseErrors) {
-      out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, 1, `任务包上游引用/切片解析失败：${pe.message}`));
-    }
-    const expectedRegion = "\n" + renderGeneratedRegion(dp).slice(GEN_BEGIN.length, -GEN_END.length) + "\n";
-    const stripEdge = (s) => s.replace(/^\s*\n/, "").replace(/\s+$/, "");
-    const stripHandCompare = (s) => stripEdge(s).replace(/\s+doc_sha256="[^"]*"/g, "");
-    const bodyHasHandEdit = stripHandCompare(parsed.region) !== stripHandCompare(renderGeneratedRegion(dp).slice(GEN_BEGIN.length, -GEN_END.length));
-    const ctxLineMatch = parsed.region.match(/(?:^|\n)\s*ctx\s*[：:]\s*([^\n]+)/);
-    const ctxLineVal = ctxLineMatch ? ctxLineMatch[1].trim() : "";
-    const ctxLineParsed = ctxLineVal === "无" ? { selectors: [] } : parseSectionSelectors(ctxLineVal);
-    const ctxLineSet = sectionSetOfSelectors(ctxLineParsed.selectors || []);
-    const genSectionsSet = sectionSetOfSelectors(parsed.blocks.map((b) => b.attrs.section || ""));
-    const declaredSet = dp.declaredSectionSet;
-    const setsEq = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
-    const ctxMatchesDecl = setsEq(ctxLineSet, declaredSet);
-    const ctxMatchesGen = setsEq(ctxLineSet, genSectionsSet);
-    if (!ctxLineMatch) {
-      out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, "生成区缺少 ctx: 章节声明行，请运行 docpack refresh 重新生成"));
-    } else if (!ctxMatchesDecl || !ctxMatchesGen) {
-      out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `ctx 三方集合不一致：ctx 行声明={${ctxLineSet.join(",")}}，§2 声明={${declaredSet.join(",")}}，生成快照={${genSectionsSet.join(",")}}（必须三者相等）`));
-    }
-    const declaredPairs = /* @__PURE__ */ new Set();
-    dp.decls.forEach((d) => d.selectors.forEach((sel) => declaredPairs.add(`${d.docRefClean}@@${sel}`)));
-    const genPairs = /* @__PURE__ */ new Set();
-    parsed.blocks.forEach((b) => genPairs.add(`${b.attrs.code || ""}@@${b.attrs.section || ""}`));
-    const missing = Array.from(declaredPairs).filter((x) => !genPairs.has(x));
-    const extra = Array.from(genPairs).filter((x) => !declaredPairs.has(x));
-    if (missing.length > 0 || extra.length > 0) {
-      out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `任务包切片 (文档, 章节) 集合不一致：缺失=[${missing.join(", ")}]，多余=[${extra.join(", ")}]`));
-    }
-    for (const s of dp.slices) {
-      const hit = parsed.blocks.find((b) => (b.attrs.code === s.docCode || b.attrs.path === s.relPath) && b.attrs.section === s.section);
-      if (!hit) continue;
-      if (hit.attrs.slice_sha256 !== s.sliceSha256) {
-        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `切片 ${s.docCode} §${s.section} 的 slice_sha256 已变化（快照 ${hit.attrs.slice_sha256 || "空"} ≠ 当前 ${s.sliceSha256}），上游引用章节已变更，必须刷新任务包`));
-      }
-      const expectedInner = (s.external ? `<untrusted_external_source source="${escapeAttr(s.relPath)}">
-${s.innerContent.replace(/\s+$/, "")}
-</untrusted_external_source>` : s.innerContent.replace(/\s+$/, "")).trim() + "\n";
-      if (normalizeLfOnly(hit.inner).trim() !== normalizeLfOnly(expectedInner).trim()) {
-        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `生成区切片 ${s.docCode} §${s.section} 正文与上游源切片内容不一致（可能被手改）`));
-      }
-    }
-    if (refTable) {
-      const cRef = colIndex(refTable.headers, "引用的文档");
-      const cCheck = colIndex(refTable.headers, "校验值");
-      const rows = nonAllDashRows(refTable);
-      rows.forEach((r) => {
-        const rawRef = (r.cells[cRef] || "").trim();
-        if (!rawRef || rawRef === "—") return;
-        const decl = dp.decls.find((d) => d.rawDocRef === rawRef);
-        if (!decl) return;
-        const expected = String(dp.sliceGroupHashes.get(decl.rowIdx) || "");
-        const actual = (r.cells[cCheck] || "").trim();
-        if (expected && actual !== expected) {
-          out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, r.line, `§2 引用 ${rawRef} 的校验值“${actual}”与当前切片组合哈希“${expected}”不一致，请运行 docpack build 刷新`));
-        }
-      });
-    }
-    if (bodyHasHandEdit && missing.length === 0 && extra.length === 0 && ctxMatchesDecl && ctxMatchesGen) {
-      const anySliceMismatch = out.some((f) => f.rule_id === "TASK-SLICE-SET-MATCH" && f.file === t.relPath);
-    }
-    if (bodyHasHandEdit) {
-      const already = out.some((f) => f.rule_id === "TASK-SLICE-SET-MATCH" && f.file === t.relPath && f.line === t.bodyOffsetLine + 1 && f.message.includes("正文与上游"));
-      if (!already && out.filter((f) => f.rule_id === "TASK-SLICE-SET-MATCH").length === 0) {
-        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, "生成区包含非机器生成的改动（手改痕迹），请运行 docpack refresh 恢复机器生成内容"));
-      }
-    }
-  }
-  return out;
-}
-function runUpstreamEffectiveRule(ctx, docsToCheck) {
-  const out = [];
-  for (const t of docsToCheck) {
-    if (t.type !== "TASK") continue;
-    const refTable = t.tables.find((x) => x.anchor === "task-refs");
-    if (!refTable) continue;
-    const cRef = colIndex(refTable.headers, "引用的文档");
-    const rows = nonAllDashRows(refTable);
-    for (const r of rows) {
-      const rawRef = (r.cells[cRef] || "").trim();
-      if (!rawRef || rawRef === "—" || isPlaceholderText(rawRef)) continue;
-      const clean = cleanCellRef(rawRef).id;
-      const d = (ctx.docsByCode.get(clean) || [])[0];
-      if (!d) {
-        out.push(finding("TASK-UPSTREAM-NOT-EFFECTIVE", t.relPath, r.line, `任务包引用的上游文档 ${clean} 在仓库中不存在`));
-        continue;
-      }
-      if (d.status !== "effective") {
-        out.push(finding("TASK-UPSTREAM-NOT-EFFECTIVE", t.relPath, r.line, `任务包引用的上游文档 ${d.code} 当前状态为 ${STATUS.statusToZh[d.status || ""] || d.status}（${d.status}），未生效（effective），不得据此编码`));
-      }
-    }
-  }
-  return out;
-}
-function refreshOrBuildTask(t, ctx, opts = {}) {
-  if (!opts.allowDraftUpstream) {
-    const eff = runUpstreamEffectiveRule(ctx, [t]);
-    if (eff.length > 0) {
-      return { raw: t.raw, error: eff.map((e) => e.message).join("；") };
-    }
-  }
-  let effectiveFilter;
-  let persistFilter = false;
-  if (opts.clearFilter) {
-    effectiveFilter = null;
-    persistFilter = true;
-  } else if (opts.filter !== void 0) {
-    effectiveFilter = normalizeSliceFilter(opts.filter);
-    persistFilter = true;
-  } else {
-    effectiveFilter = normalizeSliceFilter(t.frontmatter?.slice_filter);
-  }
-  const built = buildRefreshedTaskBody(t, ctx, { filter: effectiveFilter });
-  if (built.error) return { raw: t.raw, error: built.error };
-  const fm = JSON.parse(JSON.stringify(t.frontmatter || {}));
-  if (persistFilter) {
-    if (effectiveFilter) fm.slice_filter = effectiveFilter;
-    else delete fm.slice_filter;
-  }
-  const wsTable = t.tables.find((x) => x.anchor === "write-scope");
-  if (wsTable && fm) {
-    const scopeRows = nonAllDashRows(wsTable).map((r) => (r.cells[0] || "").trim()).filter((v) => v && v !== "—");
-    if (scopeRows.length > 0) fm.write_scope = scopeRows;
-  }
-  const full = renderDocWithFrontmatter(t, fm, built.body);
-  return { raw: full, docpack: built.docpack };
-}
-function atomicWriteText(absPath, content3) {
-  const dir = import_node_path13.default.dirname(absPath);
-  import_node_fs11.default.mkdirSync(dir, { recursive: true });
-  const tmp = import_node_path13.default.join(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}.tmp`);
-  import_node_fs11.default.writeFileSync(tmp, content3, "utf8");
-  import_node_fs11.default.renameSync(tmp, absPath);
-}
-
-// tools/gate/src/rules/readability.ts
+// src/rules/readability.ts
 function meaningfulText(s) {
   return String(s || "").replace(/<!--[\s\S]*?-->/g, "").replace(/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/gm, "").replace(/[|\s—\-]+/g, "").trim();
 }
@@ -38272,7 +39954,7 @@ function runReadabilityRules(ctx, docsToCheck) {
   return out;
 }
 
-// tools/gate/src/engine.ts
+// src/engine.ts
 var TRACE_RULES = /* @__PURE__ */ new Set([
   "TRACE-GRAPH-FIELDS-ONLY",
   "TRACE-ORPHAN-MATRIX",
@@ -38283,10 +39965,10 @@ var TRACE_RULES = /* @__PURE__ */ new Set([
   "TRACE-JUNIT-UNATTESTED"
 ]);
 function resolveRepoRoot(start) {
-  let cur = import_node_path14.default.resolve(start);
+  let cur = import_node_path16.default.resolve(start);
   for (let i = 0; i < 30; i++) {
-    if (import_node_fs12.default.existsSync(import_node_path14.default.join(cur, "docs", "00-governance")) || import_node_fs12.default.existsSync(import_node_path14.default.join(cur, ".git"))) return cur;
-    const parent = import_node_path14.default.dirname(cur);
+    if (import_node_fs14.default.existsSync(import_node_path16.default.join(cur, "docs", "00-governance")) || import_node_fs14.default.existsSync(import_node_path16.default.join(cur, ".git"))) return cur;
+    const parent = import_node_path16.default.dirname(cur);
     if (parent === cur) break;
     cur = parent;
   }
@@ -38369,7 +40051,7 @@ function enrichContextIndices(ctx, filesOverride) {
 function runGate(opts) {
   const startMs = Date.now();
   const command = opts.command || "check";
-  const repoRoot = import_node_path14.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
   const requestedRuleIds = [...opts.rules || [], ...opts.excludeRules || []].map((x) => String(x).trim()).filter(Boolean);
   const unknownRuleIds = Array.from(new Set(requestedRuleIds.filter((id) => !RULE_MAP.has(id))));
   if (unknownRuleIds.length > 0) {
@@ -38377,7 +40059,7 @@ function runGate(opts) {
       finding("GATE-ENV-UNRECOGNIZED", "contracts/rules.json", 1, `未知 rule_id：${unknownRuleIds.join(", ")}（--rules/--exclude-rules 只接受 contracts/rules.json 登记的规则，拒绝静默忽略）`)
     ], [], startMs, opts);
   }
-  if (!import_node_fs12.default.existsSync(repoRoot)) {
+  if (!import_node_fs14.default.existsSync(repoRoot)) {
     return makeGateResult(command, repoRoot, [
       finding("GATE-ENV-NO-DOCS", "docs", 1, `项目根目录不存在：${repoRoot}`)
     ], [], startMs, opts);
@@ -38474,6 +40156,16 @@ function runGate(opts) {
       if (!ctx.explicitPathsGiven) return true;
       return targetDocs.some((d) => d.relPath === f.file) || f.file === "AGENTS.md" && false;
     }));
+    if (opts.junit) {
+      const needProvenance = Boolean(opts.requireJunitProvenance || opts.requireCi || opts.commit);
+      findings.push(...validateJunitLintEvidence(ctx, {
+        junit: opts.junit,
+        explicitPathsGiven: ctx.explicitPathsGiven,
+        requireJunitProvenance: needProvenance,
+        expectedCommit: opts.commit,
+        requireCi: opts.requireCi
+      }, targetDocs));
+    }
   }
   if (families.has("trace")) {
     findings.push(...runTraceRules(ctx, {
@@ -38522,11 +40214,9 @@ function runGate(opts) {
         findings.push(...runTaskBlockedByRule(ctx, taskDocs[0]));
       }
       if (strictActorsEnabled(repoRoot)) {
-        const cFile = import_node_path14.default.join(repoRoot, ".sdlc", "constitution.yaml");
-        const raw = import_node_fs12.default.existsSync(cFile) ? import_node_fs12.default.readFileSync(cFile, "utf8") : "";
-        const meaningful = raw.split(/\r?\n/).some((l) => l.trim() && !l.trim().startsWith("#") && /:\s*\S|\s-\s*\S/.test(l));
-        if (!meaningful) {
-          findings.push(finding("EXEC-CONSTITUTION-CHECK", ".sdlc/constitution.yaml", 1, "Constitution Check 未通过：缺少非空 .sdlc/constitution.yaml 项目级原则"));
+        const constitRes = validateConstitution(repoRoot);
+        if (!constitRes.ok) {
+          findings.push(finding("EXEC-CONSTITUTION-CHECK", ".sdlc/constitution.yaml", 1, `Constitution Check 未通过：${constitRes.message}`));
         }
       }
     }
@@ -38547,26 +40237,26 @@ function runGate(opts) {
   return makeGateResult(command, repoRoot, findings, checkedFiles, startMs, opts);
 }
 
-// tools/gate/src/review.ts
-var import_node_fs15 = __toESM(require("node:fs"));
-var import_node_path17 = __toESM(require("node:path"));
+// src/review.ts
+var import_node_fs17 = __toESM(require("node:fs"));
+var import_node_path19 = __toESM(require("node:path"));
 var import_ajv2 = __toESM(require_ajv());
-var import_yaml5 = __toESM(require_dist());
+var import_yaml6 = __toESM(require_dist());
 init_normalize();
 
-// tools/gate/src/review-orchestrator.ts
-var import_node_fs14 = __toESM(require("node:fs"));
-var import_node_path16 = __toESM(require("node:path"));
-var import_node_crypto8 = __toESM(require("node:crypto"));
+// src/review-orchestrator.ts
+var import_node_fs16 = __toESM(require("node:fs"));
+var import_node_path18 = __toESM(require("node:path"));
+var import_node_crypto10 = __toESM(require("node:crypto"));
 var import_ajv = __toESM(require_ajv());
 init_normalize();
 
-// tools/gate/src/runners.ts
-var import_node_fs13 = __toESM(require("node:fs"));
-var import_node_path15 = __toESM(require("node:path"));
+// src/runners.ts
+var import_node_fs15 = __toESM(require("node:fs"));
+var import_node_path17 = __toESM(require("node:path"));
 var import_node_child_process6 = require("node:child_process");
 function getRunnerCapability(repoRoot, skill) {
-  const p = import_node_path15.default.join(repoRoot, ".sdlc", "runners.yaml");
+  const p = import_node_path17.default.join(repoRoot, ".sdlc", "runners.yaml");
   const zero = {
     configured: false,
     adapter_id: null,
@@ -38576,7 +40266,7 @@ function getRunnerCapability(repoRoot, skill) {
     missing: ["runners.yaml"],
     reason: "未配置 .sdlc/runners.yaml，保守退回 prompt_only：停下并交人类在新会话派发独立 Critic"
   };
-  if (!import_node_fs13.default.existsSync(p)) return zero;
+  if (!import_node_fs15.default.existsSync(p)) return zero;
   const doc = readSimpleYaml(p);
   if (!doc || typeof doc !== "object") return { ...zero, missing: ["runners.yaml:parse"], reason: "runners.yaml 解析失败，按不支持自动派发处理（fail-closed）" };
   const adapters = doc.adapters && typeof doc.adapters === "object" ? doc.adapters : {};
@@ -38614,7 +40304,7 @@ function getRunnerCapability(repoRoot, skill) {
   };
 }
 function dispatchViaAdapter(opts) {
-  const p = import_node_path15.default.join(opts.repoRoot, ".sdlc", "runners.yaml");
+  const p = import_node_path17.default.join(opts.repoRoot, ".sdlc", "runners.yaml");
   const doc = readSimpleYaml(p);
   const adapter = doc?.adapters?.[opts.adapterId];
   if (!adapter || adapter.type !== "subprocess" || !Array.isArray(adapter.command) || adapter.command.length === 0) {
@@ -38648,31 +40338,29 @@ function dispatchViaAdapter(opts) {
   return { ok: true, message: `adapter ${opts.adapterId} 已完成独立评审`, result, session_id: sessionId, reviewer_run_id: reviewerRunId, isolation_attestation: iso };
 }
 
-// tools/gate/src/review-orchestrator.ts
+// src/review-orchestrator.ts
+init_normalize();
 var SCHEMA_VERSION = "critic-result/v2.1";
-function safeKey(s) {
-  return String(s || "target").replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 120);
-}
 function nowIso2() {
   return (/* @__PURE__ */ new Date()).toISOString();
 }
-function sha256File(p) {
-  return import_node_crypto8.default.createHash("sha256").update(import_node_fs14.default.readFileSync(p)).digest("hex");
+function sha256File2(p) {
+  return import_node_crypto10.default.createHash("sha256").update(import_node_fs16.default.readFileSync(p)).digest("hex");
 }
 function atomicWrite(p, content3) {
-  import_node_fs14.default.mkdirSync(import_node_path16.default.dirname(p), { recursive: true });
-  import_node_fs14.default.writeFileSync(p, content3, "utf8");
+  import_node_fs16.default.mkdirSync(import_node_path18.default.dirname(p), { recursive: true });
+  import_node_fs16.default.writeFileSync(p, content3, "utf8");
 }
 function resolveTarget(repoRoot, target) {
   const ctx = buildRepoContext({ repoRoot });
   const cwd = process.cwd();
-  const candidates2 = [import_node_path16.default.isAbsolute(target) ? target : import_node_path16.default.resolve(cwd, target), import_node_path16.default.resolve(repoRoot, target)];
-  const absPath = candidates2.find((p) => import_node_fs14.default.existsSync(p)) || import_node_path16.default.resolve(repoRoot, target);
-  if (!import_node_fs14.default.existsSync(absPath)) return { error: `目标文件不存在：${target}` };
-  if (!import_node_path16.default.resolve(absPath).startsWith(import_node_path16.default.resolve(repoRoot) + import_node_path16.default.sep)) return { error: `目标路径越出仓库：${target}` };
-  const raw = import_node_fs14.default.readFileSync(absPath, "utf8");
-  const relPath = import_node_path16.default.relative(repoRoot, absPath).replace(/\\/g, "/");
-  let doc = ctx.docs.find((d) => import_node_path16.default.resolve(d.absPath) === import_node_path16.default.resolve(absPath));
+  const candidates2 = [import_node_path18.default.isAbsolute(target) ? target : import_node_path18.default.resolve(cwd, target), import_node_path18.default.resolve(repoRoot, target)];
+  const absPath = candidates2.find((p) => import_node_fs16.default.existsSync(p)) || import_node_path18.default.resolve(repoRoot, target);
+  if (!import_node_fs16.default.existsSync(absPath)) return { error: `目标文件不存在：${target}` };
+  if (!import_node_path18.default.resolve(absPath).startsWith(import_node_path18.default.resolve(repoRoot) + import_node_path18.default.sep)) return { error: `目标路径越出仓库：${target}` };
+  const raw = import_node_fs16.default.readFileSync(absPath, "utf8");
+  const relPath = import_node_path18.default.relative(repoRoot, absPath).replace(/\\/g, "/");
+  let doc = ctx.docs.find((d) => import_node_path18.default.resolve(d.absPath) === import_node_path18.default.resolve(absPath));
   if (!doc) {
     if (/交付说明|DELIVERY/.test(raw) && /##\s*1\./.test(raw)) {
       doc = { type: "DELIVERY", relPath, absPath, raw, body: raw, frontmatter: {}, tables: [], h2: [], code: "", status: "draft" };
@@ -38680,20 +40368,20 @@ function resolveTarget(repoRoot, target) {
   }
   const targetDoc = doc;
   const signable = Boolean(targetDoc.spec && targetDoc.spec.requiresApprovalSignature !== false);
-  const key = safeKey(targetDoc.code || import_node_path16.default.basename(absPath, ".md"));
+  const key = safeReviewKey(targetDoc.code || import_node_path18.default.basename(absPath, ".md"));
   return { absPath, relPath, raw, doc: targetDoc, hash: computeContentHash(raw), key, signable };
 }
 function stateDir(repoRoot, key) {
-  return import_node_path16.default.join(repoRoot, ".sdlc", "reviews", key);
+  return import_node_path18.default.join(repoRoot, ".sdlc", "reviews", key);
 }
 function statePath(repoRoot, key) {
-  return import_node_path16.default.join(stateDir(repoRoot, key), "state.json");
+  return import_node_path18.default.join(stateDir(repoRoot, key), "state.json");
 }
 function loadState(repoRoot, key) {
   const p = statePath(repoRoot, key);
-  if (!import_node_fs14.default.existsSync(p)) return null;
+  if (!import_node_fs16.default.existsSync(p)) return null;
   try {
-    return JSON.parse(import_node_fs14.default.readFileSync(p, "utf8"));
+    return JSON.parse(import_node_fs16.default.readFileSync(p, "utf8"));
   } catch {
     return null;
   }
@@ -38702,7 +40390,7 @@ function saveState(repoRoot, key, state) {
   atomicWrite(statePath(repoRoot, key), JSON.stringify(state, null, 2) + "\n");
 }
 function runReviewSelf(opts) {
-  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path18.default.resolve(opts.repoRoot);
   const t = resolveTarget(repoRoot, opts.target);
   if ("error" in t) return { ok: false, exitCode: 1, rule_id: "REVIEW-SELF-INVALID-TARGET", message: t.error };
   if (strictActorsEnabled(repoRoot)) {
@@ -38724,7 +40412,26 @@ function runReviewSelf(opts) {
     findings: errors.map((f) => ({ rule_id: f.rule_id, message: f.message, file: f.file, line: f.line })),
     created_at: nowIso2()
   };
-  atomicWrite(import_node_path16.default.join(stateDir(repoRoot, t.key), "self-review.json"), JSON.stringify(out, null, 2) + "\n");
+  atomicWrite(import_node_path18.default.join(stateDir(repoRoot, t.key), "self-review.json"), JSON.stringify(out, null, 2) + "\n");
+  try {
+    const prev = loadState(repoRoot, t.key);
+    const passedStatuses = ["independent_review_passed", "awaiting_human_review", "approved"];
+    const keepPassed = errors.length === 0 && Boolean(prev && prev.status && passedStatuses.includes(String(prev.status)) && (!prev.accepted || String(prev.accepted.target_hash) === t.hash));
+    const failPrevAccepted = errors.length > 0 && prev && prev.accepted && String(prev.accepted.target_hash) === t.hash ? prev.accepted : null;
+    const nextState = {
+      ...prev || { target: t.relPath, target_code: t.doc.code || null, target_type: t.doc.type, rounds: [], current_round: 0, accepted: null },
+      target: t.relPath,
+      target_code: t.doc.code || null,
+      target_type: t.doc.type,
+      status: errors.length === 0 ? keepPassed ? prev.status : "self_reviewed" : "self_review_failed",
+      self_review_hash: t.hash,
+      updated_at: nowIso2()
+    };
+    if (errors.length > 0) nextState.accepted = failPrevAccepted;
+    else if (prev && prev.accepted !== void 0) nextState.accepted = prev.accepted;
+    saveState(repoRoot, t.key, nextState);
+  } catch {
+  }
   return { ok: errors.length === 0, exitCode: errors.length === 0 ? 0 : 1, rule_id: errors.length ? "REVIEW-SELF-FAILED" : void 0, message: errors.length ? `自检发现 ${errors.length} 个 error，先修复并重跑 review-self` : "自检通过（尚未独立评审）", selfReview: out };
 }
 function buildPrompt(req, doc, targetText) {
@@ -38746,7 +40453,7 @@ function buildPrompt(req, doc, targetText) {
     "",
     "## 必须覆盖的评审维度",
     `1. 6 个语义 Rubric：${rubricIds.join("、")}（每个 rubric 至少 1 条 item；有 P0 证据不足/反例即 fail；不可判填 unknown）。`,
-    `2. 12 个可读性维度：${readabilityIds}（每项 score 0–4，判过要求 score>=3；总分必须 >=11/12 且任何项不得 0 分）。`,
+    `2. 12 个可读性维度：${readabilityIds}（每项 score 为 0–4 整数，判过要求 score>=3 且 passed=true；总分必须 >=11/12 且任何项不得 0 分）。`,
     "3. 双轴：spec_compliance（是否符合上游契约与验收）与 code_quality/可维护性（证据、边界、可执行性；文档类用 evidence_quality 证据可核对性）。",
     "",
     "## 输出（只输出一个严格 JSON 对象，不要 Markdown 围栏）",
@@ -38789,10 +40496,12 @@ function normalizeReadability(report) {
       errors.push(`缺少可读性维度 ${c.id}`);
       continue;
     }
-    const num = Number(hit.score);
-    const pass = hit.passed === true && Number.isFinite(num) && num >= 3;
-    if (!Number.isFinite(num) || num < 0 || num > 4) errors.push(`${c.id} 得分非法：${hit.score}（应为 0–4）`);
-    if (Number.isFinite(num) && num === 0) errors.push(`${c.id} 得 0 分（禁止 0 分）`);
+    const num = typeof hit.score === "number" ? hit.score : NaN;
+    const validInteger = Number.isInteger(num) && num >= 0 && num <= 4;
+    const pass = hit.passed === true && validInteger && num >= 3;
+    if (!validInteger) errors.push(`${c.id} 得分非法：${hit.score}（必须为 0–4 整数）`);
+    if (Number.isInteger(num) && num === 0) errors.push(`${c.id} 得 0 分（禁止 0 分）`);
+    if (hit.passed === true && (!Number.isFinite(num) || num < 3)) errors.push(`${c.id} passed=true 但 score=${hit.score}（低于 3 或非法分数，不得自相矛盾）`);
     if (Number.isFinite(num) && num >= 3 && hit.passed !== true) errors.push(`${c.id} score=${num} 但 passed!=true（不得自相矛盾）`);
     if (pass) passed++;
   }
@@ -38861,27 +40570,27 @@ function findingSignature(report, readabilityErrors, axesFail, legacyDecision) {
   return sha256Hex(parts.sort().join("\n")).slice(0, 32);
 }
 function submitInternal(opts) {
-  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path18.default.resolve(opts.repoRoot);
   const t = resolveTarget(repoRoot, opts.target);
   if ("error" in t) return { ok: false, exitCode: 1, message: t.error };
   const state = loadState(repoRoot, t.key);
   if (!state) return { ok: false, exitCode: 1, rule_id: "REVIEW-REQUEST-MISSING", message: "未找到评审请求：请先运行 review-prepare 生成哈希绑定快照与 prompt" };
   const ctxForHash = buildRepoContext({ repoRoot });
   const currentTargetHash = t.signable ? applyPreReviewState(t.doc, ctxForHash, { reviewMode: "independent" }).hash : t.hash;
-  const requestPath = opts.requestPath ? import_node_path16.default.resolve(opts.requestPath) : import_node_path16.default.join(stateDir(repoRoot, t.key), `request-r${state.current_round}.json`);
-  if (!import_node_fs14.default.existsSync(requestPath)) return { ok: false, exitCode: 1, rule_id: "REVIEW-REQUEST-MISSING", message: `评审请求不存在：${requestPath}` };
+  const requestPath = opts.requestPath ? import_node_path18.default.resolve(opts.requestPath) : import_node_path18.default.join(stateDir(repoRoot, t.key), `request-r${state.current_round}.json`);
+  if (!import_node_fs16.default.existsSync(requestPath)) return { ok: false, exitCode: 1, rule_id: "REVIEW-REQUEST-MISSING", message: `评审请求不存在：${requestPath}` };
   let req;
   try {
-    req = JSON.parse(import_node_fs14.default.readFileSync(requestPath, "utf8"));
+    req = JSON.parse(import_node_fs16.default.readFileSync(requestPath, "utf8"));
   } catch (e) {
     return { ok: false, exitCode: 1, message: `评审请求解析失败：${e.message}` };
   }
   let report;
   if (opts.resultOverride) report = opts.resultOverride;
   else {
-    if (!import_node_fs14.default.existsSync(opts.reportPath)) return { ok: false, exitCode: 1, message: `评审结果不存在：${opts.reportPath}` };
+    if (!import_node_fs16.default.existsSync(opts.reportPath)) return { ok: false, exitCode: 1, message: `评审结果不存在：${opts.reportPath}` };
     try {
-      report = JSON.parse(import_node_fs14.default.readFileSync(opts.reportPath, "utf8"));
+      report = JSON.parse(import_node_fs16.default.readFileSync(opts.reportPath, "utf8"));
     } catch (e) {
       return { ok: false, exitCode: 1, message: `评审结果 JSON 解析失败：${e.message}` };
     }
@@ -38910,16 +40619,16 @@ function submitInternal(opts) {
   if (!["accept", "needs_revision", "reject"].includes(String(report.verdict))) return { ok: false, exitCode: 1, message: `verdict 非法：${report.verdict}` };
   const isoErr = validateIsolation(report, req);
   if (isoErr) return { ok: false, exitCode: 1, rule_id: "REVIEWER-ISOLATION-UNVERIFIED", message: `REVIEWER-ISOLATION-UNVERIFIED：${isoErr}` };
-  const receiptPath = import_node_path16.default.join(stateDir(repoRoot, t.key), `dispatch-receipt-r${req.round}.json`);
+  const receiptPath = import_node_path18.default.join(stateDir(repoRoot, t.key), `dispatch-receipt-r${req.round}.json`);
   let receiptVerified = false;
   const autoMode = String(req.dispatch_mode || "") === "auto_if_verified";
-  if (autoMode && !import_node_fs14.default.existsSync(receiptPath)) {
+  if (autoMode && !import_node_fs16.default.existsSync(receiptPath)) {
     return { ok: false, exitCode: 1, rule_id: "REVIEWER-ISOLATION-UNVERIFIED", message: "REVIEWER-ISOLATION-UNVERIFIED：请求为 auto_if_verified 但缺少 gate 侧 dispatch receipt（自动派发未成功或无机器凭证），拒绝采信任何评审结果；请重新 review-prepare 或由人类走 --role 提交 external_agent 报告" };
   }
-  if (autoMode || import_node_fs14.default.existsSync(receiptPath)) {
+  if (autoMode || import_node_fs16.default.existsSync(receiptPath)) {
     let receipt = null;
     try {
-      receipt = JSON.parse(import_node_fs14.default.readFileSync(receiptPath, "utf8"));
+      receipt = JSON.parse(import_node_fs16.default.readFileSync(receiptPath, "utf8"));
     } catch {
       receipt = null;
     }
@@ -38946,7 +40655,7 @@ function submitInternal(opts) {
   let legacyDecision = "";
   let reviewReportPath;
   if (t.signable) {
-    const legacyPath = import_node_path16.default.join(stateDir(repoRoot, t.key), `legacy-result-r${req.round}.json`);
+    const legacyPath = import_node_path18.default.join(stateDir(repoRoot, t.key), `legacy-result-r${req.round}.json`);
     const adapted = {
       review_id: `REV-${req.request_id}`,
       target_code: t.doc.code,
@@ -38975,7 +40684,7 @@ function submitInternal(opts) {
   const sig = findingSignature(report, readScore.errors, axesFail, legacyDecision);
   const docTypeSpec = PERMISSIONS.docTypes?.[String(t.doc.type || "")] || {};
   const maxRounds = Number(docTypeSpec.maxReviewRounds || REVIEW_CONTRACT.maxRoundsByRiskTier?.[String(docTypeSpec.riskTier || "medium")] || REVIEW_CONTRACT.defaultMaxRounds || 3);
-  const resultPath = import_node_path16.default.join(stateDir(repoRoot, t.key), `result-r${req.round}.json`);
+  const resultPath = import_node_path18.default.join(stateDir(repoRoot, t.key), `result-r${req.round}.json`);
   atomicWrite(resultPath, JSON.stringify({
     ...report,
     schema_version: SCHEMA_VERSION,
@@ -39002,7 +40711,7 @@ function submitInternal(opts) {
     reviewer_run_id: report.reviewer_run_id,
     session_id: report.session_id,
     findings_signature: sig,
-    result_path: import_node_path16.default.relative(repoRoot, resultPath).replace(/\\/g, "/"),
+    result_path: import_node_path18.default.relative(repoRoot, resultPath).replace(/\\/g, "/"),
     review_report_path: reviewReportPath || null,
     readability_passed: readScore.passed,
     axes_fail: axesFail,
@@ -39016,15 +40725,30 @@ function submitInternal(opts) {
     state.status = "round_limit_escalated";
     state.escalated = true;
     state.escalation_reason = `REVIEW-ROUND-LIMIT：round=${req.round}/${maxRounds}，同一 findings 签名重复 ${priorSame + 1} 次且无新证据，已升级 R2/R10 人工裁定`;
+    delete state.human_signature;
+    delete state.human_review_signed_at;
+    delete state.card_path;
+    delete state.card_sha256;
+    delete state.card_target_hash;
     saveState(repoRoot, t.key, state);
     return { ok: false, exitCode: 1, rule_id: "REVIEW-ROUND-LIMIT", message: state.escalation_reason, reviewDecision: legacyDecision, computedOutcome: outcome, request: req, result: roundRec, state };
   }
   state.status = outcome === "accept" ? "independent_review_passed" : outcome === "reject" ? "rejected" : "needs_revision";
   state.accepted = outcome === "accept" ? roundRec : null;
+  delete state.human_signature;
+  delete state.human_review_signed_at;
+  delete state.card_path;
+  delete state.card_sha256;
+  delete state.card_target_hash;
   saveState(repoRoot, t.key, state);
-  if (outcome === "accept" && !t.signable && ["TC", "BUG"].includes(String(t.doc.type))) {
-    const updated = renderDocWithFrontmatter(t.doc, { ...t.doc.frontmatter, status: "reviewed" });
-    if (updated !== t.raw) atomicWrite(t.absPath, updated);
+  const docType = String(t.doc.type || "");
+  const signable = t.signable;
+  let acceptMessage = "独立评审通过：可生成人类终审卡后由合格自然人签发";
+  if (!signable) {
+    if (docType === "DELIVERY") acceptMessage = "独立评审通过：DELIVERY 非签发型，请执行 review-card 生成人类 MR 终审卡，再经 review-card-payload → 非作者人类离线签名 → review-card-sign 后交人类 MR 评审与合并（不走 approve）";
+    else if (docType === "TC" || docType === "BUG") acceptMessage = `独立评审通过：${docType} 非签发型（不走 approve），请执行 review-card → review-card-payload → 非作者人类离线签名 → review-card-sign，签名成功后锁定 reviewed 并按 MR 评审与合并闭环`;
+    else if (docType === "CR") acceptMessage = "独立评审通过：CR 非签发型，不走 approve 签发，请执行 review-card → review-card-payload → 人类离线签名 → review-card-sign 后按 CR 结论状态机完成结清";
+    else acceptMessage = `独立评审通过：${docType || "该类型"} 非签发型，不走 approve 签发，请按 review-card → review-card-payload → review-card-sign 流程闭环`;
   }
   return {
     ok: outcome !== "reject",
@@ -39033,7 +40757,7 @@ function submitInternal(opts) {
     computedOutcome: outcome,
     verdictSummary: semanticPass ? "pass" : "fail",
     rule_id: outcome === "reject" ? "REVIEW-REJECTED" : void 0,
-    message: outcome === "accept" ? "独立评审通过：可生成人类终审卡后由合格自然人签发" : outcome === "reject" ? "独立评审拒绝：按 findings 处理或升级 R2/R10，不得签发" : "独立评审需整改：按 findings 整改后重新 review-self → review-prepare",
+    message: outcome === "accept" ? acceptMessage : outcome === "reject" ? "独立评审拒绝：按 findings 处理或升级 R2/R10，不得签发" : "独立评审需整改：按 findings 整改后重新 review-self → review-prepare",
     reviewReportPath,
     request: req,
     result: { ...roundRec, readability_errors: readScore.errors },
@@ -39041,7 +40765,7 @@ function submitInternal(opts) {
   };
 }
 function prepareReview(opts) {
-  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path18.default.resolve(opts.repoRoot);
   const t = resolveTarget(repoRoot, opts.target);
   if ("error" in t) return { ok: false, exitCode: 1, message: t.error };
   const strict = strictActorsEnabled(repoRoot);
@@ -39062,9 +40786,9 @@ function prepareReview(opts) {
         return { ok: false, exitCode: 1, rule_id: "REVIEW-RESULT-STALE", message: `目标文档 frontmatter.skill_run_id=${t.doc.frontmatter.skill_run_id} 与当前作者 run=${authorRun} 不一致；请使用本 run 重新起草/评审` };
       }
     } else {
-      const runsDir = import_node_path16.default.join(repoRoot, ".sdlc", "runs");
+      const runsDir = import_node_path18.default.join(repoRoot, ".sdlc", "runs");
       let candidates2 = [];
-      if (import_node_fs14.default.existsSync(runsDir)) candidates2 = import_node_fs14.default.readdirSync(runsDir).filter((f) => f.endsWith(".yaml")).map((f) => f.replace(/\.yaml$/, ""));
+      if (import_node_fs16.default.existsSync(runsDir)) candidates2 = import_node_fs16.default.readdirSync(runsDir).filter((f) => f.endsWith(".yaml")).map((f) => f.replace(/\.yaml$/, ""));
       authorRun = candidates2.reverse().find((id) => {
         const l = loadLease(repoRoot, id);
         return l && l.role === role && [l.actor_id, l.actor_name].includes(String(opts.actor)) && l.status === "active";
@@ -39072,11 +40796,11 @@ function prepareReview(opts) {
       if (!authorRun) return { ok: false, exitCode: 1, rule_id: "EXEC-LEASE-REQUIRED", message: `未找到 ${role}/${opts.actor} 的有效 Run Lease：请先 context build --skill <技能> --role ${role} --actor ${opts.actor}` };
     }
   }
-  const selfPath = import_node_path16.default.join(stateDir(repoRoot, t.key), "self-review.json");
-  if (!import_node_fs14.default.existsSync(selfPath)) return { ok: false, exitCode: 1, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "缺少作者自检 self-review.json：先执行 review-self（自检不能替代独立评审）" };
+  const selfPath = import_node_path18.default.join(stateDir(repoRoot, t.key), "self-review.json");
+  if (!import_node_fs16.default.existsSync(selfPath)) return { ok: false, exitCode: 1, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "缺少作者自检 self-review.json：先执行 review-self（自检不能替代独立评审）" };
   let self;
   try {
-    self = JSON.parse(import_node_fs14.default.readFileSync(selfPath, "utf8"));
+    self = JSON.parse(import_node_fs16.default.readFileSync(selfPath, "utf8"));
   } catch {
     return { ok: false, exitCode: 1, message: "self-review.json 解析失败" };
   }
@@ -39085,7 +40809,7 @@ function prepareReview(opts) {
   let state = loadState(repoRoot, t.key) || { target: t.relPath, target_code: t.doc.code || null, target_type: t.doc.type, rounds: [], current_round: 0, status: "draft" };
   if (state.escalated) return { ok: false, exitCode: 1, rule_id: "REVIEW-ROUND-LIMIT", message: state.escalation_reason || "评审已升级 R2/R10，禁止继续自动开轮" };
   if (state.accepted && state.accepted.target_hash === t.hash) {
-    return { ok: true, exitCode: 0, status: "independent_review_passed", message: "当前目标哈希已有有效独立评审通过结果；可直接 review-card → human approve", already_passed: true, state };
+    return { ok: true, exitCode: 0, status: "independent_review_passed", message: "当前目标哈希已有有效独立评审通过结果；请先 review-card，再按类型继续（签发型走 approval-payload → approve；非签发型走 review-card-payload → 非作者人类离线签名 → review-card-sign）", already_passed: true, state };
   }
   const prepDocTypeSpec = PERMISSIONS.docTypes?.[String(t.doc.type || "")] || {};
   const maxRounds = Number(prepDocTypeSpec.maxReviewRounds || REVIEW_CONTRACT.maxRoundsByRiskTier?.[String(prepDocTypeSpec.riskTier || "medium")] || REVIEW_CONTRACT.defaultMaxRounds || 3);
@@ -39114,12 +40838,12 @@ function prepareReview(opts) {
     if (packRes.targetContentSha256 && packRes.targetContentSha256 !== legacyHash) return { ok: false, exitCode: 1, rule_id: "REVIEW-PREPARE-FAILED", message: `预评审哈希不一致：pre=${legacyHash}，pack=${packRes.targetContentSha256}` };
   }
   const dir = stateDir(repoRoot, t.key);
-  import_node_fs14.default.mkdirSync(dir, { recursive: true });
+  import_node_fs16.default.mkdirSync(dir, { recursive: true });
   snapshotRaw = stripHtmlCommentsKeepCode(stripSelfDefenseSections(snapshotRaw));
-  const snapshotPath = import_node_path16.default.join(dir, `snapshot-r${round}.md`);
+  const snapshotPath = import_node_path18.default.join(dir, `snapshot-r${round}.md`);
   atomicWrite(snapshotPath, snapshotRaw);
   const targetHash = legacyHash;
-  const requestId = `REQ-${t.key}-r${round}-${import_node_crypto8.default.randomBytes(3).toString("hex")}`;
+  const requestId = `REQ-${t.key}-r${round}-${import_node_crypto10.default.randomBytes(3).toString("hex")}`;
   const authorActor = String(opts.actor || (authorRun ? loadLease(repoRoot, authorRun)?.actor_name : "") || `${role || "legacy"}`);
   const req = {
     schema_version: "review-request/v2.1",
@@ -39134,25 +40858,25 @@ function prepareReview(opts) {
     role: role || null,
     author_actor: authorActor,
     author_run_id: authorRun || `author-${role || "legacy"}-${authorActor}`,
-    snapshot_path: import_node_path16.default.relative(repoRoot, snapshotPath).replace(/\\/g, "/"),
-    snapshot_sha256: sha256File(snapshotPath),
-    pack_path: packPath ? import_node_path16.default.relative(repoRoot, packPath).replace(/\\/g, "/") : null,
+    snapshot_path: import_node_path18.default.relative(repoRoot, snapshotPath).replace(/\\/g, "/"),
+    snapshot_sha256: sha256File2(snapshotPath),
+    pack_path: packPath ? import_node_path18.default.relative(repoRoot, packPath).replace(/\\/g, "/") : null,
     prompt_path: "",
     prompt_sha256: "",
     result_path: "",
     created_at: nowIso2()
   };
-  const promptPath = import_node_path16.default.join(dir, `prompt-r${round}.md`);
-  req.prompt_path = import_node_path16.default.relative(repoRoot, promptPath).replace(/\\/g, "/");
+  const promptPath = import_node_path18.default.join(dir, `prompt-r${round}.md`);
+  req.prompt_path = import_node_path18.default.relative(repoRoot, promptPath).replace(/\\/g, "/");
   const promptText = buildPrompt(req, t.doc, snapshotRaw);
   atomicWrite(promptPath, promptText);
-  req.prompt_sha256 = sha256File(promptPath);
-  const resultPath = import_node_path16.default.join(dir, `result-r${round}.json`);
-  req.result_path = import_node_path16.default.relative(repoRoot, resultPath).replace(/\\/g, "/");
+  req.prompt_sha256 = sha256File2(promptPath);
+  const resultPath = import_node_path18.default.join(dir, `result-r${round}.json`);
+  req.result_path = import_node_path18.default.relative(repoRoot, resultPath).replace(/\\/g, "/");
   const caps = getRunnerCapability(repoRoot, opts.skill);
   req.dispatch_mode = caps.can_auto_dispatch && opts.autoDispatch !== false ? "auto_if_verified" : "prompt_only";
   req.runner_capability = caps;
-  atomicWrite(import_node_path16.default.join(dir, `request-r${round}.json`), JSON.stringify(req, null, 2) + "\n");
+  atomicWrite(import_node_path18.default.join(dir, `request-r${round}.json`), JSON.stringify(req, null, 2) + "\n");
   state = {
     ...state,
     target: t.relPath,
@@ -39162,18 +40886,23 @@ function prepareReview(opts) {
     target_hash: targetHash,
     status: "awaiting_independent_review",
     accepted: state.accepted || null,
-    request_path: import_node_path16.default.relative(repoRoot, import_node_path16.default.join(dir, `request-r${round}.json`)).replace(/\\/g, "/"),
+    request_path: import_node_path18.default.relative(repoRoot, import_node_path18.default.join(dir, `request-r${round}.json`)).replace(/\\/g, "/"),
     prompt_path: req.prompt_path,
     self_review: self,
     updated_at: nowIso2()
   };
+  delete state.human_signature;
+  delete state.human_review_signed_at;
+  delete state.card_path;
+  delete state.card_sha256;
+  delete state.card_target_hash;
   saveState(repoRoot, t.key, state);
   if (req.dispatch_mode === "auto_if_verified" && caps.adapter_id) {
     const dispatch = dispatchViaAdapter({ repoRoot, adapterId: caps.adapter_id, payload: { ...req, prompt_text: promptText, schema: REVIEW_CONTRACT.criticResultSchema } });
     if (dispatch.ok && dispatch.result) {
       const merged = { ...dispatch.result, reviewer_kind: dispatch.result.reviewer_kind || "subagent", reviewer_run_id: dispatch.result.reviewer_run_id || dispatch.reviewer_run_id, session_id: dispatch.result.session_id || dispatch.session_id, isolation_attestation: dispatch.result.isolation_attestation || dispatch.isolation_attestation };
       const receipt = { schema_version: "review-dispatch-receipt/v2.1", request_id: req.request_id, round, target: t.relPath, target_hash: req.target_hash, prompt_sha256: req.prompt_sha256, adapter_id: caps.adapter_id, reviewer_run_id: merged.reviewer_run_id, session_id: merged.session_id, created_at: nowIso2() };
-      const receiptPath = import_node_path16.default.join(dir, `dispatch-receipt-r${round}.json`);
+      const receiptPath = import_node_path18.default.join(dir, `dispatch-receipt-r${round}.json`);
       atomicWrite(receiptPath, JSON.stringify(receipt, null, 2) + "\n");
       try {
         appendAuditEvent(repoRoot, "review_dispatched", { ...receipt, receipt_sha256: sha256Hex(JSON.stringify(receipt)) });
@@ -39181,7 +40910,7 @@ function prepareReview(opts) {
       }
       atomicWrite(resultPath, JSON.stringify(merged, null, 2) + "\n");
       const sub = submitInternal({ repoRoot, target: t.relPath, reportPath: resultPath });
-      return { ...sub, receipt_path: import_node_path16.default.relative(repoRoot, receiptPath).replace(/\\/g, "/"), dispatch: { attempted: true, mode: "auto_if_verified", adapter: caps.adapter_id, ok: true } };
+      return { ...sub, receipt_path: import_node_path18.default.relative(repoRoot, receiptPath).replace(/\\/g, "/"), dispatch: { attempted: true, mode: "auto_if_verified", adapter: caps.adapter_id, ok: true } };
     }
     req.dispatch_error = dispatch.message;
     req.dispatch_mode = "prompt_only";
@@ -39190,18 +40919,52 @@ function prepareReview(opts) {
     state.status = "awaiting_independent_review";
     state.dispatch_error = dispatch.message;
     saveState(repoRoot, t.key, state);
-    atomicWrite(import_node_path16.default.join(dir, `request-r${round}.json`), JSON.stringify(req, null, 2) + "\n");
+    atomicWrite(import_node_path18.default.join(dir, `request-r${round}.json`), JSON.stringify(req, null, 2) + "\n");
     return { ok: true, exitCode: 3, status: "awaiting_independent_review", rule_id: "REVIEW-DISPATCH-REQUIRED", message: `自动派发失败或验证未通过（${dispatch.message}）：请求已降级为 prompt_only 并落盘，请人类在新会话按 ${req.prompt_path} 派发独立 Critic 并用 review-submit --role 提交`, request: req, state };
   }
   return { ok: true, exitCode: 3, status: "awaiting_independent_review", rule_id: "REVIEW-DISPATCH-REQUIRED", message: `当前 Runner 能力为 prompt_only（${caps.reason}）：请停下并由人类在新会话中把 ${req.prompt_path} 交给独立 Critic；回传结果后用 review-submit 提交`, request: req, state };
 }
 function getReviewStatus(opts) {
-  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path18.default.resolve(opts.repoRoot);
   const t = resolveTarget(repoRoot, opts.target);
   if ("error" in t) return { ok: false, exitCode: 1, message: t.error };
   const state = loadState(repoRoot, t.key);
   const status = state?.status || "not_started";
-  const nextAction = state?.escalated || status === "round_limit_escalated" ? "escalate_R2_R10" : status === "awaiting_independent_review" ? "dispatch_independent_review" : status === "needs_revision" || status === "rejected" ? "revise_then_review_self" : status === "independent_review_passed" ? "human_final_review_and_approve" : status === "awaiting_human_review" ? "human_sign_or_reject" : "run_review_self";
+  const docType = String(t.doc.type || "");
+  const signable = t.signable;
+  let humanSignatureValid = false;
+  if (status === "awaiting_human_review" && !signable && state) {
+    const check2 = validateOrchestratedState({
+      repoRoot,
+      targetRel: t.relPath,
+      targetType: t.doc.type || null,
+      docCode: t.doc.code || null,
+      currentHash: t.hash,
+      allowedStatuses: ["awaiting_human_review"],
+      requireCard: true,
+      requireHumanCardSignature: true,
+      docAuthor: t.doc.author
+    });
+    humanSignatureValid = check2.ok;
+  }
+  let nextAction;
+  if (state?.escalated || status === "round_limit_escalated") nextAction = "escalate_R2_R10";
+  else if (status === "approved") nextAction = "completed";
+  else if (status === "self_review_failed" || status === "needs_revision" || status === "rejected") nextAction = "revise_then_review_self";
+  else if (status === "awaiting_independent_review") nextAction = "dispatch_independent_review";
+  else if (status === "self_reviewed") nextAction = "prepare_independent_review";
+  else if (status === "independent_review_passed") {
+    if (signable) nextAction = "human_final_review_and_approve";
+    else nextAction = "generate_review_card";
+  } else if (status === "awaiting_human_review") {
+    if (signable) nextAction = "human_sign_or_reject";
+    else if (!humanSignatureValid) nextAction = "sign_review_card";
+    else if (docType === "DELIVERY") nextAction = "human_mr_review_and_merge";
+    else if (docType === "TC") nextAction = "completed";
+    else if (docType === "BUG") nextAction = "mr_review_and_merge";
+    else if (docType === "CR") nextAction = "cr_closure";
+    else nextAction = "mr_review_and_merge";
+  } else nextAction = "run_review_self";
   const stale = Boolean(state?.accepted && String(state.accepted.target_hash) !== t.hash);
   return {
     ok: true,
@@ -39210,10 +40973,13 @@ function getReviewStatus(opts) {
     target_hash: t.hash,
     status,
     next_action: nextAction,
+    target_type: docType,
+    signable,
+    human_signature_valid: humanSignatureValid,
     current_round: state?.current_round || 0,
     accepted: state?.accepted || null,
     stale,
-    state_path: state ? import_node_path16.default.relative(repoRoot, statePath(repoRoot, t.key)).replace(/\\/g, "/") : null,
+    state_path: state ? import_node_path18.default.relative(repoRoot, statePath(repoRoot, t.key)).replace(/\\/g, "/") : null,
     message: `评审状态=${status}；下一步=${nextAction}${stale ? "（旧 accept 已因目标变化失效）" : ""}`
   };
 }
@@ -39221,20 +40987,30 @@ function submitOrchestratedReview(opts) {
   return submitInternal(opts);
 }
 function generateReviewCard(opts) {
-  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path18.default.resolve(opts.repoRoot);
   const t = resolveTarget(repoRoot, opts.target);
   if ("error" in t) return { ok: false, exitCode: 1, message: t.error };
   const state = loadState(repoRoot, t.key);
-  if (!state || state.status !== "independent_review_passed" || !state.accepted) {
+  if (!state || !state.accepted) {
     return { ok: false, exitCode: 1, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "尚无独立评审通过结果：不能生成人类终审卡（self-review 不足以进入人类终审）" };
   }
-  if (String(state.accepted.target_hash) !== t.hash) {
-    return { ok: false, exitCode: 1, rule_id: "REVIEW-RESULT-STALE", message: `REVIEW-RESULT-STALE：独立评审通过哈希=${state.accepted.target_hash}，当前=${t.hash}；请重新评审` };
+  const chain = validateOrchestratedState({
+    repoRoot,
+    targetRel: t.relPath,
+    targetType: t.doc.type || null,
+    docCode: t.doc.code || null,
+    currentHash: t.hash,
+    allowedStatuses: ["independent_review_passed", "awaiting_human_review"],
+    requireCard: false,
+    docAuthor: t.doc.author
+  });
+  if (!chain.ok) {
+    return { ok: false, exitCode: 1, rule_id: chain.rule_id || "REVIEW-SELF-NOT-INDEPENDENT", message: chain.message || "独立评审链校验失败：不能生成人类终审卡" };
   }
-  const resultPath = import_node_path16.default.resolve(repoRoot, state.accepted.result_path);
+  const resultPath = import_node_path18.default.resolve(repoRoot, state.accepted.result_path);
   let result = {};
   try {
-    result = JSON.parse(import_node_fs14.default.readFileSync(resultPath, "utf8"));
+    result = JSON.parse(import_node_fs16.default.readFileSync(resultPath, "utf8"));
   } catch {
   }
   const body = String(t.doc.body || t.raw);
@@ -39247,13 +41023,16 @@ function generateReviewCard(opts) {
   const evRows = items.map((i) => `| ${i.rule_id} | ${i.verdict} | ${i.severity || ""} | ${String(i.reason || "").replace(/\|/g, "/").slice(0, 80)} |`).join("\n") || "| SEM-RUBRIC | pass | P2 | 见独立评审结果 |";
   const riskTier = String(PERMISSIONS.docTypes?.[String(t.doc.type || "")]?.riskTier || "medium");
   const highRisk = riskTier === "high";
+  const prevCardGeneration = Number(state.card_generation);
+  const cardGeneration = (Number.isInteger(prevCardGeneration) && prevCardGeneration >= 0 ? prevCardGeneration : 0) + 1;
   const orgObligations = organizationObligationsForType(String(t.doc.type || ""));
   const orgObligationLine = orgObligations.ok && orgObligations.obligations.length ? [`- 组织流程义务（声明性，非机器强制）：${orgObligations.obligations.map((o) => `${o.field}${o.value === true ? "" : `=${String(o.value)}`}`).join("；")}（核对：\`sdlc-gate obligations --type ${orgObligations.docType}\`）`] : [];
   const card = [
-    `# 人类终审卡：${t.doc.code || import_node_path16.default.basename(t.relPath)}`,
+    `# 人类终审卡：${t.doc.code || import_node_path18.default.basename(t.relPath)}`,
     "",
     `- 文档：${t.relPath}（${t.doc.type}，status=${t.doc.status || "draft"}）`,
     `- 目标哈希：${t.hash}`,
+    `- 终审卡生成代数：第 ${cardGeneration} 次生成（重新生成即作废旧人类签名）`,
     `- 独立评审：${state.accepted.reviewer_kind} / run=${state.accepted.reviewer_run_id} / session=${state.accepted.session_id} / round=${state.accepted.round}`,
     `- 机器结论：accept（语义通过且可读性 ${state.accepted.readability_passed}/12、双轴通过）`,
     `- 风险级别：${riskTier}${highRisk ? "（必须完成下方人类独立核验清单，必要时双评审/双签）" : ""}`,
@@ -39283,51 +41062,340 @@ function generateReviewCard(opts) {
     ...orgObligationLine,
     "",
     "## 5. 建议",
-    "- 建议：**同意签发**（仅当上述检查全部勾选且身份/角色矩阵允许）。",
-    "- 如发现证据不足或范围变化：拒绝签发，退回作者整改并重新走独立评审。"
+    ...(() => {
+      const dt = String(t.doc.type || "");
+      if (t.signable) {
+        return [
+          "- 建议：**同意签发**（仅当上述检查全部勾选且身份/角色矩阵允许，由授权自然人执行 approve）。",
+          "- 如发现证据不足或范围变化：拒绝签发，退回作者整改并重新走独立评审。"
+        ];
+      }
+      if (dt === "DELIVERY") {
+        return [
+          "- 建议：**同意本终审卡结论并进入人类 MR 评审与合并**（DELIVERY 为非签发型，不走 approve 签发；须由非作者人类在可信终端完成 review-card-sign）。",
+          "- 如发现证据不足或范围变化：拒绝并在 review-card-sign 前退回整改/重新独立评审（非签发型不走 approve）。"
+        ];
+      }
+      if (dt === "TC" || dt === "BUG") {
+        return [
+          `- 建议：**同意本终审卡结论**；由非作者人类在可信终端完成 review-card-sign 后，${dt} 锁定为 reviewed（非签发型，不走 approve 签发）并按 MR 评审与合并闭环。`,
+          `- 如发现证据不足或范围变化：拒绝并在 review-card-sign 前退回整改/重新独立评审（${dt} 非签发型，不走 approve）。`
+        ];
+      }
+      if (dt === "CR") {
+        return [
+          "- 建议：**同意本终审卡结论**；由非作者人类在可信终端完成 review-card-sign 后按 CR 结论状态机结清（CR 为非签发型，不走 approve 签发）。",
+          "- 如发现证据不足或范围变化：拒绝并在 review-card-sign 前退回整改/重新独立评审（CR 非签发型，不走 approve）。"
+        ];
+      }
+      return [
+        "- 建议：**同意本终审卡结论**（非签发型，不走 approve 签发；须由非作者人类在可信终端完成 review-card-sign 后按对应流程闭环）。",
+        "- 如发现证据不足或范围变化：拒绝并在 review-card-sign 前退回整改/重新独立评审（非签发型，不走 approve）。"
+      ];
+    })()
   ].join("\n") + "\n";
   const maxCardLines = Number(REVIEW_CONTRACT.reviewCardMaxLines || 120);
   const cardLineCount = card.split(/\r?\n/).length;
   if (cardLineCount > maxCardLines) {
     return { ok: false, exitCode: 1, rule_id: "REVIEW-CARD-TOO-LONG", message: `REVIEW-CARD-TOO-LONG：人类终审卡 ${cardLineCount} 行，超过一页上限 ${maxCardLines} 行；请精简证据表/摘要后重新生成` };
   }
-  const cardPath = import_node_path16.default.join(stateDir(repoRoot, t.key), "review-card.md");
+  const cardPath = import_node_path18.default.join(stateDir(repoRoot, t.key), "review-card.md");
   atomicWrite(cardPath, card);
-  state.card_path = import_node_path16.default.relative(repoRoot, cardPath).replace(/\\/g, "/");
+  delete state.human_signature;
+  delete state.human_review_signed_at;
+  state.card_generation = cardGeneration;
+  state.card_path = import_node_path18.default.relative(repoRoot, cardPath).replace(/\\/g, "/");
   state.card_target_hash = t.hash;
-  state.card_sha256 = sha256File(cardPath);
+  state.card_sha256 = sha256File2(cardPath);
   state.status = "awaiting_human_review";
   saveState(repoRoot, t.key, state);
-  return { ok: true, exitCode: 0, message: `人类终审卡已生成：${cardPath}`, cardPath: state.card_path, card: { path: state.card_path, sha256: state.card_sha256 }, state };
+  return {
+    ok: true,
+    exitCode: 0,
+    message: `${t.signable ? "人类终审卡已生成" : "人类终审卡（待人类离线签名）已生成"}：${cardPath}；card_sha256=${state.card_sha256}${t.signable ? "" : "；下一步 review-card-payload → 非作者人类离线签名 → review-card-sign"}`,
+    cardPath: state.card_path,
+    card_sha256: state.card_sha256,
+    next_step: t.signable ? "approval-payload" : "review-card-payload",
+    card: { path: state.card_path, sha256: state.card_sha256 },
+    state
+  };
+}
+function isRealCardDate(s) {
+  const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+function reviewCardAgentEnv(repoRoot) {
+  return detectProjectAgentSigningEnvironment(repoRoot, process.env);
+}
+function normalizeReviewCardSignatureMaterial(input) {
+  const raw = String(input || "").trim();
+  if (!raw) return "";
+  try {
+    if (import_node_fs16.default.existsSync(raw) && import_node_fs16.default.statSync(raw).isFile()) return import_node_fs16.default.readFileSync(raw, "utf8").trim();
+  } catch {
+  }
+  return raw;
+}
+function resolveReviewCardActor(t, repoRoot, signer, roleArg) {
+  const signerArg = String(signer || "").trim();
+  if (!signerArg) return { ok: false, exitCode: 2, rule_id: "GATE-ARGS-UNKNOWN", message: "需要 --signer <非作者人类 id|姓名>" };
+  const role = String(roleArg || "").trim().toUpperCase();
+  if (!role) return { ok: false, exitCode: 2, rule_id: "GATE-ARGS-UNKNOWN", message: "需要 --role <R#>" };
+  if (!/^R\d{1,2}$/.test(role)) return { ok: false, exitCode: 2, rule_id: "GATE-ARGS-UNKNOWN", message: `--role 非法：${roleArg}（需 R1..R10）` };
+  const actor = loadActors(repoRoot).find((a) => a.id === signerArg || a.name === signerArg);
+  if (!actor) return { ok: false, exitCode: 1, rule_id: "APPROVAL-SIGNATURE-REQUIRED", message: `APPROVAL-SIGNATURE-REQUIRED：终审卡签字人【${signerArg}】未在 .sdlc/actors.yaml 注册` };
+  if (!actor.active) return { ok: false, exitCode: 1, rule_id: "APPROVAL-SIGNATURE-REQUIRED", message: `APPROVAL-SIGNATURE-REQUIRED：终审卡签字人 ${actor.name} 已停用（active=false），不得签发` };
+  if (actor.kind !== "human") return { ok: false, exitCode: 1, rule_id: "APPROVAL-AGENT-FORBIDDEN", message: `APPROVAL-AGENT-FORBIDDEN：actor ${actor.name} 的 kind=${actor.kind}；终审卡只能由 kind: human 自然人签名` };
+  if (!actor.public_key || isPlaceholderActor(actor)) {
+    return { ok: false, exitCode: 1, rule_id: "APPROVAL-SIGNATURE-REQUIRED", message: `APPROVAL-SIGNATURE-REQUIRED：终审卡签字人 ${actor.name} 未登记非占位 public_key，无法完成人类离线验签` };
+  }
+  if (!actor.roles.includes(role)) {
+    return { ok: false, exitCode: 1, rule_id: "ROLE-SIGNER-NOT-ALLOWED", message: `ROLE-SIGNER-NOT-ALLOWED：终审卡签字人 ${actor.name} 未登记角色 ${role}（已登记：${actor.roles.join(", ") || "无"}）` };
+  }
+  if (isSignerSameAsAuthor(t.doc.author, actor.id, actor.name)) {
+    return { ok: false, exitCode: 1, rule_id: "ROLE-SIGNER-NOT-ALLOWED", message: `ROLE-SIGNER-NOT-ALLOWED：禁止自签，终审卡签字人 ${actor.name}（${actor.id}）与文档起草人 author=${t.doc.author} 相同` };
+  }
+  return { ok: true, actor, role };
+}
+function resolveReviewCardDate(dateArg) {
+  const raw = String(dateArg || "").trim();
+  const date = raw || isoNowPlus8().slice(0, 10);
+  if (!isRealCardDate(date)) return { ok: false, exitCode: 2, rule_id: "GATE-ARGS-UNKNOWN", message: `--date 必须为真实合法日历日期 YYYY-MM-DD，实际=${raw}` };
+  return { ok: true, date };
+}
+function reviewCardPayload(opts) {
+  const repoRoot = import_node_path18.default.resolve(opts.repoRoot);
+  const t = resolveTarget(repoRoot, opts.target);
+  if ("error" in t) return { ok: false, exitCode: 1, rule_id: "REVIEW-SELF-INVALID-TARGET", message: t.error };
+  if (t.signable) {
+    return { ok: false, exitCode: 1, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "签发文档（requiresApprovalSignature=true）必须走 approval-payload → approve 人类签发链；review-card-payload 仅适用于非签发类型（DELIVERY/TC/BUG/CR），禁止旁路 approve" };
+  }
+  const agentEnv = reviewCardAgentEnv(repoRoot);
+  if (agentEnv) return { ok: false, exitCode: 1, rule_id: "APPROVAL-AGENT-FORBIDDEN", message: `APPROVAL-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），人类终审卡签名载荷只能由人类在可信终端生成` };
+  const actorRes = resolveReviewCardActor(t, repoRoot, opts.signer, opts.role);
+  if (!actorRes.ok) return actorRes;
+  const dateRes = resolveReviewCardDate(opts.date);
+  if (!dateRes.ok) return dateRes;
+  const chain = validateOrchestratedState({
+    repoRoot,
+    targetRel: t.relPath,
+    targetType: t.doc.type || null,
+    docCode: t.doc.code || null,
+    currentHash: t.hash,
+    allowedStatuses: ["awaiting_human_review"],
+    requireCard: true,
+    docAuthor: t.doc.author
+  });
+  if (!chain.ok) return { ok: false, exitCode: 1, rule_id: chain.rule_id || "REVIEW-SELF-NOT-INDEPENDENT", message: `人类终审卡载荷生成失败：${chain.message}` };
+  const st = chain.state;
+  const payload = buildReviewCardPayload({
+    file: t.relPath,
+    target_hash: t.hash,
+    card_sha256: String(st.card_sha256),
+    request_id: String(st.accepted.request_id),
+    round: Number(st.accepted.round),
+    prompt_sha256: String(st.accepted.prompt_sha256),
+    result_sha256: String(chain.result_sha256),
+    signer_id: actorRes.actor.id,
+    signer_name: actorRes.actor.name,
+    role: actorRes.role,
+    date: dateRes.date
+  });
+  const payloadSha = reviewCardPayloadSha256(payload);
+  return {
+    ok: true,
+    exitCode: 0,
+    message: `人类终审卡载荷已生成（SDLC-REVIEW-CARD-v1）：请由非作者人类 ${actorRes.actor.name}（${actorRes.actor.id}/${actorRes.role}）在可信终端离线签名该载荷，并用 review-card-sign 回传（Agent 环境拒绝）`,
+    payload,
+    payload_sha256: payloadSha,
+    file: t.relPath,
+    target_hash: t.hash,
+    card_path: chain.cardPath,
+    card_sha256: String(st.card_sha256),
+    request_id: String(st.accepted.request_id),
+    round: Number(st.accepted.round),
+    prompt_sha256: String(st.accepted.prompt_sha256),
+    result_sha256: String(chain.result_sha256),
+    signer_id: actorRes.actor.id,
+    signer_name: actorRes.actor.name,
+    role: actorRes.role,
+    date: dateRes.date
+  };
+}
+function reviewCardSign(opts) {
+  const repoRoot = import_node_path18.default.resolve(opts.repoRoot);
+  const t = resolveTarget(repoRoot, opts.target);
+  if ("error" in t) return { ok: false, exitCode: 1, rule_id: "REVIEW-SELF-INVALID-TARGET", message: t.error };
+  if (t.signable) {
+    return { ok: false, exitCode: 1, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "签发文档（requiresApprovalSignature=true）必须走 approval-payload → approve 人类签发链；review-card-sign 仅适用于非签发类型（DELIVERY/TC/BUG/CR），禁止旁路 approve" };
+  }
+  const agentEnv = reviewCardAgentEnv(repoRoot);
+  if (agentEnv) return { ok: false, exitCode: 1, rule_id: "APPROVAL-AGENT-FORBIDDEN", message: `APPROVAL-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），人类终审卡只能由人类在可信终端离线签名后回传` };
+  const actorRes = resolveReviewCardActor(t, repoRoot, opts.signer, opts.role);
+  if (!actorRes.ok) return actorRes;
+  const dateRes = resolveReviewCardDate(opts.date);
+  if (!dateRes.ok) return dateRes;
+  const sigMaterial = normalizeReviewCardSignatureMaterial(opts.signature);
+  if (!sigMaterial) {
+    return { ok: false, exitCode: 1, rule_id: "APPROVAL-SIGNATURE-REQUIRED", message: "APPROVAL-SIGNATURE-REQUIRED：review-card-sign 必须提供 --signature <签名文件|base64>（由非作者人类私钥签署 review-card-payload 输出）" };
+  }
+  const chain = validateOrchestratedState({
+    repoRoot,
+    targetRel: t.relPath,
+    targetType: t.doc.type || null,
+    docCode: t.doc.code || null,
+    currentHash: t.hash,
+    allowedStatuses: ["awaiting_human_review"],
+    requireCard: true,
+    docAuthor: t.doc.author
+  });
+  if (!chain.ok) return { ok: false, exitCode: 1, rule_id: chain.rule_id || "REVIEW-SELF-NOT-INDEPENDENT", message: `人类终审卡签名前校验失败：${chain.message}` };
+  const st = chain.state;
+  const payload = buildReviewCardPayload({
+    file: t.relPath,
+    target_hash: t.hash,
+    card_sha256: String(st.card_sha256),
+    request_id: String(st.accepted.request_id),
+    round: Number(st.accepted.round),
+    prompt_sha256: String(st.accepted.prompt_sha256),
+    result_sha256: String(chain.result_sha256),
+    signer_id: actorRes.actor.id,
+    signer_name: actorRes.actor.name,
+    role: actorRes.role,
+    date: dateRes.date
+  });
+  const payloadSha = reviewCardPayloadSha256(payload);
+  const v = verifyApprovalSignature({ actorId: actorRes.actor.id, publicKey: String(actorRes.actor.public_key || ""), payload, signature: sigMaterial });
+  if (!v.ok) {
+    return { ok: false, exitCode: 1, rule_id: "APPROVAL-SIGNATURE-INVALID", message: `APPROVAL-SIGNATURE-INVALID：人类终审卡签名校验失败（载荷或签名不匹配）：${v.message}` };
+  }
+  const signedAt = nowIso2();
+  const humanSignature = {
+    schema_version: REVIEW_CARD_SIGNATURE_SCHEMA,
+    signer_id: actorRes.actor.id,
+    signer_name: actorRes.actor.name,
+    role: actorRes.role,
+    date: dateRes.date,
+    payload_sha256: payloadSha,
+    signature: sigMaterial,
+    signed_at: signedAt
+  };
+  let docUpdatedRaw = null;
+  const docType = String(t.doc.type || "");
+  if (["TC", "BUG"].includes(docType)) {
+    const updated = renderDocWithFrontmatter(t.doc, { ...t.doc.frontmatter, status: "reviewed" });
+    if (updated !== t.raw) {
+      const updatedHash = computeContentHash(updated);
+      if (updatedHash !== t.hash) {
+        return { ok: false, exitCode: 1, rule_id: "REVIEW-RESULT-STALE", message: `内部不变量失败：写入 reviewed 状态后内容哈希变化（${t.hash} → ${updatedHash}），拒绝写盘以免破坏终审卡绑定` };
+      }
+      docUpdatedRaw = updated;
+    }
+  }
+  const originalRaw = t.raw;
+  if (docUpdatedRaw) {
+    try {
+      atomicWrite(t.absPath, docUpdatedRaw);
+    } catch (e) {
+      return { ok: false, exitCode: 1, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `人类终审卡签名后更新文档状态失败：${e?.message || e}` };
+    }
+  }
+  try {
+    st.human_signature = humanSignature;
+    st.human_review_signed_at = signedAt;
+    st.updated_at = signedAt;
+    saveState(repoRoot, t.key, st);
+  } catch (e) {
+    if (docUpdatedRaw) {
+      try {
+        atomicWrite(t.absPath, originalRaw);
+      } catch {
+      }
+    }
+    return { ok: false, exitCode: 1, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `写入人类终审卡签名状态失败：${e?.message || e}` };
+  }
+  try {
+    appendAuditEvent(repoRoot, "review_card_signed", {
+      target: t.relPath,
+      target_type: docType || null,
+      target_hash: t.hash,
+      card_sha256: String(st.card_sha256),
+      request_id: String(st.accepted.request_id),
+      signer_id: actorRes.actor.id,
+      signer_name: actorRes.actor.name,
+      role: actorRes.role,
+      date: dateRes.date,
+      payload_sha256: payloadSha,
+      signature_algorithm: v.algorithm || null
+    });
+  } catch {
+  }
+  const statusChanged = docType === "TC" || docType === "BUG";
+  return {
+    ok: true,
+    exitCode: 0,
+    message: `人类终审卡签名已写入：${t.relPath}（${actorRes.actor.name}/${actorRes.role} @ ${dateRes.date}）${statusChanged ? `；${docType} status 已置为 reviewed` : ""}`,
+    card_path: chain.cardPath,
+    card_sha256: String(st.card_sha256),
+    human_signature: humanSignature,
+    status_changed: statusChanged,
+    document_status: statusChanged ? "reviewed" : t.doc.status || null,
+    state: st
+  };
 }
 function checkOrchestratedApproval(repoRoot, doc, currentHash) {
   if (!strictActorsEnabled(repoRoot)) return { ok: true };
-  const key = safeKey(doc.code || import_node_path16.default.basename(doc.relPath, ".md"));
-  const state = loadState(repoRoot, key);
-  if (!state) return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "严格模式签发要求独立评审闭环：缺少 .sdlc/reviews 状态（先 review-self → review-prepare → 独立评审 → review-submit → review-card）" };
-  if (state.status === "round_limit_escalated") return { ok: false, rule_id: "REVIEW-ROUND-LIMIT", message: state.escalation_reason || "评审轮次超限已升级 R2/R10" };
-  if (!state.accepted || state.status === "needs_revision" || state.status === "awaiting_independent_review") {
-    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: `当前评审状态=${state.status}，尚无独立评审 accept，禁止签发` };
-  }
-  if (String(state.accepted.target_hash) !== currentHash) {
-    return { ok: false, rule_id: "REVIEW-RESULT-STALE", message: `REVIEW-RESULT-STALE：独立评审通过对象哈希=${state.accepted.target_hash}，签发对象哈希=${currentHash}；目标变更后旧评审失效` };
-  }
-  if (!state.card_path || !state.card_sha256 || String(state.card_target_hash) !== currentHash) {
-    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "缺失与当前哈希绑定的人类终审卡：请先执行 review-card 并完成人类审阅" };
-  }
-  const cardAbs = import_node_path16.default.resolve(repoRoot, state.card_path);
-  if (!import_node_fs14.default.existsSync(cardAbs) || sha256File(cardAbs) !== state.card_sha256) {
-    return { ok: false, rule_id: "REVIEW-SELF-NOT-INDEPENDENT", message: "人类终审卡缺失或被修改（review-card sha256 不匹配），请重新生成并审阅" };
-  }
-  return { ok: true, state, cardPath: state.card_path };
+  const res = validateOrchestratedState({
+    repoRoot,
+    targetRel: doc.relPath,
+    targetType: doc.type || null,
+    docCode: doc.code || null,
+    currentHash,
+    allowedStatuses: ["awaiting_human_review"],
+    requireCard: true
+  });
+  if (!res.ok) return { ok: false, rule_id: res.rule_id || "REVIEW-SELF-NOT-INDEPENDENT", message: res.message || "评审链校验失败" };
+  return { ok: true, state: res.state, cardPath: res.cardPath };
 }
 function validateSignerRole(repoRoot, doc, signerId, signerName, role) {
   const res = canSignDocType({ repoRoot, signerIdOrName: signerId, signerRole: role, docType: doc.type || "", author: doc.author });
   if (!res.ok) return { ok: false, message: res.message };
   return { ok: true, role: res.role };
 }
+function markReviewStateApproved(repoRoot, doc, approval) {
+  try {
+    const root2 = import_node_path18.default.resolve(repoRoot);
+    const key = safeReviewKey(doc.code || import_node_path18.default.basename(doc.relPath, ".md"));
+    const p = statePath(root2, key);
+    let state;
+    if (import_node_fs16.default.existsSync(p)) {
+      try {
+        state = JSON.parse(import_node_fs16.default.readFileSync(p, "utf8"));
+      } catch {
+        return;
+      }
+      if (!state || typeof state !== "object" || Array.isArray(state)) return;
+    } else {
+      state = { target: doc.relPath, target_code: doc.code || null, target_type: doc.type || null, rounds: [], current_round: 0, accepted: null };
+    }
+    state.status = "approved";
+    state.approved_at = nowIso2();
+    state.approval = {
+      signer_id: approval.signer_id,
+      signer_name: approval.signer_name,
+      role: String(approval.role || "").toUpperCase(),
+      content_sha256: approval.content_sha256,
+      signed_at: approval.signed_at
+    };
+    saveState(root2, key, state);
+  } catch {
+  }
+}
 
-// tools/gate/src/review-schema.ts
+// src/review-schema.ts
 var REVIEW_RESULT_SCHEMA = {
   $id: "https://sdlc-skills.local/schemas/review-result.schema.json",
   type: "object",
@@ -39381,12 +41449,12 @@ var REVIEW_RESULT_SCHEMA = {
   }
 };
 
-// tools/gate/src/review.ts
+// src/review.ts
 var PROTECTED_EVIDENCE_HEADING_RE = /(?:Agent\s*参与|逐章自检结果|自检结果|完成门禁核对|检查证据)/;
 var SELF_DEFENSE_HEADING_RE = /(?:自辩|自评|自我检查|规范符合性|独立性自证|自检说明|自检结论)/;
 function isInsideRepo(repoRoot, absPath) {
-  const rel2 = import_node_path17.default.relative(import_node_path17.default.resolve(repoRoot), import_node_path17.default.resolve(absPath)).replace(/\\/g, "/");
-  return Boolean(rel2) && !rel2.startsWith("..") && !import_node_path17.default.isAbsolute(rel2);
+  const rel2 = import_node_path19.default.relative(import_node_path19.default.resolve(repoRoot), import_node_path19.default.resolve(absPath)).replace(/\\/g, "/");
+  return Boolean(rel2) && !rel2.startsWith("..") && !import_node_path19.default.isAbsolute(rel2);
 }
 function stripSelfDefenseSections(markdown) {
   const astLines = markdown.split("\n");
@@ -39552,16 +41620,16 @@ function applyPreReviewState(d, ctx, opts) {
 function findTargetDoc(ctx, targetArg) {
   const cwd = process.cwd();
   const candidates2 = [
-    import_node_path17.default.isAbsolute(targetArg) ? targetArg : import_node_path17.default.resolve(cwd, targetArg),
-    import_node_path17.default.resolve(ctx.repoRoot, targetArg)
+    import_node_path19.default.isAbsolute(targetArg) ? targetArg : import_node_path19.default.resolve(cwd, targetArg),
+    import_node_path19.default.resolve(ctx.repoRoot, targetArg)
   ];
-  let absPath = candidates2.find((p) => import_node_fs15.default.existsSync(p) && import_node_fs15.default.statSync(p).isFile()) || candidates2[0];
-  absPath = import_node_path17.default.resolve(absPath);
+  let absPath = candidates2.find((p) => import_node_fs17.default.existsSync(p) && import_node_fs17.default.statSync(p).isFile()) || candidates2[0];
+  absPath = import_node_path19.default.resolve(absPath);
   const norm = normalizeAbs(absPath);
   const found = ctx.docs.find((d) => normalizeAbs(d.absPath) === norm);
   if (found) return { doc: found, absPath: found.absPath, raw: found.raw };
-  if (import_node_fs15.default.existsSync(absPath)) {
-    const raw = import_node_fs15.default.readFileSync(absPath, "utf8");
+  if (import_node_fs17.default.existsSync(absPath)) {
+    const raw = import_node_fs17.default.readFileSync(absPath, "utf8");
     const parsed = parseDocFromRaw(absPath, raw, ctx.repoRoot, true);
     return { doc: parsed, absPath, raw };
   }
@@ -39569,16 +41637,16 @@ function findTargetDoc(ctx, targetArg) {
 }
 function nonApprovalGateMessage(type) {
   const map3 = {
-    CR: "CR（变更请求）不走 review-pack / review-submit / approve 生效链（requiresApprovalSignature=false，无 version/status）。请按结论（待评审/处理中/已接受待迁移/已完成/已拒绝）与提出方确认（待确认/已确认）状态机处置，并用 lint 与 exec（EXEC-CR-GATE）校验结清；上游修订后由上游重新 approve 并刷新下游 docpack。",
-    DELIVERY: "DELIVERY（交付说明）不走 review-pack / review-submit / approve（requiresApprovalSignature=false，无 code/status/version）。请随代码提交 MR，通过 lint / trace --junit / exec 机器门禁与 MR 人工评审闭环。",
-    TC: "TC（测试用例集）为多行登记表（noCode=true，无文档级 code），不走 review-pack / review-submit / approve。请保持 draft/in_review 起草，经 MR 人工评审（需要时评审人核验头部评审/确认字段）并通过 lint / trace 门禁闭环。",
-    BUG: "BUG（缺陷登记）为多行登记表（noCode=true，无文档级 code），不走 review-pack / review-submit / approve。请通过 lint / trace 与缺陷行逃逸归因门禁（关闭行禁待归因并须关联 gate_improvement_ref）及 MR 评审闭环。",
+    CR: "CR（变更请求）不走 review-pack / approve 生效链（requiresApprovalSignature=false，无 version/status）。请按结论（待评审/处理中/已接受待迁移/已完成/已拒绝）与提出方确认（待确认/已确认）状态机处置，并用 lint 与 exec（EXEC-CR-GATE）校验结清；上游修订后由上游重新 approve 并刷新下游 docpack。",
+    DELIVERY: "DELIVERY（交付说明）不走 review-pack / approve（requiresApprovalSignature=false，无 code/status/version）。必须走编排评审链 review-self → review-prepare → review-submit → review-card → review-card-payload → 非作者人类离线签名 → review-card-sign 形成人类签名终审卡，并随代码提交 MR 通过 lint / trace --junit / exec 机器门禁与人工评审闭环。",
+    TC: "TC（测试用例集）为多行登记表（noCode=true，无文档级 code），不走 review-pack / approve（requiresApprovalSignature=false）。经编排评审链 review-self → review-prepare → review-submit（critic-result/v2.1）accept 后须 review-card → review-card-payload → 非作者人类离线签名 → review-card-sign，签名成功后锁定为 reviewed；并通过 lint / trace 门禁与 MR 评审闭环。",
+    BUG: "BUG（缺陷登记）为多行登记表（noCode=true，无文档级 code），不走 review-pack / approve（requiresApprovalSignature=false）。可走编排 review-submit（critic-result/v2.1，非必须），接受后须 review-card → review-card-payload → 非作者人类离线签名 → review-card-sign 才锁定为 reviewed，并通过 lint / trace 与缺陷行逃逸归因门禁（关闭行禁待归因并须关联 gate_improvement_ref）及 MR 评审闭环。",
     REVIEW: "REVIEW（评审报告）由 review-submit 机器生成并自动写入状态与哈希绑定（requiresApprovalSignature=false），禁止再对其执行 review-pack / review-submit / approve。"
   };
   return map3[type] || `该文档类型 ${type} 的 requiresApprovalSignature=false，不走 review-pack / review-submit / approve 生效链，请按对应规范流程与 lint 门禁闭环。`;
 }
 function buildReviewPack(opts) {
-  const repoRoot = import_node_path17.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path19.default.resolve(opts.repoRoot);
   const ctx = buildRepoContext({ repoRoot });
   const { doc, absPath } = findTargetDoc(ctx, opts.target);
   if (!isInsideRepo(repoRoot, absPath)) {
@@ -39663,11 +41731,11 @@ function buildReviewPack(opts) {
       "只输出符合 review-result.json Schema 的 JSON 对象（不要输出 Markdown 围栏外的解释文字），然后用 sdlc-gate review-submit 提交。"
     ]
   };
-  const outDir = opts.outDir ? import_node_path17.default.resolve(opts.outDir) : import_node_path17.default.join(repoRoot, ".sdlc", "review-packs");
-  import_node_fs15.default.mkdirSync(outDir, { recursive: true });
+  const outDir = opts.outDir ? import_node_path19.default.resolve(opts.outDir) : import_node_path19.default.join(repoRoot, ".sdlc", "review-packs");
+  import_node_fs17.default.mkdirSync(outDir, { recursive: true });
   const stamp = new Date(Date.now() + 8 * 3600 * 1e3).toISOString().replace(/[-:T]/g, "").slice(0, 14);
-  const safeCode = String(doc.code || import_node_path17.default.basename(absPath, ".md")).replace(/[^A-Za-z0-9-]/g, "-");
-  const base = import_node_path17.default.join(outDir, `${safeCode}-${stamp}-${stripHashPrefix(pre.hash).slice(0, 8)}`);
+  const safeCode = String(doc.code || import_node_path19.default.basename(absPath, ".md")).replace(/[^A-Za-z0-9-]/g, "-");
+  const base = import_node_path19.default.join(outDir, `${safeCode}-${stamp}-${stripHashPrefix(pre.hash).slice(0, 8)}`);
   const packPath = base + ".json";
   const markdownPath = base + ".md";
   atomicWriteText(packPath, JSON.stringify(pack, null, 2) + "\n");
@@ -39712,9 +41780,9 @@ function nextReviewCodeAndPath(ctx, targetCode) {
     const n = Number(d.code.slice(prefix.length));
     if (Number.isFinite(n) && n > maxSeq) maxSeq = n;
   }
-  const dir = import_node_path17.default.join(ctx.repoRoot, "docs/00-governance/reviews");
-  if (import_node_fs15.default.existsSync(dir)) {
-    for (const f of import_node_fs15.default.readdirSync(dir)) {
+  const dir = import_node_path19.default.join(ctx.repoRoot, "docs/00-governance/reviews");
+  if (import_node_fs17.default.existsSync(dir)) {
+    for (const f of import_node_fs17.default.readdirSync(dir)) {
       const m = f.match(new RegExp(`^review-${today}-(\\d{3})-`));
       if (m) maxSeq = Math.max(maxSeq, Number(m[1]));
     }
@@ -39723,7 +41791,7 @@ function nextReviewCodeAndPath(ctx, targetCode) {
   const code3 = `REVIEW-${today}-${seq}`;
   const slug = String(targetCode || "target").toLowerCase().replace(/[^a-z0-9-]/g, "-");
   const relPath = `docs/00-governance/reviews/review-${today}-${seq}-${slug}.md`;
-  return { code: code3, relPath, absPath: import_node_path17.default.join(ctx.repoRoot, relPath) };
+  return { code: code3, relPath, absPath: import_node_path19.default.join(ctx.repoRoot, relPath) };
 }
 function checkTargetMachineLintForReview(repoRoot, targetRel, absTarget, simRaw, skipKitLock) {
   const overlay = /* @__PURE__ */ new Map([[absTarget, simRaw]]);
@@ -39737,22 +41805,22 @@ function checkTargetMachineLintForReview(repoRoot, targetRel, absTarget, simRaw,
   return { exitCode: r.exitCode, errorFindings: r.findings.filter((f) => f.severity === "error"), checkedCount: r.checkedCount };
 }
 function submitReview(opts) {
-  const repoRoot = import_node_path17.default.resolve(opts.repoRoot);
-  const targetAbsArg = import_node_path17.default.isAbsolute(opts.target) ? opts.target : import_node_path17.default.resolve(process.cwd(), opts.target);
-  const targetAbsResolved = import_node_fs15.default.existsSync(targetAbsArg) ? targetAbsArg : import_node_path17.default.resolve(repoRoot, opts.target);
-  if (!import_node_fs15.default.existsSync(targetAbsResolved)) {
+  const repoRoot = import_node_path19.default.resolve(opts.repoRoot);
+  const targetAbsArg = import_node_path19.default.isAbsolute(opts.target) ? opts.target : import_node_path19.default.resolve(process.cwd(), opts.target);
+  const targetAbsResolved = import_node_fs17.default.existsSync(targetAbsArg) ? targetAbsArg : import_node_path19.default.resolve(repoRoot, opts.target);
+  if (!import_node_fs17.default.existsSync(targetAbsResolved)) {
     return { ok: false, exitCode: 1, message: `目标文件不存在：${opts.target}` };
   }
   if (!isInsideRepo(repoRoot, targetAbsResolved)) {
     return { ok: false, exitCode: 1, message: `目标文件路径越出项目仓库：${opts.target}` };
   }
-  const rubricAbs = import_node_fs15.default.existsSync(opts.rubricFile) ? opts.rubricFile : import_node_path17.default.resolve(repoRoot, opts.rubricFile);
-  if (!import_node_fs15.default.existsSync(rubricAbs)) {
+  const rubricAbs = import_node_fs17.default.existsSync(opts.rubricFile) ? opts.rubricFile : import_node_path19.default.resolve(repoRoot, opts.rubricFile);
+  if (!import_node_fs17.default.existsSync(rubricAbs)) {
     return { ok: false, exitCode: 1, message: `评审结果 JSON 不存在：${opts.rubricFile}` };
   }
   let result;
   try {
-    result = JSON.parse(import_node_fs15.default.readFileSync(rubricAbs, "utf8"));
+    result = JSON.parse(import_node_fs17.default.readFileSync(rubricAbs, "utf8"));
   } catch (e) {
     return { ok: false, exitCode: 1, message: `review-result.json JSON 解析失败：${e.message}` };
   }
@@ -39939,7 +42007,7 @@ function submitReview(opts) {
     ""
   ].join("\n");
   const tempFull = `---
-${import_yaml5.default.stringify(reviewFm, { lineWidth: 0 })}---
+${import_yaml6.default.stringify(reviewFm, { lineWidth: 0 })}---
 
 ${reviewBody}`;
   const reviewDocStub = parseDocFromRaw(reviewAbs, tempFull, repoRoot, false);
@@ -39961,10 +42029,10 @@ ${reviewBody}`;
   if (stripHashPrefix(computeContentHash(targetFinalRaw)) !== stripHashPrefix(pre.hash)) {
     return { ok: false, exitCode: 1, message: "内部不变量校验失败：绑定评审报告后目标哈希改变，已中止" };
   }
-  const targetExistedBefore = import_node_fs15.default.existsSync(targetAbs);
-  const targetBeforeRaw = targetExistedBefore ? import_node_fs15.default.readFileSync(targetAbs, "utf8") : null;
-  const reviewExistedBefore = import_node_fs15.default.existsSync(reviewAbs);
-  const reviewBeforeRaw = reviewExistedBefore ? import_node_fs15.default.readFileSync(reviewAbs, "utf8") : null;
+  const targetExistedBefore = import_node_fs17.default.existsSync(targetAbs);
+  const targetBeforeRaw = targetExistedBefore ? import_node_fs17.default.readFileSync(targetAbs, "utf8") : null;
+  const reviewExistedBefore = import_node_fs17.default.existsSync(reviewAbs);
+  const reviewBeforeRaw = reviewExistedBefore ? import_node_fs17.default.readFileSync(reviewAbs, "utf8") : null;
   let reviewWritten = false;
   try {
     atomicWriteText(reviewAbs, reviewRaw);
@@ -39975,7 +42043,7 @@ ${reviewBody}`;
     try {
       if (reviewWritten) {
         if (reviewExistedBefore && reviewBeforeRaw !== null) atomicWriteText(reviewAbs, reviewBeforeRaw);
-        else import_node_fs15.default.rmSync(reviewAbs, { force: true });
+        else import_node_fs17.default.rmSync(reviewAbs, { force: true });
       }
     } catch (re) {
       rollbackErrors.push(`评审报告回滚失败：${re.message}`);
@@ -40002,15 +42070,15 @@ ${reviewBody}`;
   };
 }
 function approveDocument(opts) {
-  const repoRoot = import_node_path17.default.resolve(opts.repoRoot);
-  const absTarget = import_node_fs15.default.existsSync(opts.file) ? import_node_path17.default.resolve(opts.file) : import_node_fs15.default.existsSync(import_node_path17.default.resolve(process.cwd(), opts.file)) ? import_node_path17.default.resolve(process.cwd(), opts.file) : import_node_path17.default.resolve(repoRoot, opts.file);
-  if (!import_node_fs15.default.existsSync(absTarget)) {
+  const repoRoot = import_node_path19.default.resolve(opts.repoRoot);
+  const absTarget = import_node_fs17.default.existsSync(opts.file) ? import_node_path19.default.resolve(opts.file) : import_node_fs17.default.existsSync(import_node_path19.default.resolve(process.cwd(), opts.file)) ? import_node_path19.default.resolve(process.cwd(), opts.file) : import_node_path19.default.resolve(repoRoot, opts.file);
+  if (!import_node_fs17.default.existsSync(absTarget)) {
     return { ok: false, exitCode: 1, step: "step0-locate", message: `文件不存在：${opts.file}` };
   }
   if (!isInsideRepo(repoRoot, absTarget)) {
     return { ok: false, exitCode: 1, step: "step0-locate", message: `签发目标路径越出项目仓库：${opts.file}` };
   }
-  const originalRaw = import_node_fs15.default.readFileSync(absTarget, "utf8");
+  const originalRaw = import_node_fs17.default.readFileSync(absTarget, "utf8");
   const ctx = buildRepoContext({ repoRoot });
   const { doc: target } = findTargetDoc(ctx, absTarget);
   if (!target || !target.type || !target.spec) {
@@ -40020,18 +42088,7 @@ function approveDocument(opts) {
     return { ok: false, exitCode: 1, step: "step0-locate", message: nonApprovalGateMessage(target.type) };
   }
   const strict = strictActorsEnabled(repoRoot);
-  let extraAgentEnvVars = [];
-  {
-    const cfgAbs = import_node_path17.default.join(repoRoot, ".sdlc", "config.yaml");
-    if (import_node_fs15.default.existsSync(cfgAbs)) {
-      try {
-        const cfg = import_yaml5.default.parse(import_node_fs15.default.readFileSync(cfgAbs, "utf8"));
-        if (Array.isArray(cfg?.agent_env_vars)) extraAgentEnvVars = cfg.agent_env_vars.map((x) => String(x));
-      } catch {
-      }
-    }
-  }
-  const agentEnv = detectAgentSigningEnvironment(process.env, extraAgentEnvVars);
+  const agentEnv = detectProjectAgentSigningEnvironment(repoRoot, process.env);
   if (agentEnv) {
     return { ok: false, exitCode: 1, step: "step1-human-signature", rule_id: "APPROVAL-AGENT-FORBIDDEN", message: `APPROVAL-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），禁止由 Agent 会话发起人工签发；必须由人类在可信终端/硬件密钥环境执行 approve` };
   }
@@ -40115,14 +42172,14 @@ function approveDocument(opts) {
     if (!v.ok) {
       return { ok: false, exitCode: 1, step: "step1-human-signature", rule_id: "APPROVAL-SIGNATURE-INVALID", message: `APPROVAL-SIGNATURE-INVALID：${v.message}` };
     }
-    const sigMaterial = import_node_fs15.default.existsSync(String(opts.signature)) ? import_node_fs15.default.readFileSync(String(opts.signature), "utf8") : String(opts.signature);
+    const sigMaterial = import_node_fs17.default.existsSync(String(opts.signature)) ? import_node_fs17.default.readFileSync(String(opts.signature), "utf8") : String(opts.signature);
     verifiedSignature = { algorithm: v.algorithm, payload_sha256: computeFileBytesHash(payload), signature_sha256: computeFileBytesHash(sigMaterial), verified_at: (/* @__PURE__ */ new Date()).toISOString() };
   }
   const reviewRel = target.frontmatter.review?.report ? String(target.frontmatter.review.report) : "";
   if (!reviewRel) {
     return { ok: false, exitCode: 1, step: "step3-review-evidence", message: "目标缺少 frontmatter review.report 评审报告绑定：请先 review-pack → review-submit（或补充评审绑定）" };
   }
-  const reviewAbs = import_node_path17.default.resolve(repoRoot, reviewRel);
+  const reviewAbs = import_node_path19.default.resolve(repoRoot, reviewRel);
   if (!isInsideRepo(repoRoot, reviewAbs)) {
     return { ok: false, exitCode: 1, step: "step3-review-evidence", message: `绑定的评审报告路径越出项目仓库：${reviewRel}` };
   }
@@ -40275,16 +42332,16 @@ function approveDocument(opts) {
   }
   atomicWriteText(absTarget, finalRaw);
   const verifyCtx = buildRepoContext({ repoRoot });
-  const reload = verifyCtx.docs.find((d) => normalizeAbs(d.absPath) === normalizeAbs(absTarget)) || parseDocFromRaw(absTarget, import_node_fs15.default.readFileSync(absTarget, "utf8"), repoRoot, true);
+  const reload = verifyCtx.docs.find((d) => normalizeAbs(d.absPath) === normalizeAbs(absTarget)) || parseDocFromRaw(absTarget, import_node_fs17.default.readFileSync(absTarget, "utf8"), repoRoot, true);
   const postFindings = runLintRules(verifyCtx, [reload], { mode: "lint", includeReviewReportInLint: true }).filter((f) => f.severity === "error");
   if (postFindings.length > 0) {
     atomicWriteText(absTarget, originalRaw);
     return { ok: false, exitCode: 1, step: "step7-post-verify", message: "签发落盘后自检失败，已原子回滚原文件：\n" + postFindings.map((f) => `  [${f.rule_id}] ${f.message}`).join("\n") };
   }
   try {
-    const sdlcDir = import_node_path17.default.join(repoRoot, ".sdlc");
-    import_node_fs15.default.mkdirSync(sdlcDir, { recursive: true });
-    import_node_fs15.default.appendFileSync(import_node_path17.default.join(sdlcDir, "approval-audit.jsonl"), JSON.stringify({
+    const sdlcDir = import_node_path19.default.join(repoRoot, ".sdlc");
+    import_node_fs17.default.mkdirSync(sdlcDir, { recursive: true });
+    import_node_fs17.default.appendFileSync(import_node_path19.default.join(sdlcDir, "approval-audit.jsonl"), JSON.stringify({
       ts: signedAt,
       file: target.relPath,
       code: target.code,
@@ -40309,6 +42366,13 @@ function approveDocument(opts) {
     });
   } catch {
   }
+  markReviewStateApproved(repoRoot, target, {
+    signer_id: owner.id,
+    signer_name: owner.name,
+    role: String(signerRole.role || opts.role || signerActor?.roles?.[0] || "R10").toUpperCase(),
+    content_sha256: H,
+    signed_at: signedAt
+  });
   return {
     ok: true,
     exitCode: 0,
@@ -40320,9 +42384,9 @@ function approveDocument(opts) {
   };
 }
 
-// tools/gate/src/migrate.ts
-var import_node_fs16 = __toESM(require("node:fs"));
-var import_node_path18 = __toESM(require("node:path"));
+// src/migrate.ts
+var import_node_fs18 = __toESM(require("node:fs"));
+var import_node_path20 = __toESM(require("node:path"));
 init_normalize();
 function toPosix2(s) {
   return s.replace(/\\/g, "/");
@@ -40915,7 +42979,7 @@ function deriveCode(d, spec, absPath, existingFm, fallbackCode) {
     return candidates2[0];
   }
   if (spec.idFromFile && spec.idFromFile.regex) {
-    const base = import_node_path18.default.basename(absPath);
+    const base = import_node_path20.default.basename(absPath);
     const m = base.match(new RegExp(spec.idFromFile.regex, "i"));
     if (m && spec.idFromFile.template) {
       let out = String(spec.idFromFile.template);
@@ -40926,7 +42990,7 @@ function deriveCode(d, spec, absPath, existingFm, fallbackCode) {
   }
   const bodyLines = d.body.split("\n");
   const h1 = bodyLines.find((l) => /^#\s/.test(l)) || "";
-  const haystacks = [h1, import_node_path18.default.basename(absPath).replace(/\.md$/i, "")];
+  const haystacks = [h1, import_node_path20.default.basename(absPath).replace(/\.md$/i, "")];
   if (re) {
     for (const h of haystacks) {
       const m = h.match(re);
@@ -40949,7 +43013,7 @@ function migrateReviewLegacy(absPath, raw, d, spec, ctx, today, fallbackCode) {
   const reviewerRaw = getH("复核人") || getH("评审人") || "legacy-review-agent";
   const cleanReviewer = sanitizeInline(reviewerRaw).replace(/^[A-Z]{1,5}$/, (m) => `legacy-role-${m}`).replace(/^R\d{1,2}$/, `legacy-role-${reviewerRaw}`) || "legacy-review-agent";
   let targetCode = String(getH("目标文档编号") || d.fields["目标文档编号"] || "").trim();
-  const baseName = import_node_path18.default.basename(absPath);
+  const baseName = import_node_path20.default.basename(absPath);
   if (!targetCode || !/^(PRD|MOD|FEAT|TD|API|DB|UIUX|TASK)-/.test(targetCode)) {
     if (/需求/.test(baseName)) {
       targetCode = ctx.docs.filter((x) => x.type === "PRD" && x.code && x.status !== "deprecated").sort((a, b) => a.relPath.localeCompare(b.relPath))[0]?.code || "PRD-001";
@@ -41245,7 +43309,7 @@ function migrateMatrixDoc(absPath, raw, ctx, today) {
 }
 function migrateLivingDoc(absPath, raw, ctx, today) {
   const actions = [];
-  const rel2 = toPosix2(import_node_path18.default.relative(ctx.repoRoot, absPath)).toLowerCase();
+  const rel2 = toPosix2(import_node_path20.default.relative(ctx.repoRoot, absPath)).toLowerCase();
   let out = raw.replace(/\r\n/g, "\n");
   if (rel2.endsWith("ownership-matrix.md")) {
     const parts = out.split(/(\n##\s+变更记录[\s\S]*$)/);
@@ -41310,36 +43374,36 @@ function computeUpstreamFixedPoint(entries, repoRoot) {
 function collectTargetFiles(repoRoot, paths) {
   const out = /* @__PURE__ */ new Set();
   const addFile = (abs) => {
-    const p = import_node_path18.default.resolve(abs);
+    const p = import_node_path20.default.resolve(abs);
     if (!p.toLowerCase().endsWith(".md")) return;
-    const rel2 = toPosix2(import_node_path18.default.relative(repoRoot, p)).toLowerCase();
+    const rel2 = toPosix2(import_node_path20.default.relative(repoRoot, p)).toLowerCase();
     if (rel2.includes("/templates/") || rel2.startsWith("docs/standards/") || rel2.startsWith("docs/examples/")) return;
     if (rel2.includes(".sdlc-backup") || rel2.includes("/.git/") || rel2.includes("/node_modules/")) return;
     out.add(p);
   };
   const walk = (dir) => {
-    if (!import_node_fs16.default.existsSync(dir) || !import_node_fs16.default.statSync(dir).isDirectory()) return;
-    for (const e of import_node_fs16.default.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, "en"))) {
+    if (!import_node_fs18.default.existsSync(dir) || !import_node_fs18.default.statSync(dir).isDirectory()) return;
+    for (const e of import_node_fs18.default.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, "en"))) {
       if ([".git", "node_modules", ".sdlc-backup", ".mcp-cache", ".archive", "templates", "standards", "examples"].includes(e.name)) continue;
-      const full = import_node_path18.default.join(dir, e.name);
+      const full = import_node_path20.default.join(dir, e.name);
       if (e.isDirectory()) walk(full);
       else addFile(full);
     }
   };
   if (paths && paths.length) {
     for (const p of paths) {
-      const abs = import_node_path18.default.resolve(repoRoot, p);
-      if (!import_node_fs16.default.existsSync(abs)) continue;
-      if (import_node_fs16.default.statSync(abs).isDirectory()) walk(abs);
+      const abs = import_node_path20.default.resolve(repoRoot, p);
+      if (!import_node_fs18.default.existsSync(abs)) continue;
+      if (import_node_fs18.default.statSync(abs).isDirectory()) walk(abs);
       else addFile(abs);
     }
   } else {
-    walk(import_node_path18.default.join(repoRoot, "docs"));
+    walk(import_node_path20.default.join(repoRoot, "docs"));
   }
   return [...out].sort((a, b) => toPosix2(a).localeCompare(toPosix2(b), "en"));
 }
 function runMigrate(opts) {
-  const repoRoot = import_node_path18.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path20.default.resolve(opts.repoRoot);
   const write = Boolean(opts.write);
   const today = opts.today && /^\d{4}-\d{2}-\d{2}$/.test(opts.today) ? opts.today : todayPlus82();
   const warnings = [];
@@ -41398,7 +43462,7 @@ function runMigrate(opts) {
   const baseCtx = buildRepoContext({ repoRoot });
   const files = collectTargetFiles(repoRoot, opts.paths);
   const reviewLegacyFiles = files.filter((f) => {
-    const rel2 = toPosix2(import_node_path18.default.relative(repoRoot, f)).toLowerCase();
+    const rel2 = toPosix2(import_node_path20.default.relative(repoRoot, f)).toLowerCase();
     return rel2.startsWith("docs/00-governance/reviews/") && !rel2.includes("/templates/");
   });
   const reviewSeqByPath = /* @__PURE__ */ new Map();
@@ -41408,7 +43472,7 @@ function runMigrate(opts) {
   }
   let seq = 1;
   for (const f of reviewLegacyFiles) {
-    const d = parseDocFromRaw(f, import_node_fs16.default.readFileSync(f, "utf8"), repoRoot, true);
+    const d = parseDocFromRaw(f, import_node_fs18.default.readFileSync(f, "utf8"), repoRoot, true);
     if (d.code && idFullRegex("REVIEW").test(d.code)) continue;
     const dateDigits = (f.match(/(\d{4})-(\d{2})-(\d{2})/) || [today.slice(0, 4), today.slice(5, 7), today.slice(8, 10)]).slice(1).join("");
     let candidate = "";
@@ -41420,8 +43484,8 @@ function runMigrate(opts) {
   }
   const pendings = [];
   for (const f of files) {
-    const raw = import_node_fs16.default.readFileSync(f, "utf8");
-    const relPath = toPosix2(import_node_path18.default.relative(repoRoot, f));
+    const raw = import_node_fs18.default.readFileSync(f, "utf8");
+    const relPath = toPosix2(import_node_path20.default.relative(repoRoot, f));
     const relLower = relPath.toLowerCase();
     try {
       if (relLower === "docs/00-governance/traceability-matrix.md") {
@@ -41717,7 +43781,7 @@ ${mapRes.sections.get(title) || ""}`.trimEnd())].join("\n\n") + "\n";
   let changedCount = 0;
   let writtenCount = 0;
   for (const p of pendings) {
-    const oldRaw = import_node_fs16.default.readFileSync(p.absPath, "utf8");
+    const oldRaw = import_node_fs18.default.readFileSync(p.absPath, "utf8");
     if (p.kind === "matrix") {
       const mr = migrateMatrixDoc(p.absPath, oldRaw, afterCtx, today);
       p.specialRaw = mr.raw;
@@ -41743,8 +43807,8 @@ ${mapRes.sections.get(title) || ""}`.trimEnd())].join("\n\n") + "\n";
     });
   }
   if (write) {
-    const sdlcDir = import_node_path18.default.join(repoRoot, ".sdlc");
-    import_node_fs16.default.mkdirSync(sdlcDir, { recursive: true });
+    const sdlcDir = import_node_path20.default.join(repoRoot, ".sdlc");
+    import_node_fs18.default.mkdirSync(sdlcDir, { recursive: true });
     const legacyMode = !strictActorsEnabled(repoRoot);
     const seeds = [
       ...legacyMode ? [["owners.yaml", "# 签发人白名单（仅非严格 legacy 兼容；严格模式以 .sdlc/actors.yaml 为唯一签发人注册表）\nowners: []\n# 示例：\n#   - id: zhangsan\n#     name: 张三\n#     role: PO\n"]] : [],
@@ -41752,15 +43816,15 @@ ${mapRes.sections.get(title) || ""}`.trimEnd())].join("\n\n") + "\n";
       ["error-codes.yaml", "# 项目业务错误码注册表（六位整数 100000–999999）\ncodes: []\n"]
     ];
     for (const [name, content3] of seeds) {
-      const p = import_node_path18.default.join(sdlcDir, name);
-      if (!import_node_fs16.default.existsSync(p)) {
+      const p = import_node_path20.default.join(sdlcDir, name);
+      if (!import_node_fs18.default.existsSync(p)) {
         atomicWriteText(p, content3);
         writtenCount++;
       }
     }
     const exRel = "docs/00-governance/exceptions.md";
-    const exAbs = import_node_path18.default.join(repoRoot, exRel);
-    if (!import_node_fs16.default.existsSync(exAbs)) {
+    const exAbs = import_node_path20.default.join(repoRoot, exRel);
+    if (!import_node_fs18.default.existsSync(exAbs)) {
       const exDoc = [
         "# 例外登记（LINT-APPROVAL-STATE / 签发例外统一登记处）",
         "",
@@ -41778,7 +43842,7 @@ ${mapRes.sections.get(title) || ""}`.trimEnd())].join("\n\n") + "\n";
   if (targetVersion === "v3") {
     const legacySignals = [];
     for (const rel2 of ["contracts/roles/roles.json", ".sdlc/reviews", ".sdlc/approvals", ".sdlc/handoffs", ".sdlc/metrics/rework-events.jsonl"]) {
-      if (import_node_fs16.default.existsSync(import_node_path18.default.join(repoRoot, rel2))) legacySignals.push(rel2);
+      if (import_node_fs18.default.existsSync(import_node_path20.default.join(repoRoot, rel2))) legacySignals.push(rel2);
     }
     const executable = false;
     if (write) warnings.push("migrate --to v3 在 v3.0.0 仅支持 --dry-run 预演；v3 writer 延后至 v3.1，禁止写盘以保护既有项目数据");
@@ -41819,10 +43883,10 @@ ${mapRes.sections.get(title) || ""}`.trimEnd())].join("\n\n") + "\n";
   };
 }
 
-// tools/gate/src/context.ts
-var import_node_path19 = __toESM(require("node:path"));
+// src/context.ts
+var import_node_path21 = __toESM(require("node:path"));
 
-// contracts/cards.generated.json
+// ../../contracts/cards.generated.json
 var cards_generated_default = {
   version: "3.0.0",
   templateVersion: "v2.1",
@@ -43871,7 +45935,7 @@ var cards_generated_default = {
   ]
 };
 
-// tools/gate/src/context.ts
+// src/context.ts
 function estimateTokens(text5) {
   const s = String(text5 || "");
   let cjk = 0;
@@ -43912,7 +45976,7 @@ function cardTagsMatch(card, tags) {
   return ct.some((t) => tags.includes(t)) || isP0Card(card);
 }
 function buildContext(opts) {
-  const repoRoot = import_node_path19.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path21.default.resolve(opts.repoRoot);
   const allCards = loadCards();
   const bundleAny = cards_generated_default;
   const knownSkills = Object.keys(bundleAny.skillBaselines || {}).sort();
@@ -44208,20 +46272,20 @@ ${clipped}`);
   };
 }
 
-// tools/gate/src/gov-tools.ts
-var import_node_fs18 = __toESM(require("node:fs"));
-var import_node_path21 = __toESM(require("node:path"));
+// src/gov-tools.ts
+var import_node_fs20 = __toESM(require("node:fs"));
+var import_node_path23 = __toESM(require("node:path"));
 var import_node_child_process7 = require("node:child_process");
-var import_node_crypto10 = __toESM(require("node:crypto"));
+var import_node_crypto12 = __toESM(require("node:crypto"));
 
-// tools/gate/src/metrics/rework.ts
-var import_node_fs17 = __toESM(require("node:fs"));
-var import_node_path20 = __toESM(require("node:path"));
-var import_node_crypto9 = __toESM(require("node:crypto"));
+// src/metrics/rework.ts
+var import_node_fs19 = __toESM(require("node:fs"));
+var import_node_path22 = __toESM(require("node:path"));
+var import_node_crypto11 = __toESM(require("node:crypto"));
 var REWORK_FORMULA = "R_rework = W / H（W=观察窗内经确认的返工交接事件数；H=同一观察窗内完成并进入独立评审/人工评审的交接事件总数）";
 var Z_95 = 1.959963984540054;
 function sha2562(s) {
-  return import_node_crypto9.default.createHash("sha256").update(s).digest("hex");
+  return import_node_crypto11.default.createHash("sha256").update(s).digest("hex");
 }
 function canonical2(v) {
   if (v === null || typeof v !== "object") return JSON.stringify(v);
@@ -44241,7 +46305,7 @@ function requiredHandoffsForZeroEvent(baselineRate) {
   return Math.ceil(Z_95 * Z_95 * (1 / t - 1));
 }
 function reworkEventsPath(repoRoot) {
-  return import_node_path20.default.join(import_node_path20.default.resolve(repoRoot), ".sdlc", "metrics", "rework-events.jsonl");
+  return import_node_path22.default.join(import_node_path22.default.resolve(repoRoot), ".sdlc", "metrics", "rework-events.jsonl");
 }
 function appendReworkEvent(opts) {
   const abs = reworkEventsPath(opts.repoRoot);
@@ -44250,9 +46314,9 @@ function appendReworkEvent(opts) {
     return { ok: false, appended: false, path: abs, message: "rework 事件缺少 handoff_id / outcome(accepted|reworked) / created_at" };
   }
   if (e.outcome === "reworked" && !e.rework_reason_code) return { ok: false, appended: false, path: abs, message: "reworked 事件必须包含 rework_reason_code（根因分类枚举）" };
-  import_node_fs17.default.mkdirSync(import_node_path20.default.dirname(abs), { recursive: true });
-  if (import_node_fs17.default.existsSync(abs)) {
-    const lines = import_node_fs17.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim());
+  import_node_fs19.default.mkdirSync(import_node_path22.default.dirname(abs), { recursive: true });
+  if (import_node_fs19.default.existsSync(abs)) {
+    const lines = import_node_fs19.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim());
     for (let i = lines.length - 1; i >= 0; i--) {
       try {
         const prev = JSON.parse(lines[i]);
@@ -44266,14 +46330,14 @@ function appendReworkEvent(opts) {
       }
     }
   }
-  import_node_fs17.default.appendFileSync(abs, JSON.stringify(e) + "\n", "utf8");
+  import_node_fs19.default.appendFileSync(abs, JSON.stringify(e) + "\n", "utf8");
   return { ok: true, appended: true, path: abs, message: `rework 事件已追加：${e.handoff_id} ${e.outcome}` };
 }
 function loadBaseline(abs) {
-  if (!import_node_fs17.default.existsSync(abs)) return { ok: false, errors: [`基线文件不存在：${abs}`] };
+  if (!import_node_fs19.default.existsSync(abs)) return { ok: false, errors: [`基线文件不存在：${abs}`] };
   let b;
   try {
-    b = JSON.parse(import_node_fs17.default.readFileSync(abs, "utf8"));
+    b = JSON.parse(import_node_fs19.default.readFileSync(abs, "utf8"));
   } catch (e) {
     return { ok: false, errors: [`基线 JSON 解析失败：${e.message}`] };
   }
@@ -44291,10 +46355,10 @@ function loadBaseline(abs) {
 function loadEvents(abs, windowDays) {
   const now = Date.now();
   const windowStart = new Date(now - windowDays * 86400 * 1e3).toISOString();
-  if (!import_node_fs17.default.existsSync(abs)) return { ok: true, events: [], errors: [], windowStart };
+  if (!import_node_fs19.default.existsSync(abs)) return { ok: true, events: [], errors: [], windowStart };
   const events = [];
   const errors = [];
-  const lines = import_node_fs17.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim());
+  const lines = import_node_fs19.default.readFileSync(abs, "utf8").split(/\r?\n/).filter((l) => l.trim());
   for (let i = 0; i < lines.length; i++) {
     try {
       const e = JSON.parse(lines[i]);
@@ -44311,9 +46375,9 @@ function loadEvents(abs, windowDays) {
   return { ok: errors.length === 0, events, errors, windowStart };
 }
 function computeReworkMetrics(opts) {
-  const repoRoot = import_node_path20.default.resolve(opts.repoRoot);
-  const baselineAbs = opts.baselinePath ? import_node_path20.default.resolve(opts.baselinePath) : import_node_path20.default.join(repoRoot, ".sdlc", "metrics", "rework-baseline.json");
-  const eventsAbs = opts.eventsPath ? import_node_path20.default.resolve(opts.eventsPath) : import_node_path20.default.join(repoRoot, ".sdlc", "metrics", "rework-events.jsonl");
+  const repoRoot = import_node_path22.default.resolve(opts.repoRoot);
+  const baselineAbs = opts.baselinePath ? import_node_path22.default.resolve(opts.baselinePath) : import_node_path22.default.join(repoRoot, ".sdlc", "metrics", "rework-baseline.json");
+  const eventsAbs = opts.eventsPath ? import_node_path22.default.resolve(opts.eventsPath) : import_node_path22.default.join(repoRoot, ".sdlc", "metrics", "rework-events.jsonl");
   const windowDays = Number(opts.windowDays || 30);
   const bRes = loadBaseline(baselineAbs);
   const eRes = loadEvents(eventsAbs, windowDays);
@@ -44349,13 +46413,13 @@ function computeReworkMetrics(opts) {
   const targetMet = R_post !== null && target !== null && R_post <= target && upper < target && sampleOk && errors.length === 0;
   let reviewTotal = 0;
   let reviewFirstAccept = 0;
-  const reviewsRoot = import_node_path20.default.join(repoRoot, ".sdlc", "reviews");
-  if (import_node_fs17.default.existsSync(reviewsRoot)) {
-    for (const k of import_node_fs17.default.readdirSync(reviewsRoot)) {
-      const sp = import_node_path20.default.join(reviewsRoot, k, "state.json");
-      if (!import_node_fs17.default.existsSync(sp)) continue;
+  const reviewsRoot = import_node_path22.default.join(repoRoot, ".sdlc", "reviews");
+  if (import_node_fs19.default.existsSync(reviewsRoot)) {
+    for (const k of import_node_fs19.default.readdirSync(reviewsRoot)) {
+      const sp = import_node_path22.default.join(reviewsRoot, k, "state.json");
+      if (!import_node_fs19.default.existsSync(sp)) continue;
       try {
-        const st = JSON.parse(import_node_fs17.default.readFileSync(sp, "utf8"));
+        const st = JSON.parse(import_node_fs19.default.readFileSync(sp, "utf8"));
         const rounds = Array.isArray(st.rounds) ? st.rounds : [];
         if (!rounds.length) continue;
         reviewTotal++;
@@ -44384,11 +46448,11 @@ function computeReworkMetrics(opts) {
   const byPhase = dim("phase");
   const byRole = dim("role");
   const bySeverity = dim("severity");
-  const auditPath = import_node_path20.default.join(repoRoot, ".sdlc", "metrics", "rework-audit.json");
+  const auditPath = import_node_path22.default.join(repoRoot, ".sdlc", "metrics", "rework-audit.json");
   let audit = null;
-  if (import_node_fs17.default.existsSync(auditPath)) {
+  if (import_node_fs19.default.existsSync(auditPath)) {
     try {
-      audit = JSON.parse(import_node_fs17.default.readFileSync(auditPath, "utf8"));
+      audit = JSON.parse(import_node_fs19.default.readFileSync(auditPath, "utf8"));
     } catch {
       audit = null;
     }
@@ -44443,26 +46507,59 @@ function computeReworkMetrics(opts) {
   };
 }
 function freezeBaseline(opts) {
-  const repoRoot = import_node_path20.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path22.default.resolve(opts.repoRoot);
+  const errors = [];
+  const baselineId = String(opts.baselineId || "").trim();
+  if (!baselineId) errors.push("--id 不能为空");
+  if (opts.source !== "measured") {
+    errors.push(`source 必须精确等于 measured（当前=${String(opts.source ?? "") || "空"}）；模拟/估算基线不得冻结用于 100× 宣称`);
+  }
+  const rBaseline = opts.rBaseline;
+  if (typeof rBaseline !== "number" || !Number.isFinite(rBaseline) || !(rBaseline > 0 && rBaseline <= 1)) {
+    errors.push(`r-baseline 必须为 (0,1] 区间数字（当前=${String(rBaseline)}）`);
+  }
+  const h = opts.h;
+  const hOk = typeof h === "number" && Number.isInteger(h) && h >= 1;
+  if (!hOk) errors.push(`h 必须为正整数且 >=1（当前=${String(h)}）`);
+  const w = opts.w;
+  const wOk = typeof w === "number" && Number.isInteger(w) && w >= 0;
+  if (!wOk) errors.push(`w 必须为非负整数（当前=${String(w)}）`);
+  if (hOk && wOk && w > h) errors.push(`w 必须 <= h（当前 w=${w}, h=${h}）`);
+  const frozenCommit = String(opts.frozenCommit || "").trim();
+  if (!/^[0-9a-f]{7,40}$/i.test(frozenCommit)) {
+    errors.push(`--commit 必须为 7-40 位十六进制 git commit（当前=${frozenCommit || "空"}）`);
+  }
+  if (opts.frozenAt !== void 0) {
+    const fa = String(opts.frozenAt || "").trim();
+    if (!fa || Number.isNaN(Date.parse(fa))) errors.push(`frozenAt 不是合法 ISO 时间（当前=${fa || "空"}）`);
+  }
+  if (errors.length > 0) {
+    return {
+      ok: false,
+      exitCode: 2,
+      message: `返工基线参数非法（未写入/未覆盖目标文件）：${errors.join("；")}`,
+      errors
+    };
+  }
   const payload = {
     schema_version: "rework-baseline/v2.1",
-    baseline_id: opts.baselineId,
-    r_baseline: opts.rBaseline,
-    h_baseline: opts.h,
-    w_baseline: opts.w,
+    baseline_id: baselineId,
+    r_baseline: rBaseline,
+    h_baseline: h,
+    w_baseline: w,
     source: opts.source,
     frozen_at: opts.frozenAt || (/* @__PURE__ */ new Date()).toISOString(),
-    frozen_commit: opts.frozenCommit,
+    frozen_commit: frozenCommit,
     window_basis: "30d"
   };
   payload.integrity_sha256 = sha2562(canonical2(payload));
-  const out = opts.out ? import_node_path20.default.resolve(opts.out) : import_node_path20.default.join(repoRoot, ".sdlc", "metrics", "rework-baseline.json");
-  import_node_fs17.default.mkdirSync(import_node_path20.default.dirname(out), { recursive: true });
-  import_node_fs17.default.writeFileSync(out, JSON.stringify(payload, null, 2) + "\n", "utf8");
-  return { ok: true, exitCode: 0, message: `基线已冻结：${import_node_path20.default.relative(repoRoot, out).replace(/\\/g, "/")}（integrity_sha256=${payload.integrity_sha256}）`, baseline: payload };
+  const out = opts.out ? import_node_path22.default.resolve(opts.out) : import_node_path22.default.join(repoRoot, ".sdlc", "metrics", "rework-baseline.json");
+  import_node_fs19.default.mkdirSync(import_node_path22.default.dirname(out), { recursive: true });
+  import_node_fs19.default.writeFileSync(out, JSON.stringify(payload, null, 2) + "\n", "utf8");
+  return { ok: true, exitCode: 0, message: `基线已冻结：${import_node_path22.default.relative(repoRoot, out).replace(/\\/g, "/")}（integrity_sha256=${payload.integrity_sha256}）`, baseline: payload };
 }
 
-// tools/gate/src/gov-tools.ts
+// src/gov-tools.ts
 function buildInventory(ctx) {
   const byType = {};
   const byStatus = {};
@@ -44536,8 +46633,8 @@ function buildDependencyIndex(ctx, opts = {}) {
   const markdown = mdLines.join("\n") + "\n";
   let writtenPath = null;
   if (opts.write) {
-    const dest = import_node_path21.default.resolve(ctx.repoRoot, opts.outPath || import_node_path21.default.join(".sdlc", "dependency-index.json"));
-    import_node_fs18.default.mkdirSync(import_node_path21.default.dirname(dest), { recursive: true });
+    const dest = import_node_path23.default.resolve(ctx.repoRoot, opts.outPath || import_node_path23.default.join(".sdlc", "dependency-index.json"));
+    import_node_fs20.default.mkdirSync(import_node_path23.default.dirname(dest), { recursive: true });
     if (dest.toLowerCase().endsWith(".json")) {
       atomicWriteText(dest, JSON.stringify({ packVersion: META.packVersion, forwardEdges, reverse }, null, 2) + "\n");
     } else {
@@ -44548,13 +46645,13 @@ function buildDependencyIndex(ctx, opts = {}) {
   return { ok: true, command: "dependency-index", forwardEdges, reverse, markdown, writtenPath };
 }
 function walkTopMd(dir) {
-  if (!import_node_fs18.default.existsSync(dir) || !import_node_fs18.default.statSync(dir).isDirectory()) return [];
-  return import_node_fs18.default.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && e.name.toLowerCase().endsWith(".md")).map((e) => e.name).sort((a, b) => a.localeCompare(b, "en"));
+  if (!import_node_fs20.default.existsSync(dir) || !import_node_fs20.default.statSync(dir).isDirectory()) return [];
+  return import_node_fs20.default.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && e.name.toLowerCase().endsWith(".md")).map((e) => e.name).sort((a, b) => a.localeCompare(b, "en"));
 }
 function syncStandards(opts) {
-  const repoRoot = import_node_path21.default.resolve(opts.repoRoot);
-  const sourceDir = import_node_path21.default.resolve(opts.sourceDir);
-  const targetDir = import_node_path21.default.resolve(opts.targetDir || import_node_path21.default.join(repoRoot, "docs", "standards"));
+  const repoRoot = import_node_path23.default.resolve(opts.repoRoot);
+  const sourceDir = import_node_path23.default.resolve(opts.sourceDir);
+  const targetDir = import_node_path23.default.resolve(opts.targetDir || import_node_path23.default.join(repoRoot, "docs", "standards"));
   const srcFiles = walkTopMd(sourceDir);
   const tgtFilesBefore = walkTopMd(targetDir);
   const baseRes = {
@@ -44582,13 +46679,13 @@ function syncStandards(opts) {
   }
   const obsolete = tgtFilesBefore.filter((f) => !srcFiles.includes(f));
   const pendingChanged = srcFiles.filter((f) => {
-    const sp = import_node_path21.default.join(sourceDir, f);
-    const tp = import_node_path21.default.join(targetDir, f);
-    if (!import_node_fs18.default.existsSync(tp)) return true;
-    return import_node_fs18.default.readFileSync(sp, "utf8").replace(/\r\n/g, "\n") !== import_node_fs18.default.readFileSync(tp, "utf8").replace(/\r\n/g, "\n");
+    const sp = import_node_path23.default.join(sourceDir, f);
+    const tp = import_node_path23.default.join(targetDir, f);
+    if (!import_node_fs20.default.existsSync(tp)) return true;
+    return import_node_fs20.default.readFileSync(sp, "utf8").replace(/\r\n/g, "\n") !== import_node_fs20.default.readFileSync(tp, "utf8").replace(/\r\n/g, "\n");
   });
-  const pendingCreated = pendingChanged.filter((f) => !import_node_fs18.default.existsSync(import_node_path21.default.join(targetDir, f)));
-  const pendingUpdated = pendingChanged.filter((f) => import_node_fs18.default.existsSync(import_node_path21.default.join(targetDir, f)));
+  const pendingCreated = pendingChanged.filter((f) => !import_node_fs20.default.existsSync(import_node_path23.default.join(targetDir, f)));
+  const pendingUpdated = pendingChanged.filter((f) => import_node_fs20.default.existsSync(import_node_path23.default.join(targetDir, f)));
   const pendingUnchanged = srcFiles.filter((f) => !pendingChanged.includes(f));
   if (!opts.write) {
     const hasDiff = pendingChanged.length > 0 || obsolete.length > 0;
@@ -44605,32 +46702,32 @@ function syncStandards(opts) {
     };
   }
   const ts = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
-  let backupDir = import_node_path21.default.join(repoRoot, ".sdlc-backup", ts);
+  let backupDir = import_node_path23.default.join(repoRoot, ".sdlc-backup", ts);
   let suffix = 1;
-  while (import_node_fs18.default.existsSync(backupDir)) backupDir = import_node_path21.default.join(repoRoot, ".sdlc-backup", `${ts}-${suffix++}`);
+  while (import_node_fs20.default.existsSync(backupDir)) backupDir = import_node_path23.default.join(repoRoot, ".sdlc-backup", `${ts}-${suffix++}`);
   const changedFiles = pendingChanged;
   if (changedFiles.length) {
-    const bTarget = import_node_path21.default.join(backupDir, "docs", "standards");
-    import_node_fs18.default.mkdirSync(bTarget, { recursive: true });
+    const bTarget = import_node_path23.default.join(backupDir, "docs", "standards");
+    import_node_fs20.default.mkdirSync(bTarget, { recursive: true });
     for (const f of tgtFilesBefore) {
-      import_node_fs18.default.copyFileSync(import_node_path21.default.join(targetDir, f), import_node_path21.default.join(bTarget, f));
+      import_node_fs20.default.copyFileSync(import_node_path23.default.join(targetDir, f), import_node_path23.default.join(bTarget, f));
     }
-    import_node_fs18.default.writeFileSync(import_node_path21.default.join(backupDir, "backup-info.json"), JSON.stringify({ createdAt: (/* @__PURE__ */ new Date()).toISOString(), reason: "sync-standards", changedFiles, obsolete }, null, 2) + "\n", "utf8");
+    import_node_fs20.default.writeFileSync(import_node_path23.default.join(backupDir, "backup-info.json"), JSON.stringify({ createdAt: (/* @__PURE__ */ new Date()).toISOString(), reason: "sync-standards", changedFiles, obsolete }, null, 2) + "\n", "utf8");
   }
-  import_node_fs18.default.mkdirSync(targetDir, { recursive: true });
+  import_node_fs20.default.mkdirSync(targetDir, { recursive: true });
   const synced = [];
   const unchanged = pendingUnchanged;
   for (const f of changedFiles) {
-    const sp = import_node_path21.default.join(sourceDir, f);
-    const tp = import_node_path21.default.join(targetDir, f);
-    const content3 = import_node_fs18.default.readFileSync(sp, "utf8");
+    const sp = import_node_path23.default.join(sourceDir, f);
+    const tp = import_node_path23.default.join(targetDir, f);
+    const content3 = import_node_fs20.default.readFileSync(sp, "utf8");
     atomicWriteText(tp, content3);
     synced.push(f);
   }
   const drifted = [];
   for (const f of srcFiles) {
-    const a = import_node_fs18.default.readFileSync(import_node_path21.default.join(sourceDir, f), "utf8").replace(/\r\n/g, "\n");
-    const b = import_node_fs18.default.readFileSync(import_node_path21.default.join(targetDir, f), "utf8").replace(/\r\n/g, "\n");
+    const a = import_node_fs20.default.readFileSync(import_node_path23.default.join(sourceDir, f), "utf8").replace(/\r\n/g, "\n");
+    const b = import_node_fs20.default.readFileSync(import_node_path23.default.join(targetDir, f), "utf8").replace(/\r\n/g, "\n");
     if (a !== b) drifted.push(f);
   }
   if (drifted.length) {
@@ -44649,7 +46746,7 @@ function syncStandards(opts) {
     message: `已同步 ${synced.length} 份规范文件（新增 ${pendingCreated.length}、更新 ${pendingUpdated.length}、未变化 ${unchanged.length}）${changedFiles.length ? `，原目标全部备份至 ${backupDir}` : "（内容无变化）"}。${obsolete.length ? `非 kit 来源的既有文件保留未删：${obsolete.join("、")}` : ""}`
   };
 }
-function getGitChangedFiles(repoRoot, base) {
+function getGitChangedFiles(repoRoot, baseSha) {
   const out = /* @__PURE__ */ new Set();
   const runGit = (args) => {
     try {
@@ -44658,30 +46755,53 @@ function getGitChangedFiles(repoRoot, base) {
       return "";
     }
   };
-  if (base) {
-    const s = runGit(["diff", "--name-only", "--diff-filter=ACMR", `${base}...HEAD`]);
-    for (const line of s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) out.add(line);
-    const s2 = runGit(["diff", "--name-only", "--diff-filter=ACMR", base]);
-    for (const line of s2.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) out.add(line);
+  const addZ = (raw) => {
+    for (const p of String(raw || "").split("\0")) if (p !== "") out.add(p);
+  };
+  if (baseSha !== void 0) {
+    addZ(runGit(["diff", "--name-only", "-z", "--diff-filter=ACMR", `${baseSha}...HEAD`]));
+    addZ(runGit(["diff", "--name-only", "-z", "--diff-filter=ACMR", baseSha]));
   } else {
-    for (const cmd of [["diff", "--name-only", "--diff-filter=ACMR"], ["diff", "--name-only", "--cached", "--diff-filter=ACMR"]]) {
-      const s = runGit(cmd);
-      for (const line of s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) out.add(line);
+    for (const cmd of [
+      ["diff", "--name-only", "-z", "--diff-filter=ACMR"],
+      ["diff", "--name-only", "-z", "--cached", "--diff-filter=ACMR"]
+    ]) {
+      addZ(runGit(cmd));
     }
   }
-  const un = runGit(["ls-files", "--others", "--exclude-standard"]);
-  for (const line of un.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) out.add(line);
-  return [...out].sort((a, b) => a.localeCompare(b, "en"));
+  addZ(runGit(["ls-files", "--others", "--exclude-standard", "-z"]));
+  return { files: [...out].sort((a, b) => a.localeCompare(b, "en")) };
 }
 function runCheckDiff(opts) {
-  const repoRoot = import_node_path21.default.resolve(opts.repoRoot);
-  const changed = opts.files && opts.files.length ? opts.files.map((f) => import_node_path21.default.resolve(repoRoot, f)) : getGitChangedFiles(repoRoot, opts.base).map((f) => import_node_path21.default.resolve(repoRoot, f));
-  const existing = changed.filter((f) => import_node_fs18.default.existsSync(f));
+  const repoRoot = import_node_path23.default.resolve(opts.repoRoot);
+  const explicitFiles = opts.files && opts.files.length ? opts.files : null;
+  let resolvedBase;
+  let baseError;
+  if (opts.base !== void 0) {
+    const resolved = resolveCommitRef(repoRoot, opts.base);
+    if (resolved.ok) resolvedBase = resolved.sha;
+    else baseError = resolved.message;
+  }
+  const gitRes = baseError !== void 0 ? { files: [], error: baseError } : explicitFiles ? { files: [] } : getGitChangedFiles(repoRoot, resolvedBase);
+  if (gitRes.error) {
+    return {
+      ok: false,
+      exitCode: 2,
+      command: "check-diff",
+      checkedCount: 0,
+      files: [],
+      findings: [finding("GATE-ENV-UNRECOGNIZED", "cli", 1, `check-diff --base 校验失败（fail-closed）：${gitRes.error}`)],
+      durationMs: 0,
+      extra: { repoRoot, changedFiles: [], incrementalScopeCount: 0 }
+    };
+  }
+  const changed = (explicitFiles || gitRes.files).map((f) => import_node_path23.default.resolve(repoRoot, f));
+  const existing = changed.filter((f) => import_node_fs20.default.existsSync(f));
   const mdFiles = existing.filter((f) => {
-    const rel2 = import_node_path21.default.relative(repoRoot, f).replace(/\\/g, "/");
+    const rel2 = import_node_path23.default.relative(repoRoot, f).replace(/\\/g, "/");
     return /\.md$/i.test(f) && rel2.startsWith("docs/");
   });
-  const changedRel = changed.map((f) => import_node_path21.default.relative(repoRoot, f).replace(/\\/g, "/"));
+  const changedRel = changed.map((f) => import_node_path23.default.relative(repoRoot, f).replace(/\\/g, "/"));
   if (mdFiles.length === 0) {
     return {
       ok: true,
@@ -44726,22 +46846,22 @@ function wilsonInterval(k, n, z = 1.96) {
 function computeBaselineSha(obj) {
   const clone = JSON.parse(JSON.stringify(obj));
   delete clone.sha256;
-  return "sha256:" + import_node_crypto10.default.createHash("sha256").update(JSON.stringify(clone)).digest("hex");
+  return "sha256:" + import_node_crypto12.default.createHash("sha256").update(JSON.stringify(clone)).digest("hex");
 }
 function computeMetrics(opts) {
-  const repoRoot = import_node_path21.default.resolve(opts.repoRoot);
-  const sdlcDir = import_node_path21.default.join(repoRoot, ".sdlc");
+  const repoRoot = import_node_path23.default.resolve(opts.repoRoot);
+  const sdlcDir = import_node_path23.default.join(repoRoot, ".sdlc");
   let input = opts.input || {};
-  const inPath = opts.inputPath ? import_node_path21.default.resolve(opts.inputPath) : import_node_path21.default.join(sdlcDir, "metrics-input.json");
-  if (!opts.input && import_node_fs18.default.existsSync(inPath)) {
-    input = JSON.parse(import_node_fs18.default.readFileSync(inPath, "utf8"));
+  const inPath = opts.inputPath ? import_node_path23.default.resolve(opts.inputPath) : import_node_path23.default.join(sdlcDir, "metrics-input.json");
+  if (!opts.input && import_node_fs20.default.existsSync(inPath)) {
+    input = JSON.parse(import_node_fs20.default.readFileSync(inPath, "utf8"));
   }
-  const baselinePath = import_node_path21.default.join(sdlcDir, "metrics-baseline.json");
+  const baselinePath = import_node_path23.default.join(sdlcDir, "metrics-baseline.json");
   let baselineData = null;
   let baselineFrozen = false;
   let baselineUntouched = true;
-  if (import_node_fs18.default.existsSync(baselinePath)) {
-    baselineData = JSON.parse(import_node_fs18.default.readFileSync(baselinePath, "utf8"));
+  if (import_node_fs20.default.existsSync(baselinePath)) {
+    baselineData = JSON.parse(import_node_fs20.default.readFileSync(baselinePath, "utf8"));
     if (baselineData.sha256) {
       const expectSha = computeBaselineSha(baselineData);
       if (expectSha !== baselineData.sha256) baselineUntouched = false;
@@ -44749,7 +46869,7 @@ function computeMetrics(opts) {
     baselineFrozen = true;
   }
   if (opts.freezeBaseline) {
-    if (import_node_fs18.default.existsSync(baselinePath)) {
+    if (import_node_fs20.default.existsSync(baselinePath)) {
       baselineFrozen = true;
       baselineUntouched = baselineUntouched && true;
     } else {
@@ -44920,7 +47040,7 @@ function computeMetrics(opts) {
   const markdown = mdLines.join("\n");
   let writtenPath = null;
   if (opts.write) {
-    const dest = import_node_path21.default.resolve(opts.outPath || import_node_path21.default.join(sdlcDir, "metrics-report.md"));
+    const dest = import_node_path23.default.resolve(opts.outPath || import_node_path23.default.join(sdlcDir, "metrics-report.md"));
     atomicWriteText(dest, markdown);
     writtenPath = dest;
     try {
@@ -44945,26 +47065,26 @@ function computeMetrics(opts) {
   };
 }
 
-// tools/gate/src/rules/workflow.ts
-var import_node_fs20 = __toESM(require("node:fs"));
-var import_node_path23 = __toESM(require("node:path"));
-var import_node_crypto11 = __toESM(require("node:crypto"));
+// src/rules/workflow.ts
+var import_node_fs22 = __toESM(require("node:fs"));
+var import_node_path25 = __toESM(require("node:path"));
+var import_node_crypto13 = __toESM(require("node:crypto"));
 var import_node_child_process8 = require("node:child_process");
 init_normalize();
 
-// tools/gate/src/rules/evidence.ts
-var import_node_fs19 = __toESM(require("node:fs"));
-var import_node_path22 = __toESM(require("node:path"));
+// src/rules/evidence.ts
+var import_node_fs21 = __toESM(require("node:fs"));
+var import_node_path24 = __toESM(require("node:path"));
 function inspectJunitEvidence(repoRoot, relDir = ".sdlc/evidence", opts) {
-  const dir = import_node_path22.default.join(repoRoot, relDir);
-  const files = import_node_fs19.default.existsSync(dir) ? import_node_fs19.default.readdirSync(dir).filter((f) => /\.xml$/i.test(f)).sort() : [];
+  const dir = import_node_path24.default.join(repoRoot, relDir);
+  const files = import_node_fs21.default.existsSync(dir) ? import_node_fs21.default.readdirSync(dir).filter((f) => /\.xml$/i.test(f)).sort() : [];
   const valid = [];
   const invalidProvenance = [];
   for (const f of files) {
     try {
-      const raw = import_node_fs19.default.readFileSync(import_node_path22.default.join(dir, f), "utf8");
-      const shapeOk = /<testsuite\b/.test(raw) && /<testcase\b/.test(raw) && !/<(failure|error|skipped)\b/i.test(raw);
-      if (!shapeOk) continue;
+      const raw = import_node_fs21.default.readFileSync(import_node_path24.default.join(dir, f), "utf8");
+      const shape = validateJunitEvidenceXml(raw);
+      if (!shape.ok) continue;
       if (opts?.requireProvenance) {
         const prov = evaluateJunitProvenance(raw, opts.expectedCommit ?? null, opts.requireCi !== false);
         if (!prov.ok) {
@@ -44979,37 +47099,58 @@ function inspectJunitEvidence(repoRoot, relDir = ".sdlc/evidence", opts) {
   return { dir, files, valid, invalid_provenance: invalidProvenance };
 }
 
-// tools/gate/src/rules/workflow.ts
+// src/rules/workflow.ts
 var PHASE_IDS = (PHASES.phases || []).map((p) => p.id);
 var DOC_TYPES3 = /* @__PURE__ */ new Set(["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TP", "TC", "TASK", "TR", "RELEASE", "ITER", "RUNBOOK", "DELIVERY", "SECURITY", "INCIDENT", "CR", "BUG"]);
 function sha2563(s) {
-  return import_node_crypto11.default.createHash("sha256").update(s).digest("hex");
+  return import_node_crypto13.default.createHash("sha256").update(s).digest("hex");
 }
 function nowIso3() {
   return (/* @__PURE__ */ new Date()).toISOString();
 }
 function rel(repoRoot, p) {
-  return import_node_path23.default.relative(repoRoot, p).replace(/\\/g, "/");
+  return import_node_path25.default.relative(repoRoot, p).replace(/\\/g, "/");
 }
 function handoffDir(repoRoot) {
-  return import_node_path23.default.join(repoRoot, ".sdlc", "handoffs");
+  return import_node_path25.default.join(repoRoot, ".sdlc", "handoffs");
 }
 function policySha(repoRoot) {
-  const h = import_node_crypto11.default.createHash("sha256");
+  const h = import_node_crypto13.default.createHash("sha256");
   for (const r of ["contracts/roles/permissions.json", "contracts/workflow/phases.json"]) {
-    const p = import_node_path23.default.join(repoRoot, r);
-    h.update(import_node_fs20.default.existsSync(p) ? import_node_fs20.default.readFileSync(p) : "");
+    const p = import_node_path25.default.join(repoRoot, r);
+    h.update(import_node_fs22.default.existsSync(p) ? import_node_fs22.default.readFileSync(p) : "");
   }
   return h.digest("hex");
 }
 function fileBindingHash(abs) {
-  return /\.md$/i.test(abs) ? computeContentHash(import_node_fs20.default.readFileSync(abs, "utf8")) : computeFileBytesHash(import_node_fs20.default.readFileSync(abs, "utf8"));
+  return /\.md$/i.test(abs) ? computeContentHash(import_node_fs22.default.readFileSync(abs, "utf8")) : computeFileBytesHash(import_node_fs22.default.readFileSync(abs, "utf8"));
 }
 function activeDocs(ctx, type) {
   return ctx.docs.filter((d) => d.type === type);
 }
 function effectiveDocs(ctx, type) {
-  return activeDocs(ctx, type).filter((d) => ["effective", "approved"].includes(String(d.status || "").toLowerCase()) || type === "TC" && ["in_review", "reviewed", "locked"].includes(String(d.status || "").toLowerCase()));
+  return activeDocs(ctx, type).filter((d) => {
+    const st = String(d.status || "").toLowerCase();
+    if (type === "TC") {
+      if (!(st === "reviewed" || st === "locked")) return false;
+      if (strictActorsEnabled(ctx.repoRoot)) {
+        const chain = validateOrchestratedState({
+          repoRoot: ctx.repoRoot,
+          targetRel: d.relPath,
+          targetType: d.type || null,
+          docCode: d.code || null,
+          currentHash: computeContentHash(d.raw),
+          allowedStatuses: ["awaiting_human_review"],
+          requireCard: true,
+          requireHumanCardSignature: true,
+          docAuthor: d.author
+        });
+        if (!chain.ok) return false;
+      }
+      return true;
+    }
+    return st === "effective" || st === "approved";
+  });
 }
 function resolveHeadCommit(repoRoot) {
   try {
@@ -45043,15 +47184,15 @@ function verifyHandoffs(repoRoot, ctx) {
   const dir = handoffDir(repoRoot);
   const out = [];
   const latestByPhase = {};
-  if (!import_node_fs20.default.existsSync(dir)) return { findings: out, total: 0, stale: 0, latestByPhase };
-  const files = import_node_fs20.default.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+  if (!import_node_fs22.default.existsSync(dir)) return { findings: out, total: 0, stale: 0, latestByPhase };
+  const files = import_node_fs22.default.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
   const required = PHASES.handoff && PHASES.handoff.requiredFields || ["handoff_id", "from", "to", "inputs", "exit_criteria", "unresolved", "policy_sha256", "created_at"];
   const loaded = [];
   const malformed = [];
   for (const f of files) {
-    const abs = import_node_path23.default.join(dir, f);
+    const abs = import_node_path25.default.join(dir, f);
     try {
-      loaded.push({ f, abs, h: JSON.parse(import_node_fs20.default.readFileSync(abs, "utf8")) });
+      loaded.push({ f, abs, h: JSON.parse(import_node_fs22.default.readFileSync(abs, "utf8")) });
     } catch (e) {
       malformed.push(f);
       out.push(finding("FLOW-HANDOFF-STALE", rel(repoRoot, abs), 1, `handoff JSON 无法解析：${e.message}`));
@@ -45085,8 +47226,8 @@ function verifyHandoffs(repoRoot, ctx) {
           bad = "handoff.inputs 每项必须含 path 与 content_sha256";
           break;
         }
-        const docAbs = import_node_path23.default.resolve(repoRoot, inp.path);
-        if (!import_node_fs20.default.existsSync(docAbs)) {
+        const docAbs = import_node_path25.default.resolve(repoRoot, inp.path);
+        if (!import_node_fs22.default.existsSync(docAbs)) {
           bad = `handoff 绑定对象缺失：${inp.path}`;
           break;
         }
@@ -45100,7 +47241,7 @@ function verifyHandoffs(repoRoot, ctx) {
     if (!bad && h.policy_sha256 && String(h.policy_sha256) !== policySha(repoRoot)) bad = "handoff 绑定的 policy_sha256 与当前角色/阶段契约不一致（治理基线已变化，须重新交接）";
     if (bad) {
       out.push(finding("FLOW-HANDOFF-STALE", rel(repoRoot, abs), 1, bad));
-      const hid = String(h.handoff_id || import_node_path23.default.basename(f, ".json"));
+      const hid = String(h.handoff_id || import_node_path25.default.basename(f, ".json"));
       appendReworkEvent({ repoRoot, event: {
         handoff_id: hid,
         outcome: "reworked",
@@ -45119,7 +47260,7 @@ function verifyHandoffs(repoRoot, ctx) {
   return { findings: out, total: loaded.length + malformed.length, stale: out.length, latestByPhase };
 }
 function createHandoff(opts) {
-  const repoRoot = import_node_path23.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path25.default.resolve(opts.repoRoot);
   const phaseId = String(opts.phase || "").toUpperCase();
   const phase = (PHASES.phases || []).find((p) => p.id === phaseId);
   if (!phase) return { ok: false, exitCode: 2, message: `未知阶段：${opts.phase}（可选 ${PHASE_IDS.join(", ")}）` };
@@ -45141,8 +47282,8 @@ function createHandoff(opts) {
   const inputsExtra = [];
   if (Array.isArray(opts.docs) && opts.docs.length) {
     for (const d of opts.docs) {
-      const abs = import_node_path23.default.resolve(repoRoot, d);
-      const hit = ctx.docs.find((x) => import_node_path23.default.resolve(x.absPath) === abs);
+      const abs = import_node_path25.default.resolve(repoRoot, d);
+      const hit = ctx.docs.find((x) => import_node_path25.default.resolve(x.absPath) === abs);
       if (!hit) return { ok: false, exitCode: 1, message: `交接文档不存在或不可识别：${d}` };
       docs.push(hit);
     }
@@ -45157,8 +47298,8 @@ function createHandoff(opts) {
   if (!docs.length && phaseId === "G0") {
     const baseFiles = [".sdlc/actors.yaml", ".sdlc/config.yaml", ".sdlc/constitution.yaml", ".sdlc/runners.yaml"];
     for (const relFile of baseFiles) {
-      const abs = import_node_path23.default.join(repoRoot, relFile);
-      if (import_node_fs20.default.existsSync(abs)) inputsExtra.push({ code: null, type: "GOVERNANCE_FILE", path: relFile, content_sha256: fileBindingHash(abs) });
+      const abs = import_node_path25.default.join(repoRoot, relFile);
+      if (import_node_fs22.default.existsSync(abs)) inputsExtra.push({ code: null, type: "GOVERNANCE_FILE", path: relFile, content_sha256: fileBindingHash(abs) });
     }
   }
   if (phaseId === "G4" || phaseId === "G5") {
@@ -45167,19 +47308,19 @@ function createHandoff(opts) {
       docs.push(...taskDocs);
     }
     const runId = String(opts.run || "").trim();
-    const evDir = import_node_path23.default.join(repoRoot, ".sdlc", "evidence");
-    if (phaseId === "G5" && import_node_fs20.default.existsSync(evDir)) {
-      for (const f of import_node_fs20.default.readdirSync(evDir).filter((x) => /\.xml$/i.test(x)).sort()) {
-        const abs = import_node_path23.default.join(evDir, f);
+    const evDir = import_node_path25.default.join(repoRoot, ".sdlc", "evidence");
+    if (phaseId === "G5" && import_node_fs22.default.existsSync(evDir)) {
+      for (const f of import_node_fs22.default.readdirSync(evDir).filter((x) => /\.xml$/i.test(x)).sort()) {
+        const abs = import_node_path25.default.join(evDir, f);
         inputsExtra.push({ code: null, type: "JUNIT_EVIDENCE", path: `.sdlc/evidence/${f}`, content_sha256: fileBindingHash(abs) });
       }
     }
   }
   if (!docs.length && !inputsExtra.length) return { ok: false, exitCode: 1, rule_id: "FLOW-PHASE-GATE", message: `阶段 ${phaseId} 没有可绑定的生效交付物；先完成本阶段评审/签发再交接` };
   const dir = handoffDir(repoRoot);
-  import_node_fs20.default.mkdirSync(dir, { recursive: true });
+  import_node_fs22.default.mkdirSync(dir, { recursive: true });
   const stamp = nowIso3().replace(/[-:.TZ]/g, "").slice(0, 14);
-  const handoffId = `HO-${phaseId}-${fromRole}-${toRole}-${stamp}-${import_node_crypto11.default.randomBytes(2).toString("hex")}`;
+  const handoffId = `HO-${phaseId}-${fromRole}-${toRole}-${stamp}-${import_node_crypto13.default.randomBytes(2).toString("hex")}`;
   const inputs = [
     ...docs.map((d) => ({ code: d.code || null, type: d.type, path: d.relPath, content_sha256: computeContentHash(d.raw) })),
     ...inputsExtra
@@ -45210,8 +47351,8 @@ function createHandoff(opts) {
     policy_sha256: policySha(repoRoot),
     created_at: nowIso3()
   };
-  const jsonPath = import_node_path23.default.join(dir, `${handoffId}.json`);
-  import_node_fs20.default.writeFileSync(jsonPath, JSON.stringify(record, null, 2) + "\n", "utf8");
+  const jsonPath = import_node_path25.default.join(dir, `${handoffId}.json`);
+  import_node_fs22.default.writeFileSync(jsonPath, JSON.stringify(record, null, 2) + "\n", "utf8");
   const md = [
     `# 阶段交接单 ${handoffId}`,
     "",
@@ -45235,8 +47376,8 @@ function createHandoff(opts) {
     "",
     "> 任何绑定输入哈希或策略哈希变化，本交接单自动过期（FLOW-HANDOFF-STALE），必须重新交接，不得沿用。"
   ].join("\n") + "\n";
-  const mdPath = import_node_path23.default.join(dir, `${handoffId}.md`);
-  import_node_fs20.default.writeFileSync(mdPath, md, "utf8");
+  const mdPath = import_node_path25.default.join(dir, `${handoffId}.md`);
+  import_node_fs22.default.writeFileSync(mdPath, md, "utf8");
   appendReworkEvent({ repoRoot, event: {
     handoff_id: handoffId,
     outcome: "accepted",
@@ -45248,13 +47389,13 @@ function createHandoff(opts) {
   return { ok: true, exitCode: 0, message: `交接单已创建：${rel(repoRoot, jsonPath)}（绑定 ${inputs.length} 份交付物，已写入返工事件账本 accepted）`, handoff: record, jsonPath: rel(repoRoot, jsonPath), mdPath: rel(repoRoot, mdPath) };
 }
 function gateFailuresPath(repoRoot) {
-  return import_node_path23.default.join(import_node_path23.default.resolve(repoRoot), ".sdlc", "metrics", "gate-failures.jsonl");
+  return import_node_path25.default.join(import_node_path25.default.resolve(repoRoot), ".sdlc", "metrics", "gate-failures.jsonl");
 }
 function readGateEvents(repoRoot) {
   const abs = gateFailuresPath(repoRoot);
-  if (!import_node_fs20.default.existsSync(abs)) return [];
+  if (!import_node_fs22.default.existsSync(abs)) return [];
   const out = [];
-  for (const line of import_node_fs20.default.readFileSync(abs, "utf8").split(/\r?\n/)) {
+  for (const line of import_node_fs22.default.readFileSync(abs, "utf8").split(/\r?\n/)) {
     if (!line.trim()) continue;
     try {
       out.push(JSON.parse(line));
@@ -45267,9 +47408,9 @@ function recordGateOutcome(opts) {
   if (!opts.task || !opts.ruleId || !["failure", "success", "decision"].includes(opts.outcome)) return { ok: false, path: gateFailuresPath(opts.repoRoot), message: "记录门禁重试事件需要 task/ruleId/outcome(failure|success|decision)" };
   if (opts.outcome === "decision" && !String(opts.decisionRef || "").trim()) return { ok: false, path: gateFailuresPath(opts.repoRoot), message: "重试上限升级决策必须提供 decisionRef（新 TASK 或 CR 编号）" };
   const abs = gateFailuresPath(opts.repoRoot);
-  import_node_fs20.default.mkdirSync(import_node_path23.default.dirname(abs), { recursive: true });
-  const ev = { schema_version: "gate-retry/v2.1", task: opts.task, rule_id: opts.ruleId, outcome: opts.outcome, evidence_hash: opts.evidence ? import_node_crypto11.default.createHash("sha256").update(String(opts.evidence)).digest("hex").slice(0, 16) : null, decision_ref: opts.decisionRef || null, note: opts.note || null, created_at: nowIso3() };
-  import_node_fs20.default.appendFileSync(abs, JSON.stringify(ev) + "\n", "utf8");
+  import_node_fs22.default.mkdirSync(import_node_path25.default.dirname(abs), { recursive: true });
+  const ev = { schema_version: "gate-retry/v2.1", task: opts.task, rule_id: opts.ruleId, outcome: opts.outcome, evidence_hash: opts.evidence ? import_node_crypto13.default.createHash("sha256").update(String(opts.evidence)).digest("hex").slice(0, 16) : null, decision_ref: opts.decisionRef || null, note: opts.note || null, created_at: nowIso3() };
+  import_node_fs22.default.appendFileSync(abs, JSON.stringify(ev) + "\n", "utf8");
   return { ok: true, path: abs, message: `已记录 ${opts.task}/${opts.ruleId} ${opts.outcome}` };
 }
 function retryStatus(opts) {
@@ -45306,7 +47447,7 @@ function retryStatus(opts) {
   };
 }
 function reflowSlaReport(opts) {
-  const repoRoot = import_node_path23.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path25.default.resolve(opts.repoRoot);
   const ctx = buildRepoContext({ repoRoot });
   const nowMs = opts.now ? Date.parse(opts.now) : Date.now();
   const slaHours = Number(opts.hours || 48);
@@ -45330,7 +47471,7 @@ function reflowSlaReport(opts) {
   return { ok: overdue.length === 0, slaHours, checked, overdue, message: overdue.length ? `${overdue.length} 个逃逸 CR 超期/缺规则回流证据` : `${checked} 个逃逸归因 CR 均满足 ${slaHours}h 规则回流 SLA` };
 }
 function stageCheck(opts) {
-  const repoRoot = import_node_path23.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path25.default.resolve(opts.repoRoot);
   const phaseId = String(opts.phase || "").toUpperCase();
   const phase = (PHASES.phases || []).find((p) => p.id === phaseId);
   if (!phase) return { ok: false, exitCode: 2, message: `未知阶段：${opts.phase}（可选 ${PHASE_IDS.join(", ")}）`, findings: [] };
@@ -45353,9 +47494,9 @@ function stageCheck(opts) {
     if (strict) {
       const requiredFiles = [".sdlc/actors.yaml", ".sdlc/config.yaml", ".sdlc/constitution.yaml", ".sdlc/runners.yaml"];
       for (const rf of requiredFiles) {
-        if (!import_node_fs20.default.existsSync(import_node_path23.default.join(repoRoot, rf))) findings.push(finding("FLOW-PHASE-GATE", rf, 1, `G0 要求治理基座文件存在：${rf}（从 docs/00-governance/governance-seeds 复制并填真实值）`));
+        if (!import_node_fs22.default.existsSync(import_node_path25.default.join(repoRoot, rf))) findings.push(finding("FLOW-PHASE-GATE", rf, 1, `G0 要求治理基座文件存在：${rf}（从 docs/00-governance/governance-seeds 复制并填真实值）`));
       }
-      const cfg = import_node_fs20.default.existsSync(import_node_path23.default.join(repoRoot, ".sdlc/config.yaml")) ? readSimpleYaml(import_node_path23.default.join(repoRoot, ".sdlc/config.yaml")) : null;
+      const cfg = import_node_fs22.default.existsSync(import_node_path25.default.join(repoRoot, ".sdlc/config.yaml")) ? readSimpleYaml(import_node_path25.default.join(repoRoot, ".sdlc/config.yaml")) : null;
       if (!cfg || cfg.strict !== true) findings.push(finding("FLOW-PHASE-GATE", ".sdlc/config.yaml", 1, "G0 要求 .sdlc/config.yaml 显式声明 strict: true（严格研发模式）"));
       const anchorPolicy = auditAnchorPolicy(repoRoot);
       if (!anchorPolicy.ok) {
@@ -45365,12 +47506,14 @@ function stageCheck(opts) {
       } else {
         evidence.push(anchorPolicy.message);
       }
-      const constit = import_node_path23.default.join(repoRoot, ".sdlc/constitution.yaml");
-      if (import_node_fs20.default.existsSync(constit) && import_node_fs20.default.readFileSync(constit, "utf8").replace(/^#.*$/gm, "").trim().length < 20) {
-        findings.push(finding("FLOW-PHASE-GATE", ".sdlc/constitution.yaml", 1, "G0 要求 constitution.yaml 含真实项目级原则（不能为空或仅注释）"));
+      const constitRes = validateConstitution(repoRoot);
+      if (!constitRes.ok) {
+        findings.push(finding("FLOW-PHASE-GATE", ".sdlc/constitution.yaml", 1, `G0 Constitution Check 未通过：${constitRes.message}`));
+      } else {
+        evidence.push("G0 Constitution Check 通过（文件结构/非占位）");
       }
-      const runners = import_node_path23.default.join(repoRoot, ".sdlc/runners.yaml");
-      if (import_node_fs20.default.existsSync(runners) && !readSimpleYaml(runners)) findings.push(finding("FLOW-PHASE-GATE", ".sdlc/runners.yaml", 1, 'G0 要求 runners.yaml 可解析（无自动派发能力时显式声明 active_adapter: "" 或 prompt_only）'));
+      const runners = import_node_path25.default.join(repoRoot, ".sdlc/runners.yaml");
+      if (import_node_fs22.default.existsSync(runners) && !readSimpleYaml(runners)) findings.push(finding("FLOW-PHASE-GATE", ".sdlc/runners.yaml", 1, 'G0 要求 runners.yaml 可解析（无自动派发能力时显式声明 active_adapter: "" 或 prompt_only）'));
       const humans = loadActors(repoRoot).filter((a) => a.kind === "human" && a.active && a.public_key && !isPlaceholderActor(a));
       if (!humans.length) findings.push(finding("FLOW-PHASE-GATE", ".sdlc/actors.yaml", 1, "G0 要求至少 1 名 active、非模板占位、带真实 public_key 的 kind: human actor 作为人工签发人；Agent 不可签发"));
       evidence.push(`G0 严格治理基座：${requiredFiles.join(", ")}；human actors=${humans.length}`);
@@ -45379,18 +47522,16 @@ function stageCheck(opts) {
       if (!legacyReason) findings.push(finding("FLOW-PHASE-GATE", ".sdlc/config.yaml", 1, "G0 仅允许显式 strict:false 且带非空 strict_reason 的 legacy 逃生口；缺少书面理由必须启用 strict: true"));
       const requiredFiles = [".sdlc/owners.yaml", ".sdlc/roles.yaml"];
       for (const rf of requiredFiles) {
-        if (!import_node_fs20.default.existsSync(import_node_path23.default.join(repoRoot, rf))) findings.push(finding("FLOW-PHASE-GATE", rf, 1, `G0 要求治理基座文件存在：${rf}`));
+        if (!import_node_fs22.default.existsSync(import_node_path25.default.join(repoRoot, rf))) findings.push(finding("FLOW-PHASE-GATE", rf, 1, `G0 要求治理基座文件存在：${rf}`));
       }
       evidence.push(`G0 legacy opt-out（strict:false, strict_reason=${legacyReason || "缺失"}）基座文件检查：${requiredFiles.join(", ")}`);
     }
-    if (!import_node_fs20.default.existsSync(import_node_path23.default.join(repoRoot, "docs/00-governance/templates"))) findings.push(finding("FLOW-PHASE-GATE", "docs/00-governance/templates", 1, "G0 缺少 kit 模板基座（先执行 sdlc-install 安装 kit）"));
+    if (!import_node_fs22.default.existsSync(import_node_path25.default.join(repoRoot, "docs/00-governance/templates"))) findings.push(finding("FLOW-PHASE-GATE", "docs/00-governance/templates", 1, "G0 缺少 kit 模板基座（先执行 sdlc-install 安装 kit）"));
   }
   if (["G2", "G3", "G4"].includes(phaseId)) {
-    const cFile = import_node_path23.default.join(repoRoot, ".sdlc/constitution.yaml");
-    const raw = import_node_fs20.default.existsSync(cFile) ? import_node_fs20.default.readFileSync(cFile, "utf8") : "";
-    const meaningful = raw.split(/\r?\n/).some((l) => l.trim() && !l.trim().startsWith("#") && /:\s*\S|\s-\s*\S/.test(l));
-    if (!meaningful) findings.push(finding("FLOW-PHASE-GATE", ".sdlc/constitution.yaml", 1, `${phaseId} Constitution Check 未通过：缺少非空项目级原则，禁止进入设计/任务/实现门禁`));
-    else evidence.push(`${phaseId} Constitution Check 通过`);
+    const constitRes = validateConstitution(repoRoot);
+    if (!constitRes.ok) findings.push(finding("FLOW-PHASE-GATE", ".sdlc/constitution.yaml", 1, `${phaseId} Constitution Check 未通过：${constitRes.message}，禁止进入设计/任务/实现门禁`));
+    else evidence.push(`${phaseId} Constitution Check 通过（文件结构/非占位）`);
   }
   const requiredTypes = (phase.requiredOutputs || []).filter((x) => DOC_TYPES3.has(x) && x !== "DELIVERY");
   for (const t of requiredTypes) {
@@ -45413,8 +47554,8 @@ function stageCheck(opts) {
     } else if (eff.length) evidence.push(`${t}: ${eff.length} 已生效`);
   }
   if (phaseId === "G4") {
-    const runsDir = import_node_path23.default.join(repoRoot, ".sdlc", "runs");
-    const leases = import_node_fs20.default.existsSync(runsDir) ? import_node_fs20.default.readdirSync(runsDir).filter((f) => f.endsWith(".yaml")) : [];
+    const runsDir = import_node_path25.default.join(repoRoot, ".sdlc", "runs");
+    const leases = import_node_fs22.default.existsSync(runsDir) ? import_node_fs22.default.readdirSync(runsDir).filter((f) => f.endsWith(".yaml")) : [];
     const leaseCheck = (id, extra) => {
       const res = checkLeaseForExec(repoRoot, { run: id, ...extra });
       return res.lease ? res : { ...res, lease: loadLease(repoRoot, id) || void 0 };
@@ -45436,27 +47577,28 @@ function stageCheck(opts) {
     const chosen = deliveries[deliveries.length - 1];
     if (!chosen) findings.push(finding("FLOW-PHASE-GATE", "stage:G5", 1, `G5 要求 DELIVERY 交付说明${opts.task ? `（任务包 ${opts.task}）` : ""}：请基于 delivery 模板保存 docs/tasks/<task>-delivery.md`));
     else {
-      const statesDir = import_node_path23.default.join(repoRoot, ".sdlc", "reviews");
-      let matched = null;
-      if (import_node_fs20.default.existsSync(statesDir)) {
-        for (const dir of import_node_fs20.default.readdirSync(statesDir)) {
-          const sp = import_node_path23.default.join(statesDir, dir, "state.json");
-          if (!import_node_fs20.default.existsSync(sp)) continue;
-          try {
-            const st = JSON.parse(import_node_fs20.default.readFileSync(sp, "utf8"));
-            if (st.target === chosen.relPath) matched = st;
-          } catch {
-          }
-        }
-      }
       const docHash = computeContentHash(chosen.raw);
-      if (!matched) findings.push(finding("FLOW-PHASE-GATE", chosen.relPath, 1, "G5 的 DELIVERY 尚未完成独立评审编排：先 review-self → review-prepare → 独立评审 → review-submit"));
-      else if (!matched.accepted || matched.target_hash !== docHash) findings.push(finding("FLOW-PHASE-GATE", chosen.relPath, 1, "G5 的 DELIVERY 独立评审未通过或已过期（目标内容变化需重新评审）"));
-      else if (!matched.card_path || !import_node_fs20.default.existsSync(import_node_path23.default.join(repoRoot, String(matched.card_path)))) findings.push(finding("FLOW-PHASE-GATE", chosen.relPath, 1, "G5 的 DELIVERY 已通过机器独立评审，但缺人类 MR 终审卡：执行 review-card --request ... 交人类评审"));
-      else evidence.push(`DELIVERY 独立评审通过 + 人类终审卡：${matched.card_path}`);
+      const chain = validateOrchestratedState({
+        repoRoot,
+        targetRel: chosen.relPath,
+        targetType: chosen.type || null,
+        docCode: chosen.code || null,
+        currentHash: docHash,
+        allowedStatuses: ["awaiting_human_review"],
+        requireCard: true,
+        requireHumanCardSignature: true,
+        docAuthor: chosen.author
+      });
+      if (!chain.ok) {
+        const baseMsg = chain.message || "评审链校验失败";
+        const hint = chain.rule_id === "REVIEW-RESULT-STALE" ? "G5 的 DELIVERY 独立评审未通过或已过期（目标内容变化需重新评审）" : /尚无独立评审 accept|缺少 .sdlc\/reviews|尚无独立评审 accept|缺少/.test(baseMsg) ? "G5 的 DELIVERY 尚未完成独立评审编排：先 review-self → review-prepare → 独立评审 → review-submit" : /human_signature|人类签名|终审卡签名/.test(baseMsg) ? "G5 的 DELIVERY 人类终审卡缺少有效人类签名（须 review-card → review-card-payload → 非作者人类离线签名 → review-card-sign）" : "G5 的 DELIVERY 人类终审卡缺失/无效/绑定哈希不一致：须由 review-card 在 .sdlc/reviews/<key>/ 生成且与当前哈希匹配";
+        findings.push(finding("FLOW-PHASE-GATE", chosen.relPath, 1, `${hint}：${baseMsg}`));
+      } else {
+        evidence.push(`DELIVERY 独立评审通过 + 人类签名终审卡：${chain.cardPath}`);
+      }
     }
-    const runsDir = import_node_path23.default.join(repoRoot, ".sdlc", "runs");
-    const leases = import_node_fs20.default.existsSync(runsDir) ? import_node_fs20.default.readdirSync(runsDir).filter((f) => f.endsWith(".yaml")) : [];
+    const runsDir = import_node_path25.default.join(repoRoot, ".sdlc", "runs");
+    const leases = import_node_fs22.default.existsSync(runsDir) ? import_node_fs22.default.readdirSync(runsDir).filter((f) => f.endsWith(".yaml")) : [];
     const checkedCompleted = leases.map((f) => ({ id: f.replace(/\.yaml$/, ""), res: (() => {
       const id = f.replace(/\.yaml$/, "");
       const res = checkLeaseForExec(repoRoot, { run: id, allowCompleted: true, task: opts.task });
@@ -45483,7 +47625,7 @@ function stageCheck(opts) {
     } else evidence.push(`G6 有效 JUnit 证据文件 ${junit.valid.length} 份（provenance 已校验）`);
   }
   if (phaseId === "G8") {
-    const hasMetrics = import_node_fs20.default.existsSync(import_node_path23.default.join(repoRoot, ".sdlc", "metrics")) && import_node_fs20.default.readdirSync(import_node_path23.default.join(repoRoot, ".sdlc", "metrics")).length > 0;
+    const hasMetrics = import_node_fs22.default.existsSync(import_node_path25.default.join(repoRoot, ".sdlc", "metrics")) && import_node_fs22.default.readdirSync(import_node_path25.default.join(repoRoot, ".sdlc", "metrics")).length > 0;
     if (!hasMetrics) findings.push(finding("FLOW-PHASE-GATE", "stage:G8", 1, "G8 要求 .sdlc/metrics 已更新（返工/门禁改进指标）"));
     else evidence.push(".sdlc/metrics 已更新");
   }
@@ -45501,21 +47643,21 @@ function stageCheck(opts) {
   };
 }
 function convergeCheck(opts) {
-  const repoRoot = import_node_path23.default.resolve(opts.repoRoot);
-  const targetAbs = import_node_path23.default.resolve(repoRoot, opts.target);
-  if (!import_node_fs20.default.existsSync(targetAbs)) return { ok: false, exitCode: 2, message: `目标不存在：${opts.target}` };
+  const repoRoot = import_node_path25.default.resolve(opts.repoRoot);
+  const targetAbs = import_node_path25.default.resolve(repoRoot, opts.target);
+  if (!import_node_fs22.default.existsSync(targetAbs)) return { ok: false, exitCode: 2, message: `目标不存在：${opts.target}` };
   const relPath = rel(repoRoot, targetAbs);
   const ctx = buildRepoContext({ repoRoot });
-  const targetDoc = ctx.docs.find((d) => import_node_path23.default.resolve(d.absPath) === import_node_path23.default.resolve(targetAbs));
-  const key = import_node_path23.default.basename(relPath, ".md").replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 120);
+  const targetDoc = ctx.docs.find((d) => import_node_path25.default.resolve(d.absPath) === import_node_path25.default.resolve(targetAbs));
+  const key = import_node_path25.default.basename(relPath, ".md").replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 120);
   let state = null;
-  const reviewsDir = import_node_path23.default.join(repoRoot, ".sdlc", "reviews");
-  if (import_node_fs20.default.existsSync(reviewsDir)) {
-    for (const k of import_node_fs20.default.readdirSync(reviewsDir)) {
-      const sp = import_node_path23.default.join(reviewsDir, k, "state.json");
-      if (!import_node_fs20.default.existsSync(sp)) continue;
+  const reviewsDir = import_node_path25.default.join(repoRoot, ".sdlc", "reviews");
+  if (import_node_fs22.default.existsSync(reviewsDir)) {
+    for (const k of import_node_fs22.default.readdirSync(reviewsDir)) {
+      const sp = import_node_path25.default.join(reviewsDir, k, "state.json");
+      if (!import_node_fs22.default.existsSync(sp)) continue;
       try {
-        const s = JSON.parse(import_node_fs20.default.readFileSync(sp, "utf8"));
+        const s = JSON.parse(import_node_fs22.default.readFileSync(sp, "utf8"));
         if (s.target === relPath) {
           state = s;
           break;
@@ -45543,13 +47685,25 @@ function convergeCheck(opts) {
     let changed = [];
     let changeSource = "";
     if (Array.isArray(opts.files) && opts.files.length) {
-      changed = opts.files.map((f) => rel(repoRoot, import_node_path23.default.resolve(repoRoot, f))).filter(Boolean);
+      changed = opts.files.map((f) => rel(repoRoot, import_node_path25.default.resolve(repoRoot, f))).filter(Boolean);
       changeSource = "explicit --files";
     } else {
       try {
-        const out = (0, import_node_child_process8.execFileSync)("git", ["status", "--porcelain", "--untracked-files=all"], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-        changed = out.split(/\r?\n/).filter((l) => l.trim()).map((l) => l.slice(3).trim().replace(/^"|"$/g, "").replace(/^.* -> /, "")).filter(Boolean);
-        changeSource = "git status --porcelain --untracked-files=all";
+        const out = (0, import_node_child_process8.execFileSync)("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all"], { cwd: repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+        const tokens = String(out || "").split("\0");
+        const paths = [];
+        for (let i = 0; i < tokens.length; ) {
+          const entry = tokens[i++];
+          if (!entry) continue;
+          const statusCode = entry.slice(0, 2);
+          const rawPath = entry.slice(3);
+          const isRenameCopy = statusCode.includes("R") || statusCode.includes("C");
+          const oldPath = isRenameCopy ? tokens[i++] || "" : "";
+          if (rawPath) paths.push(rawPath);
+          if (oldPath) paths.push(oldPath);
+        }
+        changed = paths.map((f) => rel(repoRoot, import_node_path25.default.resolve(repoRoot, f))).filter(Boolean);
+        changeSource = "git status --porcelain=v1 -z --untracked-files=all";
       } catch {
         changeSource = "git 不可用且未提供 --files";
       }
@@ -45564,7 +47718,10 @@ function convergeCheck(opts) {
     const matchGlob = (file, glob) => {
       const g = glob.replace(/\\/g, "/").replace(/^\.\//, "");
       const f = file.replace(/\\/g, "/");
-      if (g.endsWith("/**")) return f === g.slice(0, -3) || f.startsWith(g.slice(0, -3) + "/");
+      if (!f || f !== f.trim()) return false;
+      const gl = g.toLowerCase();
+      const fl = f.toLowerCase();
+      if (gl.endsWith("/**")) return fl === gl.slice(0, -3) || fl.startsWith(gl.slice(0, -3) + "/");
       let rx = "^";
       for (let i = 0; i < g.length; i++) {
         const ch = g[i];
@@ -45582,7 +47739,7 @@ function convergeCheck(opts) {
       }
       rx += "$";
       try {
-        return new RegExp(rx, "u").test(f);
+        return new RegExp(rx, "iu").test(f);
       } catch {
         return false;
       }
@@ -45597,9 +47754,9 @@ function convergeCheck(opts) {
       if (protectedPath(nf)) gaps.push({ class: "contradicts", item: `越界修改受保护治理路径 ${nf}`, evidence: `${changeSource}: ${f}`, required_fix: `回滚 ${nf}；受保护路径只能由治理流程/人类签发变更` });
       else if (allowed.length && !allowed.some((g) => matchGlob(nf, g))) gaps.push({ class: "unrequested", item: `未请求的改动文件 ${nf}`, evidence: `${changeSource}: ${f} 不在 write_scope（${allowed.join(" , ")}）`, required_fix: `删除或回滚 ${nf}，或在获得 CR/新 TASK 授权后再改` });
       if (/(^|\/)(__tests__|tests?|spec)\//.test(nf) || /\.(test|spec)\.[A-Za-z0-9]+$/.test(nf)) hasTestChange = true;
-      const abs = import_node_path23.default.join(repoRoot, nf);
-      if (import_node_fs20.default.existsSync(abs) && import_node_fs20.default.statSync(abs).isFile() && /\.(ts|tsx|js|jsx|mjs|cjs|java|kt|py|sql|go|rs|cs)$/i.test(nf) && import_node_fs20.default.statSync(abs).size <= 512 * 1024) {
-        textCache.set(nf, import_node_fs20.default.readFileSync(abs, "utf8"));
+      const abs = import_node_path25.default.join(repoRoot, nf);
+      if (import_node_fs22.default.existsSync(abs) && import_node_fs22.default.statSync(abs).isFile() && /\.(ts|tsx|js|jsx|mjs|cjs|java|kt|py|sql|go|rs|cs)$/i.test(nf) && import_node_fs22.default.statSync(abs).size <= 512 * 1024) {
+        textCache.set(nf, import_node_fs22.default.readFileSync(abs, "utf8"));
       }
     }
     for (const [nf, text5] of textCache) {
@@ -45646,11 +47803,11 @@ ${JSON.stringify(targetDoc.fields || {})}`;
     }
     const stamp = nowIso3().replace(/[-:.TZ]/g, "").slice(0, 14);
     const gapHash = sha2563(JSON.stringify(uniqueGaps)).slice(0, 8);
-    const dir = import_node_path23.default.join(repoRoot, ".sdlc", "converge");
-    import_node_fs20.default.mkdirSync(dir, { recursive: true });
+    const dir = import_node_path25.default.join(repoRoot, ".sdlc", "converge");
+    import_node_fs22.default.mkdirSync(dir, { recursive: true });
     const repairRel = `.sdlc/converge/repair-task-${stamp}-${gapHash}.md`;
-    const repairAbs = import_node_path23.default.join(repoRoot, repairRel);
-    if (!import_node_fs20.default.existsSync(repairAbs)) {
+    const repairAbs = import_node_path25.default.join(repoRoot, repairRel);
+    if (!import_node_fs22.default.existsSync(repairAbs)) {
       const repairCode = `TASK-CONVERGE-${gapHash.toUpperCase()}`;
       const md = [
         "---",
@@ -45682,7 +47839,7 @@ ${JSON.stringify(targetDoc.fields || {})}`;
         "",
         `> 来源变更集：${changeSource}；changed=${changed.length}；生成时间=${nowIso3()}。`
       ].join("\n") + "\n";
-      import_node_fs20.default.writeFileSync(repairAbs, md, "utf8");
+      import_node_fs22.default.writeFileSync(repairAbs, md, "utf8");
     }
     return {
       ok: false,
@@ -45715,7 +47872,7 @@ ${JSON.stringify(targetDoc.fields || {})}`;
   };
 }
 
-// tools/gate/src/cli.ts
+// src/cli.ts
 var EXIT_OK = 0;
 var EXIT_VIOLATION = 1;
 var EXIT_ENV = 2;
@@ -45772,6 +47929,7 @@ var CANON_VALUE_KEYS = [
   "expires",
   "compensating-review",
   "task-code",
+  "created-at",
   "type",
   "url",
   "token",
@@ -45822,7 +47980,8 @@ var CANON_BOOL_KEYS = [
   "active",
   "require-provenance",
   "require-ci",
-  "init-anchor"
+  "init-anchor",
+  "allow-effective"
 ];
 var CANON_VALUE_SET = new Set(CANON_VALUE_KEYS);
 var CANON_BOOL_SET = new Set(CANON_BOOL_KEYS);
@@ -45854,6 +48013,7 @@ function parseArgs(argv, invokedAsContext) {
   const flags = /* @__PURE__ */ new Set();
   const values = /* @__PURE__ */ new Map();
   const unknownFlags = [];
+  const missingValueFlags = [];
   const takePositionalToken = (tok) => {
     if (!sub) {
       sub = tok;
@@ -45880,15 +48040,21 @@ function parseArgs(argv, invokedAsContext) {
       const canonKey = canonicalFlag(key);
       if (canonKey && CANON_VALUE_SET.has(canonKey)) {
         let val = inlineVal;
+        let missing = false;
         if (val === void 0) {
           const next = args[i + 1];
           if (next !== void 0 && !(next.startsWith("-") && next !== "-" && !/^-\d/.test(next))) {
             val = next;
             i++;
+            if (val === "") missing = true;
           } else {
             val = "";
+            missing = true;
           }
+        } else if (val === "") {
+          missing = true;
         }
+        if (missing) missingValueFlags.push("--" + key);
         if (!values.has(canonKey)) values.set(canonKey, []);
         values.get(canonKey).push(val);
       } else if (canonKey && CANON_BOOL_SET.has(canonKey)) {
@@ -45912,7 +48078,7 @@ function parseArgs(argv, invokedAsContext) {
       subAction = "build";
     }
   }
-  return { sub, subAction, positionals, flags, values, unknownFlags };
+  return { sub, subAction, positionals, flags, values, unknownFlags, missingValueFlags };
 }
 function makeHelper(p, cwd) {
   const ckeys = (keys) => Array.from(new Set(keys.map((k) => canonicalFlag(k) || k)));
@@ -45932,20 +48098,31 @@ function makeHelper(p, cwd) {
     }
     return out;
   };
+  const rawListVals = (keys) => {
+    const out = [];
+    for (const k of ckeys(keys)) {
+      for (const v of p.values.get(k) || []) {
+        for (const part of String(v).split(",")) {
+          if (part !== "") out.push(part);
+        }
+      }
+    }
+    return out;
+  };
   const has = (...keys) => keys.some((k) => p.flags.has(canonicalFlag(k) || k));
-  return { firstVal, listVals, has, cwd };
+  return { firstVal, listVals, rawListVals, has, cwd };
 }
 function resolveRepoRootOpt(repoRootArg, cwd) {
-  if (repoRootArg) return import_node_path24.default.resolve(cwd, repoRootArg);
+  if (repoRootArg) return import_node_path26.default.resolve(cwd, repoRootArg);
   const envRoot = process.env.SDLC_PROJECT_ROOT || "";
-  if (envRoot && import_node_fs21.default.existsSync(envRoot)) return import_node_path24.default.resolve(envRoot);
+  if (envRoot && import_node_fs23.default.existsSync(envRoot)) return import_node_path26.default.resolve(envRoot);
   return resolveRepoRoot(cwd) || cwd;
 }
 function resolveInputPath(p, repoRoot, cwd) {
-  if (import_node_path24.default.isAbsolute(p)) return import_node_path24.default.normalize(p);
-  const fromCwd = import_node_path24.default.resolve(cwd, p);
-  if (import_node_fs21.default.existsSync(fromCwd)) return fromCwd;
-  const fromRepo = import_node_path24.default.resolve(repoRoot, p);
+  if (import_node_path26.default.isAbsolute(p)) return import_node_path26.default.normalize(p);
+  const fromCwd = import_node_path26.default.resolve(cwd, p);
+  if (import_node_fs23.default.existsSync(fromCwd)) return fromCwd;
+  const fromRepo = import_node_path26.default.resolve(repoRoot, p);
   return fromRepo;
 }
 function formatGateText(res) {
@@ -46017,7 +48194,7 @@ function helpText() {
     "      --task TASK-xxx --branch feat/... --files a.java,b.java 或 --base origin/main [--run RUN-... --role R6 --actor id]",
     "  stage-check --phase G3 [--task TASK-xxx]   阶段门（G0–G8）入口/退出条件与交接物校验",
     "  handoff create|verify --phase G3 ...       生成/校验阶段交接单（绑定输入内容哈希与 policy_sha256）",
-    "  converge [--task ...]                     收敛审计（代码/评审状态 vs 规格缺口，输出可处理清单）",
+    "  converge --file <TASK> [--files a,b]       收敛审计（代码/评审状态 vs 规格缺口，输出可处理清单）",
     "  rework [--input ...] [--baseline ...]     返工率 R=W/H、Wilson 95% 上限与 100× 宣称门（默认不宣称）",
     "  rework-baseline --id <id> --r-baseline <0-1> --h <H_b> --w <W_b> --source measured --commit <sha> [--out <file>]",
     "                                           冻结返工基线（防篡改 sha256；source 必须为 measured）",
@@ -46027,10 +48204,16 @@ function helpText() {
     "                                           生成哈希绑定的独立评审请求/提示词/去自辩只读快照；无已验证 runner 时停下等待人类派发",
     "  review-status --file <doc>                查询当前评审状态与下一步动作（自检/派发独立评审/整改/人类终审）",
     "  review-submit --file <doc> --report <critic-result.json> [--request <review-request.json>] [--role R# --actor id]",
-    "                                           独立评审提交：critic-result/v2.1 走隔离/哈希/轮次校验并停在 await_human_review；",
+    "                                           独立评审提交：critic-result/v2.1 走隔离/哈希/轮次校验并停在 awaiting_human_review；",
     "                                           6 项语义 Rubric 评审报告（review-result.json）用于绑定 review.report 证据",
     "                                           （v3.0.0 起不再接受 --target / --rubric-file 旧兼容参数，未知参数 exit 2）",
-    "  review-card --file <doc>                  生成一页人类终审卡（五问、证据表、高风险人工核验清单、组织流程义务提示）",
+    "  review-card --file <doc>                  生成一页人类终审卡（五问、证据表、高风险人工核验清单、组织流程义务提示）；非签发型生成后为待人类离线签名状态",
+    "  review-card-payload --file <doc> --signer <非作者人类 id|姓名> --role <R#> [--date YYYY-MM-DD]",
+    "                                           仅非签发类型（DELIVERY/TC/BUG/CR）：校验有效 accepted 评审链与终审卡后输出 canonical SDLC-REVIEW-CARD-v1 人类签名载荷",
+    "                                           （绑定 file/target_hash/card_sha256/request_id/round/prompt_sha256/result_sha256/signer/role/date；签发类型拒绝，须走 approval-payload → approve）",
+    "  review-card-sign --file <doc> --signer <非作者人类 id|姓名> --role <R#> [--date YYYY-MM-DD] --signature <文件|base64>",
+    "                                           仅非签发类型：校验非作者 active kind:human actor/角色/非占位公钥/载荷/验签（失败零写盘）后写 state.human_signature；",
+    "                                           TC/BUG 签名成功后置 status=reviewed（同步摘要行），DELIVERY/CR 不改 status；Agent 环境严格与 legacy 均拒绝",
     "  review-pack --file <doc> [--mode independent|self-review] --reviewer <评审模型标识> [--bump minor]",
     "                                           仅生成 6 项语义 Rubric 评审包（剥离自辩节）与 target_content_sha256（--reviewer 必填）；",
     "                                           评审结论仍须经 review-submit 绑定证据并由 approve 签发链生效",
@@ -46041,6 +48224,9 @@ function helpText() {
     "  说明：v3.0.0 已移除 --target / --rubric-file 旧兼容参数（未知参数一律 fail-closed exit 2）",
     "  approve --file <doc> --signer <actors.yaml 登记的非作者人类姓名或id> [--role R#] [--date YYYY-MM-DD] [--signature <文件|base64>]",
     "                                           七步真人签发：版本锁→签字人→评审绑定→上游哈希→开放问题→SemVer→全仓预检+原子写盘",
+    "  exception-payload --file <doc> --actor <R10 human id> --expires <ISO 日期时间> --compensating-review <ISO 日期时间> --reason <原因> [--id EX-YYYY-NNN] [--task-code TASK-EX-NN-NN] [--created-at ISO 日期时间] [--type <emergency_type>] [--allow-effective] [--json]",
+    "  exception create|list|verify             紧急例外（≤7 天）：--expires/--compensating-review 必须为 ISO 日期时间（不是 TASK 编号）；仅登记 R10 human 且必须 --signature（签名绑定 --id/--task-code/--created-at 与 allow_effective 与确定性 compensating_task_sha256），自动生成补偿评审 TASK",
+    "                                           payload 输出 compensating_task_sha256；create 必须显式传入与 exception-payload 一致的 --id --task-code --created-at，校验补偿任务实际内容哈希与签名载荷一致；Agent 环境 strict/legacy 均拒绝；未签名或伪造记录被 scope 拦截",
     "  migrate [--path ...] [--write]           确定性迁移（默认 dry-run 打印计划；--write 落盘）",
     "  context [build] --skill <名> [--feature FEAT-...] [--tags a,b] [--max-tokens N]",
     "                                           规则卡片与上游切片上下文装配（P0 100% 覆盖）",
@@ -46059,7 +48245,7 @@ function helpText() {
 function main(rawArgv) {
   const argv = rawArgv || process.argv.slice(2);
   const invokedPath = String(process.argv[1] || "").toLowerCase();
-  const invokedAsContext = import_node_path24.default.basename(invokedPath).includes("sdlc-context");
+  const invokedAsContext = import_node_path26.default.basename(invokedPath).includes("sdlc-context");
   if (argv.length === 1 && (argv[0] === "--version" || argv[0] === "-V" || argv[0] === "version")) {
     const info = { packVersion: META.packVersion, kitVersion: META.kitVersion, templateVersion: META.templateVersion, node: process.versions.node, entry: invokedAsContext ? "sdlc-context" : "sdlc-gate" };
     if (argv.includes("--json")) process.stdout.write(JSON.stringify(info, null, 2) + "\n");
@@ -46083,15 +48269,24 @@ function main(rawArgv) {
     }
     process.exit(2);
   }
+  if (p.missingValueFlags && p.missingValueFlags.length > 0) {
+    const msg = "值参数缺值（fail-closed 拒绝静默按空值处理）：" + p.missingValueFlags.join(", ");
+    if (process.argv.includes("--json")) {
+      process.stdout.write(JSON.stringify({ ok: false, exitCode: 2, rule_id: "GATE-ARGS-UNKNOWN", message: msg, missing_value_flags: p.missingValueFlags }, null, 2) + "\n");
+    } else {
+      process.stderr.write("[sdlc-gate] " + msg + "\n");
+    }
+    process.exit(2);
+  }
   const h = makeHelper(p, process.cwd());
   const jsonMode = h.has("json");
   const cwd = process.cwd();
   const emitResult = (obj, exitCode, humanText, extraOut) => {
     const outPath = h.firstVal(["out"]);
     if (outPath && extraOut) {
-      const absOut = import_node_path24.default.resolve(cwd, outPath);
-      import_node_fs21.default.mkdirSync(import_node_path24.default.dirname(absOut), { recursive: true });
-      import_node_fs21.default.writeFileSync(absOut, extraOut.content, "utf8");
+      const absOut = import_node_path26.default.resolve(cwd, outPath);
+      import_node_fs23.default.mkdirSync(import_node_path26.default.dirname(absOut), { recursive: true });
+      import_node_fs23.default.writeFileSync(absOut, extraOut.content, "utf8");
     }
     if (jsonMode) {
       process.stdout.write(JSON.stringify(obj, null, 2) + "\n");
@@ -46107,15 +48302,15 @@ function main(rawArgv) {
   const emitGate = (res) => {
     const jOut = h.firstVal(["junit-out"]);
     if (jOut) {
-      const absJ = import_node_path24.default.resolve(cwd, jOut);
-      import_node_fs21.default.mkdirSync(import_node_path24.default.dirname(absJ), { recursive: true });
-      import_node_fs21.default.writeFileSync(absJ, toJUnitXml(res), "utf8");
+      const absJ = import_node_path26.default.resolve(cwd, jOut);
+      import_node_fs23.default.mkdirSync(import_node_path26.default.dirname(absJ), { recursive: true });
+      import_node_fs23.default.writeFileSync(absJ, toJUnitXml(res), "utf8");
     }
     const outPath = h.firstVal(["out"]);
     if (outPath) {
-      const absOut = import_node_path24.default.resolve(cwd, outPath);
-      import_node_fs21.default.mkdirSync(import_node_path24.default.dirname(absOut), { recursive: true });
-      import_node_fs21.default.writeFileSync(absOut, JSON.stringify(res, null, 2) + "\n", "utf8");
+      const absOut = import_node_path26.default.resolve(cwd, outPath);
+      import_node_fs23.default.mkdirSync(import_node_path26.default.dirname(absOut), { recursive: true });
+      import_node_fs23.default.writeFileSync(absOut, JSON.stringify(res, null, 2) + "\n", "utf8");
     }
     if (jsonMode) process.stdout.write(JSON.stringify(res, null, 2) + "\n");
     else process.stdout.write(formatGateText(res));
@@ -46141,7 +48336,7 @@ function main(rawArgv) {
   const skipKitLock = h.has("skip-kit-lock", "skipKitLock");
   const failOnWarn = h.has("fail-on-warn", "Strict", "strict");
   const callerPackVersion = h.firstVal(["caller-pack-version"]);
-  const rawPaths = h.listVals(["path", "paths", "Path"]);
+  const rawPaths = h.rawListVals(["path", "paths", "Path"]);
   const paths = rawPaths.map((x) => resolveInputPath(x, repoRoot, cwd));
   const positionalPaths = p.positionals.map((x) => resolveInputPath(x, repoRoot, cwd));
   const allPaths = Array.from(/* @__PURE__ */ new Set([...paths, ...positionalPaths]));
@@ -46205,7 +48400,7 @@ function main(rawArgv) {
         eo.run = h.firstVal(["run"]);
         eo.role = h.firstVal(["role"]);
         eo.actor = h.firstVal(["actor"]);
-        const filesArg = h.listVals(["files"]);
+        const filesArg = h.rawListVals(["files"]);
         if (filesArg.length) eo.changedFiles = filesArg.map((f) => resolveInputPath(f, repoRoot, cwd));
         const res = runGate(eo);
         const taskArg = eo.task || h.firstVal(["task"]) || void 0;
@@ -46259,8 +48454,8 @@ function main(rawArgv) {
         let taskDocs = [];
         const taskCodeArg = h.firstVal(["task"]);
         if (allPaths.length) {
-          const pathSet = new Set(allPaths.map((x) => import_node_path24.default.resolve(x).toLowerCase()));
-          taskDocs = ctx.docs.filter((d) => d.type === "TASK" && (pathSet.has(import_node_path24.default.resolve(d.absPath).toLowerCase()) || allPaths.some((p2) => import_node_fs21.default.existsSync(p2) && import_node_fs21.default.statSync(p2).isDirectory() && import_node_path24.default.resolve(d.absPath).startsWith(import_node_path24.default.resolve(p2) + import_node_path24.default.sep))));
+          const pathSet = new Set(allPaths.map((x) => import_node_path26.default.resolve(x).toLowerCase()));
+          taskDocs = ctx.docs.filter((d) => d.type === "TASK" && (pathSet.has(import_node_path26.default.resolve(d.absPath).toLowerCase()) || allPaths.some((p2) => import_node_fs23.default.existsSync(p2) && import_node_fs23.default.statSync(p2).isDirectory() && import_node_path26.default.resolve(d.absPath).startsWith(import_node_path26.default.resolve(p2) + import_node_path26.default.sep))));
         } else if (taskCodeArg) {
           taskDocs = (ctx.docsByCode.get(taskCodeArg) || []).filter((d) => d.type === "TASK");
         } else {
@@ -46372,7 +48567,7 @@ target_content_sha256: ${res.targetContentSha256}
       case "stage-check": {
         const phase = h.firstVal(["phase"]) || p.positionals[0];
         if (!phase) return emitResult({ ok: false, exitCode: 2, message: "stage-check 需要 --phase G0..G8" }, 2, "[sdlc-gate] stage-check 需要 --phase");
-        const res = stageCheck({ repoRoot, phase, task: h.firstVal(["task"]) || void 0, files: h.listVals(["files"]) });
+        const res = stageCheck({ repoRoot, phase, task: h.firstVal(["task"]) || void 0, files: h.rawListVals(["files"]) });
         const human = `[sdlc-gate] stage-check ${res.phase || phase}: ok=${res.ok}
 ${res.message}
 ` + (res.evidence?.length ? `证据: ${res.evidence.join("；")}
@@ -46415,7 +48610,7 @@ ${res.message}
       case "converge": {
         const file = h.firstVal(["file"]) || p.positionals[0];
         if (!file) return emitResult({ ok: false, exitCode: 2, message: "converge 需要 --file <目标>" }, 2, "[sdlc-gate] converge 需要 --file");
-        const fileList = h.listVals(["files"]);
+        const fileList = h.rawListVals(["files"]);
         const res = convergeCheck({ repoRoot, target: file, files: fileList.length ? fileList.map((f) => resolveInputPath(f, repoRoot, cwd)) : void 0 });
         return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] converge: ${res.message}
 `);
@@ -46444,7 +48639,7 @@ ${res.message}
           return emitResult({ ok: false, exitCode: 2, message: "rework-baseline 需要 --id --r-baseline <0-1> --h <H_b> --w <W_b> --source measured --commit <冻结提交>" }, 2, "[sdlc-gate] rework-baseline 参数不完整");
         }
         const res = freezeBaseline({ repoRoot, baselineId: id, rBaseline: rb, h: hh, w: ww, source, frozenCommit: commit, out: h.firstVal(["out"]) || void 0 });
-        return emitResult(res, 0, `[sdlc-gate] ${res.message}
+        return emitResult(res, res.exitCode ?? (res.ok ? 0 : 2), `[sdlc-gate] ${res.message}
 `);
       }
       case "review-submit": {
@@ -46455,9 +48650,9 @@ ${res.message}
         }
         let useOrchestrated = Boolean(h.firstVal(["request"]));
         try {
-          const absRep = import_node_fs21.default.existsSync(rubricFile) ? rubricFile : import_node_path24.default.resolve(repoRoot, rubricFile);
-          if (import_node_fs21.default.existsSync(absRep)) {
-            const rawRep = JSON.parse(import_node_fs21.default.readFileSync(absRep, "utf8"));
+          const absRep = import_node_fs23.default.existsSync(rubricFile) ? rubricFile : import_node_path26.default.resolve(repoRoot, rubricFile);
+          if (import_node_fs23.default.existsSync(absRep)) {
+            const rawRep = JSON.parse(import_node_fs23.default.readFileSync(absRep, "utf8"));
             if (rawRep && rawRep.schema_version === "critic-result/v2.1") useOrchestrated = true;
           }
         } catch {
@@ -46532,6 +48727,40 @@ ${res.message}
 ${res.message}
 `);
       }
+      case "review-card-payload": {
+        const file = h.firstVal(["file"]) || p.positionals[0];
+        const signer = h.firstVal(["signer"]) || "";
+        if (!file || !signer) {
+          return emitResult({ ok: false, exitCode: 2, rule_id: "GATE-ARGS-UNKNOWN", message: "review-card-payload 需要 --file <文档> --signer <非作者人类 id|姓名> --role <R#> [--date YYYY-MM-DD]" }, 2, "[sdlc-gate] review-card-payload 需要 --file 与 --signer");
+        }
+        const res = reviewCardPayload({ repoRoot, target: file, signer, role: h.firstVal(["role"]) || void 0, date: h.firstVal(["date"]) || void 0 });
+        if (jsonMode) return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1));
+        if (res.ok) {
+          process.stdout.write(String(res.payload));
+          return 0;
+        }
+        return emitResult(res, res.exitCode ?? 1, `[sdlc-gate] review-card-payload: ok=false
+${res.message}
+`);
+      }
+      case "review-card-sign": {
+        const file = h.firstVal(["file"]) || p.positionals[0];
+        const signer = h.firstVal(["signer"]) || "";
+        if (!file || !signer) {
+          return emitResult({ ok: false, exitCode: 2, rule_id: "GATE-ARGS-UNKNOWN", message: "review-card-sign 需要 --file <文档> --signer <非作者人类 id|姓名> --role <R#> [--date YYYY-MM-DD] --signature <签名文件|base64>" }, 2, "[sdlc-gate] review-card-sign 需要 --file 与 --signer");
+        }
+        const res = reviewCardSign({
+          repoRoot,
+          target: file,
+          signer,
+          role: h.firstVal(["role"]) || void 0,
+          date: h.firstVal(["date"]) || void 0,
+          signature: h.firstVal(["signature"]) || void 0
+        });
+        return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] review-card-sign: ok=${res.ok}
+${res.message}
+`);
+      }
       case "obligations": {
         const type = h.firstVal(["type"]) || p.positionals[0] || "";
         if (!type) return emitResult({ ok: false, exitCode: 2, message: "obligations 需要 --type <文档类型，如 RELEASE/ITER/DELIVERY/TC/BUG>" }, 2, "[sdlc-gate] obligations 需要 --type <TYPE>");
@@ -46575,8 +48804,8 @@ ${res.message}
         const signer = h.firstVal(["signer"]) || "";
         if (!file || !signer) return emitResult({ ok: false, exitCode: 2, message: "approval-payload 需要 --file <文档> --signer <签字人 id|姓名> [--role R1] [--date YYYY-MM-DD]" }, 2, "[sdlc-gate] approval-payload 缺少参数");
         const ctx = buildRepoContext({ repoRoot });
-        const absTarget = import_node_path24.default.isAbsolute(file) ? import_node_path24.default.resolve(file) : import_node_fs21.default.existsSync(import_node_path24.default.resolve(cwd, file)) ? import_node_path24.default.resolve(cwd, file) : import_node_path24.default.resolve(repoRoot, file);
-        const doc = ctx.docs.find((d) => import_node_path24.default.resolve(d.absPath) === absTarget);
+        const absTarget = import_node_path26.default.isAbsolute(file) ? import_node_path26.default.resolve(file) : import_node_fs23.default.existsSync(import_node_path26.default.resolve(cwd, file)) ? import_node_path26.default.resolve(cwd, file) : import_node_path26.default.resolve(repoRoot, file);
+        const doc = ctx.docs.find((d) => import_node_path26.default.resolve(d.absPath) === absTarget);
         if (!doc) return emitResult({ ok: false, exitCode: 1, message: `无法识别的文档：${file}` }, 1, `[sdlc-gate] 无法识别的文档：${file}
 `);
         const actor = loadActors(repoRoot).find((a) => a.id === signer || a.name === signer);
@@ -46593,14 +48822,43 @@ ${res.message}
         const expiresAt = h.firstVal(["expires"]) || "";
         const compensatingReviewBy = h.firstVal(["compensating-review"]) || "";
         const reason = h.firstVal(["reason"]) || "";
-        if (!file || !actorArg || !expiresAt || !compensatingReviewBy || !reason) return emitResult({ ok: false, exitCode: 2, message: "exception-payload 需要 --file --actor --expires --compensating-review --reason" }, 2, "[sdlc-gate] exception-payload 缺少参数\n");
-        const absTarget = import_node_path24.default.isAbsolute(file) ? import_node_path24.default.resolve(file) : import_node_fs21.default.existsSync(import_node_path24.default.resolve(cwd, file)) ? import_node_path24.default.resolve(cwd, file) : import_node_path24.default.resolve(repoRoot, file);
-        if (!import_node_fs21.default.existsSync(absTarget)) return emitResult({ ok: false, exitCode: 1, message: `例外目标文档不存在：${file}` }, 1, `[sdlc-gate] 例外目标不存在：${file}
+        if (!file || !actorArg || !expiresAt || !compensatingReviewBy || !reason) return emitResult({ ok: false, exitCode: 2, message: "exception-payload 需要 --file --actor --expires <ISO 日期时间> --compensating-review <ISO 日期时间（不是 TASK 编号）> --reason" }, 2, "[sdlc-gate] exception-payload 缺少参数\n");
+        const prep = prepareExceptionFields({
+          repoRoot,
+          file,
+          actor: actorArg,
+          expiresAt,
+          compensatingReviewBy,
+          reason,
+          id: h.firstVal(["id"]) || void 0,
+          taskCode: h.firstVal(["task-code"]) || void 0,
+          createdAt: h.firstVal(["created-at"]) || void 0,
+          emergencyType: h.firstVal(["type"]) || void 0,
+          allowEffective: h.has("allow-effective")
+        });
+        if (!prep.ok) return emitResult({ ok: false, exitCode: prep.exitCode, rule_id: prep.rule_id, message: prep.message }, prep.exitCode, `[sdlc-gate] exception-payload: ${prep.message}
 `);
-        const relFile = import_node_path24.default.relative(repoRoot, absTarget).replace(/\\/g, "/");
-        const actor = loadActors(repoRoot).find((a) => a.id === actorArg || a.name === actorArg);
-        const payload = buildExceptionPayload({ file: relFile, fileSha256: computeContentHash(import_node_fs21.default.readFileSync(absTarget, "utf8")), actorId: actor?.id || actorArg, actorName: actor?.name || actorArg, expiresAt, compensatingReviewBy, reason });
-        if (jsonMode) return emitResult({ ok: true, exitCode: 0, payload }, 0, "");
+        const payload = buildExceptionPayload({ ...prep.fields });
+        const out = {
+          ok: true,
+          exitCode: 0,
+          payload,
+          exception_id: prep.fields.exception_id,
+          target: prep.fields.target,
+          file_sha256: prep.fields.file_sha256,
+          emergency_type: prep.fields.emergency_type,
+          created_at: prep.fields.created_at,
+          expires_at: prep.fields.expires_at,
+          compensating_review_by: prep.fields.compensating_review_by,
+          compensating_task_code: prep.fields.compensating_task_code,
+          compensating_task_path: prep.fields.compensating_task,
+          compensating_task_sha256: prep.fields.compensating_task_sha256,
+          allow_effective: prep.fields.allow_effective,
+          granted_by: prep.fields.granted_by,
+          granted_by_id: prep.fields.granted_by_id,
+          granted_role: prep.fields.granted_role
+        };
+        if (jsonMode) return emitResult(out, 0, "");
         process.stdout.write(payload);
         return 0;
       }
@@ -46641,7 +48899,10 @@ ${res.message}
             role: h.firstVal(["role"]) || void 0,
             signature: h.firstVal(["signature"]) || void 0,
             taskCode: h.firstVal(["task-code"]) || void 0,
-            emergencyType: h.firstVal(["type"]) || void 0
+            emergencyType: h.firstVal(["type"]) || void 0,
+            id: h.firstVal(["id"]) || void 0,
+            createdAt: h.firstVal(["created-at"]) || void 0,
+            allowEffective: h.has("allow-effective")
           });
           return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] exception create: ${res.message}
 `);
@@ -46721,13 +48982,13 @@ ${res.message}
       case "sync-standards": {
         let sourceDir = h.firstVal(["source-dir", "source"]) || process.env.SDLC_KIT_STANDARDS || "";
         if (!sourceDir) {
-          const curJson = import_node_path24.default.join(import_node_os3.default.homedir(), ".sdlc-skills", "current.json");
-          if (import_node_fs21.default.existsSync(curJson)) {
+          const curJson = import_node_path26.default.join(import_node_os3.default.homedir(), ".sdlc-skills", "current.json");
+          if (import_node_fs23.default.existsSync(curJson)) {
             try {
-              const cur = JSON.parse(import_node_fs21.default.readFileSync(curJson, "utf8"));
+              const cur = JSON.parse(import_node_fs23.default.readFileSync(curJson, "utf8"));
               if (cur.kitPath) {
-                const cand = import_node_path24.default.join(cur.kitPath, "docs", "standards");
-                if (import_node_fs21.default.existsSync(cand)) sourceDir = cand;
+                const cand = import_node_path26.default.join(cur.kitPath, "docs", "standards");
+                if (import_node_fs23.default.existsSync(cand)) sourceDir = cand;
               }
             } catch {
             }
@@ -46749,7 +49010,7 @@ ${rep.message}
 `);
       }
       case "check-diff": {
-        const filesArg = h.listVals(["files"]);
+        const filesArg = h.rawListVals(["files"]);
         const res = runCheckDiff({
           repoRoot,
           base: h.firstVal(["base"]),

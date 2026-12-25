@@ -50,11 +50,9 @@ pwsh -NoProfile -File scripts/install-role-bundle.ps1 -Role R6 -TargetDir D:\tmp
 | R6 开发实现负责人 | `sdlc-to-tasks`、`sdlc-implement`、`sdlc-test-driven-development` | 启动 `sdlc-to-release` 发布 | `ROLE-UNAUTHORIZED-SKILL` |
 | R7 测试负责人 | `sdlc-to-testing`、`sdlc-test-execution` | 签发 R1 负责的 PRD | `ROLE-SIGNER-NOT-ALLOWED` |
 | R10 治理负责人 | `sdlc-governance`、`sdlc-install` | 代替 R1 起草需求并签自己的稿 | 角色边界 + 作者/签者分离规则 |
-| 任意 Agent | 任何 skill | `approve` / 签批 / 改 effective 文档 | 严格模式 `APPROVAL-AGENT-FORBIDDEN` |
+| 任意 Agent | 任何 skill | `approve` / `review-card-sign` / 签批 / 改 effective 或 reviewed 状态 / 登记例外 | 所有模式 `APPROVAL-AGENT-FORBIDDEN`（例外 create/payload 为 `EXCEPTION-AGENT-FORBIDDEN`，strict/legacy 均拒） |
 
 完整映射与评审节点见 [roles-and-review-v2.1.md](roles-and-review-v2.1.md)。
-
-## 4. 工具无关 0→1 演示
 
 ## 4. 工具无关 0→1 演示
 

@@ -48,6 +48,13 @@ actors:
     signer_for: [UIUX]
     public_key: "ssh-ed25519 AAAA...真实公钥"
     active: true
+  - id: replace-with-dev-owner
+    kind: human
+    name: 替换为开发实现负责人
+    roles: [R6]
+    signer_for: [TASK]
+    public_key: "ssh-ed25519 AAAA...真实公钥"
+    active: true
   - id: replace-with-test-owner
     kind: human
     name: 替换为测试负责人

@@ -24,20 +24,300 @@ export interface JUnitProvenance {
   runnerUrl?: string;
 }
 
+/** 引号感知的 XML 属性解析（不跨引号；值内合法 '>' / '<' 原样保留，随后 decodeXml）。 */
+function parseXmlTagAttrs(attrRaw: string): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  const re = /([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(String(attrRaw || ''))) !== null) {
+    const val = m[2] !== undefined ? m[2] : (m[3] !== undefined ? m[3] : '');
+    attrs[m[1].toLowerCase()] = decodeXml(val);
+  }
+  return attrs;
+}
+
+function localNameOf(qname: string): string {
+  const s = String(qname || '');
+  return s.slice(s.lastIndexOf(':') + 1).toLowerCase();
+}
+
+export interface XmlToken {
+  kind: 'open' | 'selfclose' | 'close';
+  name: string;
+  localName: string;
+  attrsRaw: string;
+  attrs: Record<string, string>;
+  start: number;
+  end: number;
+}
+
+export interface XmlScanResult {
+  ok: boolean;
+  reason?: string;
+  tokens: XmlToken[];
+  rootName?: string;
+}
+
+function validateXmlAttrs(attrsRaw: string, tagPos: number): { ok: boolean; reason?: string } {
+  let j = 0;
+  const s = attrsRaw;
+  while (j < s.length) {
+    while (j < s.length && /\s/.test(s[j])) j++;
+    if (j >= s.length) break;
+    const am = /^([A-Za-z_:][A-Za-z0-9_.:-]*)/.exec(s.slice(j));
+    if (!am) return { ok: false, reason: `XML 属性无法解析（位置 ${tagPos} 附近）` };
+    j += am[0].length;
+    while (j < s.length && /\s/.test(s[j])) j++;
+    if (s[j] !== '=') return { ok: false, reason: `XML 属性缺少 =（位置 ${tagPos} 附近）` };
+    j++;
+    while (j < s.length && /\s/.test(s[j])) j++;
+    const q = s[j];
+    if (q !== '"' && q !== "'") return { ok: false, reason: `XML 属性值必须加引号（位置 ${tagPos} 附近）` };
+    const endQ = s.indexOf(q, j + 1);
+    if (endQ < 0) return { ok: false, reason: `XML 属性值引号未闭合（位置 ${tagPos} 附近）` };
+    const val = s.slice(j + 1, endQ);
+    // 引号内允许普通 '>' / '<'（如 name="x > 0"），但不得包含注释/CDATA/PI/DOCTYPE 原始构造。
+    if (/<!--|<!\[CDATA\[|<!DOCTYPE|<\?/i.test(val)) {
+      return { ok: false, reason: `XML 属性值不得包含注释/CDATA/PI/DOCTYPE（位置 ${tagPos} 附近）` };
+    }
+    j = endQ + 1;
+  }
+  return { ok: true };
+}
+
+/** 扫描 DOCTYPE 声明（支持根名、外部标识与 `[ ... ]` 内部子集；引号/括号平衡；仅由调用方在 prolog 合法位置调用）。 */
+function scanDoctype(xml: string, start: number): { ok: boolean; end: number; reason?: string } {
+  const n = xml.length;
+  let i = start + '<!DOCTYPE'.length;
+  if (!/\s/.test(xml[i] || '')) return { ok: false, end: start, reason: `DOCTYPE 声明缺少空白（位置 ${start} 附近）` };
+  let quote: string | null = null;
+  let subsetDepth = 0;
+  let subsetSeen = false;
+  let nameSeen = false;
+  while (i < n) {
+    const ch = xml[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      i++;
+      continue;
+    }
+    if (subsetDepth > 0) {
+      if (ch === '[') { subsetDepth++; i++; continue; }
+      if (ch === ']') {
+        subsetDepth--;
+        i++;
+        if (subsetDepth === 0) subsetSeen = true;
+        continue;
+      }
+      if (ch === '<') {
+        if (xml.startsWith('<!--', i)) {
+          const end = xml.indexOf('-->', i + 4);
+          if (end < 0) return { ok: false, end: start, reason: `DOCTYPE 内注释未闭合（位置 ${i} 附近）` };
+          i = end + 3;
+          continue;
+        }
+        if (xml.startsWith('<?', i)) {
+          const end = xml.indexOf('?>', i + 2);
+          if (end < 0) return { ok: false, end: start, reason: `DOCTYPE 内处理指令未闭合（位置 ${i} 附近）` };
+          i = end + 2;
+          continue;
+        }
+        if (xml.startsWith('<!', i)) {
+          let j = i + 2;
+          let q: string | null = null;
+          let innerDepth = 0;
+          let found = false;
+          while (j < n) {
+            const c = xml[j];
+            if (q) { if (c === q) q = null; j++; continue; }
+            if (c === '"' || c === "'") { q = c; j++; continue; }
+            if (c === '<') return { ok: false, end: start, reason: `DOCTYPE 内部声明包含非法 '<'（位置 ${j} 附近）` };
+            if (c === '[') { innerDepth++; j++; continue; }
+            if (c === ']') {
+              if (innerDepth === 0) return { ok: false, end: start, reason: `DOCTYPE 内部声明括号不平衡（位置 ${j} 附近）` };
+              innerDepth--;
+              j++;
+              continue;
+            }
+            if (c === '>' && innerDepth === 0) { found = true; j++; break; }
+            j++;
+          }
+          if (!found) return { ok: false, end: start, reason: `DOCTYPE 内部声明未闭合（位置 ${i} 附近）` };
+          i = j;
+          continue;
+        }
+        return { ok: false, end: start, reason: `DOCTYPE 内部子集包含非法 '<'（位置 ${i} 附近）` };
+      }
+      i++;
+      continue;
+    }
+    if (subsetSeen) {
+      if (ch === '>') return { ok: true, end: i + 1 };
+      if (!/\s/.test(ch)) return { ok: false, end: start, reason: `DOCTYPE 内部子集之后存在非法字符（位置 ${i} 附近）` };
+      i++;
+      continue;
+    }
+    if (!nameSeen) {
+      if (/\s/.test(ch)) { i++; continue; }
+      const nm = /^([A-Za-z_:][A-Za-z0-9_.:-]*)/.exec(xml.slice(i));
+      if (!nm) return { ok: false, end: start, reason: `DOCTYPE 缺少合法根元素名（位置 ${i} 附近）` };
+      nameSeen = true;
+      i += nm[0].length;
+      continue;
+    }
+    if (ch === '[') {
+      if (subsetSeen) return { ok: false, end: start, reason: `DOCTYPE 内部子集重复（位置 ${i} 附近）` };
+      subsetDepth = 1;
+      i++;
+      continue;
+    }
+    if (ch === ']') return { ok: false, end: start, reason: `DOCTYPE 出现多余 ']'（位置 ${i} 附近）` };
+    if (ch === '<') return { ok: false, end: start, reason: `DOCTYPE 内出现非法 '<'（位置 ${i} 附近）` };
+    if (ch === '>') return { ok: true, end: i + 1 };
+    i++;
+  }
+  return { ok: false, end: start, reason: `DOCTYPE 未闭合（位置 ${start} 附近）` };
+}
+
+/**
+ * 原始 XML 词法/良构扫描（不先全局删再拼接）：
+ * 注释/CDATA/PI/DOCTYPE 仅在合法位置跳过；标签名/属性按原始字节校验，标签内出现注释/CDATA/PI/DOCTYPE 直接拒；
+ * 根元素限 testsuite/testsuites；返回真实标签 token 供解析/坏标签/溯源共用。
+ */
+export function scanXmlDocument(xmlRaw: string): XmlScanResult {
+  const xml = String(xmlRaw || '').replace(/^\uFEFF/, '');
+  const tokens: XmlToken[] = [];
+  if (!xml.trim()) return { ok: false, reason: 'XML 为空', tokens };
+  if (!/<[A-Za-z_]/.test(xml)) return { ok: false, reason: '不是 XML 文本（未发现标签）', tokens };
+  const stack: string[] = [];
+  let rootName = '';
+  let rootStarted = false;
+  let rootClosed = false;
+  let seenDoctype = false;
+  let i = 0;
+  const n = xml.length;
+  const fail = (reason: string): XmlScanResult => ({ ok: false, reason, tokens, rootName });
+  while (i < n) {
+    if (xml[i] !== '<') {
+      const nextLt = xml.indexOf('<', i);
+      const chunk = nextLt < 0 ? xml.slice(i) : xml.slice(i, nextLt);
+      if (stack.length === 0 && chunk.trim()) {
+        return fail(rootStarted ? 'XML 根元素之后存在多余内容' : 'XML 根元素之前存在非法文本');
+      }
+      if (nextLt < 0) break;
+      i = nextLt;
+    }
+    if (xml.startsWith('<!--', i)) {
+      const end = xml.indexOf('-->', i + 4);
+      if (end < 0) return fail(`XML 注释未闭合（位置 ${i} 附近）`);
+      i = end + 3;
+      continue;
+    }
+    if (xml.startsWith('<![CDATA[', i)) {
+      if (stack.length === 0) return fail(`CDATA 仅允许出现在根元素内部（位置 ${i} 附近）`);
+      const end = xml.indexOf(']]>', i + 9);
+      if (end < 0) return fail(`XML CDATA 未闭合（位置 ${i} 附近）`);
+      i = end + 3;
+      continue;
+    }
+    if (xml.startsWith('<?', i)) {
+      const end = xml.indexOf('?>', i + 2);
+      if (end < 0) return fail(`XML 处理指令未闭合（位置 ${i} 附近）`);
+      i = end + 2;
+      continue;
+    }
+    if (xml.startsWith('<!DOCTYPE', i)) {
+      if (stack.length > 0) return fail(`DOCTYPE 仅允许出现在根元素之前的 prolog（位置 ${i} 附近）`);
+      if (rootStarted || rootClosed) return fail(`DOCTYPE 仅允许出现在根元素之前（位置 ${i} 附近）`);
+      if (seenDoctype) return fail(`XML DOCTYPE 重复声明（位置 ${i} 附近）`);
+      const doc = scanDoctype(xml, i);
+      if (!doc.ok) return fail(doc.reason || 'DOCTYPE 声明非法');
+      seenDoctype = true;
+      i = doc.end;
+      continue;
+    }
+    if (xml.startsWith('<!', i)) return fail(`XML 声明无法解析（位置 ${i} 附近）`);
+    if (xml[i + 1] === '/') {
+      if (rootClosed) return fail(`XML 根元素之后存在多余标签（位置 ${i} 附近）`);
+      const cm = /^<\/([A-Za-z_:][A-Za-z0-9_.:-]*)\s*>/.exec(xml.slice(i));
+      if (!cm) return fail(`XML 标签无法解析（位置 ${i} 附近）`);
+      const name = cm[1];
+      if (!stack.length) return fail(`XML 标签不匹配：</${name}>`);
+      if (stack[stack.length - 1] !== name) return fail(`XML 标签不匹配：</${name}>`);
+      stack.pop();
+      tokens.push({ kind: 'close', name, localName: localNameOf(name), attrsRaw: '', attrs: {}, start: i, end: i + cm[0].length });
+      i += cm[0].length;
+      if (!stack.length) rootClosed = true;
+      continue;
+    }
+    if (rootClosed) return fail(`XML 根元素之后存在多余标签（位置 ${i} 附近）`);
+    const om = /^<([A-Za-z_:][A-Za-z0-9_.:-]*)/.exec(xml.slice(i));
+    if (!om) return fail(`XML 标签无法解析（位置 ${i} 附近）`);
+    const name = om[1];
+    const end = findTagEnd(xml, i);
+    if (end < 0) return fail(`XML 标签未闭合或包含非法标记（位置 ${i} 附近）`);
+    const inner = xml.slice(i + om[0].length, end);
+    if (/<!--|<!\[CDATA\[|<!DOCTYPE|<\?/i.test(name) || /<!--|<!\[CDATA\[|<!DOCTYPE|<\?/i.test(inner)) {
+      return fail(`XML 标签内不得包含注释/CDATA/PI/DOCTYPE（位置 ${i} 附近）`);
+    }
+    const selfClosing = /\/\s*$/.test(inner);
+    const attrsRaw = selfClosing ? inner.replace(/\/\s*$/, '') : inner;
+    const attrCheck = validateXmlAttrs(attrsRaw, i);
+    if (!attrCheck.ok) return fail(attrCheck.reason || `XML 属性非法（位置 ${i} 附近）`);
+    const attrs = parseXmlTagAttrs(attrsRaw);
+    if (!rootStarted) {
+      rootStarted = true;
+      rootName = name;
+      if (!/^(testsuite|testsuites)$/.test(rootName)) return fail('XML 根元素必须为 testsuite 或 testsuites');
+    }
+    tokens.push({ kind: selfClosing ? 'selfclose' : 'open', name, localName: localNameOf(name), attrsRaw, attrs, start: i, end: end + 1 });
+    if (selfClosing) {
+      if (!stack.length) rootClosed = true;
+    } else {
+      stack.push(name);
+    }
+    i = end + 1;
+  }
+  if (stack.length) return fail(`XML 标签未闭合：<${stack[stack.length - 1]}>`);
+  if (!rootStarted || !rootName) return fail('XML 根元素必须为 testsuite 或 testsuites');
+  if (!rootClosed) return fail('XML 未正常闭合根元素');
+  return { ok: true, tokens, rootName };
+}
+
+/** 按 local-name（最后一个 ':' 之后）遍历真实标签 token 识别失败/错误/跳过标签；注释/CDATA/PI/DOCTYPE 文本不参与。 */
+export function junitBadTags(xmlRaw: string): string[] {
+  const out = new Set<string>();
+  for (const tok of scanXmlDocument(xmlRaw).tokens) {
+    if (tok.kind === 'close') continue;
+    if (tok.localName === 'failure' || tok.localName === 'error' || tok.localName === 'skipped') out.add(tok.localName);
+  }
+  return Array.from(out);
+}
+
+export function hasJunitBadTag(xmlRaw: string): boolean {
+  return junitBadTags(xmlRaw).length > 0;
+}
+
 /** Extract CI provenance from JUnit XML (testsuite/testsuites attributes and <property name=...>). Fail-closed: absent values stay undefined. */
 export function parseJUnitProvenance(xmlRaw: string): JUnitProvenance {
-  const xml = String(xmlRaw || '').replace(/<!--[\s\S]*?-->/g, '');
+  const scan = scanXmlDocument(xmlRaw);
   const props: Record<string, string> = {};
-  for (const m of xml.matchAll(/<property\s+([^>]*?)\/?\s*>/g)) {
-    const attrs: Record<string, string> = {};
-    for (const am of (m[1] || '').matchAll(/([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*["']([^"']*)["']/g)) attrs[am[1].toLowerCase()] = decodeXml(am[2]).trim();
-    if (attrs.name) props[attrs.name.toLowerCase()] = attrs.value || '';
-  }
   const suiteAttrs: Record<string, string> = {};
-  for (const m of xml.matchAll(/<(?:testsuite|testsuites)\s+([^>]*?)>/g)) {
-    for (const am of (m[1] || '').matchAll(/([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*["']([^"']*)["']/g)) {
-      const k = am[1].toLowerCase();
-      if (!(k in suiteAttrs)) suiteAttrs[k] = decodeXml(am[2]).trim();
+  if (scan.ok) {
+    for (const tok of scan.tokens) {
+      if (tok.kind === 'close') continue;
+      if (tok.localName === 'property') {
+        if (tok.attrs.name) props[String(tok.attrs.name).trim().toLowerCase()] = String(tok.attrs.value || '').trim();
+      } else if (tok.localName === 'testsuite' || tok.localName === 'testsuites') {
+        for (const [k, v] of Object.entries(tok.attrs)) {
+          if (!(k in suiteAttrs)) suiteAttrs[k] = String(v).trim();
+        }
+      }
     }
   }
   const pick = (...keys: string[]): string | undefined => {
@@ -77,6 +357,89 @@ export function evaluateJunitProvenance(xmlRaw: string, expectedCommit?: string 
   const compatible = a === b || (a.length >= 7 && b.startsWith(a)) || (b.length >= 7 && a.startsWith(b));
   if (!compatible) return { ok: false, rule_id: 'TRACE-EVIDENCE-COMMIT-MISMATCH', message: `JUnit 证据的 commit=${prov.commit} 与当前待验证 commit=${expectedCommit} 不一致（过时或非同一次构建的测试证据）`, provenance: prov };
   return { ok: true, provenance: prov };
+}
+
+/** Return index of the closing '>' of a tag starting at start ('<'), respecting quoted attribute values. */
+function findTagEnd(xml: string, start: number): number {
+  let quote: string | null = null;
+  for (let i = start + 1; i < xml.length; i++) {
+    const ch = xml[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '>') {
+      return i;
+    } else if (ch === '<') {
+      return -1; // unescaped '<' outside quotes before tag end => malformed
+    }
+  }
+  return -1;
+}
+
+function checkWellFormedXml(xmlRaw: string): { ok: boolean; reason?: string } {
+  const scan = scanXmlDocument(xmlRaw);
+  return scan.ok ? { ok: true } : { ok: false, reason: scan.reason };
+}
+
+/**
+ * lint 族 --junit 校验：文件缺失/为空/不可解析/无 testcase/含 failure|error|skipped 一律 TRACE-COVERAGE-JUNIT；
+ * 传入 --require-provenance 或 --require-ci 时校验 commit/ci provenance（TRACE-JUNIT-UNATTESTED / TRACE-EVIDENCE-COMMIT-MISMATCH）。
+ */
+export function validateJunitLintEvidence(ctx: RepoContext, opts: TraceOptions, targetDocs: Doc[] = []): Finding[] {
+  const out: Finding[] = [];
+  const source = String(opts.junit || '').trim();
+  if (!source) return out;
+  const anchor: Doc | string = targetDocs[0] || ctx.docs[0] || 'docs';
+  const relLabel = path.isAbsolute(source) ? path.relative(ctx.repoRoot, source).replace(/\\/g, '/') : source.replace(/\\/g, '/');
+  const push = (ruleId: string, msg: string, extra: any = {}) => out.push(finding(ruleId, anchor, 1, msg, extra));
+  const abs = path.resolve(path.isAbsolute(source) ? source : path.resolve(ctx.repoRoot, source));
+  if (!fs.existsSync(abs)) {
+    push('TRACE-COVERAGE-JUNIT', `--junit 指定文件不存在：${relLabel}`);
+    return out;
+  }
+  try {
+    if (!fs.statSync(abs).isFile()) {
+      push('TRACE-COVERAGE-JUNIT', `--junit 指定路径不是 XML 文件：${relLabel}`);
+      return out;
+    }
+  } catch (e: any) {
+    push('TRACE-COVERAGE-JUNIT', `--junit 无法读取：${relLabel}（${e.message}）`);
+    return out;
+  }
+  let raw = '';
+  try { raw = fs.readFileSync(abs, 'utf8'); }
+  catch (e: any) { push('TRACE-COVERAGE-JUNIT', `--junit 无法读取：${relLabel}（${e.message}）`); return out; }
+  if (!raw.trim()) {
+    push('TRACE-COVERAGE-JUNIT', `--junit 文件为空：${relLabel}`);
+    return out;
+  }
+  const wf = checkWellFormedXml(raw);
+  if (!wf.ok) {
+    push('TRACE-COVERAGE-JUNIT', `--junit XML 无法解析：${relLabel}（${wf.reason}）`);
+    return out;
+  }
+  const cases = parseJUnitXml(raw);
+  if (cases.length === 0) {
+    push('TRACE-COVERAGE-JUNIT', `--junit XML 中无 testcase：${relLabel}`);
+    return out;
+  }
+  const badTags = junitBadTags(raw);
+  const failedCount = cases.filter((c) => !c.passed).length;
+  if (badTags.length > 0 || failedCount > 0) {
+    const reason = badTags.length > 0
+      ? `包含 ${badTags.join('/')} 标签（失败/错误/跳过数=${failedCount}/${cases.length}）`
+      : `存在未通过 testcase（${failedCount}/${cases.length}）`;
+    push('TRACE-COVERAGE-JUNIT', `--junit 测试结果未通过：${relLabel} ${reason}`);
+  }
+  if (opts.requireJunitProvenance || opts.requireCi) {
+    const expected = resolveExpectedCommit(ctx, opts);
+    const prov = evaluateJunitProvenance(raw, expected, opts.requireCi !== false);
+    if (!prov.ok) {
+      push(prov.rule_id || 'TRACE-JUNIT-UNATTESTED', `${prov.message}（证据文件 ${relLabel}）`);
+    }
+  }
+  return out;
 }
 
 function verifyJunitProvenance(
@@ -453,7 +816,7 @@ export function extractLoosePrefixedTokens(text: string): string[] {
   return Array.from(out);
 }
 
-interface JUnitCase {
+export interface JUnitCase {
   name: string;
   classname: string;
   passed: boolean;
@@ -466,49 +829,59 @@ function decodeXml(s: string): string {
 }
 
 export function parseJUnitXml(xmlRaw: string): JUnitCase[] {
-  const xml = xmlRaw.replace(/<!--[\s\S]*?-->/g, '');
-  const tagRe = /<\/?([A-Za-z_:][A-Za-z0-9_.:-]*)(\s[^>]*)?(\/?)>/g;
-  const suiteStack: Array<{ name: string; attrs: Record<string, string> }> = [];
+  const scan = scanXmlDocument(xmlRaw);
+  if (!scan.ok) return [];
+  const xml = String(xmlRaw || '').replace(/^\uFEFF/, '');
   const cases: JUnitCase[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = tagRe.exec(xml)) !== null) {
-    const tagName = m[1];
-    const closing = m[0].startsWith('</');
-    const selfClosing = m[3] === '/';
-    const attrStr = m[2] || '';
-    const attrs: Record<string, string> = {};
-    for (const am of attrStr.matchAll(/([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*["']([^"']*)["']/g)) {
-      attrs[am[1]] = decodeXml(am[2]);
-    }
-    if (tagName === 'testsuite') {
-      if (closing) {
-        // pop until matching popped
+  const suiteStack: Array<{ name: string; attrs: Record<string, string> }> = [];
+  const openCases: Array<{ caseObj: JUnitCase; start: number }> = [];
+  for (const tok of scan.tokens) {
+    if (tok.kind === 'close') {
+      if (tok.localName === 'testsuite') {
         if (suiteStack.length) suiteStack.pop();
-      } else {
-        suiteStack.push({ name: attrs.name || '', attrs });
-        if (selfClosing) suiteStack.pop();
+      } else if (tok.localName === 'testcase') {
+        const top = openCases.pop();
+        if (top) top.caseObj.rawBlock = xml.slice(top.start, tok.end);
       }
-    } else if (tagName === 'testcase' && !closing) {
-      let block = m[0];
-      if (!selfClosing) {
-        const closeTag = '</testcase>';
-        const closeIdx = xml.indexOf(closeTag, tagRe.lastIndex);
-        if (closeIdx >= 0) {
-          block = xml.slice(m.index!, closeIdx + closeTag.length);
-          tagRe.lastIndex = closeIdx + closeTag.length;
-        }
-      }
-      const innerAfterOpen = block.slice(block.indexOf('>') + 1);
-      const passed = !/<(failure|error|skipped)\b/i.test(innerAfterOpen);
+      continue;
+    }
+    if (tok.localName === 'testsuite') {
+      if (tok.kind === 'open') suiteStack.push({ name: tok.attrs.name || '', attrs: tok.attrs });
+      continue;
+    }
+    if (tok.localName === 'testcase') {
       const suiteNames: string[] = [];
       for (const s of suiteStack) {
         if (s.name) suiteNames.push(s.name);
         if (s.attrs.id) suiteNames.push(s.attrs.id);
       }
-      cases.push({ name: attrs.name || '', classname: attrs.classname || '', passed, suiteNames, rawBlock: block });
+      const caseObj: JUnitCase = { name: tok.attrs.name || '', classname: tok.attrs.classname || '', passed: true, suiteNames, rawBlock: '' };
+      cases.push(caseObj);
+      if (tok.kind === 'open') openCases.push({ caseObj, start: tok.start });
+      else caseObj.rawBlock = xml.slice(tok.start, tok.end);
+      continue;
+    }
+    if (tok.localName === 'failure' || tok.localName === 'error' || tok.localName === 'skipped') {
+      for (const oc of openCases) oc.caseObj.passed = false;
     }
   }
   return cases;
+}
+
+/**
+ * 共享 JUnit 证据结构校验（inspectJunitEvidence 与 lint --junit 同口径）：
+ * 必须良构 XML（根 testsuite/testsuites）、实际解析出 >=1 个 testcase、无 failure/error/skipped 坏标签且全部 passed。
+ */
+export function validateJunitEvidenceXml(xmlRaw: string): { ok: boolean; reason?: string; cases: JUnitCase[]; badTags: string[] } {
+  const wf = checkWellFormedXml(xmlRaw);
+  if (!wf.ok) return { ok: false, reason: wf.reason || 'XML 非良构', cases: [], badTags: [] };
+  const cases = parseJUnitXml(xmlRaw);
+  if (cases.length === 0) return { ok: false, reason: 'XML 中无 testcase', cases, badTags: [] };
+  const badTags = junitBadTags(xmlRaw);
+  if (badTags.length > 0 || cases.some((c) => !c.passed)) {
+    return { ok: false, reason: badTags.length > 0 ? `包含 ${badTags.join('/')} 标签` : '存在未通过 testcase', cases, badTags };
+  }
+  return { ok: true, cases, badTags };
 }
 
 function loadJUnitPaths(source: string, repoRoot: string): string[] {

@@ -1,10 +1,11 @@
 {
   "schema_version": "rework-simulation/v1",
-  "generated_at": "2026-12-25T01:51:39.692Z",
+  "generated_at": "2026-12-25T15:27:40.050Z",
   "data_source": "synthetic-simulation",
   "is_real_org_baseline": false,
   "disclaimer": "基线 source=simulated 且事件为模拟交接；仅验证 1/100 目标的统计检验、样本功效与诚实宣称门可以运行，不代表真实组织已达成。",
-  "baseline_freeze_ok": true,
+  "baseline_freeze_ok": false,
+  "freeze_refused_as_expected": true,
   "observed": {
     "H": 2000,
     "W_raw": 0,

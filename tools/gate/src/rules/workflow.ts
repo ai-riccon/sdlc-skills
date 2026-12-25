@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { buildRepoContext, computeContentHash, type RepoContext, type Doc } from '../doc-model';
+import { buildRepoContext, computeContentHash, validateConstitution, type RepoContext, type Doc } from '../doc-model';
 import { computeFileBytesHash } from '../normalize';
 import { PHASES, PERMISSIONS } from '../contracts';
 import { finding } from '../finding';
@@ -10,6 +10,7 @@ import { strictActorsEnabled, loadActors, readSimpleYaml, isPlaceholderActor, co
 import { appendReworkEvent } from '../metrics/rework';
 import { inspectJunitEvidence } from './evidence';
 import { isProtectedGovernancePath, isToolArtifactPath } from './exec';
+import { validateOrchestratedState } from '../review-chain';
 
 export const PHASE_IDS = (PHASES.phases || []).map((p: any) => p.id);
 const DOC_TYPES = new Set(['PRD', 'MOD', 'FEAT', 'TD', 'ADR', 'API', 'DB', 'UIUX', 'TP', 'TC', 'TASK', 'TR', 'RELEASE', 'ITER', 'RUNBOOK', 'DELIVERY', 'SECURITY', 'INCIDENT', 'CR', 'BUG']);
@@ -31,7 +32,24 @@ function fileBindingHash(abs: string): string {
 }
 function activeDocs(ctx: RepoContext, type: string): Doc[] { return ctx.docs.filter(d => d.type === type); }
 function effectiveDocs(ctx: RepoContext, type: string): Doc[] {
-  return activeDocs(ctx, type).filter(d => ['effective', 'approved'].includes(String(d.status || '').toLowerCase()) || (type === 'TC' && ['in_review', 'reviewed', 'locked'].includes(String(d.status || '').toLowerCase())));
+  return activeDocs(ctx, type).filter(d => {
+    const st = String(d.status || '').toLowerCase();
+    // TC 为登记表锁定模型：只接受独立评审锁定的 reviewed（兼容锁定态 locked）；不接受 in_review/draft。
+    if (type === 'TC') {
+      if (!(st === 'reviewed' || st === 'locked')) return false;
+      // strict 项目：reviewed/locked 必须存在通过人类签名终审卡校验的评审链（目标哈希一致 + card + human_signature）。
+      if (strictActorsEnabled(ctx.repoRoot)) {
+        const chain = validateOrchestratedState({
+          repoRoot: ctx.repoRoot, targetRel: d.relPath, targetType: d.type || null, docCode: d.code || null,
+          currentHash: computeContentHash(d.raw), allowedStatuses: ['awaiting_human_review'],
+          requireCard: true, requireHumanCardSignature: true, docAuthor: d.author,
+        });
+        if (!chain.ok) return false;
+      }
+      return true;
+    }
+    return st === 'effective' || st === 'approved';
+  });
 }
 
 function resolveHeadCommit(repoRoot: string): string | null {
@@ -360,9 +378,11 @@ export function stageCheck(opts: { repoRoot: string; phase: string; task?: strin
       } else {
         evidence.push(anchorPolicy.message);
       }
-      const constit = path.join(repoRoot, '.sdlc/constitution.yaml');
-      if (fs.existsSync(constit) && fs.readFileSync(constit, 'utf8').replace(/^#.*$/gm, '').trim().length < 20) {
-        findings.push(finding('FLOW-PHASE-GATE', '.sdlc/constitution.yaml', 1, 'G0 要求 constitution.yaml 含真实项目级原则（不能为空或仅注释）'));
+      const constitRes = validateConstitution(repoRoot);
+      if (!constitRes.ok) {
+        findings.push(finding('FLOW-PHASE-GATE', '.sdlc/constitution.yaml', 1, `G0 Constitution Check 未通过：${constitRes.message}`));
+      } else {
+        evidence.push('G0 Constitution Check 通过（文件结构/非占位）');
       }
       const runners = path.join(repoRoot, '.sdlc/runners.yaml');
       if (fs.existsSync(runners) && !readSimpleYaml(runners)) findings.push(finding('FLOW-PHASE-GATE', '.sdlc/runners.yaml', 1, 'G0 要求 runners.yaml 可解析（无自动派发能力时显式声明 active_adapter: "" 或 prompt_only）'));
@@ -381,13 +401,11 @@ export function stageCheck(opts: { repoRoot: string; phase: string; task?: strin
     if (!fs.existsSync(path.join(repoRoot, 'docs/00-governance/templates'))) findings.push(finding('FLOW-PHASE-GATE', 'docs/00-governance/templates', 1, 'G0 缺少 kit 模板基座（先执行 sdlc-install 安装 kit）'));
   }
 
-  // Constitution Check：设计（G2）、任务（G3）、实现开工（G4）门禁先核对项目级最高约束存在且非空。
+  // Constitution Check：设计（G2）、任务（G3）、实现开工（G4）门禁统一校验 constitution 文件结构与内容非占位。
   if (['G2', 'G3', 'G4'].includes(phaseId)) {
-    const cFile = path.join(repoRoot, '.sdlc/constitution.yaml');
-    const raw = fs.existsSync(cFile) ? fs.readFileSync(cFile, 'utf8') : '';
-    const meaningful = raw.split(/\r?\n/).some(l => l.trim() && !l.trim().startsWith('#') && /:\s*\S|\s-\s*\S/.test(l));
-    if (!meaningful) findings.push(finding('FLOW-PHASE-GATE', '.sdlc/constitution.yaml', 1, `${phaseId} Constitution Check 未通过：缺少非空项目级原则，禁止进入设计/任务/实现门禁`));
-    else evidence.push(`${phaseId} Constitution Check 通过`);
+    const constitRes = validateConstitution(repoRoot);
+    if (!constitRes.ok) findings.push(finding('FLOW-PHASE-GATE', '.sdlc/constitution.yaml', 1, `${phaseId} Constitution Check 未通过：${constitRes.message}，禁止进入设计/任务/实现门禁`));
+    else evidence.push(`${phaseId} Constitution Check 通过（文件结构/非占位）`);
   }
 
   const requiredTypes = (phase.requiredOutputs || []).filter((x: string) => DOC_TYPES.has(x) && x !== 'DELIVERY');
@@ -440,24 +458,28 @@ export function stageCheck(opts: { repoRoot: string; phase: string; task?: strin
     const chosen = deliveries[deliveries.length - 1];
     if (!chosen) findings.push(finding('FLOW-PHASE-GATE', 'stage:G5', 1, `G5 要求 DELIVERY 交付说明${opts.task ? `（任务包 ${opts.task}）` : ''}：请基于 delivery 模板保存 docs/tasks/<task>-delivery.md`));
     else {
-      // DELIVERY 契约 signerRoles=[]：不得走 effective/approve；必须完成独立评审并由 review-card 形成人类 MR 终审卡。
-      const statesDir = path.join(repoRoot, '.sdlc', 'reviews');
-      let matched: any = null;
-      if (fs.existsSync(statesDir)) {
-        for (const dir of fs.readdirSync(statesDir)) {
-          const sp = path.join(statesDir, dir, 'state.json');
-          if (!fs.existsSync(sp)) continue;
-          try {
-            const st = JSON.parse(fs.readFileSync(sp, 'utf8'));
-            if (st.target === chosen.relPath) matched = st;
-          } catch { /* ignore malformed state; review-submit will fail closed */ }
-        }
-      }
+      // DELIVERY 契约 signerRoles=[]：不得走 effective/approve；必须完成独立评审并由 review-card 形成人类终审卡，
+      // 且必须由非作者人类对终审卡载荷离线签名（review-card-payload → review-card-sign）。复用评审链完整性校验
+      // （state/result/request/prompt/card/人类签名哈希与目标哈希绑定），防止伪造 state/README 卡/自洽链蒙混通过。
       const docHash = computeContentHash(chosen.raw);
-      if (!matched) findings.push(finding('FLOW-PHASE-GATE', chosen.relPath, 1, 'G5 的 DELIVERY 尚未完成独立评审编排：先 review-self → review-prepare → 独立评审 → review-submit'));
-      else if (!matched.accepted || matched.target_hash !== docHash) findings.push(finding('FLOW-PHASE-GATE', chosen.relPath, 1, 'G5 的 DELIVERY 独立评审未通过或已过期（目标内容变化需重新评审）'));
-      else if (!matched.card_path || !fs.existsSync(path.join(repoRoot, String(matched.card_path)))) findings.push(finding('FLOW-PHASE-GATE', chosen.relPath, 1, 'G5 的 DELIVERY 已通过机器独立评审，但缺人类 MR 终审卡：执行 review-card --request ... 交人类评审'));
-      else evidence.push(`DELIVERY 独立评审通过 + 人类终审卡：${matched.card_path}`);
+      const chain = validateOrchestratedState({
+        repoRoot, targetRel: chosen.relPath, targetType: chosen.type || null, docCode: chosen.code || null,
+        currentHash: docHash, allowedStatuses: ['awaiting_human_review'], requireCard: true,
+        requireHumanCardSignature: true, docAuthor: chosen.author,
+      });
+      if (!chain.ok) {
+        const baseMsg = chain.message || '评审链校验失败';
+        const hint = chain.rule_id === 'REVIEW-RESULT-STALE'
+          ? 'G5 的 DELIVERY 独立评审未通过或已过期（目标内容变化需重新评审）'
+          : (/尚无独立评审 accept|缺少 .sdlc\/reviews|尚无独立评审 accept|缺少/.test(baseMsg)
+            ? 'G5 的 DELIVERY 尚未完成独立评审编排：先 review-self → review-prepare → 独立评审 → review-submit'
+            : (/human_signature|人类签名|终审卡签名/.test(baseMsg)
+              ? 'G5 的 DELIVERY 人类终审卡缺少有效人类签名（须 review-card → review-card-payload → 非作者人类离线签名 → review-card-sign）'
+              : 'G5 的 DELIVERY 人类终审卡缺失/无效/绑定哈希不一致：须由 review-card 在 .sdlc/reviews/<key>/ 生成且与当前哈希匹配'));
+        findings.push(finding('FLOW-PHASE-GATE', chosen.relPath, 1, `${hint}：${baseMsg}`));
+      } else {
+        evidence.push(`DELIVERY 独立评审通过 + 人类签名终审卡：${chain.cardPath}`);
+      }
     }
     const runsDir = path.join(repoRoot, '.sdlc', 'runs');
     const leases = fs.existsSync(runsDir) ? fs.readdirSync(runsDir).filter(f => f.endsWith('.yaml')) : [];
@@ -536,7 +558,7 @@ export function convergeCheck(opts: { repoRoot: string; target: string; files?: 
     for (const item of unresolvedChecks) gaps.push({ class: 'missing', item: `未完成检查项：${item}`, evidence: `${relPath} checkbox 未勾选`, required_fix: `实现“${item}”并补充可核对证据（命令 + 退出码 + commit/测试标识），复跑 converge` });
     const doneChecks = Array.from(body.matchAll(/^\s*[-*]\s*\[[xX]\]\s*(.+)$/gm)).map(m => m[1].trim());
 
-    // Gather changed files from explicit list first, else git status --porcelain -uall.
+    // Gather changed files from explicit list first, else git status --porcelain=v1 -z --untracked-files=all（保留真实路径空白）。
     let changed: string[] = [];
     let changeSource = '';
     if (Array.isArray(opts.files) && opts.files.length) {
@@ -544,9 +566,22 @@ export function convergeCheck(opts: { repoRoot: string; target: string; files?: 
       changeSource = 'explicit --files';
     } else {
       try {
-        const out = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-        changed = out.split(/\r?\n/).filter(l => l.trim()).map(l => l.slice(3).trim().replace(/^"|"$/g, '').replace(/^.* -> /, '')).filter(Boolean);
-        changeSource = 'git status --porcelain --untracked-files=all';
+        // -z 输出真实路径（不转义/不引号包裹，首尾空格必须保留）；rename/copy 的旧路径同样纳入检查。
+        const out = execFileSync('git', ['status', '--porcelain=v1', '-z', '--untracked-files=all'], { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+        const tokens = String(out || '').split('\0');
+        const paths: string[] = [];
+        for (let i = 0; i < tokens.length;) {
+          const entry = tokens[i++];
+          if (!entry) continue;
+          const statusCode = entry.slice(0, 2);
+          const rawPath = entry.slice(3);
+          const isRenameCopy = statusCode.includes('R') || statusCode.includes('C');
+          const oldPath = isRenameCopy ? (tokens[i++] || '') : '';
+          if (rawPath) paths.push(rawPath);
+          if (oldPath) paths.push(oldPath);
+        }
+        changed = paths.map(f => rel(repoRoot, path.resolve(repoRoot, f))).filter(Boolean);
+        changeSource = 'git status --porcelain=v1 -z --untracked-files=all';
       } catch { changeSource = 'git 不可用且未提供 --files'; }
     }
     // 工具产物与目标 TASK 自身（docpack refresh 等合法写入）不计入业务实现变更范围，避免 converge 自循环。
@@ -560,7 +595,11 @@ export function convergeCheck(opts: { repoRoot: string; target: string; files?: 
     const matchGlob = (file: string, glob: string): boolean => {
       const g = glob.replace(/\\/g, '/').replace(/^\.\//, '');
       const f = file.replace(/\\/g, '/');
-      if (g.endsWith('/**')) return f === g.slice(0, -3) || f.startsWith(g.slice(0, -3) + '/');
+      // 首尾空白路径不得被 glob 通配吞入写域，按真实路径判为越界。
+      if (!f || f !== f.trim()) return false;
+      const gl = g.toLowerCase();
+      const fl = f.toLowerCase();
+      if (gl.endsWith('/**')) return fl === gl.slice(0, -3) || fl.startsWith(gl.slice(0, -3) + '/');
       let rx = '^';
       for (let i = 0; i < g.length; i++) {
         const ch = g[i];
@@ -572,7 +611,7 @@ export function convergeCheck(opts: { repoRoot: string; target: string; files?: 
         else rx += ch;
       }
       rx += '$';
-      try { return new RegExp(rx, 'u').test(f); } catch { return false; }
+      try { return new RegExp(rx, 'iu').test(f); } catch { return false; }
     };
     const allowed = scope;
     if (!allowed.length) gaps.push({ class: 'missing', item: 'TASK 缺少 write_scope', evidence: relPath, required_fix: '先在 TASK 中声明 write_scope（允许写入 glob）并重新签发，再执行实现' });

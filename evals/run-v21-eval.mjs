@@ -163,8 +163,8 @@ const perms = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'contracts', 'role
   const simPilotOk = simPilot?.pass === true && simPilot?.documents >= 30 && simPilot?.is_real_human_pilot === false && Boolean(simPilot?.disclaimer);
   check('READABILITY-SIMULATED-PILOT', '可读性试点采集器/门槛经 30 文档×3 模拟读者跑通（明确标注非真人）', simPilotOk, simPilot ? `docs=${simPilot.documents}; accuracy=${simPilot.question_accuracy}; reduction=${simPilot.reading_time_reduction}; real=${simPilot.is_real_human_pilot}` : '缺少报告', { data_source: simPilot?.data_source });
   const simRework = readJsonSafe('evals/reports/rework-baseline-simulated.json');
-  const simReworkOk = simRework?.baseline_freeze_ok === true && simRework?.is_real_org_baseline === false && simRework?.claimedRework100xSupported === false && (simRework?.claim_blockers || []).some((b) => /measured/.test(b));
-  check('REWORK-SIMULATED-POWER', '返工基线冻结/样本功效/诚实宣称门经模拟数据验证（source≠measured 不得宣称 100×）', simReworkOk, simRework ? `claim=${simRework.claim_status}; blockers=${(simRework.claim_blockers || []).length}; power_met=${simRework.simulated_statistical_power_met}` : '缺少报告', { claim_blockers: simRework?.claim_blockers });
+  const simReworkOk = simRework?.baseline_freeze_ok === false && simRework?.freeze_refused_as_expected === true && simRework?.is_real_org_baseline === false && simRework?.claimedRework100xSupported === false && (simRework?.claim_blockers || []).some((b) => /measured/.test(b)) && simRework?.simulated_statistical_power_met === true;
+  check('REWORK-SIMULATED-POWER', '返工基线冻结/样本功效/诚实宣称门经模拟数据验证（simulated 冻结被拒且 source≠measured 不得宣称 100×）', simReworkOk, simRework ? `freeze_refused=${simRework.freeze_refused_as_expected}; claim=${simRework.claim_status}; blockers=${(simRework.claim_blockers || []).length}; power_met=${simRework.simulated_statistical_power_met}` : '缺少报告', { claim_blockers: simRework?.claim_blockers });
 }
 
 // 8c) 试点 converge 闭环与双 runner 路径等价（真实本地 CLI/E2E 执行报告）

@@ -5,7 +5,7 @@ import { META } from './contracts';
 import { buildRepoContext, computeContentHash, Doc } from './doc-model';
 import { buildApprovalPayload } from './approval-signature';
 import { verifyAuditLog, exportAuditLog, pushAuditLog } from './audit';
-import { createException, listExceptions, verifyExceptions, buildExceptionPayload } from './exceptions';
+import { createException, listExceptions, verifyExceptions, buildExceptionPayload, prepareExceptionFields } from './exceptions';
 import { loadActors, completeRunLease, organizationObligationsForType } from './rules/role-access';
 import { EngineOptions, resolveRepoRoot, runGate } from './engine';
 import { checkCommandPolicy } from './rules/exec';
@@ -16,7 +16,7 @@ import { approveDocument, buildReviewPack, submitReview } from './review';
 import { runMigrate } from './migrate';
 import { buildContext } from './context';
 import { buildInventory, buildDependencyIndex, syncStandards, runCheckDiff, computeMetrics } from './gov-tools';
-import { runReviewSelf, prepareReview, submitOrchestratedReview, generateReviewCard, getReviewStatus } from './review-orchestrator';
+import { runReviewSelf, prepareReview, submitOrchestratedReview, generateReviewCard, getReviewStatus, reviewCardPayload, reviewCardSign } from './review-orchestrator';
 import { getRunnerCapability } from './runners';
 import { stageCheck, createHandoff, verifyHandoffs, convergeCheck, recordGateOutcome, retryStatus, reflowSlaReport } from './rules/workflow';
 import { computeReworkMetrics, freezeBaseline } from './metrics/rework';
@@ -33,14 +33,15 @@ interface ParsedArgs {
   flags: Set<string>;
   values: Map<string, string[]>;
   unknownFlags?: string[];
+  missingValueFlags?: string[];
 }
 
 const CANON_VALUE_KEYS = [
-  'repo-root', 'project-root', 'path', 'paths', 'rules', 'rule', 'exclude-rules', 'junit', 'junit-out', 'openapi', 'branch', 'task', 'base', 'files', 'bump', 'mode', 'signer', 'date', 'reviewer', 'out', 'out-dir', 'caller-pack-version', 'skill', 'feature', 'max-tokens', 'tags', 'source-dir', 'target-dir', 'input', 'report', 'filter-fr', 'filter-ac', 'filter-module', 'file', 'role', 'actor', 'output', 'session', 'run', 'request', 'runner', 'round', 'adapter', 'decision', 'phase', 'from', 'to', 'signature', 'expires', 'compensating-review', 'task-code', 'type', 'url', 'token', 'reason', 'commit', 'id', 'to-skill', 'r-baseline', 'h', 'w', 'source', 'window-days', 'baseline', 'events', 'command', 'status', 'artifact', 'doc', 'unresolved', 'exit', 'note', 'limit', 'now', 'hours', 'retry-limit',
+  'repo-root', 'project-root', 'path', 'paths', 'rules', 'rule', 'exclude-rules', 'junit', 'junit-out', 'openapi', 'branch', 'task', 'base', 'files', 'bump', 'mode', 'signer', 'date', 'reviewer', 'out', 'out-dir', 'caller-pack-version', 'skill', 'feature', 'max-tokens', 'tags', 'source-dir', 'target-dir', 'input', 'report', 'filter-fr', 'filter-ac', 'filter-module', 'file', 'role', 'actor', 'output', 'session', 'run', 'request', 'runner', 'round', 'adapter', 'decision', 'phase', 'from', 'to', 'signature', 'expires', 'compensating-review', 'task-code', 'created-at', 'type', 'url', 'token', 'reason', 'commit', 'id', 'to-skill', 'r-baseline', 'h', 'w', 'source', 'window-days', 'baseline', 'events', 'command', 'status', 'artifact', 'doc', 'unresolved', 'exit', 'note', 'limit', 'now', 'hours', 'retry-limit',
 ];
 
 const CANON_BOOL_KEYS = [
-  'json', 'fail-on-warn', 'write', 'apply', 'apply-migration', 'force', 'force-shrink', 'freeze-baseline', 'skip-kit-lock', 'require-kit-manifest', 'all', 'help', 'version', 'allow-draft-upstream', 'no-cards', 'allow-machine-lint-warnings', 'backup-conflicts', 'dry-run', 'scan-explicit-any', 'clear-filter', 'active', 'require-provenance', 'require-ci', 'init-anchor',
+  'json', 'fail-on-warn', 'write', 'apply', 'apply-migration', 'force', 'force-shrink', 'freeze-baseline', 'skip-kit-lock', 'require-kit-manifest', 'all', 'help', 'version', 'allow-draft-upstream', 'no-cards', 'allow-machine-lint-warnings', 'backup-conflicts', 'dry-run', 'scan-explicit-any', 'clear-filter', 'active', 'require-provenance', 'require-ci', 'init-anchor', 'allow-effective',
 ];
 
 const CANON_VALUE_SET = new Set(CANON_VALUE_KEYS);
@@ -67,6 +68,7 @@ function parseArgs(argv: string[], invokedAsContext: boolean): ParsedArgs {
   const flags = new Set<string>();
   const values = new Map<string, string[]>();
   const unknownFlags: string[] = [];
+  const missingValueFlags: string[] = [];
 
   const takePositionalToken = (tok: string): boolean => {
     if (!sub) {
@@ -97,16 +99,22 @@ function parseArgs(argv: string[], invokedAsContext: boolean): ParsedArgs {
 
       if (canonKey && CANON_VALUE_SET.has(canonKey)) {
         let val = inlineVal;
+        let missing = false;
         if (val === undefined) {
           const next = args[i + 1];
           if (next !== undefined && !(next.startsWith('-') && next !== '-' && !/^-\d/.test(next))) {
             val = next;
             i++;
+            if (val === '') missing = true;
           } else {
-            // Allow --junit with no value to just mean output default? No, junit expects a path; record empty string and error later where required
+            // 值参数缺值必须 fail-closed（exit 2），不得静默按空值/默认值处理。
             val = '';
+            missing = true;
           }
+        } else if (val === '') {
+          missing = true;
         }
+        if (missing) missingValueFlags.push('--' + key);
         if (!values.has(canonKey)) values.set(canonKey, []);
         values.get(canonKey)!.push(val);
       } else if (canonKey && CANON_BOOL_SET.has(canonKey)) {
@@ -132,7 +140,7 @@ function parseArgs(argv: string[], invokedAsContext: boolean): ParsedArgs {
       subAction = 'build';
     }
   }
-  return { sub, subAction, positionals, flags, values, unknownFlags } as ParsedArgs & { unknownFlags: string[] };
+  return { sub, subAction, positionals, flags, values, unknownFlags, missingValueFlags } as ParsedArgs & { unknownFlags: string[]; missingValueFlags: string[] };
 }
 
 function makeHelper(p: ParsedArgs, cwd: string) {
@@ -153,8 +161,20 @@ function makeHelper(p: ParsedArgs, cwd: string) {
     }
     return out;
   };
+  /** 路径列表专用：仅按逗号拆分并过滤空串，不 trim 每一项（保留真实首尾空白路径）。 */
+  const rawListVals = (keys: string[]): string[] => {
+    const out: string[] = [];
+    for (const k of ckeys(keys)) {
+      for (const v of p.values.get(k) || []) {
+        for (const part of String(v).split(',')) {
+          if (part !== '') out.push(part);
+        }
+      }
+    }
+    return out;
+  };
   const has = (...keys: string[]) => keys.some((k) => p.flags.has(canonicalFlag(k) || k));
-  return { firstVal, listVals, has, cwd };
+  return { firstVal, listVals, rawListVals, has, cwd };
 }
 
 function resolveRepoRootOpt(repoRootArg: string | undefined, cwd: string): string {
@@ -235,7 +255,7 @@ function helpText(): string {
     '      --task TASK-xxx --branch feat/... --files a.java,b.java 或 --base origin/main [--run RUN-... --role R6 --actor id]',
     '  stage-check --phase G3 [--task TASK-xxx]   阶段门（G0–G8）入口/退出条件与交接物校验',
     '  handoff create|verify --phase G3 ...       生成/校验阶段交接单（绑定输入内容哈希与 policy_sha256）',
-    '  converge [--task ...]                     收敛审计（代码/评审状态 vs 规格缺口，输出可处理清单）',
+    '  converge --file <TASK> [--files a,b]       收敛审计（代码/评审状态 vs 规格缺口，输出可处理清单）',
     '  rework [--input ...] [--baseline ...]     返工率 R=W/H、Wilson 95% 上限与 100× 宣称门（默认不宣称）',
     '  rework-baseline --id <id> --r-baseline <0-1> --h <H_b> --w <W_b> --source measured --commit <sha> [--out <file>]',
     '                                           冻结返工基线（防篡改 sha256；source 必须为 measured）',
@@ -245,10 +265,16 @@ function helpText(): string {
     '                                           生成哈希绑定的独立评审请求/提示词/去自辩只读快照；无已验证 runner 时停下等待人类派发',
     '  review-status --file <doc>                查询当前评审状态与下一步动作（自检/派发独立评审/整改/人类终审）',
     '  review-submit --file <doc> --report <critic-result.json> [--request <review-request.json>] [--role R# --actor id]',
-    '                                           独立评审提交：critic-result/v2.1 走隔离/哈希/轮次校验并停在 await_human_review；',
+    '                                           独立评审提交：critic-result/v2.1 走隔离/哈希/轮次校验并停在 awaiting_human_review；',
     '                                           6 项语义 Rubric 评审报告（review-result.json）用于绑定 review.report 证据',
     '                                           （v3.0.0 起不再接受 --target / --rubric-file 旧兼容参数，未知参数 exit 2）',
-    '  review-card --file <doc>                  生成一页人类终审卡（五问、证据表、高风险人工核验清单、组织流程义务提示）',
+    '  review-card --file <doc>                  生成一页人类终审卡（五问、证据表、高风险人工核验清单、组织流程义务提示）；非签发型生成后为待人类离线签名状态',
+    '  review-card-payload --file <doc> --signer <非作者人类 id|姓名> --role <R#> [--date YYYY-MM-DD]',
+    '                                           仅非签发类型（DELIVERY/TC/BUG/CR）：校验有效 accepted 评审链与终审卡后输出 canonical SDLC-REVIEW-CARD-v1 人类签名载荷',
+    '                                           （绑定 file/target_hash/card_sha256/request_id/round/prompt_sha256/result_sha256/signer/role/date；签发类型拒绝，须走 approval-payload → approve）',
+    '  review-card-sign --file <doc> --signer <非作者人类 id|姓名> --role <R#> [--date YYYY-MM-DD] --signature <文件|base64>',
+    '                                           仅非签发类型：校验非作者 active kind:human actor/角色/非占位公钥/载荷/验签（失败零写盘）后写 state.human_signature；',
+    '                                           TC/BUG 签名成功后置 status=reviewed（同步摘要行），DELIVERY/CR 不改 status；Agent 环境严格与 legacy 均拒绝',
     '  review-pack --file <doc> [--mode independent|self-review] --reviewer <评审模型标识> [--bump minor]',
     '                                           仅生成 6 项语义 Rubric 评审包（剥离自辩节）与 target_content_sha256（--reviewer 必填）；',
     '                                           评审结论仍须经 review-submit 绑定证据并由 approve 签发链生效',
@@ -259,6 +285,9 @@ function helpText(): string {
     '  说明：v3.0.0 已移除 --target / --rubric-file 旧兼容参数（未知参数一律 fail-closed exit 2）',
     '  approve --file <doc> --signer <actors.yaml 登记的非作者人类姓名或id> [--role R#] [--date YYYY-MM-DD] [--signature <文件|base64>]',
     '                                           七步真人签发：版本锁→签字人→评审绑定→上游哈希→开放问题→SemVer→全仓预检+原子写盘',
+    '  exception-payload --file <doc> --actor <R10 human id> --expires <ISO 日期时间> --compensating-review <ISO 日期时间> --reason <原因> [--id EX-YYYY-NNN] [--task-code TASK-EX-NN-NN] [--created-at ISO 日期时间] [--type <emergency_type>] [--allow-effective] [--json]',
+    '  exception create|list|verify             紧急例外（≤7 天）：--expires/--compensating-review 必须为 ISO 日期时间（不是 TASK 编号）；仅登记 R10 human 且必须 --signature（签名绑定 --id/--task-code/--created-at 与 allow_effective 与确定性 compensating_task_sha256），自动生成补偿评审 TASK',
+    '                                           payload 输出 compensating_task_sha256；create 必须显式传入与 exception-payload 一致的 --id --task-code --created-at，校验补偿任务实际内容哈希与签名载荷一致；Agent 环境 strict/legacy 均拒绝；未签名或伪造记录被 scope 拦截',
     '  migrate [--path ...] [--write]           确定性迁移（默认 dry-run 打印计划；--write 落盘）',
     '  context [build] --skill <名> [--feature FEAT-...] [--tags a,b] [--max-tokens N]',
     '                                           规则卡片与上游切片上下文装配（P0 100% 覆盖）',
@@ -298,6 +327,12 @@ export function main(rawArgv?: string[]): number {
   if (p.unknownFlags && p.unknownFlags.length > 0) {
     const msg = '未知参数（fail-closed 拒绝静默忽略）：' + p.unknownFlags.join(', ');
     if (process.argv.includes('--json')) { process.stdout.write(JSON.stringify({ ok: false, exitCode: 2, rule_id: 'GATE-ARGS-UNKNOWN', message: msg }, null, 2) + '\n'); }
+    else { process.stderr.write('[sdlc-gate] ' + msg + '\n'); }
+    process.exit(2);
+  }
+  if (p.missingValueFlags && p.missingValueFlags.length > 0) {
+    const msg = '值参数缺值（fail-closed 拒绝静默按空值处理）：' + p.missingValueFlags.join(', ');
+    if (process.argv.includes('--json')) { process.stdout.write(JSON.stringify({ ok: false, exitCode: 2, rule_id: 'GATE-ARGS-UNKNOWN', message: msg, missing_value_flags: p.missingValueFlags }, null, 2) + '\n'); }
     else { process.stderr.write('[sdlc-gate] ' + msg + '\n'); }
     process.exit(2);
   }
@@ -363,7 +398,7 @@ export function main(rawArgv?: string[]): number {
   const skipKitLock = h.has('skip-kit-lock', 'skipKitLock');
   const failOnWarn = h.has('fail-on-warn', 'Strict', 'strict');
   const callerPackVersion = h.firstVal(['caller-pack-version']);
-  const rawPaths = h.listVals(['path', 'paths', 'Path']);
+  const rawPaths = h.rawListVals(['path', 'paths', 'Path']);
   const paths = rawPaths.map((x) => resolveInputPath(x, repoRoot, cwd));
 
   // Never silently drop bare positional file/dir arguments on lint/check/trace/docpack: failing to lint the exact file requested is a false-green hazard.
@@ -431,7 +466,7 @@ export function main(rawArgv?: string[]): number {
         eo.run = h.firstVal(['run']);
         eo.role = h.firstVal(['role']);
         eo.actor = h.firstVal(['actor']);
-        const filesArg = h.listVals(['files']);
+        const filesArg = h.rawListVals(['files']);
         if (filesArg.length) eo.changedFiles = filesArg.map((f) => resolveInputPath(f, repoRoot, cwd));
         const res = runGate(eo);
         const taskArg = eo.task || h.firstVal(['task']) || undefined;
@@ -595,7 +630,7 @@ export function main(rawArgv?: string[]): number {
       case 'stage-check': {
         const phase = h.firstVal(['phase']) || p.positionals[0];
         if (!phase) return emitResult({ ok: false, exitCode: 2, message: 'stage-check 需要 --phase G0..G8' }, 2, '[sdlc-gate] stage-check 需要 --phase');
-        const res = stageCheck({ repoRoot, phase, task: h.firstVal(['task']) || undefined, files: h.listVals(['files']) });
+        const res = stageCheck({ repoRoot, phase, task: h.firstVal(['task']) || undefined, files: h.rawListVals(['files']) });
         const human = `[sdlc-gate] stage-check ${res.phase || phase}: ok=${res.ok}\n${res.message}\n` +
           (res.evidence?.length ? `证据: ${res.evidence.join('；')}\n` : '') +
           (res.findings?.length ? res.findings.map((f: any) => `  [${f.rule_id}] ${f.message}`).join('\n') + '\n' : '');
@@ -625,7 +660,7 @@ export function main(rawArgv?: string[]): number {
       case 'converge': {
         const file = h.firstVal(['file']) || p.positionals[0];
         if (!file) return emitResult({ ok: false, exitCode: 2, message: 'converge 需要 --file <目标>' }, 2, '[sdlc-gate] converge 需要 --file');
-        const fileList = h.listVals(['files']);
+        const fileList = h.rawListVals(['files']);
         const res = convergeCheck({ repoRoot, target: file, files: fileList.length ? fileList.map(f => resolveInputPath(f, repoRoot, cwd)) : undefined });
         return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] converge: ${res.message}\n`);
       }
@@ -647,7 +682,7 @@ export function main(rawArgv?: string[]): number {
           return emitResult({ ok: false, exitCode: 2, message: 'rework-baseline 需要 --id --r-baseline <0-1> --h <H_b> --w <W_b> --source measured --commit <冻结提交>' }, 2, '[sdlc-gate] rework-baseline 参数不完整');
         }
         const res = freezeBaseline({ repoRoot, baselineId: id, rBaseline: rb, h: hh, w: ww, source, frozenCommit: commit, out: h.firstVal(['out']) || undefined });
-        return emitResult(res, 0, `[sdlc-gate] ${res.message}\n`);
+        return emitResult(res, res.exitCode ?? (res.ok ? 0 : 2), `[sdlc-gate] ${res.message}\n`);
       }
 
       case 'review-submit': {
@@ -721,6 +756,33 @@ export function main(rawArgv?: string[]): number {
         return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] review-card: ok=${res.ok}\n${res.message}\n`);
       }
 
+      case 'review-card-payload': {
+        const file = h.firstVal(['file']) || p.positionals[0];
+        const signer = h.firstVal(['signer']) || '';
+        if (!file || !signer) {
+          return emitResult({ ok: false, exitCode: 2, rule_id: 'GATE-ARGS-UNKNOWN', message: 'review-card-payload 需要 --file <文档> --signer <非作者人类 id|姓名> --role <R#> [--date YYYY-MM-DD]' }, 2, '[sdlc-gate] review-card-payload 需要 --file 与 --signer');
+        }
+        const res = reviewCardPayload({ repoRoot, target: file, signer, role: h.firstVal(['role']) || undefined, date: h.firstVal(['date']) || undefined });
+        if (jsonMode) return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1));
+        if (res.ok) { process.stdout.write(String(res.payload)); return 0; }
+        return emitResult(res, res.exitCode ?? 1, `[sdlc-gate] review-card-payload: ok=false\n${res.message}\n`);
+      }
+
+      case 'review-card-sign': {
+        const file = h.firstVal(['file']) || p.positionals[0];
+        const signer = h.firstVal(['signer']) || '';
+        if (!file || !signer) {
+          return emitResult({ ok: false, exitCode: 2, rule_id: 'GATE-ARGS-UNKNOWN', message: 'review-card-sign 需要 --file <文档> --signer <非作者人类 id|姓名> --role <R#> [--date YYYY-MM-DD] --signature <签名文件|base64>' }, 2, '[sdlc-gate] review-card-sign 需要 --file 与 --signer');
+        }
+        const res = reviewCardSign({
+          repoRoot, target: file, signer,
+          role: h.firstVal(['role']) || undefined,
+          date: h.firstVal(['date']) || undefined,
+          signature: h.firstVal(['signature']) || undefined,
+        });
+        return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] review-card-sign: ok=${res.ok}\n${res.message}\n`);
+      }
+
       case 'obligations': {
         const type = h.firstVal(['type']) || p.positionals[0] || '';
         if (!type) return emitResult({ ok: false, exitCode: 2, message: 'obligations 需要 --type <文档类型，如 RELEASE/ITER/DELIVERY/TC/BUG>' }, 2, '[sdlc-gate] obligations 需要 --type <TYPE>');
@@ -779,13 +841,35 @@ export function main(rawArgv?: string[]): number {
         const expiresAt = h.firstVal(['expires']) || '';
         const compensatingReviewBy = h.firstVal(['compensating-review']) || '';
         const reason = h.firstVal(['reason']) || '';
-        if (!file || !actorArg || !expiresAt || !compensatingReviewBy || !reason) return emitResult({ ok: false, exitCode: 2, message: 'exception-payload 需要 --file --actor --expires --compensating-review --reason' }, 2, '[sdlc-gate] exception-payload 缺少参数\n');
-        const absTarget = path.isAbsolute(file) ? path.resolve(file) : (fs.existsSync(path.resolve(cwd, file)) ? path.resolve(cwd, file) : path.resolve(repoRoot, file));
-        if (!fs.existsSync(absTarget)) return emitResult({ ok: false, exitCode: 1, message: `例外目标文档不存在：${file}` }, 1, `[sdlc-gate] 例外目标不存在：${file}\n`);
-        const relFile = path.relative(repoRoot, absTarget).replace(/\\/g, '/');
-        const actor = loadActors(repoRoot).find(a => a.id === actorArg || a.name === actorArg);
-        const payload = buildExceptionPayload({ file: relFile, fileSha256: computeContentHash(fs.readFileSync(absTarget, 'utf8')), actorId: actor?.id || actorArg, actorName: actor?.name || actorArg, expiresAt, compensatingReviewBy, reason });
-        if (jsonMode) return emitResult({ ok: true, exitCode: 0, payload }, 0, '');
+        if (!file || !actorArg || !expiresAt || !compensatingReviewBy || !reason) return emitResult({ ok: false, exitCode: 2, message: 'exception-payload 需要 --file --actor --expires <ISO 日期时间> --compensating-review <ISO 日期时间（不是 TASK 编号）> --reason' }, 2, '[sdlc-gate] exception-payload 缺少参数\n');
+        const prep = prepareExceptionFields({
+          repoRoot, file, actor: actorArg, expiresAt, compensatingReviewBy, reason,
+          id: h.firstVal(['id']) || undefined,
+          taskCode: h.firstVal(['task-code']) || undefined,
+          createdAt: h.firstVal(['created-at']) || undefined,
+          emergencyType: h.firstVal(['type']) || undefined,
+          allowEffective: h.has('allow-effective'),
+        });
+        if (!prep.ok) return emitResult({ ok: false, exitCode: prep.exitCode, rule_id: prep.rule_id, message: prep.message }, prep.exitCode, `[sdlc-gate] exception-payload: ${prep.message}\n`);
+        const payload = buildExceptionPayload({ ...prep.fields });
+        const out = {
+          ok: true, exitCode: 0, payload,
+          exception_id: prep.fields.exception_id,
+          target: prep.fields.target,
+          file_sha256: prep.fields.file_sha256,
+          emergency_type: prep.fields.emergency_type,
+          created_at: prep.fields.created_at,
+          expires_at: prep.fields.expires_at,
+          compensating_review_by: prep.fields.compensating_review_by,
+          compensating_task_code: prep.fields.compensating_task_code,
+          compensating_task_path: prep.fields.compensating_task,
+          compensating_task_sha256: prep.fields.compensating_task_sha256,
+          allow_effective: prep.fields.allow_effective,
+          granted_by: prep.fields.granted_by,
+          granted_by_id: prep.fields.granted_by_id,
+          granted_role: prep.fields.granted_role,
+        };
+        if (jsonMode) return emitResult(out, 0, '');
         process.stdout.write(payload);
         return 0;
       }
@@ -819,6 +903,8 @@ export function main(rawArgv?: string[]): number {
             compensatingReviewBy: h.firstVal(['compensating-review']) || '', actor: h.firstVal(['actor']) || '',
             role: h.firstVal(['role']) || undefined, signature: h.firstVal(['signature']) || undefined,
             taskCode: h.firstVal(['task-code']) || undefined, emergencyType: h.firstVal(['type']) || undefined,
+            id: h.firstVal(['id']) || undefined, createdAt: h.firstVal(['created-at']) || undefined,
+            allowEffective: h.has('allow-effective'),
           });
           return emitResult(res, res.exitCode ?? (res.ok ? 0 : 1), `[sdlc-gate] exception create: ${res.message}\n`);
         }
@@ -924,7 +1010,7 @@ export function main(rawArgv?: string[]): number {
       }
 
       case 'check-diff': {
-        const filesArg = h.listVals(['files']);
+        const filesArg = h.rawListVals(['files']);
         const res = runCheckDiff({
           repoRoot,
           base: h.firstVal(['base']),

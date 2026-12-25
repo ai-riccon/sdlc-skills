@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import YAML from 'yaml';
 import { PERMISSIONS } from './contracts';
 
 export interface SignatureCheck { ok: boolean; message: string; algorithm?: string; key_id?: string; }
@@ -35,6 +36,23 @@ export function detectAgentSigningEnvironment(env: NodeJS.ProcessEnv = process.e
     if (truthy(env[k])) return `${k} 环境变量表明当前为 Agent 自动化会话`;
   }
   return null;
+}
+
+/**
+ * 统一的项目级 Agent 环境检测（approve / exception create / exception-payload / review-card-payload / review-card-sign 共用）：
+ * 读取 .sdlc/config.yaml#agent_env_vars 追加变量后调用 detectAgentSigningEnvironment；
+ * 配置损坏不静默放行：仍按契约默认变量与内置 Agent 变量检测（损坏由其他门禁暴露）。
+ */
+export function detectProjectAgentSigningEnvironment(repoRoot: string, env: NodeJS.ProcessEnv = process.env): string | null {
+  let extraVars: string[] = [];
+  try {
+    const cfgAbs = path.join(path.resolve(repoRoot), '.sdlc', 'config.yaml');
+    if (fs.existsSync(cfgAbs)) {
+      const cfg = YAML.parse(fs.readFileSync(cfgAbs, 'utf8'));
+      if (Array.isArray(cfg?.agent_env_vars)) extraVars = cfg.agent_env_vars.map((x: any) => String(x));
+    }
+  } catch { /* malformed config surfaces elsewhere; env detection still runs with contract defaults */ }
+  return detectAgentSigningEnvironment(env, extraVars);
 }
 
 function readSignature(signatureInput: string): { raw: string; format: 'base64' | 'json'; payload?: string; algorithm?: string; keyId?: string } | { error: string } {
@@ -77,18 +95,41 @@ function verifyWithSshKeygen(opts: { publicKey: string; actorId: string; payload
 }
 
 function verifyWithGpg(opts: { publicKey?: string; actorId: string; payload: string; signatureRaw: string }): SignatureCheck {
+  const pub = String(opts.publicKey || '').trim();
+  if (!pub) return { ok: false, message: 'GPG 验签失败：签字 actor 未登记 public_key（必须绑定 actors.yaml 登记公钥）' };
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-approval-gpg-'));
   try {
+    const homeDir = path.join(tmp, 'gnupg');
+    fs.mkdirSync(homeDir, { recursive: true });
+    try { fs.chmodSync(homeDir, 0o700); } catch { /* Windows best effort */ }
+    const pubFile = path.join(tmp, 'registered-public.asc');
     const payloadFile = path.join(tmp, 'payload.txt');
     const sigFile = path.join(tmp, 'approval.asc');
+    fs.writeFileSync(pubFile, pub.endsWith('\n') ? pub : pub + '\n', 'utf8');
     fs.writeFileSync(payloadFile, opts.payload, 'utf8');
     const sigText = opts.signatureRaw.includes('BEGIN PGP SIGNATURE') ? opts.signatureRaw : Buffer.from(opts.signatureRaw, 'base64').toString('utf8');
     fs.writeFileSync(sigFile, sigText + '\n', 'utf8');
-    const args = ['--batch', '--yes', '--verify', sigFile, payloadFile];
-    const r = spawnSync('gpg', args, { encoding: 'utf8', timeout: 15000 });
+    const gpgEnv = { ...process.env, GNUPGHOME: homeDir };
+    // 1) 只在临时 GNUPGHOME 中导入 actors.yaml 登记的公钥，不读取/写入任何默认 keyring。
+    const imp = spawnSync('gpg', ['--homedir', homeDir, '--batch', '--no-tty', '--yes', '--import', pubFile], { encoding: 'utf8', timeout: 15000, env: gpgEnv });
+    if (imp.error) return { ok: false, message: `GPG 验签不可用：${imp.error.message}` };
+    if (imp.status !== 0) {
+      return { ok: false, message: `GPG 验签失败：登记公钥导入临时 keyring 失败（${(imp.stderr || imp.stdout || '').trim().slice(0, 300)}）` };
+    }
+    // 2) 确认临时 keyring 内确已存在可用公钥（避免导入空/损坏公钥被静默忽略）。
+    const listed = spawnSync('gpg', ['--homedir', homeDir, '--batch', '--no-tty', '--with-colons', '--list-keys'], { encoding: 'utf8', timeout: 15000, env: gpgEnv });
+    if (listed.error) return { ok: false, message: `GPG 验签不可用：${listed.error.message}` };
+    if (listed.status !== 0 || !/^pub:/m.test(listed.stdout || '')) {
+      return { ok: false, message: `GPG 验签失败：登记公钥导入后临时 keyring 无有效公钥（${(listed.stderr || listed.stdout || '').trim().slice(0, 300) || '无输出'}）` };
+    }
+    // 3) 仅在临时 keyring 验证签名；默认 keyring/外部 GNUPGHOME 均不参与。
+    const args = ['--homedir', homeDir, '--batch', '--no-tty', '--yes', '--verify', sigFile, payloadFile];
+    const r = spawnSync('gpg', args, { encoding: 'utf8', timeout: 15000, env: gpgEnv });
     if (r.error) return { ok: false, message: `GPG 验签不可用：${r.error.message}` };
-    if (r.status !== 0) return { ok: false, message: `GPG 验签失败：${(r.stderr || r.stdout || '').trim().slice(0, 300)}` };
-    return { ok: true, message: 'GPG 验签通过', algorithm: 'gpg' };
+    if (r.status !== 0) {
+      return { ok: false, message: `GPG 验签失败（仅使用 actors.yaml 登记公钥的临时 keyring）：${(r.stderr || r.stdout || '').trim().slice(0, 300)}` };
+    }
+    return { ok: true, message: 'GPG 验签通过（登记公钥临时 keyring）', algorithm: 'gpg' };
   } finally {
     try { fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* ignore */ }
   }

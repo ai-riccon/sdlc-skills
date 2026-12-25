@@ -26,7 +26,7 @@
       },
       "expected": "block",
       "expectedRule": "ROLE-UNAUTHORIZED-SKILL",
-      "provenance": "permissions.json R6.allowed_start_skills 不含 sdlc-to-requirements"
+      "provenance": "permissions.json skills.sdlc-to-requirements.allowed_start_roles 不含 R6（roles.allowed_skills 仅声明性交叉校验）"
     },
     {
       "id": "RWR-02",
@@ -39,7 +39,7 @@
       },
       "expected": "block",
       "expectedRule": "ROLE-UNAUTHORIZED-SKILL",
-      "provenance": "permissions.json R1.allowed_start_skills"
+      "provenance": "permissions.json skills.sdlc-implement.allowed_start_roles 不含 R1"
     },
     {
       "id": "RWR-03",
@@ -52,7 +52,7 @@
       },
       "expected": "block",
       "expectedRule": "ROLE-SIGNER-NOT-ALLOWED",
-      "provenance": "permissions.json 各角色 signable_doc_types 差异"
+      "provenance": "permissions.json docTypes.*.signerRoles 差异（R1 不可签发 TR）"
     },
     {
       "id": "RWR-04",
@@ -65,7 +65,7 @@
       },
       "expected": "pass",
       "expectedRule": null,
-      "provenance": "permissions.json R6.allowed_start_skills 含 sdlc-implement"
+      "provenance": "permissions.json skills.sdlc-implement.allowed_start_roles 含 R6"
     },
     {
       "id": "RWR-05",
@@ -146,7 +146,7 @@
       },
       "expected": "block",
       "expectedRule": "REVIEW-DISPATCH-REQUIRED",
-      "provenance": "review.json prompt_only 必须落盘 review-prompt.md 后停"
+      "provenance": "review.json/orchestrator prompt_only 必须落盘 .sdlc/reviews/<code>/prompt-rN.md 后停"
     },
     {
       "id": "RWR-11",

@@ -1,7 +1,7 @@
 {
   "schema_version": "v21-eval/v1",
   "pack_version": "3.0.0",
-  "generated_at": "2026-12-25T01:54:50.190Z",
+  "generated_at": "2026-12-25T15:27:37.964Z",
   "evalMode": "deterministic-offline",
   "toolBinding": "none",
   "summary": {
@@ -44,7 +44,7 @@
       "id": "CONVERGE-SEMANTIC",
       "name": "converge 识别 missing/partial 并产出 append-only 修复任务",
       "pass": true,
-      "detail": "gap_count=3; classes=missing,partial; repair=.sdlc/converge/repair-task-20261225015445-bb0cb4d6.md",
+      "detail": "gap_count=3; classes=missing,partial; repair=.sdlc/converge/repair-task-20261225152732-bb0cb4d6.md",
       "evidence": {
         "gaps": [
           {
@@ -123,7 +123,7 @@
         "claim_blockers": [
           "基线未冻结/缺失完整性校验（baseline_id/r_baseline/source/frozen_at/frozen_commit/integrity_sha256）",
           "基线来源必须是 measured（当前=缺失）；模拟/估算基线不得用于 100× 宣称",
-          "基线文件不存在：C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-v21-eval-9oX6MD\\.sdlc\\metrics\\rework-baseline.json",
+          "基线文件不存在：C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-v21-eval-cH4s4y\\.sdlc\\metrics\\rework-baseline.json",
           "缺少基线 R_baseline",
           "样本量不足：零事件双侧 95% Wilson 至少需 H>null",
           "Wilson 95% 上限 0.905469 未低于目标 null",
@@ -221,10 +221,10 @@
       "id": "DOCS-SPLIT",
       "name": "根 README 压缩为入口索引（<20KB），quickstart/cli/playbooks/migration 文档齐备",
       "pass": true,
-      "detail": "missing=0; readmeBytes=4272",
+      "detail": "missing=0; readmeBytes=7850",
       "evidence": {
         "missingDocs": [],
-        "readmeBytes": 4272
+        "readmeBytes": 7850
       }
     },
     {
@@ -276,9 +276,9 @@
     },
     {
       "id": "REWORK-SIMULATED-POWER",
-      "name": "返工基线冻结/样本功效/诚实宣称门经模拟数据验证（source≠measured 不得宣称 100×）",
+      "name": "返工基线冻结/样本功效/诚实宣称门经模拟数据验证（simulated 冻结被拒且 source≠measured 不得宣称 100×）",
       "pass": true,
-      "detail": "claim=not_supported; blockers=1; power_met=true",
+      "detail": "freeze_refused=true; claim=not_supported; blockers=1; power_met=true",
       "evidence": {
         "claim_blockers": [
           "基线来源必须是 measured（当前=simulated）；模拟/估算基线不得用于 100× 宣称"
@@ -300,7 +300,7 @@
             "partial"
           ],
           "repair_tasks": [
-            ".sdlc/converge/repair-task-20261225015139-c162510d.md"
+            ".sdlc/converge/repair-task-20261225141612-c162510d.md"
           ]
         },
         "second": {
@@ -320,7 +320,7 @@
       "evidence": {
         "runnerA": {
           "mode": "prompt_only",
-          "path": "review-prepare -> review-prompt.md -> human-dispatched independent critic-result -> review-submit",
+          "path": "review-prepare -> .sdlc/reviews/<code>/prompt-rN.md -> human-dispatched independent critic-result -> review-submit",
           "verdict": "accept"
         },
         "runnerB": {
@@ -406,7 +406,7 @@
           "minValidRule": "LINT-TEMPLATE-VERSION",
           "p0RulesBelow100": []
         },
-        "generated_at": "2026-12-25T01:54:28.106Z"
+        "generated_at": "2026-12-25T15:27:13.169Z"
       }
     }
   ],

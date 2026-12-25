@@ -49,19 +49,19 @@ adapters:
 ## 3. 不支持子 Agent 的工具
 
 1. Agent 完成交付物后执行 `review-self`。
-2. `review-prepare` 返回 `awaiting_independent_review` 与 `prompt-rN.md`，Agent 必须停止，不得自审通过。
+2. `review-prepare` 返回 `awaiting_independent_review` 与 `.sdlc/reviews/<code>/prompt-rN.md`，Agent 必须停止，不得自审通过。
 3. 人类新建独立会话/工具，把 prompt 交给 Critic，保存结果为 JSON。
-4. 人类执行 `review-submit --file <目标> --report <结果> --role <评审角色>`（严格模式下 `--role` 必须在技能 `review_roles` 白名单内，且 `human_attestation.attested_by` / `--actor` 须为 `actors.yaml` 登记的非占位 human actor；`--role` 不再被静默忽略）；`accept` 后执行 `review-card`，由非作者且具签发角色的人类 `approve`。
+4. 人类执行 `review-submit --file <目标> --report <结果> --role <评审角色> --actor <评审派发自然人>`（严格模式下 `--role` 必须在技能 `review_roles` 白名单内，且 `--actor`（或报告 `human_attestation.attested_by`）须为 `actors.yaml` 登记、含真实公钥且非占位的 `kind: human` 自然人并登记了该评审角色；人工派发路径 `reviewer_kind=external_agent` 的报告须附非空 `human_attestation.attested_by`/`attested_at` 且 `attested_by` 不得为作者本人，`prompt_only` 禁止以 `subagent` 回传；`--role` 不再被静默忽略）；`accept` 后执行 `review-card`（`review-status.next_action`：accepted 未生成卡按类型返回签发型 `human_final_review_and_approve` / 非签发型 `generate_review_card`）：签发类文档由非作者且具签发角色的人类 `approve`；非签发类型（DELIVERY/TC/BUG/CR）由非作者人类在可信终端执行 `review-card-payload → 离线签名 → review-card-sign`（Agent 环境两条命令拒绝；TC/BUG 签后才写 `reviewed`；DELIVERY/CR 不改 status；重新生成 `review-card` 会递增 `card_generation` 并改变 `card_sha256` 使旧签名失效）。
 5. `prompt_only` 路径的隔离依赖人类在新会话派发，gate 只校验字段自相矛盾、哈希、角色与派发人注册，**不构成机器隔离证明**；机器凭证仅由自动派发路径写入 `.sdlc/reviews/<key>/dispatch-receipt-rN.json`（并进入审计链）提供。
 
 ## 4. 安全边界说明
 
-- 本地 CLI 不是密码学沙箱；隔离依赖 Runner 能力验证与人类在远端/本地独立会话执行。
+- 本地 CLI 不是密码学沙箱；隔离依赖 Runner 能力验证与人类在远端/本地独立会话执行。`exec`/`converge` 保留 Git `-z` 原始路径与 CLI `--files`/`--path`/`--paths` 首尾空白（不 trim，不能通过空白或大小写变体绕过受保护/写域检查）；`docpack` 路径型/code型引用与定位/link 统一权威解析至同一 `ctx.docs` 受治理文档（不匹配/非受治理/伪造/未 reviewed TC fail-closed，切片只来自真实受治理文档）；JUnit 证据先做原始 XML 词法/良构扫描（不先全局删标签再拼接）：注释/CDATA/PI/DOCTYPE 仅合法位置跳过（标签内/属性内插入即拒，split-tag 等非良构 fail-closed；DOCTYPE 仅 prolog 根前一次且支持 `[ ... ]` 内部子集），再要求良构 XML+实际 testcase（PI 伪 testcase 不计、CDATA/注释/PI 文本 `<failure>` 不误报，failure/error/skipped 按 local-name 拒绝任意 QName 前缀）；provenance 仍为 XML 自报字段校验。
 - 作者会话与 Critic 会话的 `reviewer_run_id`/`session_id` 相同、标记为 `self`、或声明不完整，都会被 `REVIEWER-ISOLATION-UNVERIFIED` 拒绝。
 - 自动派发成功时 gate 落盘 dispatch receipt 并写 `review_dispatched` 审计事件；`auto_if_verified` 请求提交评审结果时**必须**存在且匹配 `request_id/prompt_sha256/reviewer_run_id/session_id` 的 receipt，缺失或不匹配一律 `REVIEWER-ISOLATION-UNVERIFIED`。
 - 声明了已验证 adapter 但自动派发失败/输出不可解析时，`review-prepare` 将请求降级为 `prompt_only` 并落盘（保留 `dispatch_fallback_from`/`dispatch_error`），此后禁止以 `reviewer_kind=subagent` 自证回传，须由人类新会话评审并以 `--role` 提交。
 - 严格模式（默认）下 `approve` 仅接受 `.sdlc/actors.yaml` 中 `kind: human`、带真实 `public_key`、非占位且非作者的签发人；`.sdlc/owners.yaml` 仅作显式 legacy 逃生口的兼容读取。
-- `review-card` 绑定当前目标哈希；通过后任何内容变化使旧评审失效（`REVIEW-RESULT-STALE`），必须重新评审。
+- `review-card` 绑定当前目标哈希，非签发类型还须人类对 `SDLC-REVIEW-CARD-v1` 载荷签名（`review-card-sign` 写 `state.human_signature` 并绑定卡/结果/请求/prompt/目标/签字人/角色/日期）；通过后任何内容变化使旧评审/签名失效（`REVIEW-RESULT-STALE`），必须重新评审并重新签卡；重新执行 `review-card` 会递增 `card_generation` 并改变 `card_sha256`，旧人类签名同样失效（当前状态内；本地整仓回滚仍属本地信任边界）。G5 DELIVERY 在 strict 与 legacy 均强制校验签名卡；严格模式 G3/lint/docpack 对 `reviewed` TC/BUG 校验签名卡；显式 legacy 仅 G3/lint/docpack 对 TC/BUG 上游按历史状态兼容、不做机器验签（legacy G5 仍需 `.sdlc/actors.yaml` 或 legacy `.sdlc/owners.yaml` 登记带非占位 `public_key` 的非作者 human）。
 
 ## 5. 技能安装面接入（Claude Code / Codex / Cursor / OpenCode / 其他 Agent）
 

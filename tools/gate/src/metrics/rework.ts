@@ -215,15 +215,48 @@ export function computeReworkMetrics(opts: { repoRoot: string; baselinePath?: st
 
 export function freezeBaseline(opts: { repoRoot: string; baselineId: string; rBaseline: number; h: number; w: number; source: string; frozenCommit: string; frozenAt?: string; out?: string }): any {
   const repoRoot = path.resolve(opts.repoRoot);
+  const errors: string[] = [];
+  const baselineId = String(opts.baselineId || '').trim();
+  if (!baselineId) errors.push('--id 不能为空');
+  if (opts.source !== 'measured') {
+    errors.push(`source 必须精确等于 measured（当前=${String(opts.source ?? '') || '空'}）；模拟/估算基线不得冻结用于 100× 宣称`);
+  }
+  const rBaseline = opts.rBaseline;
+  if (typeof rBaseline !== 'number' || !Number.isFinite(rBaseline) || !(rBaseline > 0 && rBaseline <= 1)) {
+    errors.push(`r-baseline 必须为 (0,1] 区间数字（当前=${String(rBaseline)}）`);
+  }
+  const h = opts.h;
+  const hOk = typeof h === 'number' && Number.isInteger(h) && h >= 1;
+  if (!hOk) errors.push(`h 必须为正整数且 >=1（当前=${String(h)}）`);
+  const w = opts.w;
+  const wOk = typeof w === 'number' && Number.isInteger(w) && w >= 0;
+  if (!wOk) errors.push(`w 必须为非负整数（当前=${String(w)}）`);
+  if (hOk && wOk && w > h) errors.push(`w 必须 <= h（当前 w=${w}, h=${h}）`);
+  const frozenCommit = String(opts.frozenCommit || '').trim();
+  if (!/^[0-9a-f]{7,40}$/i.test(frozenCommit)) {
+    errors.push(`--commit 必须为 7-40 位十六进制 git commit（当前=${frozenCommit || '空'}）`);
+  }
+  if (opts.frozenAt !== undefined) {
+    const fa = String(opts.frozenAt || '').trim();
+    if (!fa || Number.isNaN(Date.parse(fa))) errors.push(`frozenAt 不是合法 ISO 时间（当前=${fa || '空'}）`);
+  }
+  if (errors.length > 0) {
+    return {
+      ok: false,
+      exitCode: 2,
+      message: `返工基线参数非法（未写入/未覆盖目标文件）：${errors.join('；')}`,
+      errors,
+    };
+  }
   const payload: any = {
     schema_version: 'rework-baseline/v2.1',
-    baseline_id: opts.baselineId,
-    r_baseline: opts.rBaseline,
-    h_baseline: opts.h,
-    w_baseline: opts.w,
+    baseline_id: baselineId,
+    r_baseline: rBaseline,
+    h_baseline: h,
+    w_baseline: w,
     source: opts.source,
     frozen_at: opts.frozenAt || new Date().toISOString(),
-    frozen_commit: opts.frozenCommit,
+    frozen_commit: frozenCommit,
     window_basis: '30d',
   };
   payload.integrity_sha256 = sha256(canonical(payload));

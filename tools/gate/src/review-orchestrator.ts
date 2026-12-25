@@ -11,10 +11,12 @@ import { authorizeSkillStart, canSignDocType, checkLeaseForExec, strictActorsEna
 import { appendAuditEvent } from './audit';
 import { getRunnerCapability, dispatchViaAdapter } from './runners';
 import { finding } from './finding';
+import { validateOrchestratedState, safeReviewKey as safeKey, buildReviewCardPayload, reviewCardPayloadSha256, REVIEW_CARD_SIGNATURE_SCHEMA, isSignerSameAsAuthor } from './review-chain';
+import { verifyApprovalSignature, detectProjectAgentSigningEnvironment } from './approval-signature';
+import { isoNowPlus8 } from './normalize';
 
 const SCHEMA_VERSION = 'critic-result/v2.1';
 
-function safeKey(s: string): string { return String(s || 'target').replace(/[^A-Za-z0-9._-]/g, '-').slice(0, 120); }
 function nowIso(): string { return new Date().toISOString(); }
 function sha256File(p: string): string { return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'); }
 function atomicWrite(p: string, content: string): void { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, content, 'utf8'); }
@@ -77,6 +79,25 @@ export function runReviewSelf(opts: { repoRoot: string; target: string; role?: s
     created_at: nowIso(),
   };
   atomicWrite(path.join(stateDir(repoRoot, t.key), 'self-review.json'), JSON.stringify(out, null, 2) + '\n');
+  // 同步评审状态机：review-self 仅在 0 error 时写 self_reviewed（保留已通过状态），失败写 self_review_failed 供 review-status 引导整改。
+  try {
+    const prev = loadState(repoRoot, t.key);
+    const passedStatuses = ['independent_review_passed', 'awaiting_human_review', 'approved'];
+    const keepPassed = errors.length === 0 && Boolean(prev && prev.status && passedStatuses.includes(String(prev.status)) && (!prev.accepted || String(prev.accepted.target_hash) === t.hash));
+    const failPrevAccepted = errors.length > 0 && prev && prev.accepted && String(prev.accepted.target_hash) === t.hash ? prev.accepted : null;
+    const nextState: any = {
+      ...(prev || { target: t.relPath, target_code: t.doc.code || null, target_type: t.doc.type, rounds: [], current_round: 0, accepted: null }),
+      target: t.relPath,
+      target_code: t.doc.code || null,
+      target_type: t.doc.type,
+      status: errors.length === 0 ? (keepPassed ? prev.status : 'self_reviewed') : 'self_review_failed',
+      self_review_hash: t.hash,
+      updated_at: nowIso(),
+    };
+    if (errors.length > 0) nextState.accepted = failPrevAccepted;
+    else if (prev && prev.accepted !== undefined) nextState.accepted = prev.accepted;
+    saveState(repoRoot, t.key, nextState);
+  } catch { /* best-effort 状态同步；self-review.json 仍为自检事实记录 */ }
   return { ok: errors.length === 0, exitCode: errors.length === 0 ? 0 : 1, rule_id: errors.length ? 'REVIEW-SELF-FAILED' : undefined, message: errors.length ? `自检发现 ${errors.length} 个 error，先修复并重跑 review-self` : '自检通过（尚未独立评审）', selfReview: out };
 }
 
@@ -99,7 +120,7 @@ function buildPrompt(req: any, doc: Doc, targetText: string): string {
     '',
     '## 必须覆盖的评审维度',
     `1. 6 个语义 Rubric：${rubricIds.join('、')}（每个 rubric 至少 1 条 item；有 P0 证据不足/反例即 fail；不可判填 unknown）。`,
-    `2. 12 个可读性维度：${readabilityIds}（每项 score 0–4，判过要求 score>=3；总分必须 >=11/12 且任何项不得 0 分）。`,
+    `2. 12 个可读性维度：${readabilityIds}（每项 score 为 0–4 整数，判过要求 score>=3 且 passed=true；总分必须 >=11/12 且任何项不得 0 分）。`,
     '3. 双轴：spec_compliance（是否符合上游契约与验收）与 code_quality/可维护性（证据、边界、可执行性；文档类用 evidence_quality 证据可核对性）。',
     '',
     '## 输出（只输出一个严格 JSON 对象，不要 Markdown 围栏）',
@@ -140,11 +161,14 @@ function normalizeReadability(report: any): { ok: boolean; passed: number; error
   for (const c of clauses) {
     const hit = arr.find((x: any) => String(x.id || x.dimension_id || x.dimension) === c.id);
     if (!hit) { errors.push(`缺少可读性维度 ${c.id}`); continue; }
-    const num = Number(hit.score);
-    // 判定必须同时满足 score>=3 且 Critic 显式 passed=true；自报 passed:true 不能覆盖低分。
-    const pass = hit.passed === true && Number.isFinite(num) && num >= 3;
-    if (!Number.isFinite(num) || num < 0 || num > 4) errors.push(`${c.id} 得分非法：${hit.score}（应为 0–4）`);
-    if (Number.isFinite(num) && num === 0) errors.push(`${c.id} 得 0 分（禁止 0 分）`);
+    // 必须为 JSON number 类型整数（禁止 Number() 把 true/[4]/"4"/null 强制转成数字绕过）。
+    const num = typeof hit.score === 'number' ? hit.score : NaN;
+    const validInteger = Number.isInteger(num) && num >= 0 && num <= 4;
+    // 判定必须同时满足整数 score>=3 且 Critic 显式 passed=true；自报 passed:true 不能覆盖低分/非法分数。
+    const pass = hit.passed === true && validInteger && num >= 3;
+    if (!validInteger) errors.push(`${c.id} 得分非法：${hit.score}（必须为 0–4 整数）`);
+    if (Number.isInteger(num) && num === 0) errors.push(`${c.id} 得 0 分（禁止 0 分）`);
+    if (hit.passed === true && (!Number.isFinite(num) || num < 3)) errors.push(`${c.id} passed=true 但 score=${hit.score}（低于 3 或非法分数，不得自相矛盾）`);
     if (Number.isFinite(num) && num >= 3 && hit.passed !== true) errors.push(`${c.id} score=${num} 但 passed!=true（不得自相矛盾）`);
     if (pass) passed++;
   }
@@ -363,16 +387,32 @@ function submitInternal(opts: { repoRoot: string; target: string; reportPath: st
     state.status = 'round_limit_escalated';
     state.escalated = true;
     state.escalation_reason = `REVIEW-ROUND-LIMIT：round=${req.round}/${maxRounds}，同一 findings 签名重复 ${priorSame + 1} 次且无新证据，已升级 R2/R10 人工裁定`;
+    delete state.human_signature;
+    delete state.human_review_signed_at;
+    delete state.card_path;
+    delete state.card_sha256;
+    delete state.card_target_hash;
     saveState(repoRoot, t.key, state);
     return { ok: false, exitCode: 1, rule_id: 'REVIEW-ROUND-LIMIT', message: state.escalation_reason, reviewDecision: legacyDecision, computedOutcome: outcome, request: req, result: roundRec, state };
   }
   state.status = outcome === 'accept' ? 'independent_review_passed' : (outcome === 'reject' ? 'rejected' : 'needs_revision');
   state.accepted = outcome === 'accept' ? roundRec : null;
+  // 新提交产生新评审链：清除旧终审卡元数据与人类签名，防止旧签名被新链/新卡复用。
+  delete state.human_signature;
+  delete state.human_review_signed_at;
+  delete state.card_path;
+  delete state.card_sha256;
+  delete state.card_target_hash;
   saveState(repoRoot, t.key, state);
-  // TC/BUG 等非签发文档在独立评审 accept 后进入 reviewed 锁定态（status 不参与内容哈希）。
-  if (outcome === 'accept' && !t.signable && ['TC', 'BUG'].includes(String(t.doc.type))) {
-    const updated = renderDocWithFrontmatter(t.doc, { ...t.doc.frontmatter, status: 'reviewed' });
-    if (updated !== t.raw) atomicWrite(t.absPath, updated);
+  // TC/BUG 不再在独立评审 accept 后自动锁定 reviewed：必须完成 review-card → review-card-payload → review-card-sign 人类签名后才写 status=reviewed。
+  const docType = String(t.doc.type || '');
+  const signable = t.signable;
+  let acceptMessage = '独立评审通过：可生成人类终审卡后由合格自然人签发';
+  if (!signable) {
+    if (docType === 'DELIVERY') acceptMessage = '独立评审通过：DELIVERY 非签发型，请执行 review-card 生成人类 MR 终审卡，再经 review-card-payload → 非作者人类离线签名 → review-card-sign 后交人类 MR 评审与合并（不走 approve）';
+    else if (docType === 'TC' || docType === 'BUG') acceptMessage = `独立评审通过：${docType} 非签发型（不走 approve），请执行 review-card → review-card-payload → 非作者人类离线签名 → review-card-sign，签名成功后锁定 reviewed 并按 MR 评审与合并闭环`;
+    else if (docType === 'CR') acceptMessage = '独立评审通过：CR 非签发型，不走 approve 签发，请执行 review-card → review-card-payload → 人类离线签名 → review-card-sign 后按 CR 结论状态机完成结清';
+    else acceptMessage = `独立评审通过：${docType || '该类型'} 非签发型，不走 approve 签发，请按 review-card → review-card-payload → review-card-sign 流程闭环`;
   }
   return {
     ok: outcome !== 'reject',
@@ -381,7 +421,7 @@ function submitInternal(opts: { repoRoot: string; target: string; reportPath: st
     computedOutcome: outcome,
     verdictSummary: semanticPass ? 'pass' : 'fail',
     rule_id: outcome === 'reject' ? 'REVIEW-REJECTED' : undefined,
-    message: outcome === 'accept' ? '独立评审通过：可生成人类终审卡后由合格自然人签发' : (outcome === 'reject' ? '独立评审拒绝：按 findings 处理或升级 R2/R10，不得签发' : '独立评审需整改：按 findings 整改后重新 review-self → review-prepare'),
+    message: outcome === 'accept' ? acceptMessage : (outcome === 'reject' ? '独立评审拒绝：按 findings 处理或升级 R2/R10，不得签发' : '独立评审需整改：按 findings 整改后重新 review-self → review-prepare'),
     reviewReportPath,
     request: req,
     result: { ...roundRec, readability_errors: readScore.errors },
@@ -429,7 +469,7 @@ export function prepareReview(opts: { repoRoot: string; target: string; skill?: 
   let state = loadState(repoRoot, t.key) || { target: t.relPath, target_code: t.doc.code || null, target_type: t.doc.type, rounds: [], current_round: 0, status: 'draft' };
   if (state.escalated) return { ok: false, exitCode: 1, rule_id: 'REVIEW-ROUND-LIMIT', message: state.escalation_reason || '评审已升级 R2/R10，禁止继续自动开轮' };
   if (state.accepted && state.accepted.target_hash === t.hash) {
-    return { ok: true, exitCode: 0, status: 'independent_review_passed', message: '当前目标哈希已有有效独立评审通过结果；可直接 review-card → human approve', already_passed: true, state };
+    return { ok: true, exitCode: 0, status: 'independent_review_passed', message: '当前目标哈希已有有效独立评审通过结果；请先 review-card，再按类型继续（签发型走 approval-payload → approve；非签发型走 review-card-payload → 非作者人类离线签名 → review-card-sign）', already_passed: true, state };
   }
   const prepDocTypeSpec = (PERMISSIONS as any).docTypes?.[String(t.doc.type || '')] || {};
   const maxRounds = Number(prepDocTypeSpec.maxReviewRounds || REVIEW_CONTRACT.maxRoundsByRiskTier?.[String(prepDocTypeSpec.riskTier || 'medium')] || REVIEW_CONTRACT.defaultMaxRounds || 3);
@@ -498,6 +538,12 @@ export function prepareReview(opts: { repoRoot: string; target: string; skill?: 
     request_path: path.relative(repoRoot, path.join(dir, `request-r${round}.json`)).replace(/\\/g, '/'),
     prompt_path: req.prompt_path, self_review: self, updated_at: nowIso(),
   };
+  // 新一轮请求：清除旧终审卡与人类签名，防止旧卡/旧签名被新评审轮次复用。
+  delete state.human_signature;
+  delete state.human_review_signed_at;
+  delete state.card_path;
+  delete state.card_sha256;
+  delete state.card_target_hash;
   saveState(repoRoot, t.key, state);
 
   if (req.dispatch_mode === 'auto_if_verified' && caps.adapter_id) {
@@ -534,15 +580,39 @@ export function getReviewStatus(opts: { repoRoot: string; target: string }): any
   if ('error' in t) return { ok: false, exitCode: 1, message: t.error };
   const state = loadState(repoRoot, t.key);
   const status = state?.status || 'not_started';
-  const nextAction = state?.escalated || status === 'round_limit_escalated' ? 'escalate_R2_R10'
-    : status === 'awaiting_independent_review' ? 'dispatch_independent_review'
-    : status === 'needs_revision' || status === 'rejected' ? 'revise_then_review_self'
-    : status === 'independent_review_passed' ? 'human_final_review_and_approve'
-    : status === 'awaiting_human_review' ? 'human_sign_or_reject'
-    : 'run_review_self';
+  const docType = String(t.doc.type || '');
+  const signable = t.signable;
+  let humanSignatureValid = false;
+  if (status === 'awaiting_human_review' && !signable && state) {
+    const check = validateOrchestratedState({
+      repoRoot, targetRel: t.relPath, targetType: t.doc.type || null, docCode: t.doc.code || null,
+      currentHash: t.hash, allowedStatuses: ['awaiting_human_review'], requireCard: true,
+      requireHumanCardSignature: true, docAuthor: t.doc.author,
+    });
+    humanSignatureValid = check.ok;
+  }
+  let nextAction: string;
+  if (state?.escalated || status === 'round_limit_escalated') nextAction = 'escalate_R2_R10';
+  else if (status === 'approved') nextAction = 'completed';
+  else if (status === 'self_review_failed' || status === 'needs_revision' || status === 'rejected') nextAction = 'revise_then_review_self';
+  else if (status === 'awaiting_independent_review') nextAction = 'dispatch_independent_review';
+  else if (status === 'self_reviewed') nextAction = 'prepare_independent_review';
+  else if (status === 'independent_review_passed') {
+    if (signable) nextAction = 'human_final_review_and_approve';
+    else nextAction = 'generate_review_card';
+  } else if (status === 'awaiting_human_review') {
+    if (signable) nextAction = 'human_sign_or_reject';
+    else if (!humanSignatureValid) nextAction = 'sign_review_card';
+    else if (docType === 'DELIVERY') nextAction = 'human_mr_review_and_merge';
+    else if (docType === 'TC') nextAction = 'completed';
+    else if (docType === 'BUG') nextAction = 'mr_review_and_merge';
+    else if (docType === 'CR') nextAction = 'cr_closure';
+    else nextAction = 'mr_review_and_merge';
+  } else nextAction = 'run_review_self';
   const stale = Boolean(state?.accepted && String(state.accepted.target_hash) !== t.hash);
   return {
     ok: true, exitCode: 0, target: t.relPath, target_hash: t.hash, status, next_action: nextAction,
+    target_type: docType, signable, human_signature_valid: humanSignatureValid,
     current_round: state?.current_round || 0, accepted: state?.accepted || null, stale,
     state_path: state ? path.relative(repoRoot, statePath(repoRoot, t.key)).replace(/\\/g, '/') : null,
     message: `评审状态=${status}；下一步=${nextAction}${stale ? '（旧 accept 已因目标变化失效）' : ''}`,
@@ -558,14 +628,20 @@ export function generateReviewCard(opts: { repoRoot: string; target: string }): 
   const t = resolveTarget(repoRoot, opts.target);
   if ('error' in t) return { ok: false, exitCode: 1, message: t.error };
   const state = loadState(repoRoot, t.key);
-  if (!state || state.status !== 'independent_review_passed' || !state.accepted) {
+  if (!state || !state.accepted) {
     return { ok: false, exitCode: 1, rule_id: 'REVIEW-SELF-NOT-INDEPENDENT', message: '尚无独立评审通过结果：不能生成人类终审卡（self-review 不足以进入人类终审）' };
   }
-  if (String(state.accepted.target_hash) !== t.hash) {
-    return { ok: false, exitCode: 1, rule_id: 'REVIEW-RESULT-STALE', message: `REVIEW-RESULT-STALE：独立评审通过哈希=${state.accepted.target_hash}，当前=${t.hash}；请重新评审` };
+  // 生成卡前校验完整 accepted 评审链（state/result/request/prompt 哈希一致 + 目标哈希当前一致）。
+  const chain = validateOrchestratedState({
+    repoRoot, targetRel: t.relPath, targetType: t.doc.type || null, docCode: t.doc.code || null,
+    currentHash: t.hash, allowedStatuses: ['independent_review_passed', 'awaiting_human_review'],
+    requireCard: false, docAuthor: t.doc.author,
+  });
+  if (!chain.ok) {
+    return { ok: false, exitCode: 1, rule_id: chain.rule_id || 'REVIEW-SELF-NOT-INDEPENDENT', message: chain.message || '独立评审链校验失败：不能生成人类终审卡' };
   }
   const resultPath = path.resolve(repoRoot, state.accepted.result_path);
-  let result: any = {}; try { result = JSON.parse(fs.readFileSync(resultPath, 'utf8')); } catch { /* card still generated with state */ }
+  let result: any = {}; try { result = JSON.parse(fs.readFileSync(resultPath, 'utf8')); } catch { /* chain validation already required result file */ }
   const body = String(t.doc.body || t.raw);
   const lines = body.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const summaryLine = lines.find(l => /决策摘要/.test(l)) || lines.find(l => l.startsWith('#')) || '';
@@ -576,6 +652,8 @@ export function generateReviewCard(opts: { repoRoot: string; target: string }): 
   const evRows = items.map((i: any) => `| ${i.rule_id} | ${i.verdict} | ${i.severity || ''} | ${String(i.reason || '').replace(/\|/g, '/').slice(0, 80)} |`).join('\n') || '| SEM-RUBRIC | pass | P2 | 见独立评审结果 |';
   const riskTier = String((PERMISSIONS as any).docTypes?.[String(t.doc.type || '')]?.riskTier || 'medium');
   const highRisk = riskTier === 'high';
+  const prevCardGeneration = Number(state.card_generation);
+  const cardGeneration = (Number.isInteger(prevCardGeneration) && prevCardGeneration >= 0 ? prevCardGeneration : 0) + 1;
   const orgObligations = organizationObligationsForType(String(t.doc.type || ''));
   const orgObligationLine = orgObligations.ok && orgObligations.obligations.length
     ? [`- 组织流程义务（声明性，非机器强制）：${orgObligations.obligations.map((o: any) => `${o.field}${o.value === true ? '' : `=${String(o.value)}`}`).join('；')}（核对：\`sdlc-gate obligations --type ${orgObligations.docType}\`）`]
@@ -585,6 +663,7 @@ export function generateReviewCard(opts: { repoRoot: string; target: string }): 
     '',
     `- 文档：${t.relPath}（${t.doc.type}，status=${t.doc.status || 'draft'}）`,
     `- 目标哈希：${t.hash}`,
+    `- 终审卡生成代数：第 ${cardGeneration} 次生成（重新生成即作废旧人类签名）`,
     `- 独立评审：${state.accepted.reviewer_kind} / run=${state.accepted.reviewer_run_id} / session=${state.accepted.session_id} / round=${state.accepted.round}`,
     `- 机器结论：accept（语义通过且可读性 ${state.accepted.readability_passed}/12、双轴通过）`,
     `- 风险级别：${riskTier}${highRisk ? '（必须完成下方人类独立核验清单，必要时双评审/双签）' : ''}`,
@@ -614,8 +693,37 @@ export function generateReviewCard(opts: { repoRoot: string; target: string }): 
     ...orgObligationLine,
     '',
     '## 5. 建议',
-    '- 建议：**同意签发**（仅当上述检查全部勾选且身份/角色矩阵允许）。',
-    '- 如发现证据不足或范围变化：拒绝签发，退回作者整改并重新走独立评审。',
+    ...(() => {
+      const dt = String(t.doc.type || '');
+      if (t.signable) {
+        return [
+          '- 建议：**同意签发**（仅当上述检查全部勾选且身份/角色矩阵允许，由授权自然人执行 approve）。',
+          '- 如发现证据不足或范围变化：拒绝签发，退回作者整改并重新走独立评审。',
+        ];
+      }
+      if (dt === 'DELIVERY') {
+        return [
+          '- 建议：**同意本终审卡结论并进入人类 MR 评审与合并**（DELIVERY 为非签发型，不走 approve 签发；须由非作者人类在可信终端完成 review-card-sign）。',
+          '- 如发现证据不足或范围变化：拒绝并在 review-card-sign 前退回整改/重新独立评审（非签发型不走 approve）。',
+        ];
+      }
+      if (dt === 'TC' || dt === 'BUG') {
+        return [
+          `- 建议：**同意本终审卡结论**；由非作者人类在可信终端完成 review-card-sign 后，${dt} 锁定为 reviewed（非签发型，不走 approve 签发）并按 MR 评审与合并闭环。`,
+          `- 如发现证据不足或范围变化：拒绝并在 review-card-sign 前退回整改/重新独立评审（${dt} 非签发型，不走 approve）。`,
+        ];
+      }
+      if (dt === 'CR') {
+        return [
+          '- 建议：**同意本终审卡结论**；由非作者人类在可信终端完成 review-card-sign 后按 CR 结论状态机结清（CR 为非签发型，不走 approve 签发）。',
+          '- 如发现证据不足或范围变化：拒绝并在 review-card-sign 前退回整改/重新独立评审（CR 非签发型，不走 approve）。',
+        ];
+      }
+      return [
+        '- 建议：**同意本终审卡结论**（非签发型，不走 approve 签发；须由非作者人类在可信终端完成 review-card-sign 后按对应流程闭环）。',
+        '- 如发现证据不足或范围变化：拒绝并在 review-card-sign 前退回整改/重新独立评审（非签发型，不走 approve）。',
+      ];
+    })(),
   ].join('\n') + '\n';
   const maxCardLines = Number((REVIEW_CONTRACT as any).reviewCardMaxLines || 120);
   const cardLineCount = card.split(/\r?\n/).length;
@@ -624,38 +732,273 @@ export function generateReviewCard(opts: { repoRoot: string; target: string }): 
   }
   const cardPath = path.join(stateDir(repoRoot, t.key), 'review-card.md');
   atomicWrite(cardPath, card);
+  // 重新生成卡即作废旧人类签名（旧签名绑定旧 card_sha256，不得跨卡复用）。
+  delete state.human_signature;
+  delete state.human_review_signed_at;
+  state.card_generation = cardGeneration;
   state.card_path = path.relative(repoRoot, cardPath).replace(/\\/g, '/');
   state.card_target_hash = t.hash;
   state.card_sha256 = sha256File(cardPath);
   state.status = 'awaiting_human_review';
   saveState(repoRoot, t.key, state);
-  return { ok: true, exitCode: 0, message: `人类终审卡已生成：${cardPath}`, cardPath: state.card_path, card: { path: state.card_path, sha256: state.card_sha256 }, state };
+  return {
+    ok: true, exitCode: 0,
+    message: `${t.signable ? '人类终审卡已生成' : '人类终审卡（待人类离线签名）已生成'}：${cardPath}；card_sha256=${state.card_sha256}${t.signable ? '' : '；下一步 review-card-payload → 非作者人类离线签名 → review-card-sign'}`,
+    cardPath: state.card_path, card_sha256: state.card_sha256,
+    next_step: t.signable ? 'approval-payload' : 'review-card-payload',
+    card: { path: state.card_path, sha256: state.card_sha256 }, state,
+  };
+}
+
+function isRealCardDate(s: string): boolean {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+
+function reviewCardAgentEnv(repoRoot: string): string | null {
+  return detectProjectAgentSigningEnvironment(repoRoot, process.env);
+}
+
+function normalizeReviewCardSignatureMaterial(input?: string): string {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  try {
+    if (fs.existsSync(raw) && fs.statSync(raw).isFile()) return fs.readFileSync(raw, 'utf8').trim();
+  } catch { /* treat as inline signature material */ }
+  return raw;
+}
+
+function resolveReviewCardActor(t: any, repoRoot: string, signer: string, roleArg?: string):
+  | { ok: true; actor: { id: string; name: string; public_key?: string; roles: string[] }; role: string }
+  | { ok: false; exitCode: number; rule_id?: string; message: string } {
+  const signerArg = String(signer || '').trim();
+  if (!signerArg) return { ok: false, exitCode: 2, rule_id: 'GATE-ARGS-UNKNOWN', message: '需要 --signer <非作者人类 id|姓名>' };
+  const role = String(roleArg || '').trim().toUpperCase();
+  if (!role) return { ok: false, exitCode: 2, rule_id: 'GATE-ARGS-UNKNOWN', message: '需要 --role <R#>' };
+  if (!/^R\d{1,2}$/.test(role)) return { ok: false, exitCode: 2, rule_id: 'GATE-ARGS-UNKNOWN', message: `--role 非法：${roleArg}（需 R1..R10）` };
+  const actor = loadActors(repoRoot).find(a => a.id === signerArg || a.name === signerArg);
+  if (!actor) return { ok: false, exitCode: 1, rule_id: 'APPROVAL-SIGNATURE-REQUIRED', message: `APPROVAL-SIGNATURE-REQUIRED：终审卡签字人【${signerArg}】未在 .sdlc/actors.yaml 注册` };
+  if (!actor.active) return { ok: false, exitCode: 1, rule_id: 'APPROVAL-SIGNATURE-REQUIRED', message: `APPROVAL-SIGNATURE-REQUIRED：终审卡签字人 ${actor.name} 已停用（active=false），不得签发` };
+  if (actor.kind !== 'human') return { ok: false, exitCode: 1, rule_id: 'APPROVAL-AGENT-FORBIDDEN', message: `APPROVAL-AGENT-FORBIDDEN：actor ${actor.name} 的 kind=${actor.kind}；终审卡只能由 kind: human 自然人签名` };
+  if (!actor.public_key || isPlaceholderActor(actor)) {
+    return { ok: false, exitCode: 1, rule_id: 'APPROVAL-SIGNATURE-REQUIRED', message: `APPROVAL-SIGNATURE-REQUIRED：终审卡签字人 ${actor.name} 未登记非占位 public_key，无法完成人类离线验签` };
+  }
+  if (!actor.roles.includes(role)) {
+    return { ok: false, exitCode: 1, rule_id: 'ROLE-SIGNER-NOT-ALLOWED', message: `ROLE-SIGNER-NOT-ALLOWED：终审卡签字人 ${actor.name} 未登记角色 ${role}（已登记：${actor.roles.join(', ') || '无'}）` };
+  }
+  if (isSignerSameAsAuthor(t.doc.author, actor.id, actor.name)) {
+    return { ok: false, exitCode: 1, rule_id: 'ROLE-SIGNER-NOT-ALLOWED', message: `ROLE-SIGNER-NOT-ALLOWED：禁止自签，终审卡签字人 ${actor.name}（${actor.id}）与文档起草人 author=${t.doc.author} 相同` };
+  }
+  return { ok: true, actor, role };
+}
+
+function resolveReviewCardDate(dateArg?: string): { ok: true; date: string } | { ok: false; exitCode: number; rule_id?: string; message: string } {
+  const raw = String(dateArg || '').trim();
+  const date = raw || isoNowPlus8().slice(0, 10);
+  if (!isRealCardDate(date)) return { ok: false, exitCode: 2, rule_id: 'GATE-ARGS-UNKNOWN', message: `--date 必须为真实合法日历日期 YYYY-MM-DD，实际=${raw}` };
+  return { ok: true, date };
+}
+
+/**
+ * 生成人类终审卡离线签名规范载荷（仅非签发类型；签发类型必须走 approval-payload → approve）：
+ * 要求目标当前存在有效 accepted 评审链 + 已生成的 review-card.md（哈希一致），绑定卡/结果/请求/prompt/目标/签字人。
+ */
+export function reviewCardPayload(opts: { repoRoot: string; target: string; signer: string; role?: string; date?: string }): any {
+  const repoRoot = path.resolve(opts.repoRoot);
+  const t = resolveTarget(repoRoot, opts.target);
+  if ('error' in t) return { ok: false, exitCode: 1, rule_id: 'REVIEW-SELF-INVALID-TARGET', message: t.error };
+  if (t.signable) {
+    return { ok: false, exitCode: 1, rule_id: 'REVIEW-SELF-NOT-INDEPENDENT', message: '签发文档（requiresApprovalSignature=true）必须走 approval-payload → approve 人类签发链；review-card-payload 仅适用于非签发类型（DELIVERY/TC/BUG/CR），禁止旁路 approve' };
+  }
+  const agentEnv = reviewCardAgentEnv(repoRoot);
+  if (agentEnv) return { ok: false, exitCode: 1, rule_id: 'APPROVAL-AGENT-FORBIDDEN', message: `APPROVAL-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），人类终审卡签名载荷只能由人类在可信终端生成` };
+  const actorRes = resolveReviewCardActor(t, repoRoot, opts.signer, opts.role);
+  if (!actorRes.ok) return actorRes;
+  const dateRes = resolveReviewCardDate(opts.date);
+  if (!dateRes.ok) return dateRes;
+  const chain = validateOrchestratedState({
+    repoRoot, targetRel: t.relPath, targetType: t.doc.type || null, docCode: t.doc.code || null,
+    currentHash: t.hash, allowedStatuses: ['awaiting_human_review'], requireCard: true, docAuthor: t.doc.author,
+  });
+  if (!chain.ok) return { ok: false, exitCode: 1, rule_id: chain.rule_id || 'REVIEW-SELF-NOT-INDEPENDENT', message: `人类终审卡载荷生成失败：${chain.message}` };
+  const st = chain.state;
+  const payload = buildReviewCardPayload({
+    file: t.relPath,
+    target_hash: t.hash,
+    card_sha256: String(st.card_sha256),
+    request_id: String(st.accepted.request_id),
+    round: Number(st.accepted.round),
+    prompt_sha256: String(st.accepted.prompt_sha256),
+    result_sha256: String(chain.result_sha256),
+    signer_id: actorRes.actor.id,
+    signer_name: actorRes.actor.name,
+    role: actorRes.role,
+    date: dateRes.date,
+  });
+  const payloadSha = reviewCardPayloadSha256(payload);
+  return {
+    ok: true, exitCode: 0,
+    message: `人类终审卡载荷已生成（SDLC-REVIEW-CARD-v1）：请由非作者人类 ${actorRes.actor.name}（${actorRes.actor.id}/${actorRes.role}）在可信终端离线签名该载荷，并用 review-card-sign 回传（Agent 环境拒绝）`,
+    payload, payload_sha256: payloadSha,
+    file: t.relPath, target_hash: t.hash,
+    card_path: chain.cardPath, card_sha256: String(st.card_sha256),
+    request_id: String(st.accepted.request_id), round: Number(st.accepted.round),
+    prompt_sha256: String(st.accepted.prompt_sha256), result_sha256: String(chain.result_sha256),
+    signer_id: actorRes.actor.id, signer_name: actorRes.actor.name, role: actorRes.role, date: dateRes.date,
+  };
+}
+
+/**
+ * 人类终审卡签名回写（仅非签发类型）：
+ * 写盘前完整校验 accepted 链/卡哈希/目标哈希/非作者 human actor/角色/非占位公钥/签名；任何失败零写盘。
+ * 成功后写 state.human_signature（不改 card_sha256）；TC/BUG 同步 status=reviewed 并刷新摘要行，DELIVERY/CR 不改 status。
+ */
+export function reviewCardSign(opts: { repoRoot: string; target: string; signer: string; role?: string; date?: string; signature?: string }): any {
+  const repoRoot = path.resolve(opts.repoRoot);
+  const t = resolveTarget(repoRoot, opts.target);
+  if ('error' in t) return { ok: false, exitCode: 1, rule_id: 'REVIEW-SELF-INVALID-TARGET', message: t.error };
+  if (t.signable) {
+    return { ok: false, exitCode: 1, rule_id: 'REVIEW-SELF-NOT-INDEPENDENT', message: '签发文档（requiresApprovalSignature=true）必须走 approval-payload → approve 人类签发链；review-card-sign 仅适用于非签发类型（DELIVERY/TC/BUG/CR），禁止旁路 approve' };
+  }
+  const agentEnv = reviewCardAgentEnv(repoRoot);
+  if (agentEnv) return { ok: false, exitCode: 1, rule_id: 'APPROVAL-AGENT-FORBIDDEN', message: `APPROVAL-AGENT-FORBIDDEN：检测到 Agent 自动化环境（${agentEnv}），人类终审卡只能由人类在可信终端离线签名后回传` };
+  const actorRes = resolveReviewCardActor(t, repoRoot, opts.signer, opts.role);
+  if (!actorRes.ok) return actorRes;
+  const dateRes = resolveReviewCardDate(opts.date);
+  if (!dateRes.ok) return dateRes;
+  const sigMaterial = normalizeReviewCardSignatureMaterial(opts.signature);
+  if (!sigMaterial) {
+    return { ok: false, exitCode: 1, rule_id: 'APPROVAL-SIGNATURE-REQUIRED', message: 'APPROVAL-SIGNATURE-REQUIRED：review-card-sign 必须提供 --signature <签名文件|base64>（由非作者人类私钥签署 review-card-payload 输出）' };
+  }
+  const chain = validateOrchestratedState({
+    repoRoot, targetRel: t.relPath, targetType: t.doc.type || null, docCode: t.doc.code || null,
+    currentHash: t.hash, allowedStatuses: ['awaiting_human_review'], requireCard: true, docAuthor: t.doc.author,
+  });
+  if (!chain.ok) return { ok: false, exitCode: 1, rule_id: chain.rule_id || 'REVIEW-SELF-NOT-INDEPENDENT', message: `人类终审卡签名前校验失败：${chain.message}` };
+  const st = chain.state;
+  const payload = buildReviewCardPayload({
+    file: t.relPath,
+    target_hash: t.hash,
+    card_sha256: String(st.card_sha256),
+    request_id: String(st.accepted.request_id),
+    round: Number(st.accepted.round),
+    prompt_sha256: String(st.accepted.prompt_sha256),
+    result_sha256: String(chain.result_sha256),
+    signer_id: actorRes.actor.id,
+    signer_name: actorRes.actor.name,
+    role: actorRes.role,
+    date: dateRes.date,
+  });
+  const payloadSha = reviewCardPayloadSha256(payload);
+  const v = verifyApprovalSignature({ actorId: actorRes.actor.id, publicKey: String(actorRes.actor.public_key || ''), payload, signature: sigMaterial });
+  if (!v.ok) {
+    return { ok: false, exitCode: 1, rule_id: 'APPROVAL-SIGNATURE-INVALID', message: `APPROVAL-SIGNATURE-INVALID：人类终审卡签名校验失败（载荷或签名不匹配）：${v.message}` };
+  }
+  const signedAt = nowIso();
+  const humanSignature = {
+    schema_version: REVIEW_CARD_SIGNATURE_SCHEMA,
+    signer_id: actorRes.actor.id,
+    signer_name: actorRes.actor.name,
+    role: actorRes.role,
+    date: dateRes.date,
+    payload_sha256: payloadSha,
+    signature: sigMaterial,
+    signed_at: signedAt,
+  };
+  // TC/BUG：仅在人类签名校验全部通过后写 status=reviewed（并同步可见摘要行）；DELIVERY/CR 不改 status。
+  let docUpdatedRaw: string | null = null;
+  const docType = String(t.doc.type || '');
+  if (['TC', 'BUG'].includes(docType)) {
+    const updated = renderDocWithFrontmatter(t.doc, { ...t.doc.frontmatter, status: 'reviewed' });
+    if (updated !== t.raw) {
+      const updatedHash = computeContentHash(updated);
+      if (updatedHash !== t.hash) {
+        return { ok: false, exitCode: 1, rule_id: 'REVIEW-RESULT-STALE', message: `内部不变量失败：写入 reviewed 状态后内容哈希变化（${t.hash} → ${updatedHash}），拒绝写盘以免破坏终审卡绑定` };
+      }
+      docUpdatedRaw = updated;
+    }
+  }
+  const originalRaw = t.raw;
+  if (docUpdatedRaw) {
+    try { atomicWrite(t.absPath, docUpdatedRaw); }
+    catch (e: any) { return { ok: false, exitCode: 1, rule_id: 'REVIEW-SELF-NOT-INDEPENDENT', message: `人类终审卡签名后更新文档状态失败：${e?.message || e}` }; }
+  }
+  try {
+    st.human_signature = humanSignature;
+    st.human_review_signed_at = signedAt;
+    st.updated_at = signedAt;
+    saveState(repoRoot, t.key, st);
+  } catch (e: any) {
+    if (docUpdatedRaw) { try { atomicWrite(t.absPath, originalRaw); } catch { /* rollback best effort */ } }
+    return { ok: false, exitCode: 1, rule_id: 'REVIEW-SELF-NOT-INDEPENDENT', message: `写入人类终审卡签名状态失败：${e?.message || e}` };
+  }
+  try {
+    appendAuditEvent(repoRoot, 'review_card_signed', {
+      target: t.relPath, target_type: docType || null, target_hash: t.hash,
+      card_sha256: String(st.card_sha256), request_id: String(st.accepted.request_id),
+      signer_id: actorRes.actor.id, signer_name: actorRes.actor.name, role: actorRes.role,
+      date: dateRes.date, payload_sha256: payloadSha, signature_algorithm: v.algorithm || null,
+    });
+  } catch { /* audit best effort; signature state is authoritative */ }
+  const statusChanged = docType === 'TC' || docType === 'BUG';
+  return {
+    ok: true, exitCode: 0,
+    message: `人类终审卡签名已写入：${t.relPath}（${actorRes.actor.name}/${actorRes.role} @ ${dateRes.date}）${statusChanged ? `；${docType} status 已置为 reviewed` : ''}`,
+    card_path: chain.cardPath, card_sha256: String(st.card_sha256),
+    human_signature: humanSignature, status_changed: statusChanged,
+    document_status: statusChanged ? 'reviewed' : (t.doc.status || null),
+    state: st,
+  };
 }
 
 export function checkOrchestratedApproval(repoRoot: string, doc: Doc, currentHash: string): { ok: boolean; message?: string; rule_id?: string; state?: any; cardPath?: string } {
   if (!strictActorsEnabled(repoRoot)) return { ok: true };
-  const key = safeKey(doc.code || path.basename(doc.relPath, '.md'));
-  const state = loadState(repoRoot, key);
-  if (!state) return { ok: false, rule_id: 'REVIEW-SELF-NOT-INDEPENDENT', message: '严格模式签发要求独立评审闭环：缺少 .sdlc/reviews 状态（先 review-self → review-prepare → 独立评审 → review-submit → review-card）' };
-  if (state.status === 'round_limit_escalated') return { ok: false, rule_id: 'REVIEW-ROUND-LIMIT', message: state.escalation_reason || '评审轮次超限已升级 R2/R10' };
-  if (!state.accepted || state.status === 'needs_revision' || state.status === 'awaiting_independent_review') {
-    return { ok: false, rule_id: 'REVIEW-SELF-NOT-INDEPENDENT', message: `当前评审状态=${state.status}，尚无独立评审 accept，禁止签发` };
-  }
-  if (String(state.accepted.target_hash) !== currentHash) {
-    return { ok: false, rule_id: 'REVIEW-RESULT-STALE', message: `REVIEW-RESULT-STALE：独立评审通过对象哈希=${state.accepted.target_hash}，签发对象哈希=${currentHash}；目标变更后旧评审失效` };
-  }
-  if (!state.card_path || !state.card_sha256 || String(state.card_target_hash) !== currentHash) {
-    return { ok: false, rule_id: 'REVIEW-SELF-NOT-INDEPENDENT', message: '缺失与当前哈希绑定的人类终审卡：请先执行 review-card 并完成人类审阅' };
-  }
-  const cardAbs = path.resolve(repoRoot, state.card_path);
-  if (!fs.existsSync(cardAbs) || sha256File(cardAbs) !== state.card_sha256) {
-    return { ok: false, rule_id: 'REVIEW-SELF-NOT-INDEPENDENT', message: '人类终审卡缺失或被修改（review-card sha256 不匹配），请重新生成并审阅' };
-  }
-  return { ok: true, state, cardPath: state.card_path };
+  const res = validateOrchestratedState({
+    repoRoot, targetRel: doc.relPath, targetType: doc.type || null, docCode: doc.code || null,
+    currentHash, allowedStatuses: ['awaiting_human_review'], requireCard: true,
+  });
+  if (!res.ok) return { ok: false, rule_id: res.rule_id || 'REVIEW-SELF-NOT-INDEPENDENT', message: res.message || '评审链校验失败' };
+  return { ok: true, state: res.state, cardPath: res.cardPath };
 }
 
 export function validateSignerRole(repoRoot: string, doc: Doc, signerId: string, signerName: string, role?: string): { ok: boolean; message?: string; role?: string } {
   const res = canSignDocType({ repoRoot, signerIdOrName: signerId, signerRole: role, docType: doc.type || '', author: doc.author });
   if (!res.ok) return { ok: false, message: res.message };
   return { ok: true, role: res.role };
+}
+
+/**
+ * 签发成功后 best-effort 更新评审状态机（strict 与 legacy 同一路径）：
+ * state.json status=approved + approved_at + approval 快照；失败不阻断已落盘签发。
+ */
+export function markReviewStateApproved(
+  repoRoot: string,
+  doc: Doc,
+  approval: { signer_id: string; signer_name: string; role: string; content_sha256: string; signed_at: string }
+): void {
+  try {
+    const root = path.resolve(repoRoot);
+    const key = safeKey(doc.code || path.basename(doc.relPath, '.md'));
+    const p = statePath(root, key);
+    let state: any;
+    if (fs.existsSync(p)) {
+      try { state = JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return; }
+      if (!state || typeof state !== 'object' || Array.isArray(state)) return;
+    } else {
+      state = { target: doc.relPath, target_code: doc.code || null, target_type: doc.type || null, rounds: [], current_round: 0, accepted: null };
+    }
+    state.status = 'approved';
+    state.approved_at = nowIso();
+    state.approval = {
+      signer_id: approval.signer_id,
+      signer_name: approval.signer_name,
+      role: String(approval.role || '').toUpperCase(),
+      content_sha256: approval.content_sha256,
+      signed_at: approval.signed_at,
+    };
+    saveState(root, key, state);
+  } catch { /* best-effort: 签发落盘为准 */ }
 }

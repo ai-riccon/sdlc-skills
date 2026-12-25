@@ -44,14 +44,33 @@ const keys = {
 const pub = (id) => JSON.stringify(keys[id].publicKey.export({ type: 'spki', format: 'pem' }));
 const sign = (id, payload) => crypto.sign(null, Buffer.from(payload, 'utf8'), keys[id].privateKey).toString('base64');
 const humanEnv = { ...process.env };
-for (const k of ['SDLC_INVOKER_KIND', 'SDLC_AGENT_ENV', 'SDLC_ACTOR_KIND', 'CLAUDECODE', 'CODEX_AGENT', 'CURSOR_AGENT', 'DOUBAO_AGENT', 'OPENCODE_AGENT', 'AGENT_RUNTIME', 'AIDER_AGENT']) delete humanEnv[k];
+for (const k of ['SDLC_AGENT_RUN', 'SDLC_INVOKER_KIND', 'SDLC_AGENT_ENV', 'SDLC_ACTOR_KIND', 'CLAUDECODE', 'CODEX_AGENT', 'CURSOR_AGENT', 'DOUBAO_AGENT', 'OPENCODE_AGENT', 'AGENT_RUNTIME', 'AIDER_AGENT']) delete humanEnv[k];
 
 // ---------- G0 治理基座 ----------
 const seedsDir = path.join(root, 'docs/00-governance/governance-seeds');
-for (const [srcName, dstName] of [['config.yaml.template', 'config.yaml'], ['constitution.yaml.template', 'constitution.yaml'], ['runners.yaml.template', 'runners.yaml']]) {
+for (const [srcName, dstName] of [['config.yaml.template', 'config.yaml'], ['runners.yaml.template', 'runners.yaml']]) {
   fs.mkdirSync(path.join(root, '.sdlc'), { recursive: true });
   fs.copyFileSync(path.join(seedsDir, srcName), path.join(root, '.sdlc', dstName));
 }
+// 宪法必须是已填写真实 project 与非占位项目红线的合法文件（原样复制模板会被 A9 的 Constitution Check 拒绝）。
+fs.mkdirSync(path.join(root, '.sdlc'), { recursive: true });
+fs.writeFileSync(path.join(root, '.sdlc/constitution.yaml'), [
+  'schema_version: 1',
+  'project: SDLC 全流程演练项目',
+  'principles:',
+  '  - 交付物必须人类可读、可核对、可追溯，禁止套话与未验证通过。',
+  '  - 每次 Agent run 只执行一个角色与对应技能，换角色必须新建 Run Lease。',
+  '  - 任何 effective/approve 只能由非作者、具签发角色的人类完成。',
+  '  - 独立 Critic 不得复用作者会话，不得读取作者自检作为通过依据。',
+  '  - 未达到指标证据门槛前，不得宣称返工率下降 100 倍。',
+  '  - 行业合规与牌照：遵循 PCI-DSS 与等保三级，支付业务上线前完成合规核验并留档。',
+  '  - 资金安全：涉及金额、余额、结算的变更必须有双人复核、审计留痕与可回滚方案。',
+  '  - 数据安全与凭据保护：禁止明文存储密钥、口令、卡号等敏感数据；敏感字段必须脱敏并遵循最小权限。',
+  'change_policy:',
+  '  requires_human_approval: true',
+  '  rehandoff_on_change: true',
+  '',
+].join('\n'), 'utf8');
 // 本地全流程演练不接外部 CI 锚点存储：按契约显式书面豁免（非静默默认；生产严格项目应配置 external + SDLC_AUDIT_ANCHOR_FILE）。
 {
   const cfgPath = path.join(root, '.sdlc/config.yaml');
@@ -148,7 +167,21 @@ function runIndependentReview(docRel, { actor, role, skill, run, signable = true
   if (x.code !== 0) throw new Error(`review-card failed for ${docRel}: ${x.stdout.slice(-2500)}`);
   const cardPath = path.join(root, x.json.cardPath);
   assert(fs.existsSync(cardPath), `${docRel} 人类终审卡已生成（先读结论/证据再签）`);
-  if (!signable) return { cardPath, state: x.json.state };
+  if (!signable) {
+    // 非签发类型（DELIVERY/TC/BUG/CR）：终审卡须由非作者人类离线签名后回写 state.human_signature；
+    // TC/BUG 仅在 review-card-sign 成功后才锁定 status=reviewed。
+    const cardRole = 'R10';
+    const cardDate = new Date().toISOString().slice(0, 10);
+    const payloadRes = cli(['review-card-payload', '--file', docRel, '--signer', 'wangfang', '--role', cardRole, '--date', cardDate, '--json'], { env: humanEnv });
+    if (payloadRes.code !== 0) throw new Error(`review-card-payload failed for ${docRel}: ${payloadRes.stdout.slice(-2500)}`);
+    assert(String(payloadRes.json.payload || '').startsWith('SDLC-REVIEW-CARD-v1\n'), `${docRel} 人类终审卡载荷为 canonical SDLC-REVIEW-CARD-v1`);
+    const cardSigPath = path.join(root, `.sdlc/card-sig-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.sig`);
+    fs.writeFileSync(cardSigPath, sign('wangfang', payloadRes.json.payload));
+    const signRes = cli(['review-card-sign', '--file', docRel, '--signer', 'wangfang', '--role', cardRole, '--date', cardDate, '--signature', cardSigPath, '--json'], { env: humanEnv });
+    if (signRes.code !== 0) throw new Error(`review-card-sign failed for ${docRel}: ${signRes.stdout.slice(-2500)}`);
+    assert(Boolean(signRes.json.human_signature?.signature), `${docRel} 人类终审卡签名已写入 state.human_signature`);
+    return { cardPath, state: signRes.json.state, humanSignature: signRes.json.human_signature };
+  }
   const roleForSign = signerRoleFor(docType || docRelType(docRel));
   if (!globalThis.__agentDenyChecked) {
     globalThis.__agentDenyChecked = true;
@@ -232,7 +265,7 @@ step('G2 技术设计', 'TD/ADR/API/DB/UIUX 全部独立评审签发；发现并
 authorDoc('TP', { actor: 'licon', role: 'R7', skill: 'sdlc-to-testing', output: 'tp' });
 const tc = F.writeDoc(root, 'TC');
 {
-  // TC 非签发型：仍完成独立评审（accept 后由门禁锁定 status=reviewed），不 approve。
+  // TC 非签发型：独立评审 accept 后经 review-card → review-card-payload → 非作者人类签名 → review-card-sign 锁定 status=reviewed，不 approve。
   const c = cli(['context', 'build', '--skill', 'sdlc-to-testing', '--role', 'R7', '--actor', 'licon', '--output', 'tc', '--json']);
   if (c.code !== 0) throw new Error(`TC lease failed: ${c.stdout.slice(-1500)}`);
   runIndependentReview(tc.rel, { actor: 'licon', role: 'R7', skill: 'sdlc-to-testing', run: c.json.lease.run_id, signable: false, docType: 'TC' });
@@ -247,7 +280,7 @@ if (r.code !== 0) throw new Error(`docpack build failed: ${r.stdout.slice(-2000)
 }
 r = cli(['stage-check', '--phase', 'G3', '--json'], { expectOk: true });
 r = cli(['handoff', 'create', '--phase', 'G3', '--from', 'R7', '--to', 'R6', '--to-skill', 'sdlc-implement', '--task', 'TASK-AUTH-02-01', '--actor', 'licon', '--json'], { expectOk: true });
-step('G3 测试与任务包', 'TP/TC/TASK 全链路：TC 独立评审 accept→reviewed 锁定；TASK 经 docpack 生成上游切片后重新评审签发；G3 门禁与 handoff 通过。');
+step('G3 测试与任务包', 'TP/TC/TASK 全链路：TC 独立评审 accept→review-card→人类签名→reviewed 锁定；TASK 经 docpack 生成上游切片后重新评审签发；G3 门禁与 handoff 通过。');
 
 // G4 开工：真实 git 基线 + R6 实现租约 + preflight/命令门禁
 git(['add', '-A']);
@@ -280,7 +313,7 @@ fs.writeFileSync(path.join(root, '.sdlc/evidence/junit.xml'), `<?xml version="1.
 // 上下文完成实现 run（不再允许复用）
 r = cli(['context', 'complete', '--run', implRun, '--json'], { expectOk: true });
 assert(r.json?.lease?.status === 'completed', 'context complete 将实现 Run Lease 置为 completed，防止完工后复用');
-// DELIVERY 交付说明：非签发型，必须独立评审 + 人类终审卡
+// DELIVERY 交付说明：非签发型，必须独立评审 + 人类终审卡 + 非作者人类离线签名
 const delivery = F.writeDoc(root, 'DELIVERY');
 {
   const c = cli(['context', 'build', '--skill', 'sdlc-implement', '--role', 'R6', '--actor', 'dev-agent', '--task', 'TASK-AUTH-02-01', '--output', 'delivery', '--json'], { expectOk: true });
@@ -291,7 +324,7 @@ const delivery = F.writeDoc(root, 'DELIVERY');
 r = cli(['stage-check', '--phase', 'G5', '--task', 'TASK-AUTH-02-01', '--json']);
 if (r.code !== 0) throw new Error(`G5 stage-check failed: ${r.stdout.slice(-3000)}`);
 r = cli(['handoff', 'create', '--phase', 'G5', '--from', 'R6', '--to', 'R7', '--to-skill', 'sdlc-test-execution', '--task', 'TASK-AUTH-02-01', '--run', implRun, '--actor', 'licon', '--json'], { expectOk: true });
-step('G5 实现与交付评审', '真实代码/测试文件、JUnit CI 证据、实现 run 完成、preflight/命令门禁、DELIVERY 独立评审与人类终审卡；Agent 签发被拒；G5 门禁与 handoff 通过。');
+step('G5 实现与交付评审', '真实代码/测试文件、JUnit CI 证据、实现 run 完成、preflight/命令门禁、DELIVERY 独立评审与人类签名终审卡；Agent 签发被拒；G5 门禁与 handoff 通过。');
 
 // ---------- G6 测试报告 ----------
 // TR 登记 JUnit 证据路径与批次（模板默认允许“待补”；真实项目必须填实际路径并走溯源）

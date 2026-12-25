@@ -441,6 +441,69 @@
     "simulated": true
   },
   {
+    "doc_id": "docs/reports/sdlc-skills-v3.0.0-release-report.md",
+    "reader_id": "sim-reader-1",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/reports/sdlc-skills-v3.0.0-release-report.md",
+    "reader_id": "sim-reader-2",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
+    "doc_id": "docs/reports/sdlc-skills-v3.0.0-release-report.md",
+    "reader_id": "sim-reader-3",
+    "reading_seconds": 45,
+    "reading_seconds_baseline": 90,
+    "answers": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "expected": {
+      "q1": "A",
+      "q2": "B",
+      "q3": "C",
+      "q4": "A",
+      "q5": "B"
+    },
+    "simulated": true
+  },
+  {
     "doc_id": "docs/user-guide/adoption-boundaries.md",
     "reader_id": "sim-reader-1",
     "reading_seconds": 45,
@@ -1807,69 +1870,6 @@
   },
   {
     "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/db-design-template.md",
-    "reader_id": "sim-reader-3",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/delivery-note-template.md",
-    "reader_id": "sim-reader-1",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/delivery-note-template.md",
-    "reader_id": "sim-reader-2",
-    "reading_seconds": 45,
-    "reading_seconds_baseline": 90,
-    "answers": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "expected": {
-      "q1": "A",
-      "q2": "B",
-      "q3": "C",
-      "q4": "A",
-      "q5": "B"
-    },
-    "simulated": true
-  },
-  {
-    "doc_id": "sdlc-install/assets/kit/docs/00-governance/templates/delivery-note-template.md",
     "reader_id": "sim-reader-3",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,

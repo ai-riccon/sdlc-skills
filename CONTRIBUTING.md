@@ -79,7 +79,7 @@ node scripts/verify-supply-chain.mjs
 ```powershell
 Push-Location tools/gate
 node --test --test-concurrency=1 test/contract.test.mjs test/unit.test.mjs test/e2e.test.mjs test/v21.test.mjs
-# 全量测试（覆盖 test/*.test.mjs 全部 9 个文件，CI 与本地一致）：
+# 全量测试（覆盖 test/*.test.mjs 全部 12 个文件，CI 与本地一致；当前 163 tests / 162 pass / 0 fail / 1 skip）：
 node --test --test-concurrency=1 test/*.test.mjs
 Pop-Location
 ```
@@ -105,7 +105,8 @@ Pop-Location
 
 ## 6. 版本、评审与签发纪律（对开发者同样生效）
 
-- **绝不伪造签字与状态**：测试与迁移脚本不得替真人 `approve`、不得手写 `effective`、不得把 `review_mode` 伪标为 `independent` 来绕过作者自评限制（测试沙箱内的显式测试夹具除外，且测试必须断言正式门禁会拒绝伪造）。正式使用必须由 `.sdlc/actors.yaml` 中登记、具备真实 `public_key` 且非作者的 `kind: human` 自然人确认后亲自运行 `approve`（legacy 兼容路径才读 `owners.yaml`）。
+- **绝不伪造签字与状态**：测试与迁移脚本不得替真人 `approve`、不得手写 `effective`、不得把 `review_mode` 伪标为 `independent` 来绕过作者自评限制（测试沙箱内的显式测试夹具除外，且测试必须断言正式门禁会拒绝伪造）。正式使用必须由 `.sdlc/actors.yaml` 中登记、具备真实 `public_key` 且非作者的 `kind: human` 自然人确认后亲自运行 `approve`（legacy 兼容路径才读 `owners.yaml`）。非签发类型（DELIVERY/TC/BUG/CR）同样须由非作者人类执行 `review-card-payload → 离线签名 → review-card-sign`（Agent 环境拒绝；TC/BUG 签后才写 `reviewed`），测试不得以手改 `reviewed` 或复制/重放旧签名冒充通过，必须断言 G5（strict 与 legacy 均强制）与严格模式 G3/lint/docpack 会拒绝无签名卡、篡改卡或重新生成终审卡后的旧签名（显式 legacy 仅 G3/lint/docpack 对 TC/BUG 上游按历史状态兼容、不做机器验签；legacy G5 仍需 `.sdlc/actors.yaml` 或 legacy `.sdlc/owners.yaml` 登记带非占位 `public_key` 的非作者 human）。
+- **例外边界**：strict 模式只接受 `.sdlc/exceptions/<id>.json`（`schema_version=exception/v2.1`，`compensating_task_sha256` 绑定补偿任务内容字节，`SDLC-EXCEPTION-v2` 目标键为 `target`）；legacy `docs/00-governance/exceptions.md` 仅显式 `strict:false` 项目兼容且受保护；Agent 环境在 strict 与 legacy 下均拒绝 `exception create` 与 `exception-payload`，测试须覆盖正反例。
 - **迁移诚实**：`migrate` 必须把无 v2 合法签发的旧“已生效”文档退回 `in_review` 并保留 `legacy_review` 原记录，不得补造 `approval`；`migrate --write` 必须二次运行零字节变化。
 - **构建纪律**：改了 `tools/gate/src/` 后，提交前必须确认 `sdlc-install/assets/kit/docs/00-governance/scripts/sdlc-gate.cjs` 与 `sdlc-context.cjs` 已通过 `build.mjs` 更新（`BUNDLE-KIT-SYNC` 会卡 SHA256）。两个 `.cjs` 字节一致是设计使然（同一 `cli.ts` 按 `argv[1]` 文件名判断是否默认走 `context`）。
 

@@ -8,6 +8,8 @@ import { atomicWriteText } from './docpack';
 import { runGate } from './engine';
 import { nonAllDashRows } from './rule-utils';
 import { Finding, GateResult } from './types';
+import { finding } from './finding';
+import { resolveCommitRef } from './rules/exec';
 import { computeReworkMetrics } from './metrics/rework';
 
 export interface InventoryReport {
@@ -262,7 +264,7 @@ export function syncStandards(opts: { repoRoot: string; sourceDir: string; targe
   };
 }
 
-function getGitChangedFiles(repoRoot: string, base?: string): string[] {
+function getGitChangedFiles(repoRoot: string, baseSha?: string): { files: string[]; error?: string } {
   const out = new Set<string>();
   const runGit = (args: string[]) => {
     try {
@@ -271,25 +273,51 @@ function getGitChangedFiles(repoRoot: string, base?: string): string[] {
       return '';
     }
   };
-  if (base) {
-    const s = runGit(['diff', '--name-only', '--diff-filter=ACMR', `${base}...HEAD`]);
-    for (const line of s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) out.add(line);
-    const s2 = runGit(['diff', '--name-only', '--diff-filter=ACMR', base]);
-    for (const line of s2.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) out.add(line);
+  const addZ = (raw: string) => {
+    // -z 输出 NUL 分隔的真实路径（不做引号转义/不 trim），确保非 ASCII 与首尾空白路径不被丢弃或扭曲。
+    for (const p of String(raw || '').split('\0')) if (p !== '') out.add(p);
+  };
+  if (baseSha !== undefined) {
+    addZ(runGit(['diff', '--name-only', '-z', '--diff-filter=ACMR', `${baseSha}...HEAD`]));
+    addZ(runGit(['diff', '--name-only', '-z', '--diff-filter=ACMR', baseSha]));
   } else {
-    for (const cmd of [['diff', '--name-only', '--diff-filter=ACMR'], ['diff', '--name-only', '--cached', '--diff-filter=ACMR']]) {
-      const s = runGit(cmd);
-      for (const line of s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) out.add(line);
+    for (const cmd of [
+      ['diff', '--name-only', '-z', '--diff-filter=ACMR'],
+      ['diff', '--name-only', '-z', '--cached', '--diff-filter=ACMR'],
+    ]) {
+      addZ(runGit(cmd));
     }
   }
-  const un = runGit(['ls-files', '--others', '--exclude-standard']);
-  for (const line of un.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) out.add(line);
-  return [...out].sort((a, b) => a.localeCompare(b, 'en'));
+  addZ(runGit(['ls-files', '--others', '--exclude-standard', '-z']));
+  return { files: [...out].sort((a, b) => a.localeCompare(b, 'en')) };
 }
 
 export function runCheckDiff(opts: { repoRoot: string; base?: string; files?: string[]; command?: 'lint' | 'check'; junit?: string; branch?: string }): GateResult & { extra: Record<string, any> } {
   const repoRoot = path.resolve(opts.repoRoot);
-  const changed = opts.files && opts.files.length ? opts.files.map((f) => path.resolve(repoRoot, f)) : getGitChangedFiles(repoRoot, opts.base).map((f) => path.resolve(repoRoot, f));
+  const explicitFiles = opts.files && opts.files.length ? opts.files : null;
+  let resolvedBase: string | undefined;
+  let baseError: string | undefined;
+  if (opts.base !== undefined) {
+    const resolved = resolveCommitRef(repoRoot, opts.base);
+    if (resolved.ok) resolvedBase = resolved.sha;
+    else baseError = resolved.message;
+  }
+  const gitRes = baseError !== undefined
+    ? { files: [] as string[], error: baseError }
+    : (explicitFiles ? { files: [] as string[] } : getGitChangedFiles(repoRoot, resolvedBase));
+  if (gitRes.error) {
+    return {
+      ok: false,
+      exitCode: 2,
+      command: 'check-diff',
+      checkedCount: 0,
+      files: [],
+      findings: [finding('GATE-ENV-UNRECOGNIZED', 'cli', 1, `check-diff --base 校验失败（fail-closed）：${gitRes.error}`)],
+      durationMs: 0,
+      extra: { repoRoot, changedFiles: [], incrementalScopeCount: 0 },
+    };
+  }
+  const changed = (explicitFiles || gitRes.files).map((f) => path.resolve(repoRoot, f));
   const existing = changed.filter((f) => fs.existsSync(f));
   // Incremental gate scope is governed Markdown documents under docs/. Code-only or config-only diffs have no doc gate target.
   const mdFiles = existing.filter((f) => {

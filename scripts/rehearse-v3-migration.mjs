@@ -31,7 +31,17 @@ const walk = (dir, base = dir, out = []) => {
 };
 const copyDir = (src, dst) => { fs.mkdirSync(dst, { recursive: true }); for (const rel of walk(src)) { fs.mkdirSync(path.dirname(path.join(dst, rel)), { recursive: true }); fs.copyFileSync(path.join(src, rel), path.join(dst, rel)); } };
 const manifest = (dir) => Object.fromEntries(walk(dir).map((rel) => [rel, sha256(path.join(dir, rel))]));
-const run = (cmd, args, cwd) => spawnSync(cmd, args, { cwd, encoding: 'utf8' });
+const run = (cmd, args, cwd) => {
+  const r = spawnSync(cmd, args, { cwd, encoding: 'buffer' });
+  const decode = (buf) => {
+    if (buf == null) return '';
+    const b = Buffer.from(buf);
+    const utf8 = b.toString('utf8');
+    if (!utf8.includes('\uFFFD')) return utf8;
+    try { return new TextDecoder('gbk').decode(b); } catch { return utf8; }
+  };
+  return { ...r, stdout: decode(r.stdout), stderr: decode(r.stderr) };
+};
 
 const report = { schemaVersion: 'wp14-v3-rehearsal/v1', packVersion: META.packVersion, generatedAt: new Date().toISOString(), mode: 'sandbox-simulation-no-repo-mutation', steps: [], ok: false };
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-v3-rehearsal-'));
