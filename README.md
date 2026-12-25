@@ -66,7 +66,7 @@ pwsh -NoProfile -File scripts/install-role-bundle.ps1 -Role R6 -TargetDir D:\tmp
 
 ## 目录与文档
 
-完整文档地图见 [docs/README.md](docs/README.md)；升级与兼容说明见 [CHANGELOG.md](CHANGELOG.md) 与迁移文档。
+先看 [docs/README.md](docs/README.md) 的完整文档地图；升级与兼容说明见 [CHANGELOG.md](CHANGELOG.md) 与迁移文档。
 
 | 目录 | 内容 |
 |---|---|

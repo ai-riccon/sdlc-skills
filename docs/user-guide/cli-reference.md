@@ -1,7 +1,7 @@
 # CLI 参考（sdlc-gate）
 
 > **谁该读**：要查命令、参数、退出码或失败原因的开发、测试与治理负责人。
-> **读完能做什么**：按命令族找到正确调用方式，被拒时知道看哪个 `rule_id` 与哪条边界。
+> **读完能做什么**：按命令族找到可用调用方式，被拒时知道看哪个 `rule_id` 与哪条边界。
 > **下一步**：最短闭环见 [quickstart.md](quickstart.md)；角色与签发边界见 [adoption-boundaries.md](adoption-boundaries.md) §6。
 
 ## 1. 调用方式与退出码

@@ -5,6 +5,9 @@
 > **下一步**：命令细节见 [cli-reference.md](../cli-reference.md)；评审与签发边界见 [adoption-boundaries.md](../adoption-boundaries.md) §6。
 
 ## 可启动 skill
+
+本角色只允许启动下列技能；清单由 `contracts/roles/permissions.json` 派生，禁止手改。
+
 `sdlc-governance`、`sdlc-install`、`sdlc-grilling`、`sdlc-change-request`、`sdlc-to-release`（仅 `--output iter`）。
 
 ## 可起草与签发

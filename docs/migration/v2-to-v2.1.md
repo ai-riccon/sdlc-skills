@@ -17,7 +17,7 @@
 
 ## 2. 升级步骤
 
-预检默认不改文件；确认影响后再加 `-ApplyMigration` 落盘。
+结论：预检默认不改文件；确认影响后再加 `-ApplyMigration` 落盘。
 
 ```powershell
 pwsh -NoProfile -File install.ps1 -Force

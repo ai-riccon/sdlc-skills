@@ -8,7 +8,7 @@
 
 - v2.0.0 起 **`sdlc-install/assets/kit/` 就是 kit 的唯一事实源**（独立仓库模式）。
 - 契约单一源是 `contracts/`，TypeScript 门禁源码在 `tools/gate/src/`。
-- 请勿另造一套手改的文档检查脚本，也不要手工改写生成的 `SKILL.md` 或模板块。
+- 人类文档可读性只维护**一个**只读门禁 `scripts/check-docs.mjs`：新增检查项就改它，不另造第二套脚本；也不要手工改写生成的 `SKILL.md` 或模板块。
 
 ## 1. 开发环境准备
 
@@ -49,6 +49,7 @@ Set-Location ../..
 | 非生成参考文件（如 `sdlc-test-driven-development/writing-good-tests.md`、`sdlc-to-uiux/references/*`） | 直接编辑对应文件 | 破坏其 SKILL.md 中引用它的路径 |
 | 门禁检查逻辑、评审/签发/迁移/docpack/上下文逻辑 | `tools/gate/src/*.ts`、`src/rules/*.ts`，然后跑 `node tools/gate/scripts/build.mjs` | 只改 `.cjs` bundle 不改 TS 源码；在 `.ps1` 薄包装里重新实现检查逻辑 |
 | kit 的非生成治理种子文件（如 `design-decisions.md`、`ssot-rules.md`） | 在 `sdlc-install/assets/kit/docs/...` 内直接维护 | 修改 `verify-kit.ps1` 期望的目录数量口径而不同步文档（规范库 18 个 `.md`、模板 21 份 `*template.md`、`.ps1` 薄包装 7 个） |
+| 仓库人类可读文档（`README.md`、`docs/**`、`CONTRIBUTING.md`、`adapters/README.md`、`evals/README.md`、`examples/0to1-demo/README.md`） | 直接编辑文档；新增 `docs/**` 文档须在 `docs/README.md` 文档地图登记类型与唯一事实源 | 另造第二套文档检查脚本；把同一事实抄进多份文档；把预算例外写成永久豁免 |
 
 > 关于内置工作法技能：
 > - 自 v2.0.0 起 16 个技能统一带 `sdlc-` 前缀。
@@ -70,7 +71,7 @@ Set-Location ../..
 
 ## 3. 改完必做的构建与零漂移检查
 
-结论：四组检查全绿才能提交，任何一项漂移都算未完成。
+结论：五组检查全绿才能提交，任何一项漂移都算未完成。
 
 ```powershell
 # 1. 契约生成（写模式）→ 再跑 --check 确认幂等零漂移
@@ -89,6 +90,9 @@ pwsh -NoProfile -File scripts/verify-kit.ps1
 
 # 4. 供应链 10 项审计（内含 CHANGELOG 当前版本段落检查、dist/kit SHA256 一致、TS AST require 审计、隔离 AJV 正反实测等）
 node scripts/verify-supply-chain.mjs
+
+# 5. 人类文档可读性门禁（只读；阻断项存在即 exit 1，告警项不阻断）
+node scripts/check-docs.mjs
 ```
 
 说明：
@@ -135,7 +139,7 @@ Pop-Location
   - 正例必须确实执行目标代码路径。
     - 注意 AST 节点类型差异：裸 HTML `<br>` 不进入文本扫描，而反引号 inlineCode 中的 `<br>` 会作为文本进入占位符扫描与 HTML 白名单豁免路径。
   - 变异跳过分支后源码自身抛错（TypeError 等）时，可用 `try/catch` 包装成非零退出参与击杀。
-    - 异常退出同样证明该分支被依赖；但要确认正例路径无异常且 `exitCode === 0`。
+    - 异常退出同样证明该分支被依赖；但要确认正例路径不抛异常且 `exitCode === 0`。
   - 只针对目标规则时用电池 `c.run({ ... })`（自动限定 `s.rules = [ruleId]`）。
     - 跑 `trace` 涉及 JUnit 时显式传 `families: ['trace']` 与 `junit: getEnvRoots().junitPass`，避免无关规则或环境守卫干扰。
 - **报告落盘**：
@@ -189,7 +193,7 @@ Pop-Location
 
 ## 7. 提交前完整检查清单（与 CI 对齐）
 
-结论：按 CI 顺序完整跑一遍，再逐项确认末尾 4 条。
+结论：按 CI 顺序完整跑一遍，再逐项确认末尾 5 条。
 
 ```powershell
 # 在干净分支上完整执行（与 .github/workflows/ci.yml 和 .gitlab-ci.yml 顺序一致）：
@@ -201,6 +205,7 @@ node tools/gate/scripts/build.mjs
 pwsh -NoProfile -File scripts/verify-kit.ps1
 node tools/codegen/generate.mjs --check
 node tools/codegen/check-consistency.mjs
+node scripts/check-docs.mjs                       # 人类文档可读性门禁（只读）
 node scripts/verify-supply-chain.mjs
 node scripts/verify-all.mjs                      # 一键静态一致性（等价上方静态步骤 + dist-src/verify-kit；--full/--release 追加测试/评测/变异/test-pack）
 
@@ -225,13 +230,14 @@ git status --porcelain
 2. 所有 16 个 `SKILL.md` 版本为当前 `packVersion` 且 `< 6144` 字节（`SKILL-16-MANIFEST` 已查，改文案后别超 6KB）。
 3. README、CHANGELOG 与 `evals/README.md` 中出现的脚本参数与 `cli.ts`、`*.ps1` 薄包装源码一致。
    - 不写过时参数，如 `check-traceability -RequireComplete`、`build-dependency-index -OutputPath`。
-4. 最后输出改动文件全量清单与漂移核对结论（落实「改动清单与漂移检查」规约）。
+4. `node scripts/check-docs.mjs` 为 OK（阻断 0）；新增 `docs/**` 文档已在 `docs/README.md` 文档地图登记；预算例外只在确有取舍理由时登记。
+5. 最后输出改动文件全量清单与漂移核对结论（落实「改动清单与漂移检查」规约）。
 
 ## 8. 分支、推送、Tag 与发布
 
 1. 开发分支（如 `release/<版本>` 或 `feat/<主题>`）上提交，不直接在 `main` 上提交或强推。
    - `main` 配置分支保护，要求 CI 全绿评审后合入。
-2. 贡献者本地验证通过后正常 `git commit`。
+2. 贡献者本地验证通过后直接 `git commit`。
    - **是否 `git push`、是否创建或推送 tag 由有权限的维护者决定**；Agent 未经明确授权不得擅自 push、打 tag 或改动 `main`。
 3. 发布 tag 命名约定：`pack-v<packVersion>`（例如 `pack-v3.0.0`）。
    - 打 tag 前确认 `main` 上的代码与 tag 提交通过完整 CI 与 `test-pack.ps1`。

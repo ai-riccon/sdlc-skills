@@ -70,6 +70,11 @@ jobs:
           node tools/codegen/check-consistency.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Human-doc readability gate (read-only check-docs.mjs)
+        run: |
+          node scripts/check-docs.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Supply-chain and release consistency
         run: |
           node scripts/verify-supply-chain.mjs
@@ -188,6 +193,7 @@ jobs:
           node scripts/verify-dist-src.mjs
           node tools/codegen/generate.mjs --check
           node tools/codegen/check-consistency.mjs
+          node scripts/check-docs.mjs
           node scripts/check-contract-enforcement.mjs
           node scripts/check-rule-registry.mjs
           node scripts/sync-kit-contracts.mjs --check

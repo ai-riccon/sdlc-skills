@@ -13,7 +13,7 @@
 
 ## 1. 证据目录与校验命令
 
-证据默认放 `evals/pilot-evidence/`，也可用 `--evidence-dir <dir>` 指向企业归档目录。
+结论：证据默认放 `evals/pilot-evidence/`，也可用 `--evidence-dir <dir>` 指向企业归档目录。
 
 当前仓库状态：**0/7 项真实证据已采集**。脚本如实报 `missing=7`，`--require` 返回 exit 1。
 
@@ -28,7 +28,7 @@ node scripts/check-pilot-readiness.mjs --project-root D:\work\demo-app --require
 
 ## 2. 7 项证据与字段要求
 
-下表列出每项证据的文件名与关键门槛；字段名即校验器读取的键。
+结论：下表列出每项证据的文件名与关键门槛；字段名即校验器读取的键。
 
 | 项 | 文件（`evals/pilot-evidence/`） | 关键门槛 |
 |---|---|---|

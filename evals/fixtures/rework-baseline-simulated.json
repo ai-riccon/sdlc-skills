@@ -5,8 +5,8 @@
   "h_baseline": 100,
   "w_baseline": 20,
   "source": "simulated",
-  "frozen_at": "2026-12-25T17:31:57.952Z",
+  "frozen_at": "2026-12-25T17:45:47.200Z",
   "frozen_commit": "287e04377d5812db06d198fdd9ba76b07850a69e",
   "window_basis": "30d",
-  "integrity_sha256": "304d6d3ca5366530aaffef04e7a180c3f5b7b44673a21601f58786b8d093f626"
+  "integrity_sha256": "7888b229e7e457c74da12cb2fb1868e7d06a023de5937388a4bdc67017935c0c"
 }

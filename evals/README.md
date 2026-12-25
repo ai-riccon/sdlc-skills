@@ -192,7 +192,7 @@ node evals/golden/build-golden-dataset.mjs --source <源项目路径>
 
 ## 4. L4 变异测试报告（`reports/mutation-report.json`）
 
-由 `node tools/gate/test/mutation.mjs` 生成；可用 `--out <路径>` 指定输出，默认写回 `evals/reports/mutation-report.json`。
+结论：报告由 `node tools/gate/test/mutation.mjs` 生成；可用 `--out <路径>` 指定输出，默认写回 `evals/reports/mutation-report.json`。
 
 - **当前已提交基线（v3.0.0）**：
   - 38 条规则全部 `100%`（`38/38` 规则 `KILL-ALL`）。

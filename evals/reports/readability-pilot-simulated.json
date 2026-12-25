@@ -1,6 +1,6 @@
 {
   "schema_version": "readability-pilot/v1",
-  "generated_at": "2026-12-25T17:31:57.854Z",
+  "generated_at": "2026-12-25T17:45:47.105Z",
   "input_rows": 90,
   "documents": 30,
   "documents_with_ge3_readers": 30,
