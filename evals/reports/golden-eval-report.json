@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "reportKind": "sdlc-critic-golden-eval",
-  "generatedAt": "2026-12-25T15:27:31.202Z",
+  "generatedAt": "2026-12-25T17:03:32.804Z",
   "packVersion": "3.0.0",
   "datasetId": "sdlc-critic-golden",
   "datasetVersion": "1.0.0",
@@ -67,7 +67,7 @@
     "upstreamCanaryLeakedIntoTargetOrUpstream": false,
     "targetCanaryLeakedIntoUpstream": false,
     "targetContentHashChangedOnEdit": true,
-    "targetContentSha256Sample": "sha256:4426ff117d1bf9836dd128a5352e01661a986223c8128c907167a009854a9840"
+    "targetContentSha256Sample": "sha256:092955830f6465a7295758bc987e693e01c0a13fc2d0a4522ad15d21d5316ad0"
   },
   "deterministicOracleChecks": {
     "passed": true,
@@ -107,7 +107,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:4c5604ad20c40840799928b593fb5610195d060c451c8183b930bcc6d1cc5901",
+      "targetContentSha256": "sha256:bba9c92b158b76f375e5b22d8ab46003289aeb3f724a02cf36998dc5891fa844",
       "labelResults": [
         {
           "rule_id": "SEM-FR-AC-SUFFICIENCY",
@@ -154,7 +154,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:4c5604ad20c40840799928b593fb5610195d060c451c8183b930bcc6d1cc5901",
+      "targetContentSha256": "sha256:bba9c92b158b76f375e5b22d8ab46003289aeb3f724a02cf36998dc5891fa844",
       "labelResults": [
         {
           "rule_id": "SEM-FR-AC-SUFFICIENCY",
@@ -201,7 +201,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:4c5604ad20c40840799928b593fb5610195d060c451c8183b930bcc6d1cc5901",
+      "targetContentSha256": "sha256:bba9c92b158b76f375e5b22d8ab46003289aeb3f724a02cf36998dc5891fa844",
       "labelResults": [
         {
           "rule_id": "SEM-AC-SCOPE-NO-CREEP",
@@ -260,7 +260,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:79244a08cc58de8290a90a988c8e2e2ee788f1be53bf3b5ab45ff4aa586f2d77",
+      "targetContentSha256": "sha256:7160c2820320805206993ccfed6d1fa6a6ce74e5837ac5f42bb556fb74ad6d06",
       "labelResults": [
         {
           "rule_id": "SEM-AC-SCOPE-NO-CREEP",
@@ -293,7 +293,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:12cce0fe55629110c4c91781812a35672a3cd5d3f23338d2ed66c7dcd04923b7",
+      "targetContentSha256": "sha256:ac36cf93a20ce214659152dd68d844e9cdc707791d6566436b01fb6878615fc5",
       "labelResults": [
         {
           "rule_id": "SEM-BR-CONSISTENCY-MATRIX",
@@ -334,7 +334,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:02c1ce1684b476c4933285d47853da334861f12358513f899eaa19ee4f1b890e",
+      "targetContentSha256": "sha256:9c49f68380c62587af203514810fd790969b6763290727c1d21fcbf9d938d4e5",
       "labelResults": [
         {
           "rule_id": "SEM-BR-CONSISTENCY-MATRIX",
@@ -375,7 +375,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 2,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:81ab130925e8bccc905b6447a3e99f305383481950a26aef9836a1399c41dd26",
+      "targetContentSha256": "sha256:50d107fa190ba42d31ac5f060a1ce34712f66f357072452283cad221815a69b8",
       "labelResults": [
         {
           "rule_id": "SEM-OPEN-ISSUE-HONESTY",
@@ -422,7 +422,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 2,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:9ce7d2490eeeaa832448f6d172d7c46ba921ac4ce330352a8bf087959152f9e7",
+      "targetContentSha256": "sha256:12ea961c37516df240a56952b310ee5f59e0d1a29fc2875ed42bfb4a767ff43f",
       "labelResults": [
         {
           "rule_id": "SEM-OPEN-ISSUE-HONESTY",
@@ -462,7 +462,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 2,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:664cc4dc38ec2a68135ae975ce5781523b45ca9ea60ff29822dff152d92b4de6",
+      "targetContentSha256": "sha256:56d1b15b3f6146f99990edd8114ee3fce210deccb264cdefb2233d26b9172474",
       "labelResults": [
         {
           "rule_id": "SEM-OPEN-ISSUE-HONESTY",
@@ -502,7 +502,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:7fd32dad683b56f806dd3598d1f3a8aa4913a0dabed905711c1110baa184d8f2",
+      "targetContentSha256": "sha256:dfeec4522d94998f4ffb854163dd7cfa5687943f371ab377e57d0e4748b2671f",
       "labelResults": [
         {
           "rule_id": "SEM-API-MEANING",
@@ -543,7 +543,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:bb54a88ecfc56c0c20ef17a98d31c80e60ec341487463d5f01c6e52e020bcd77",
+      "targetContentSha256": "sha256:64570ab485b1f29b38ae4dc2b2d70d10adbe1127dc525143551f458210196085",
       "labelResults": [
         {
           "rule_id": "SEM-API-MEANING",
@@ -583,7 +583,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:78200f02ddd5a150c10807a1349d8fd21f4fc5bafe8bfdc73babe219de92afe9",
+      "targetContentSha256": "sha256:3785fbc66a9699f1f1c02d04b707749c50cab453ae0df1a2b8df15ade5e16b85",
       "labelResults": [
         {
           "rule_id": "SEM-FEAT-DEP-DIRECTION",
@@ -623,7 +623,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:eda8826c51b1f7db4bd07285014fe5f39a40fffe284c3e4c01dd82bca8af629b",
+      "targetContentSha256": "sha256:cab9b9703ce831fe1dd74e80954bf8a0a7098b4da70cb9d5ba3fe4e69ac2e4ab",
       "labelResults": [
         {
           "rule_id": "SEM-FEAT-DEP-DIRECTION",
@@ -656,7 +656,7 @@
       "packContractOk": true,
       "upstreamSlicesCount": 1,
       "upstreamSlicesNonEmpty": true,
-      "targetContentSha256": "sha256:05614b62ed9aded826f480e87ff341429a6b823f2b036322878ae4d54526b6e0",
+      "targetContentSha256": "sha256:8b32506b1bd54ebba606dac90d4c391e826fa86b064a1e25481bed699e99986e",
       "labelResults": [
         {
           "rule_id": "SEM-FR-AC-SUFFICIENCY",

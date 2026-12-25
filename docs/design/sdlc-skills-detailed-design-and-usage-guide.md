@@ -3,7 +3,7 @@
 > 文档版本：1.1（基于 sdlc-skills pack `3.0.0` / templateVersion `v2.1`）
 > 适用对象：技术部负责人、项目管理、需求/架构/API/数据库/UIUX/开发/测试/发布/运维安全与治理角色，以及接入任何 Agent 工具的研发人员
 > 事实基线：`contracts/`（单一事实源）、16 个 `sdlc-*` 技能的 `SKILL.md`、kit 模板与脚本、`tools/gate` 与 `tools/codegen` 源码、现有用户指南与报告。本文所有“必须/禁止”均以仓库契约为准；契约未规定的组织落地细节以 `[假设]`、`[待确认]` 显式标注。
-> v2.1.x 边界补充：评审节点已统一为 `Gx-Review`（见 §9.1）；最小团队/声明性字段/异栈适配/推广前置见 §13 与 `docs/user-guide/adoption-boundaries.md`。
+> 边界补充：评审节点已统一为 `Gx-Review`（见 §9.1）；最小团队/声明性字段/异栈适配/推广前置以 [adoption-boundaries.md](../user-guide/adoption-boundaries.md) 为唯一事实源，本文不再重复。
 > v3.0.0 边界补充：破坏性变更（CLI 旧参数移除、ITER/RELEASE 编号、填充句门禁、签发人 `actors.yaml`、项目红线下沉 constitution）与 v3.1 延后项见 `docs/migration/v2.1-to-v3.0.md` 与 `CHANGELOG.md` 的 `## v3.0.0` 段落。
 
 ---
@@ -1191,10 +1191,6 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-change-
 
 ---
 
-## 13. 最小团队、声明性字段、异栈适配与推广前置（v2.1.x 边界补充）
+## 13. 边界与推广前置（指向唯一事实源）
 
-- **最小可行团队配置**：角色可一人兼多岗，但 ITER 在契约中 `authorRoles=["R10"]`、`signerRoles=["R10"]`、`signerMustBeNonAuthor=true`，因此必须配置 **≥2 名可用 R10 真人**（或由组织正式修改契约）；R1–R9 对应的 `authorRoles`/`signerRoles` 不得用同一真人兼作者与签者绕过分离。建议保守配置：R1、R2、R3、R4、R5、R6、R7、R8、R9 各 1 名可兼岗真人 + R10 至少 2 名；全部按 `.sdlc/actors.yaml` 登记真实公钥。
-- **评审人力成本**：默认 `prompt_only` 下每份需签发文档的独立评审需人类新会话派发 Critic；试点期按“文档数 × 新会话评审 + 整改轮次”估算，接入已验证 runner 自动派发前不得假定零人力。
-- **声明性字段**：`contracts/roles/permissions.json#enforcement.declarativeOnly` 登记的 15 个字段（`requiresMrReview`、`dualSignRecommended`、`rowCloseGate`、`requiredUpstream` 等）当前为 `enforced:false`，属组织流程/评审卡约束，不是机器强制；机器强制字段以 `scripts/check-contract-enforcement.mjs` 口径为准（当前 19 强制 + 15 声明性）。
-- **异构栈适配**：默认规范偏 Java + MySQL + 前端 + OpenAPI REST；换栈须同步修改 `contracts/`、规范与模板并重跑 codegen/一致性/测试/变异，禁止只替换规范文档。栈无关能力（角色/租约/审计/交接/评审/可读性/阶段门）可直接复用。v2.1.x 不提供轻量 profile，避免第二套契约漂移。
-- **真实世界证据**：真实 0→1 试点、measured 返工基线、真人可读性试点、第三方 Agent adapter 实机验收与 CI 外部审计锚点目前仍待组织完成；完整清单与推广前置检查见 [adoption-boundaries.md](../user-guide/adoption-boundaries.md)。
+最小团队与 ITER 双 R10 约束、15 个声明性字段、异栈适配清单、真实证据 7 项与推广前置检查，统一维护在 [adoption-boundaries.md](../user-guide/adoption-boundaries.md)（§1–§5）。本文不再重复，避免两处漂移。

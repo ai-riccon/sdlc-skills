@@ -10,12 +10,12 @@
 | 查常用命令/参数/退出码 | [cli-reference.md](user-guide/cli-reference.md) | `sdlc-gate` v3.0.0 常用命令、关键参数、规则与退出码（含 v3.0.0 破坏性变更）；其余命令用 `sdlc-gate --help` 查看（以当前实现为准） |
 | 按角色照着手册执行 | [role-playbooks/](user-guide/role-playbooks/) | R1–R10 全部 10 份角色手册（可启动 skill/签发范围/门禁命令） |
 | 从 v2.0 升级 / 从 v2.1 升级到 v3.0 | [v2-to-v2.1.md](migration/v2-to-v2.1.md) · [v2.1-to-v3.0.md](migration/v2.1-to-v3.0.md) | 备份、升级、破坏性变更处理、回滚与 v3 就绪预演（v3.0.0 仍无 writer） |
-| 技术部门负责人 / 流程设计者 | [详细设计与全流程使用说明](design/sdlc-skills-detailed-design-and-usage-guide.md) · [v2.1 角色与评审指南](user-guide/roles-and-review-v2.1.md) | 完整设计、16 技能逐项规格、脚本、G0–G8 操作、权限边界、示例 prompt 与假设清单 |
+| 技术部门负责人 / 流程设计者 | [详细设计与全流程使用说明](design/sdlc-skills-detailed-design-and-usage-guide.md) · [落地边界与推广前置](user-guide/adoption-boundaries.md) | 完整设计、16 技能逐项规格、脚本、G0–G8 操作、权限边界、示例 prompt 与假设清单 |
 | 评估推广边界/最小团队/声明性字段/异栈适配 | [落地边界与推广前置](user-guide/adoption-boundaries.md) | 最小团队与 ITER 双 R10 约束、15 个 declarative-only 字段（`obligations` 提示）、技术栈适配清单与真实试点证据要求 |
 | 配置 CI 外部审计锚点 | [CI 外部锚点配置](user-guide/ci-audit-anchor.md) | GitHub Actions / GitLab CI 仓库外锚点持久化、`--init-anchor` bootstrap、排障 |
 | 采集与校验真实试点/推广证据 | [试点与推广证据归档规范](user-guide/pilot-evidence-archive.md) | 7 项真实证据字段门槛、语义质量人工抽样、`check-promotion-evidence.mjs --require` |
 | 查 v2.1 组织拍板结论 | [v2.1 组织拍板记录](governance/org-decisions-v2.1.md) | 角色/签批/strict/基线/工具绑定/例外审批/评审阈值与 adapter 白名单的已生效默认 |
-| 按角色最小权限安装技能 | [角色技能包指南](user-guide/role-bundles-and-demo.md) | `scripts/install-role-bundle.ps1` 读取 `permissions.json`，只复制该角色可启动的 skill |
+| 按角色最小权限安装技能 | [quickstart.md](user-guide/quickstart.md) §4 | `scripts/install-role-bundle.ps1` 读取 `permissions.json`，只复制该角色可启动的 skill |
 | 想先跑一遍 0→1 流程 | [0→1 离线演示](../examples/0to1-demo/README.md) | 不绑定 Agent 工具；`run-demo.mjs` 演示 5 项能力（角色越权、评审能力探测、converge 缺口、返工指标、v3 预演）；`run-full-flow.mjs` 跑完整 G0–G8 沙箱全链（人类签发用测试夹具密钥） |
 | 查看 v3.0.0 变更清单/验证结果/剩余风险 | [v3.0.0 发布报告](reports/sdlc-skills-v3.0.0-release-report.md) | 初始提交 `3966608` 历史记录 + 2026-12-25 评审整改工作区实测、当前未提交/未合并/未打 tag 状态与剩余风险 |
 | 查看 2.1.0 历史落实证据 | [实施报告](reports/archive/sdlc-skills-v2.1.0-implementation-report.md) · [v2.1 自动评测报告](../evals/reports/v21-eval-report.json) | 2.1.0 阶段落实记录（历史快照，当前测试/评测以 CHANGELOG 与 `evals/reports/` 为准） |
@@ -41,7 +41,7 @@ sdlc-install/                         安装器与 kit 快照（kit 内 docs 为
 
 ## 3. 阅读顺序（新团队落地）
 
-1. 读 [角色与评审指南](user-guide/roles-and-review-v2.1.md) 的“角色—skill 映射”和“关键评审节点”。
+1. 读 [落地边界](user-guide/adoption-boundaries.md) §6 的评审与签发边界，以及 [quickstart](user-guide/quickstart.md) §7 的阶段与评审节点速查；角色可启动技能以 `contracts/roles/permissions.json` 与对应角色手册为准。
 2. 用 `scripts/install-role-bundle.ps1 -Role R1 -TargetDir <dir>` 为每个角色生成最小技能包，不同角色不共享可写工作副本；按 [落地边界](user-guide/adoption-boundaries.md) 确认 ≥2 名 R10 与兼岗矩阵。
 3. 按 [0→1 离线演示](../examples/0to1-demo/README.md) 在沙箱跑通：先 `node examples/0to1-demo/run-demo.mjs`（5 项能力），再 `node examples/0to1-demo/run-full-flow.mjs`（完整 G0–G8 全链；夹具签批不替代生产真人）。
 4. 接入团队仓库前，先阅读 [adapters/README.md](../adapters/README.md) 确认你的 Agent 工具属于自动派发还是 prompt-only 通道，并核对 [落地边界](user-guide/adoption-boundaries.md) 的真实证据前置条件。

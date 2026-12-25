@@ -52,12 +52,27 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-requ
 # 只有对应角色允许的 skill/单据类型才能启动；越权返回 ROLE-UNAUTHORIZED-SKILL / ROLE-UNAUTHORIZED-DOC
 ```
 
-每个角色只安装自己的技能包，避免误触发其他角色 skill：
+### 按角色最小权限安装（可选）
+
+每个角色只安装自己允许启动的技能，避免模型误触发其他角色 skill。即使绕过安装目录，`context build` 仍会以 `ROLE-UNAUTHORIZED-SKILL` fail-closed。
 
 ```powershell
-pwsh -NoProfile -File scripts/install-role-bundle.ps1 -Role R1 -TargetDir D:\tmp\sdlc-role-R1
+# 查看某角色允许启动的 skill（不写盘）
+pwsh -NoProfile -File scripts/install-role-bundle.ps1 -Role R1 -List
+# 预览将复制哪些文件
+pwsh -NoProfile -File scripts/install-role-bundle.ps1 -Role R6 -TargetDir D:\tmp\sdlc-role-R6 -DryRun
+# 实际安装（幂等：重复运行只更新内容有变化的文件）
 pwsh -NoProfile -File scripts/install-role-bundle.ps1 -Role R6 -TargetDir D:\tmp\sdlc-role-R6
 ```
+
+安装结果：`<target>/skills/<allowed-skill>/...` 只含该角色 `allowed_skills` 对应的技能目录，外加 `role-bundle.json`（包版本、角色、技能列表、权限摘要、文件 sha256 清单）。
+
+注意事项：
+
+- 每个角色使用**独立目录**，不要把多个角色装到同一个 Agent 工作目录。
+- `role-bundle.json` 只记录权限摘要，不作为授权源；门禁始终读项目内受保护的 `contracts/roles/permissions.json`。
+- 升级技能包后重新运行同一命令即可；不要手工编辑 `.gitignore` 或删除 `role-bundle.json` 绕过校验。
+- 任何角色都不安装 `sdlc-install`、`sdlc-governance`（仅 R10 可启动）。
 
 ## 5. 关键命令链（0→1 最小闭环）
 
@@ -161,3 +176,21 @@ node scripts/check-promotion-evidence.mjs      # 推广证据现状（当前应�
 ```
 
 遇到失败：先看 `rule_id` 与 `fix` 字段；同一 TASK/rule 连续失败 3 次会触发 `EXEC-RETRY-LIMIT`，须 `sdlc-gate retry resolve --task ... --rule ... --decision <CR/TASK>` 决策后重试。
+
+## 7. 阶段与评审节点速查
+
+机器定义见 `contracts/workflow/phases.json`（`reviewNode` / `humanDecision`）；评审节点统一命名为 `Gx-Review`，与角色编号 R1–R10 区分。
+
+| 阶段 | 退出技能 | 评审节点 | 人类决策 |
+|---|---|---|---|
+| G0 | `sdlc-install` | G0-Review 治理基座确认 | 角色注册、公钥、宪法、strict 与评审策略 |
+| G1 | `sdlc-to-requirements` | G1-Review 需求门 | 范围与可测 AC；非作者 R1/R10 签发 |
+| G2 | `sdlc-to-tech-design` | G2-Review 架构与契约门 | 跨域联合评审；矩阵角色签发 |
+| G3 | `sdlc-to-tasks` | G3-Review 任务就绪与测试设计门 | TP/TASK 签发；TC 评审并签终审卡后锁定 `reviewed` |
+| G4 | `sdlc-implement` | G4-Review 自动门禁 | 开工授权；失败由 R2/R6 处理 |
+| G5 | `sdlc-implement` | G5-Review 单任务代码评审 | DELIVERY 编排评审链 + 非作者人类签终审卡 + MR 合入 |
+| G6 | `sdlc-test-execution` | G6-Review 测试准出门 | TR 非作者签发 |
+| G7 | `sdlc-to-release` | G7-Review 发布 Go/No-Go | R8 主持、R10 决策、R9 确认 |
+| G8 | `sdlc-governance` | G8-Review 上线复盘门 | 改进项 owner 与期限 |
+
+G5 的证据要求（JUnit 归档、R6 租约收口、签名卡校验）见 §5；评审与签发的完整边界见 [adoption-boundaries.md](adoption-boundaries.md) §6。

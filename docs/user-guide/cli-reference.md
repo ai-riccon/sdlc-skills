@@ -44,7 +44,7 @@
 | `context complete` | 完成/撤销 R6 实现 Run Lease（写审计指纹；completed 租约改回 active 被拒绝）；G5 要求至少一个已完成的 R6 实现租约 | `--run <Run Lease id> [--status completed\|revoked] [--artifact <证据路径>]` | 租约状态/`GATE-ARGS-*` |
 | `inventory` / `dependency-index` | 文档清单/依赖索引 | `--write --out` | — |
 
-角色与签发权限详见 [roles-and-review-v2.1.md](roles-and-review-v2.1.md)；技能包安装见 [role-bundles-and-demo.md](role-bundles-and-demo.md)。
+角色与签发权限详见 [adoption-boundaries.md](adoption-boundaries.md) §6；技能包安装见 [quickstart.md](quickstart.md) §4。
 
 ## 严格模式人类签发（`approve`）操作步骤
 

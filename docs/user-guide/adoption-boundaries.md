@@ -8,7 +8,7 @@
 - **保守最小配置（能覆盖 G0–G8 全部受管交付物）**：R1、R2、R3、R4、R5、R6、R7、R8、R9 各至少 1 名真人（允许兼岗时在该 actor `roles` 显式列出）；R10 **≥2 名**独立真人用于 ITER 非作者签发与 R10 兜底签发。若业务不产出 API/DB/UIUX 文档，仍需按模板/阶段门的“不适用”规则显式记录，不能由其他角色代写受管文档绕过 `authorRoles`。
 - **兼岗禁止绕过作者/签者分离**：同一真人不能同时作为某文档作者与签发人（`signerMustBeNonAuthor` / 审批链校验）；所谓“最小团队”指角色合并到少数真人，但每份文档仍须有另一名满足 `signerRoles`/`signer_for` 的真人签批。
 - **评审人力成本**：默认 `.sdlc/runners.yaml` 为 `prompt_only`，每份需签发文档的独立评审都要求人类在新会话派发 Critic 并以 `review-submit --role <评审角色> --actor <评审派发自然人>` 回传（严格模式 `--actor` 或报告 `human_attestation.attested_by` 须为 `actors.yaml` 登记、含真实公钥的非占位 `kind: human` 且登记该评审角色；人工派发 `reviewer_kind=external_agent` 还须附 `human_attestation.attested_by`/`attested_at` 且 `attested_by` 非作者）；试点期成本可按“文档数 × 1 次新会话评审 + 整改轮次”估算。只有完成真实隔离能力验证的 runner 才声明 `subagent_dispatch`（`verified: true`）以降低人工派发成本；验证前不得以 `subagent` 自证。
-- **G5 与 legacy 边界**：G5 DELIVERY 人类签名终审卡在 strict 与 legacy 均强制校验（legacy 项目仍需 `.sdlc/actors.yaml` 或 legacy `.sdlc/owners.yaml` 登记带非占位 `public_key` 的非作者 human）；显式 legacy（`strict:false`+`strict_reason`）仅 G3（TC）/lint（TC/BUG）/docpack（引用 TC）对 TC/BUG 上游按历史状态兼容、不做机器验签；其余评审/签批纪律见 [roles-and-review-v2.1.md](roles-and-review-v2.1.md)。
+- **G5 与 legacy 边界**：G5 DELIVERY 人类签名终审卡在 strict 与 legacy 均强制校验（legacy 项目仍需 `.sdlc/actors.yaml` 或 legacy `.sdlc/owners.yaml` 登记带非占位 `public_key` 的非作者 human）；显式 legacy（`strict:false`+`strict_reason`）仅 G3（TC）/lint（TC/BUG）/docpack（引用 TC）对 TC/BUG 上游按历史状态兼容、不做机器验签；其余评审/签批纪律见 §6。
 - **试点前机器自检（v2.1.6）**：`node scripts/check-pilot-readiness.mjs --project-root <项目根> [--require-external-anchor]` 按上述矩阵检查 strict/锚点/宪法/actors 公钥与角色覆盖，并逐文档类型验证“作者 ≠ 签发人”可行性（单 R10 项目直接报 `PILOT-READINESS-SIGNER-DEADLOCK` 并提示 ITER 需 ≥2 名活跃 R10）；`--out <文件>` 可生成 `evals/pilot-evidence/org-readiness.json` 作为推广证据（规范见 [pilot-evidence-archive.md](pilot-evidence-archive.md)）。
 - 角色手册见 `docs/user-guide/role-playbooks/R1..R10-*.md`；新成员按对应手册启动与签批。
 
@@ -79,3 +79,50 @@
 - [ ] `node scripts/check-pilot-readiness.mjs --project-root <项目> --require-external-anchor` 通过（R1–R10 真人、≥2 R10、strict、外部锚点）；
 - [ ] `node scripts/check-promotion-evidence.mjs --require` 通过：7 项真实证据（真实试点、measured 基线、真人可读性、adapter 验收、CI 外部锚点记录、组织就绪 JSON、语义质量人工抽样）齐备且版本=当前 `packVersion`，并经人工抽查真实性；
 - [ ] 发布 tag 固定评审/试点基线，并用 `git worktree` 隔离并行会话。
+
+## 6. 评审与签发边界（机器强制）
+
+本节是评审/签发语义的唯一文档来源。命令细节见 [cli-reference.md](cli-reference.md)，角色权限见 `contracts/roles/permissions.json`。
+
+**硬边界（违反即被门禁拒绝）**
+
+- 一次 run 只能绑定一个角色/技能/输出类型；换目标必须重新 `context build` 取新 Run Lease。
+- 越权启动在参数校验后、任何写盘前拒绝，返回 `ROLE-UNAUTHORIZED-SKILL` 或 `ROLE-UNAUTHORIZED-DOC`。
+- 作者 `review-self` 只是自检：0 error 才写 `self_reviewed`；失败写 `self_review_failed`，`review-status` 引导 `revise_then_review_self`。
+- 独立评审必须由非作者执行：`review-submit --role` 须命中该技能 `review_roles`。
+- `--actor`（或报告 `human_attestation.attested_by`）须是 `actors.yaml` 登记、含真实非占位公钥、`kind: human` 且登记了该评审角色的自然人。
+- 人工派发（`reviewer_kind=external_agent`）的报告必须附非空 `human_attestation.attested_by`/`attested_at`，且 `attested_by` 不得是作者本人。
+- `prompt_only` 请求禁止以 `subagent` 回传；`auto_if_verified` 提交必须有 gate 侧派发回执，否则报 `REVIEWER-ISOLATION-UNVERIFIED`。
+- `review-prepare` 在 `prompt_only` 或自动派发失败时返回 exit 3（必须停下交人类派发）；自动派发失败会降级为 `prompt_only` 落盘，不得当作成功继续自审。
+- 签发类文档只能由非作者人类 `approve`；非签发类（DELIVERY/TC/BUG/CR）只能由非作者人类走 `review-card-payload → 离线签名 → review-card-sign`。
+- Agent 环境执行 `approve` / `review-card-sign` 一律被 `APPROVAL-AGENT-FORBIDDEN` 拒绝；`approve` 拒绝所有非签发类型。
+- 重新执行 `review-card` 会递增 `card_generation` 并改变 `card_sha256`，使旧人类签名失效。
+- 严格模式要求 `.sdlc/config.yaml` 显式声明 `audit_anchor`（`external` + `SDLC_AUDIT_ANCHOR_FILE`，或 `not_configured` + 非空 `audit_anchor_reason`）。
+- 未声明或不合规的锚点配置由 G0 `stage-check`、`exec preflight` 与租约校验按 `AUDIT-ANCHOR-POLICY` 拒绝。
+
+**状态流转（`review-status` 的 `next_action`）**
+
+| 当前状态 | 触发命令 | 下一步 | 由谁做 |
+|---|---|---|---|
+| 草稿 | `review-self` | 0 error → `self_reviewed`；否则 `revise_then_review_self` | 作者 |
+| `self_reviewed` | `review-prepare` | 自动派发，或落盘 prompt 后 exit 3 停下 | 门禁 / 人类派发 |
+| 已回传评审 | `review-submit accept` | `independent_review_passed` | 独立 Critic |
+| `independent_review_passed` | `review-card` | 签发型 `human_final_review_and_approve`；非签发型 `generate_review_card` | 门禁生成终审卡 |
+| `awaiting_human_review` | — | 签发型 `human_sign_or_reject`；非签发型 `sign_review_card`（未签时 `human_signature_valid=false`） | 非作者人类 |
+| 已签名 | — | DELIVERY `human_mr_review_and_merge`；TC `completed`；BUG `mr_review_and_merge`；CR `cr_closure`；签发型 `completed` | 非作者人类 + MR |
+
+**strict 与 legacy 的差别**
+
+| 校验点 | strict | 显式 legacy（`strict:false` + `strict_reason`） |
+|---|---|---|
+| G5 DELIVERY 人类签名终审卡 | 强制 | 强制（仍需 `actors.yaml` 或 legacy `owners.yaml` 登记非作者 human） |
+| G3（TC）/ lint（TC/BUG）/ docpack（引用 TC）对 `reviewed` 的签名链 | 强制校验 | 按历史状态兼容，不做机器验签 |
+| legacy `docs/00-governance/exceptions.md` | 禁用 | 兼容且受保护 |
+
+## 7. 可读性与返工口径
+
+- **可读性**：结构分 ≥10/12；语义 Critic 必须 ≥11/12 且不得 0 分。
+- 无结论摘要、空章节、通用填充句由 `DOC-READABILITY` / `DOC-FILLER-ZERO` 阻断；条款见 `contracts/readability/standard.json`（RD-01…RD-12）。
+- **一页终审卡**必须回答：目标、范围边界、关键约束、如何验收、最大风险/未决项，并附独立评审证据表。
+- **返工率**：`R_rework = W / H`，目标 `R_post ≤ R_baseline / 100`。
+- 未冻结 measured 基线、样本不足、Wilson 95% 上限未低于目标或缺少盲审一致性时，`claimedRework100xSupported=false`，不得宣称已达到 1/100。
