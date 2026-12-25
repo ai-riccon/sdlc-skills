@@ -33,7 +33,7 @@
 
 ## 2. 文件级处置摘要（按主题）
 
-完整 119+ 行工作区状态见附录 `docs/reports/sdlc-skills-v2.1.0-changed-files.txt`（由 `git status --short` 生成）。核心处置：
+完整 119+ 行工作区状态见附录 `docs/reports/archive/sdlc-skills-v2.1.0-changed-files.txt`（由 `git status --short` 生成）。核心处置：
 
 | 主题 | 文件 | 处置 | 依据与影响 |
 |---|---|---|---|
@@ -115,7 +115,7 @@
 
 ## 6. 方案 §9.2 组织拍板结果（2026-12-24 已生效）
 
-> 项目负责人已确认：七项全部采用推荐默认。完整决策记录与生效后组织动作见 [`docs/governance/org-decisions-v2.1.md`](../governance/org-decisions-v2.1.md)。
+> 项目负责人已确认：七项全部采用推荐默认。完整决策记录与生效后组织动作见 [`docs/governance/org-decisions-v2.1.md`](../../governance/org-decisions-v2.1.md)。
 
 | # | 议题 | 拍板结论（已生效） | 落实位置 |
 |---|---|---|---|
@@ -168,10 +168,10 @@ cd tools/gate; npm test
 
 ## 8. 漂移与一致性核对
 
-- **工作区与远端**：v2.1.0 变更已提交并推送至 `origin/main`；`origin = https://github.com/ai-riccon/sdlc-skills.git`；变更文件全量清单见 `docs/reports/sdlc-skills-v2.1.0-changed-files.txt`（由提交前 `git status --short` 生成，相对基线 `287e04377d5812db06d198fdd9ba76b07850a69e`）。§9.2 七项组织拍板已记录于 `docs/governance/org-decisions-v2.1.md`。
+- **工作区与远端**：v2.1.0 变更已提交并推送至 `origin/main`；`origin = https://github.com/ai-riccon/sdlc-skills.git`；变更文件全量清单见 `docs/reports/archive/sdlc-skills-v2.1.0-changed-files.txt`（由提交前 `git status --short` 生成，相对基线 `287e04377d5812db06d198fdd9ba76b07850a69e`）。§9.2 七项组织拍板已记录于 `docs/governance/org-decisions-v2.1.md`。
 - **版本一致性**：`contracts/meta.json`、`manifest.yaml`、`tools/gate/package.json` 均为 `2.1.0`；`verify-kit.ps1` 版本一致通过。
 - **生成链/kit**：`generate.mjs --check` 59 产物零漂移；`verify-kit.ps1` 通过；kit 内 `sdlc-gate.cjs`/`sdlc-context.cjs` 已随最终 `npm run build` 更新。
-- **文档与代码一致性**：`check-consistency.mjs` 0 violation；`docs/reports/sdlc-skills-v2.1.0-changed-files.txt` 为当前 `git status` 真实快照；本报告不将人类试点/v3 写迁移/真实 LLM 召回标为已完成。
+- **文档与代码一致性**：`check-consistency.mjs` 0 violation；`docs/reports/archive/sdlc-skills-v2.1.0-changed-files.txt` 为当前 `git status` 真实快照；本报告不将人类试点/v3 写迁移/真实 LLM 召回标为已完成。
 - **已知未同步/遗留**：`CR-CLOSURE-EVIDENCE` 以 `contracts/rules.json` 的 `ruleAliases` 登记（canonical=`EXEC-CR-GATE`，v3.0 再拆独立 rule_id，不破坏 38 规则变异基线）；真实人类可读性试点与 measured 组织基线未采集（仅有明确标注 synthetic-only 的模拟验证）；第三方 Agent adapter 未实机登记；`mutation-run.log` 为中间日志，最终以 `mutation-run-final.log`（及补缺轮 `mutation-run-final2.log` 若通过）/ `mutation-report.json` 为准。
 
 ---
@@ -229,4 +229,4 @@ cd tools/gate; npm test
 - 工具：`scripts/install-role-bundle.ps1`、`scripts/collect-readability-pilot.mjs`、`scripts/rehearse-v3-migration.mjs`、`scripts/run-simulated-evals.mjs`、`scripts/run-pilot-converge-closure.mjs`、`scripts/run-runner-equivalence.mjs`、`scripts/verify-dist-src.mjs`
 - 契约/模板/CI：`contracts/docs/types.json`、`contracts/conventions/status-machines.json`、`sdlc-install/assets/kit/docs/00-governance/templates/review-prompt.md`、`.github/workflows/ci.yml`、`.gitlab-ci.yml`
 - 数据/证据：`evals/golden/role-workflow-readability-v2.json`、`contracts/grilling/questions.json`、`evals/reports/wp14-v3-rehearsal-report.json`、`evals/reports/readability-pilot-simulated.json`、`evals/reports/rework-baseline-simulated.json`、`evals/reports/pilot-converge-closure.json`、`evals/reports/runner-equivalence-report.json`、`evals/reports/test-pack-v21.log`
-- 完整工作区文件清单：`docs/reports/sdlc-skills-v2.1.0-changed-files.txt`
+- 完整工作区文件清单：`docs/reports/archive/sdlc-skills-v2.1.0-changed-files.txt`

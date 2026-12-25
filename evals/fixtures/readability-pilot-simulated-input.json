@@ -315,7 +315,7 @@
     "simulated": true
   },
   {
-    "doc_id": "docs/reports/sdlc-skills-v2.1-audit-checklist.md",
+    "doc_id": "docs/reports/archive/sdlc-skills-v2.1-audit-checklist.md",
     "reader_id": "sim-reader-1",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,
@@ -336,7 +336,7 @@
     "simulated": true
   },
   {
-    "doc_id": "docs/reports/sdlc-skills-v2.1-audit-checklist.md",
+    "doc_id": "docs/reports/archive/sdlc-skills-v2.1-audit-checklist.md",
     "reader_id": "sim-reader-2",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,
@@ -357,7 +357,7 @@
     "simulated": true
   },
   {
-    "doc_id": "docs/reports/sdlc-skills-v2.1-audit-checklist.md",
+    "doc_id": "docs/reports/archive/sdlc-skills-v2.1-audit-checklist.md",
     "reader_id": "sim-reader-3",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,
@@ -378,7 +378,7 @@
     "simulated": true
   },
   {
-    "doc_id": "docs/reports/sdlc-skills-v2.1.0-implementation-report.md",
+    "doc_id": "docs/reports/archive/sdlc-skills-v2.1.0-implementation-report.md",
     "reader_id": "sim-reader-1",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,
@@ -399,7 +399,7 @@
     "simulated": true
   },
   {
-    "doc_id": "docs/reports/sdlc-skills-v2.1.0-implementation-report.md",
+    "doc_id": "docs/reports/archive/sdlc-skills-v2.1.0-implementation-report.md",
     "reader_id": "sim-reader-2",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,
@@ -420,7 +420,7 @@
     "simulated": true
   },
   {
-    "doc_id": "docs/reports/sdlc-skills-v2.1.0-implementation-report.md",
+    "doc_id": "docs/reports/archive/sdlc-skills-v2.1.0-implementation-report.md",
     "reader_id": "sim-reader-3",
     "reading_seconds": 45,
     "reading_seconds_baseline": 90,

@@ -19,7 +19,7 @@
 | 运行工具无关 0→1 演示 | [examples/0to1-demo/README.md](examples/0to1-demo/README.md) | `run-demo.mjs` 5 项能力演示；`run-full-flow.mjs` 完整 G0–G8 全链沙箱演练 |
 | 参与维护/改契约/跑评测 | [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/README.md](docs/README.md) |
 | 看 v3.0.0 变更清单/验证结果/剩余风险 | [docs/reports/sdlc-skills-v3.0.0-release-report.md](docs/reports/sdlc-skills-v3.0.0-release-report.md) |
-| 看 2.1.0 落实与验证证据 | [docs/reports/sdlc-skills-v2.1.0-implementation-report.md](docs/reports/sdlc-skills-v2.1.0-implementation-report.md) |
+| 看 2.1.0 落实与验证证据 | [docs/reports/archive/sdlc-skills-v2.1.0-implementation-report.md](docs/reports/archive/sdlc-skills-v2.1.0-implementation-report.md) |
 
 ## 30 秒版本
 
