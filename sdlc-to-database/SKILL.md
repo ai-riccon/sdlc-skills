@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-database
 description: 按 MySQL 契约编写数据库设计（表名、字段精度、索引、逻辑删除 delete_token 方案与回滚）。当用户要求设计表结构、数据字典、DDL 或索引时触发。
-version: "2.1.6"
+version: "3.0.0"
 ---
 
 # 数据库设计编写（DB）
 
-> 契约生成 pack 2.1.6/kit 2.1.6/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 3.0.0/kit 3.0.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 

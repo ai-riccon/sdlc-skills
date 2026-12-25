@@ -1,7 +1,7 @@
 {
   "schema_version": "v21-eval/v1",
-  "pack_version": "2.1.6",
-  "generated_at": "2026-12-24T23:54:32.342Z",
+  "pack_version": "3.0.0",
+  "generated_at": "2026-12-25T01:54:50.190Z",
   "evalMode": "deterministic-offline",
   "toolBinding": "none",
   "summary": {
@@ -44,7 +44,7 @@
       "id": "CONVERGE-SEMANTIC",
       "name": "converge 识别 missing/partial 并产出 append-only 修复任务",
       "pass": true,
-      "detail": "gap_count=3; classes=missing,partial; repair=.sdlc/converge/repair-task-20261224235424-bb0cb4d6.md",
+      "detail": "gap_count=3; classes=missing,partial; repair=.sdlc/converge/repair-task-20261225015445-bb0cb4d6.md",
       "evidence": {
         "gaps": [
           {
@@ -123,7 +123,7 @@
         "claim_blockers": [
           "基线未冻结/缺失完整性校验（baseline_id/r_baseline/source/frozen_at/frozen_commit/integrity_sha256）",
           "基线来源必须是 measured（当前=缺失）；模拟/估算基线不得用于 100× 宣称",
-          "基线文件不存在：C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-v21-eval-Y30RKN\\.sdlc\\metrics\\rework-baseline.json",
+          "基线文件不存在：C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-v21-eval-9oX6MD\\.sdlc\\metrics\\rework-baseline.json",
           "缺少基线 R_baseline",
           "样本量不足：零事件双侧 95% Wilson 至少需 H>null",
           "Wilson 95% 上限 0.905469 未低于目标 null",
@@ -156,7 +156,7 @@
             "删除 v3 新增目录（仅限迁移清单中列出的路径），保留 .sdlc/audit 与 .sdlc/archive 证据",
             "运行 sdlc-gate check 与 npm test 验证回滚后一致"
           ],
-          "note": "2.1.x 版本仅提供 v3 迁移就绪预演（dry-run），不写盘；确认迁移须升级到提供 v3 writer 的版本并先备份。"
+          "note": "v3.0.0 仅提供 v3 迁移就绪预演（dry-run），不写盘；执行迁移须升级到提供 v3 writer 的版本（计划 v3.1）并先按 backupCommand 备份。"
         }
       }
     },
@@ -221,10 +221,10 @@
       "id": "DOCS-SPLIT",
       "name": "根 README 压缩为入口索引（<20KB），quickstart/cli/playbooks/migration 文档齐备",
       "pass": true,
-      "detail": "missing=0; readmeBytes=3870",
+      "detail": "missing=0; readmeBytes=4272",
       "evidence": {
         "missingDocs": [],
-        "readmeBytes": 3870
+        "readmeBytes": 4272
       }
     },
     {
@@ -243,7 +243,7 @@
             "ok": true
           },
           {
-            "step": "2b-v3-write-refused-in-2.1.x",
+            "step": "2b-v3-write-refused",
             "ok": true
           },
           {
@@ -300,7 +300,7 @@
             "partial"
           ],
           "repair_tasks": [
-            ".sdlc/converge/repair-task-20261224182013-c162510d.md"
+            ".sdlc/converge/repair-task-20261225015139-c162510d.md"
           ]
         },
         "second": {
@@ -406,7 +406,7 @@
           "minValidRule": "LINT-TEMPLATE-VERSION",
           "p0RulesBelow100": []
         },
-        "generated_at": "2026-12-24T18:24:36.556Z"
+        "generated_at": "2026-12-25T01:54:28.106Z"
       }
     }
   ],

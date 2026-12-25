@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-release
 description: 编写发布计划/发布单（RELEASE），核对上游 TR 准出结论、CR 结清、回滚预案与上线检查。当用户要求制定发布计划、上线准出说明时触发。
-version: "2.1.6"
+version: "3.0.0"
 ---
 
 # 发布计划与上线准出（RELEASE）
 
-> 契约生成 pack 2.1.6/kit 2.1.6/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 3.0.0/kit 3.0.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
@@ -46,7 +46,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-rele
 - ITER：`iteration-plan-template.md`（`^[a-z0-9.-]+-iteration-plan\.md$`；必填：迭代编号）
 
 **硬约束要点**：
-- 编号正则：RELEASE ``、ITER `(ITER-[A-Za-z0-9-]+|v\d+\.\d+(\.\d+)?)`。`TRACE-TR-RELEASE-STATE` 强制 TR 有效且结论为通过。
+- 编号正则：RELEASE `v\d+\.\d+(\.\d+)?`、ITER `ITER-[A-Za-z0-9-]+`。`TRACE-TR-RELEASE-STATE` 强制 TR 有效且结论为通过。
 - 上线门禁 `pre-release` 须 0 error；追溯矩阵 17 项检查结论须全为「是/不适用」。
 - 回滚预案写明触发指标、执行人；不可逆 DDL 写前向修复策略。
 

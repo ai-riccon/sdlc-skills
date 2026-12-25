@@ -1,4 +1,4 @@
-# sdlc-skills v2.1.6
+# sdlc-skills v3.0.0
 
 技术部门用一套 **Agent 工具无关** 的契约与确定性门禁，驱动任意 Agent 完成软件从 0 到 1 交付：角色可验证、任务启动可拒绝、阶段可交接、关键节点可独立评审、交付物可读可追溯、返工可度量。
 
@@ -12,10 +12,11 @@
 | 理解 R1–R10、评审与签批 | [docs/user-guide/roles-and-review-v2.1.md](docs/user-guide/roles-and-review-v2.1.md) |
 | 评估推广边界/最小团队/声明性字段/异栈适配 | [docs/user-guide/adoption-boundaries.md](docs/user-guide/adoption-boundaries.md) |
 | 从 v2.0 升级到 v2.1 | [docs/migration/v2-to-v2.1.md](docs/migration/v2-to-v2.1.md) |
-| 了解 v2.1 → v3.0 迁移 | [docs/migration/v2.1-to-v3.0.md](docs/migration/v2.1-to-v3.0.md) |
+| 了解 v2.1 → v3.0 升级与破坏性变更 | [docs/migration/v2.1-to-v3.0.md](docs/migration/v2.1-to-v3.0.md) |
 | 接 Claude Code/Codex/Cursor/OpenCode 等 | [adapters/README.md](adapters/README.md) |
 | 运行工具无关 0→1 演示 | [examples/0to1-demo/README.md](examples/0to1-demo/README.md) | `run-demo.mjs` 5 项能力演示；`run-full-flow.mjs` 完整 G0–G8 全链沙箱演练 |
 | 参与维护/改契约/跑评测 | [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/README.md](docs/README.md) |
+| 看 v3.0.0 变更清单/验证结果/剩余风险 | [docs/reports/sdlc-skills-v3.0.0-release-report.md](docs/reports/sdlc-skills-v3.0.0-release-report.md) |
 | 看 2.1.0 落实与验证证据 | [docs/reports/sdlc-skills-v2.1.0-implementation-report.md](docs/reports/sdlc-skills-v2.1.0-implementation-report.md) |
 
 ## 30 秒版本
@@ -38,7 +39,7 @@ pwsh -NoProfile -File scripts/install-role-bundle.ps1 -Role R6 -TargetDir D:\tmp
 - **阶段与证据**：G0–G8 阶段门 + handoff 哈希交接；JUnit 必须绑定 commit/CI；CR 关闭必须有落地与传播证据；`converge` 不得以 checkbox 当完成证据。
 - **可读性**：12 维 `contracts/readability/standard.json` + 逐章节 `contracts/docs/section-specs.json` + 一页 `review-card`。
 - **返工度量**：`R=W/H`、`FPY`、`LPH`、Wilson 95% 上限与冻结基线；无 measured 基线时 `claimedRework100xSupported=false`，不虚报 1/100。
-- **版本**：当前 `2.1.6`，`templateVersion=v2.1`。v3.0 破坏性清理只提供 `migrate --to v3 --dry-run` 就绪预演，2.1.x 拒绝写盘。
+- **版本**：当前 `3.0.0`，`templateVersion=v2.1`（模板契约未变，既有文档 `template_version` 继续有效）。v3.0.0 相对 v2.1.6 的破坏性变更、升级步骤与 v3.1 延后项见 [docs/migration/v2.1-to-v3.0.md](docs/migration/v2.1-to-v3.0.md)；`migrate --to v3` 仍只提供 dry-run 就绪预演（`--write` fail-closed，writer 计划在 v3.1）。
 
 ## 文档索引与目录
 

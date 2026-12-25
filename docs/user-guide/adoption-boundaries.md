@@ -59,7 +59,7 @@
 截至本版本，以下**真实世界证据仍未采集**，仓库仅提供采集工具/模拟链路与门禁，模拟报告均显式标注 `synthetic`/`is_real_human_pilot=false`，不得当作实测结论：
 
 1. **真实 0→1 试点项目**：至少 1 个真实项目按 G0–G8 跑通并留存 JUnit/评审/交付证据；
-2. **measured 返工基线**：`rework-baseline --freeze`（`source=measured`）并在 ≥2 次发布/4 周窗口内复核；
+2. **measured 返工基线**：`rework-baseline --id <基线ID> --r-baseline <0-1> --h <H_b> --w <W_b> --source measured --commit <冻结提交> [--out <文件>]`（无 `--freeze` 参数，`--source` 必须为 `measured`）并在 ≥2 次发布/4 周窗口内复核；
 3. **真人可读性试点**：≥30 份文档 × 每份 ≥3 名真实读者，正确率/阅读耗时达到门槛；
 4. **目标 Agent 工具 adapter 实机验收**：至少 1 个第三方工具完成五项隔离能力验证并登记 `verified: true`；
 5. **CI 外部审计锚点**：流水线配置 `SDLC_AUDIT_ANCHOR_FILE` 到仓库外不可写路径并执行 `audit push`；

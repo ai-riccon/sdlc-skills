@@ -578,7 +578,7 @@ if ($Json) {
     $postErrors | Select-Object -First 20 | ForEach-Object { Write-Output ("  - " + $_['file'] + " [" + $_['rule_id'] + "] " + $_['message']) }
     if ($needAction) {
         Write-Output "  [ACTION REQUIRED, exit 3] kit 文件已就位，但上述文档违规或迁移后退回评审项需处理后重新评审与真人 approve。"
-        Write-Output "  签发流程（仅限 requiresApprovalSignature=true 的 16 类文档）：node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档> --reviewer <模型或评审人标识> -> Critic 独立评审 -> review-submit --file <文档> --report <critic.json> -> approve --file <文档> --signer <owners.yaml 登记真人姓名>（CR/DELIVERY/TC/BUG 走各自非 approve 闭环，REVIEW 由 review-submit 自动生成）"
+        Write-Output "  签发流程（仅限 requiresApprovalSignature=true 的 16 类文档）：node docs/00-governance/scripts/sdlc-gate.cjs review-self --file <文档> --role <R#> --actor <作者> -> review-prepare --file <文档> --skill <技能名> --role <R#> --actor <作者> --run <Run Lease id> -> Critic 独立评审 -> review-submit --file <文档> --report <critic.json> --role <R#> -> review-card --file <文档> -> approve --file <文档> --signer <actors.yaml 登记的非作者真人姓名> --role <R#> --signature <签名文件|base64>（CR/DELIVERY/TC/BUG 走各自非 approve 闭环，REVIEW 由 review-submit 自动生成）"
     } else {
         Write-Output '  [OK] 升级完成且 v2.0 门禁无 error（exit 0）。'
     }

@@ -112,7 +112,7 @@
       "severity": "error",
       "tier": "P0",
       "exitCode": 1,
-      "title": "签字人为 owners.yaml 注册自然人，拒绝 TO/R1 等角色代码、拒绝自签与非法日期"
+      "title": "签字人为 actors.yaml 注册自然人（legacy 兼容 owners.yaml），拒绝 TO/R1 等角色代码、拒绝自签与非法日期"
     },
     {
       "id": "API-OPENAPI-PARSE",
@@ -453,6 +453,256 @@
       "exitCode": 1,
       "title": "v2.1 治理闭环规则（E2E/场景测试覆盖，不计入 38 条规则电池基线）",
       "verification": "e2e"
+    }
+  ],
+  "processRules": [
+    {
+      "id": "APPROVAL-AGENT-FORBIDDEN",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "Agent 会话或 kind:agent actor 不得发起/充当人类签发",
+      "verification": "engine"
+    },
+    {
+      "id": "APPROVAL-SIGNATURE-INVALID",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "人类签发签名验签失败（载荷或公钥不匹配）",
+      "verification": "engine"
+    },
+    {
+      "id": "APPROVAL-SIGNATURE-REQUIRED",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "签发必须提供可验证的人类签名与合格签发人（actors.yaml + public_key）",
+      "verification": "engine"
+    },
+    {
+      "id": "AUDIT-ANCHOR-MISMATCH",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "审计事件链与仓库外锚点不一致（疑似整链自洽重写）",
+      "verification": "engine"
+    },
+    {
+      "id": "AUDIT-CHAIN-BROKEN",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "审计事件哈希链断裂（事件被删除、篡改或乱序）",
+      "verification": "engine"
+    },
+    {
+      "id": "CONVERGE-CLEAN",
+      "severity": "error",
+      "tier": "P2",
+      "exitCode": 1,
+      "title": "converge 收敛审计通过（0 缺口，仅作为通过标记）",
+      "verification": "engine"
+    },
+    {
+      "id": "CONVERGE-GAPS-OPEN",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "converge 发现未收敛缺口并生成 append-only 修复任务",
+      "verification": "engine"
+    },
+    {
+      "id": "EXCEPTION-AGENT-FORBIDDEN",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "例外登记与批准不得由 Agent 发起",
+      "verification": "engine"
+    },
+    {
+      "id": "EXCEPTION-EXPIRED",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "例外已过期，不得继续支撑放行",
+      "verification": "engine"
+    },
+    {
+      "id": "EXCEPTION-INVALID",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "例外登记结构非法（缺字段或枚举非法）",
+      "verification": "engine"
+    },
+    {
+      "id": "EXCEPTION-NO-COMPENSATING-TASK",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "例外缺少补偿任务或等价缓解证据",
+      "verification": "engine"
+    },
+    {
+      "id": "EXCEPTION-SIGNATURE-INVALID",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "例外批准签名验签失败",
+      "verification": "engine"
+    },
+    {
+      "id": "EXCEPTION-SIGNATURE-REQUIRED",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "例外批准必须提供人类签名",
+      "verification": "engine"
+    },
+    {
+      "id": "EXEC-CMD-DENIED",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "执行命令被拒绝（不在允许清单或越权）",
+      "verification": "engine"
+    },
+    {
+      "id": "EXEC-CONSTITUTION-CHECK",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "开工前 Constitution Check 未通过（缺少项目级原则）",
+      "verification": "engine"
+    },
+    {
+      "id": "EXEC-RETRY-LIMIT",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "同一执行动作重试次数超过上限",
+      "verification": "engine"
+    },
+    {
+      "id": "EXEC-TASK-BLOCKED",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "任务处于阻断态（未结 CR、上游未生效或写域越界）",
+      "verification": "engine"
+    },
+    {
+      "id": "GATE-ARGS-UNKNOWN",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "CLI 参数未知或组合非法（fail-closed，exit 2）",
+      "verification": "engine"
+    },
+    {
+      "id": "REVIEW-CARD-TOO-LONG",
+      "severity": "error",
+      "tier": "P2",
+      "exitCode": 1,
+      "title": "人类终审卡超过行数上限（关键内容必须在前两屏）",
+      "verification": "engine"
+    },
+    {
+      "id": "REVIEW-PREPARE-FAILED",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "独立评审准备失败（评审包构建失败或预评审哈希不一致）",
+      "verification": "engine"
+    },
+    {
+      "id": "REVIEW-REJECTED",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "独立评审结论为 reject",
+      "verification": "engine"
+    },
+    {
+      "id": "REVIEW-REQUEST-MISSING",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "提交评审结果缺少对应 request（轮次或请求不匹配）",
+      "verification": "engine"
+    },
+    {
+      "id": "REVIEW-SCHEMA-INVALID",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "Critic 结果不符合 critic-result/v2.1 Schema",
+      "verification": "engine"
+    },
+    {
+      "id": "REVIEW-SELF-FAILED",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "作者自检未通过或自检记录非法",
+      "verification": "engine"
+    },
+    {
+      "id": "REVIEW-SELF-INVALID-TARGET",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "自检目标非法（不可签发类型或路径越界）",
+      "verification": "engine"
+    },
+    {
+      "id": "REVIEW-SUBMIT-REJECTED",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "评审提交被拒绝（机器门禁、轮次或隔离校验未通过）",
+      "verification": "engine"
+    },
+    {
+      "id": "ROLE-UNAUTHORIZED",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "角色未获授权启动该技能或装配该上下文",
+      "verification": "engine"
+    },
+    {
+      "id": "ROLE-UNAUTHORIZED-DOC",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "角色未获授权起草该文档类型",
+      "verification": "engine"
+    },
+    {
+      "id": "ROLE-UNAUTHORIZED-REVIEW",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "角色未获授权担任该文档类型的评审人",
+      "verification": "engine"
+    },
+    {
+      "id": "TRACE-EVIDENCE-COMMIT-MISMATCH",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "追溯证据登记的 commit 与当前仓库状态不一致",
+      "verification": "engine"
+    },
+    {
+      "id": "TRACE-JUNIT-UNATTESTED",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "JUnit 证据缺少可核验来源声明（无法证明真实执行）",
+      "verification": "engine"
     }
   ]
 }

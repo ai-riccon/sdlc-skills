@@ -1665,8 +1665,8 @@ export function runMigrate(opts: MigrateOptions): MigrateReport {
     for (const rel of ['contracts/roles/roles.json', '.sdlc/reviews', '.sdlc/approvals', '.sdlc/handoffs', '.sdlc/metrics/rework-events.jsonl']) {
       if (fs.existsSync(path.join(repoRoot, rel))) legacySignals.push(rel);
     }
-    const executable = false; // 2.1.x stays v2-compatible; v3 writer ships only with a future major release
-    if (write) warnings.push('migrate --to v3 在 2.1.x 仅支持 --dry-run 预演；禁止写盘以保护 v2 兼容性');
+    const executable = false; // v3.0.0 仍不提供 v3 writer（延后至 v3.1）；本版本仅提供只读就绪预演
+    if (write) warnings.push('migrate --to v3 在 v3.0.0 仅支持 --dry-run 预演；v3 writer 延后至 v3.1，禁止写盘以保护既有项目数据');
     v3Readiness = {
       requested: true,
       executable,
@@ -1684,7 +1684,7 @@ export function runMigrate(opts: MigrateOptions): MigrateReport {
         '删除 v3 新增目录（仅限迁移清单中列出的路径），保留 .sdlc/audit 与 .sdlc/archive 证据',
         '运行 sdlc-gate check 与 npm test 验证回滚后一致',
       ],
-      note: '2.1.x 版本仅提供 v3 迁移就绪预演（dry-run），不写盘；确认迁移须升级到提供 v3 writer 的版本并先备份。',
+      note: 'v3.0.0 仅提供 v3 迁移就绪预演（dry-run），不写盘；执行迁移须升级到提供 v3 writer 的版本（计划 v3.1）并先按 backupCommand 备份。',
     };
   }
   return {

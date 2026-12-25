@@ -42,6 +42,10 @@ sdlc-gate-windows:
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - node scripts/verify-supply-chain.mjs
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - node scripts/check-rule-registry.mjs
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - node scripts/sync-kit-contracts.mjs --check
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - Set-Location tools/gate
     - node --test --test-concurrency=1 test/*.test.mjs
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -51,10 +55,6 @@ sdlc-gate-windows:
     - node test/mutation.mjs --out $mutOut
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - Set-Location ../..
-    - node evals/run-golden-eval.mjs
-    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    - node evals/run-v21-eval.mjs
-    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - node scripts/rehearse-v3-migration.mjs
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - node scripts/run-simulated-evals.mjs
@@ -62,6 +62,14 @@ sdlc-gate-windows:
     - node scripts/run-pilot-converge-closure.mjs
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - node scripts/run-runner-equivalence.mjs
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    # 先删除入库的旧评测报告，杜绝 v21-eval 读取过期报告
+    - Remove-Item -Force -ErrorAction SilentlyContinue evals/reports/golden-eval-report.json, evals/reports/v21-eval-report.json
+    - node evals/run-golden-eval.mjs
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - node evals/run-v21-eval.mjs
+    - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - node -e "const fs=require('fs');const meta=JSON.parse(fs.readFileSync('contracts/meta.json','utf8'));for(const f of ['evals/reports/golden-eval-report.json','evals/reports/v21-eval-report.json']){if(!fs.existsSync(f)){console.error('缺少本次生成的评测报告：'+f);process.exit(1)}const d=JSON.parse(fs.readFileSync(f,'utf8'));const v=d.pack_version??d.packVersion;if(String(v)!==String(meta.packVersion)){console.error('评测报告版本过期：'+f+' = '+v);process.exit(1)}}console.log('评测报告新鲜度校验通过：pack '+meta.packVersion);"
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     - node -e "const p=require('./evals/reports/wp14-v3-rehearsal-report.json'); const v=require('./evals/reports/v21-eval-report.json'); const m=require('./evals/reports/mutation-report.json'); if(!p.ok || !v.summary?.ok || !m.passed){console.error('report gate failed'); process.exit(1)} console.log('CI report gate:', v.summary.passed+'/'+v.summary.total, 'mutation', m.summary.overallKillRatePct+'%');"
     - if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

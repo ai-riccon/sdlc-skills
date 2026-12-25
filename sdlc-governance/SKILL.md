@@ -1,23 +1,23 @@
 ---
 name: sdlc-governance
 description: 维护追溯矩阵、角色词典与例外治理，组织隔离 Critic 评审并输出质量度量看板（不代写业务规格内容）。当用户要求检查追溯矩阵、审计评审独立性、统计 self-review 占比或算 EDD 时触发。
-version: "2.1.6"
+version: "3.0.0"
 ---
 
 # SDLC 治理与追溯（sdlc-governance）
 
-> 契约生成 pack 2.1.6/kit 2.1.6/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 3.0.0/kit 3.0.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
-- 触发：全库追溯矩阵 17 项检查、孤立/幽灵编号排查；组织独立评审（review-pack / review-submit）；owners.yaml 登记审计、CR/BUG 归因闭环与质量度量。
+- 触发：全库追溯矩阵 17 项检查、孤立/幽灵编号排查；组织独立评审（review-prepare / review-submit）；actors.yaml 登记审计、CR/BUG 归因闭环与质量度量。
 - 不触发：代写某份 PRD/API/DB 正文（交对应领域技能）；替真人签发或批准 CR 结论。
 
 ## 2. 角色与上下游职责边界
 
 - 主责：维护追溯图、角色与评审纪律，组织独立 Critic 与度量
 - 启动授权：仅 R10 可在新会话执行本技能；角色权限唯一事实源为 `contracts/roles/permissions.json`，越权由 `context build` 拒绝并零写盘。
-- 上游：全量受管文档受管字段、`.sdlc/owners.yaml`、角色登记表
+- 上游：全量受管文档受管字段、`.sdlc/actors.yaml`、角色登记表
 - 下游：全体 SDLC 技能与项目负责人
 - 红线：追溯只认 frontmatter 与受管表格字段，正文备注提及编号不算追溯；禁把活文档口头“是”当证据
 - 状态：只写 `draft`（`in_review` 由 `review-submit` 写入）；禁手写 `effective`、代签、改头部摘要行。
@@ -41,7 +41,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-governa
 
 ## 4. 产出契约与模板入口
 
-- 不直接产出受管业务规格文档；评审报告由 `review-submit` 自动生成。角色登记：`.sdlc/roles.yaml`，签发白名单：`.sdlc/owners.yaml`。
+- 不直接产出受管业务规格文档；评审报告由 `review-submit` 自动生成。角色登记：`.sdlc/roles.yaml`，签发人注册表：`.sdlc/actors.yaml`（严格模式唯一事实源；仅 legacy 兼容项目使用 `.sdlc/owners.yaml`）。
 
 **硬约束要点**：
 - 追溯矩阵 `docs/00-governance/traceability-matrix.md` 固定 16 列（末列「证据」）、锚点 `traceability-main`、17 项检查精确匹配且结论只能「是/不适用」。

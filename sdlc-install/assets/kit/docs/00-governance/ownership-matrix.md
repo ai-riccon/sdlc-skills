@@ -64,7 +64,7 @@
 
 ## 3. 交接信号
 
-下游角色不催人，只看状态位。上游 frontmatter `status: effective`（正文摘要行“状态/文档状态”对应为“已生效”）且带有完整 `approval` 签发块、与独立 `REVIEW` 报告哈希绑定、上游切片新鲜（未触发 `UPSTREAM-STALE`）才视为交付完成；未生效文档不得作为下游实施输入。`status: effective` 与 `approval` 只能由 `.sdlc/owners.yaml` 登记的自然人签发人执行 `sdlc-gate approve` 七步校验通过后原子写入（禁止自签、禁止角色代号签字、禁止手改头部“评审/确认”或状态字段）。
+下游角色不催人，只看状态位。上游 frontmatter `status: effective`（正文摘要行“状态/文档状态”对应为“已生效”）且带有完整 `approval` 签发块、与独立 `REVIEW` 报告哈希绑定、上游切片新鲜（未触发 `UPSTREAM-STALE`）才视为交付完成；未生效文档不得作为下游实施输入。`status: effective` 与 `approval` 只能由 `.sdlc/actors.yaml` 登记的 `kind: human` 自然人签发人执行 `sdlc-gate approve --signature` 七步校验通过后原子写入（legacy 兼容项目才读 `.sdlc/owners.yaml`；禁止自签、禁止角色代号签字、禁止手改头部“评审/确认”或状态字段）。
 
 | 上游产出 | 生效后解锁的下游动作 | 接收方 |
 |---|---|---|

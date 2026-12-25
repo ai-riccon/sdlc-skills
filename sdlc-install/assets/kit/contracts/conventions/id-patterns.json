@@ -22,7 +22,8 @@
   "CR": "CR-\\d{8}-\\d{3}",
   "INCIDENT": "INC-\\d{8}-\\d{2}",
   "SECURITY": "SEC-\\d{8}-\\d{2}",
-  "ITER": "(ITER-[A-Za-z0-9-]+|v\\d+\\.\\d+(\\.\\d+)?)",
+  "ITER": "ITER-[A-Za-z0-9-]+",
+  "RELEASE": "v\\d+\\.\\d+(\\.\\d+)?",
   "REVIEW": "REVIEW-\\d{8}-\\d{3}",
   "EXCEPTION": "EX-\\d{4}-\\d{3}"
 }

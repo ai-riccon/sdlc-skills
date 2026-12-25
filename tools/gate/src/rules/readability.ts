@@ -48,6 +48,17 @@ function checkDiagramLimit(body: string): { ok: boolean; reason: string } {
   return { ok: true, reason: `Mermaid ${blocks.length} 图均不超过 12 节点` };
 }
 
+function detectFillerHits(body: string): string[] {
+  const fingerprints = (READABILITY.genericFillerFingerprints || []).filter((fp: string) => body.includes(fp));
+  // v3.0.0：补齐模板实际填充句式（正则），避免「指纹与模板脱节导致 DOC-FILLER-ZERO 永不触发」。
+  const patterns = (READABILITY.genericFillerPatterns || [])
+    .map((src: string) => { try { return new RegExp(src); } catch { return null; } })
+    .filter((re: RegExp | null): re is RegExp => Boolean(re))
+    .filter((re: RegExp) => re.test(body))
+    .map((re: RegExp) => re.source);
+  return [...fingerprints, ...patterns];
+}
+
 export function scoreReadability(doc: Doc): ReadabilityScore {
   const body = String(doc.body || '');
   const preH2 = body.split(/^##\s+/m)[0] || '';
@@ -55,7 +66,7 @@ export function scoreReadability(doc: Doc): ReadabilityScore {
   const excludedSummary = ['REVIEW', 'TC', 'BUG'].includes(String(doc.type));
   const sections = (doc.h2 || []) as any[];
   const nonEmptySections = sections.filter((s: any) => meaningfulText(s.inner).length >= 4);
-  const fillerHits = (READABILITY.genericFillerFingerprints || []).filter((fp: string) => body.includes(fp));
+  const fillerHits = detectFillerHits(body);
   const hasFill = /\{\{\s*fill\s*:/i.test(body);
   const summaryLines = (preH2.match(/^.*决策摘要.*$/m) || [''])[0].split(/\n/).filter(Boolean);
   const hasSummary = excludedSummary || summaryLines.length > 0;
@@ -125,7 +136,7 @@ export function runReadabilityRules(ctx: RepoContext, docsToCheck: Doc[]): Findi
     if (!doc || doc.unrecognized || !doc.type) continue;
     if (['REVIEW', 'BUG'].includes(doc.type)) continue;
     const body = String(doc.body || '');
-    const fillerHits = (READABILITY.genericFillerFingerprints || []).filter((fp: string) => body.includes(fp));
+    const fillerHits = detectFillerHits(body);
     if (fillerHits.length > 0 || /\{\{\s*fill\s*:/i.test(body)) {
       out.push(finding('DOC-FILLER-ZERO', doc.relPath, 1, `检测到通用填充句或未替换 fill 指令（${fillerHits.length ? fillerHits.join('；') : 'fill:'}）：必须替换为本类型/本节具体内容或明确“不涉及+理由”`));
     }

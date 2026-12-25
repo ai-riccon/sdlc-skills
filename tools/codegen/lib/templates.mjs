@@ -360,9 +360,16 @@ export function renderTemplateMarkdown(typeKey, contractsBundle, opts = {}) {
     }
 
     const secTables = spec.tables.filter(t => t.section === sec);
-    const inferred = secSpec
-      ? `本节填写「${sec.replace(/^\d+\.\s*/, '')}」的确定事实；必填：${secSpec.required_fields.slice(0, 5).join('、')}。`
-      : `本节填写「${sec.replace(/^\d+\.\s*/, '')}」的确定事实与证据。`;
+    const secTitle = sec.replace(/^\d+\.\s*/, '');
+    // 模板默认输出「填写指引」（作者必须替换；v3.0.0 起 DOC-FILLER-ZERO 会识别该句式）。
+    // 测试夹具/示例可传 fillGuidance=true 渲染为已填写的示例正文，保证干净基线仍为 0 findings。
+    const guidanceProse = secSpec
+      ? `本节填写「${secTitle}」的确定事实；必填：${secSpec.required_fields.slice(0, 5).join('、')}。`
+      : `本节填写「${secTitle}」的确定事实与证据。`;
+    const filledProse = secSpec
+      ? `本节给出「${secTitle}」的确定事实与可核对证据：已按契约填写 ${secSpec.required_fields.slice(0, 5).join('、')}，编号、路径与引用均可追溯（示例数据）。`
+      : `本节给出「${secTitle}」的确定事实与可核对证据，编号、路径与引用均可追溯（示例数据）。`;
+    const inferred = opts.fillGuidance ? filledProse : guidanceProse;
     const prose = secProseMap[sec]
       || (sec.includes('变更记录') || sec.includes('修订记录') ? DEFAULT_PROSE.change
         : sec.includes('例外登记') ? DEFAULT_PROSE.exception

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
  * WP-14 v2.1 -> v3 沙箱迁移/清理演练（不触碰仓库真实数据，不伪装 v3 writer）。
+ * v3.0.0 现状：migrate --to v3 仍为只读就绪预演，v3 writer 延后至 v3.1；本演练验证预演计划、--write fail-closed、
+ * 数据 100% 保留、回滚与干净安装幂等。
  * 演练内容：
  *  1) 在临时沙箱构造 v2.1 数据（含 legacy signals 与 rework 事件）；
  *  2) 调 `migrate --to v3 --dry-run` 校验 only-readiness 与 --write 拒绝；
@@ -18,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = path.join(REPO, 'tools', 'gate', 'dist', 'sdlc-gate.cjs');
+const META = JSON.parse(fs.readFileSync(path.join(REPO, 'contracts', 'meta.json'), 'utf8'));
 const sha256 = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const walk = (dir, base = dir, out = []) => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -30,7 +33,7 @@ const copyDir = (src, dst) => { fs.mkdirSync(dst, { recursive: true }); for (con
 const manifest = (dir) => Object.fromEntries(walk(dir).map((rel) => [rel, sha256(path.join(dir, rel))]));
 const run = (cmd, args, cwd) => spawnSync(cmd, args, { cwd, encoding: 'utf8' });
 
-const report = { schemaVersion: 'wp14-v3-rehearsal/v1', generatedAt: new Date().toISOString(), mode: 'sandbox-simulation-no-repo-mutation', steps: [], ok: false };
+const report = { schemaVersion: 'wp14-v3-rehearsal/v1', packVersion: META.packVersion, generatedAt: new Date().toISOString(), mode: 'sandbox-simulation-no-repo-mutation', steps: [], ok: false };
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-v3-rehearsal-'));
 try {
   // 1) v2.1 sandbox state
@@ -51,7 +54,7 @@ try {
   fs.writeFileSync(path.join(sandbox, '.sdlc', 'metrics', 'rework-events.jsonl'), events.map((e) => JSON.stringify(e)).join('\n') + '\n');
   fs.writeFileSync(path.join(sandbox, '.sdlc', 'audit', 'events.jsonl'), '{"seq":1,"type":"seed"}\n');
   fs.writeFileSync(path.join(seed, 'PRD-demo.md'), '# PRD\n\n## 结论\n保留。\n');
-  fs.writeFileSync(path.join(sandbox, 'sdlc-kit.lock.json'), JSON.stringify({ kitVersion: '2.1.6', templateVersion: 'v2.1' }) + '\n');
+  fs.writeFileSync(path.join(sandbox, 'sdlc-kit.lock.json'), JSON.stringify({ kitVersion: META.packVersion, templateVersion: META.templateVersion }) + '\n');
   const before = manifest(sandbox);
   report.steps.push({ step: '1-seed-v21-sandbox', ok: true, files: Object.keys(before).length });
 
@@ -62,7 +65,7 @@ try {
   const dryOk = dry.status === 0 && dryJson?.dryRun === true && plan.executable === false && Array.isArray(plan.backupCommand ? [plan.backupCommand] : []) && (plan.rollbackSteps || []).length >= 3;
   report.steps.push({ step: '2-migrate-dry-run', ok: dryOk, exit: dry.status, legacySignals: plan.legacySignals, plannedActions: plan.plannedActions, rollbackSteps: plan.rollbackSteps?.length });
   const wr = run(process.execPath, [CLI, 'migrate', '--to', 'v3', '--write'], sandbox);
-  report.steps.push({ step: '2b-v3-write-refused-in-2.1.x', ok: wr.status !== 0, exit: wr.status });
+  report.steps.push({ step: '2b-v3-write-refused', ok: wr.status !== 0, exit: wr.status, note: 'v3.0.0 不提供 v3 writer（延后 v3.1），--write 必须 fail-closed' });
 
   // 3) backup + simulated v3 cleanup (archive legacy, migrate events preserving original)
   const backup = path.join(root, 'backup');

@@ -38,7 +38,20 @@ export const DOC_TYPES_META = typesJson as any;
 export const FUZZY_WORDS: string[] = DOC_TYPES_META.fuzzyWords;
 export const HTML_TAGS: string[] = DOC_TYPES_META.htmlTagAllowlist;
 
-export const RULE_MAP = new Map<string, any>(RULES.map((r: any) => [r.id, r]));
+export const RULE_MAP = new Map<string, any>([
+  // 38 条机器规则电池基线优先；e2eRules 与 processRules（v3.0.0 新增登记）用于 --rules 过滤、
+  // 退出码映射与规则元数据查询，避免「引擎发射但契约查不到」的漂移。
+  ...RULES.map((r: any) => [r.id, r] as [string, any]),
+  ...(((rulesJson as any).e2eRules || []) as any[]).map((r: any) => [r.id, r] as [string, any]),
+  ...(((rulesJson as any).processRules || []) as any[]).map((r: any) => [r.id, r] as [string, any]),
+]);
+
+export const RULE_COUNTS = {
+  battery: RULES.length,
+  e2e: (((rulesJson as any).e2eRules || []) as any[]).length,
+  process: (((rulesJson as any).processRules || []) as any[]).length,
+  semantic: RUBRICS.length,
+};
 
 export const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'];
 

@@ -25,7 +25,7 @@
 | `docs/README.md` | 文档索引、目录结构、外部平台登记（§3）、21 类清单（§4）、编号规则（§5）、状态与版本（§6）、门禁（§7）、维护（§9） |
 | `docs/00-governance/` | 所有权矩阵、单一事实源规则、设计决策、追溯矩阵、错误码表、模板（`templates/`）与门禁脚本（`scripts/`）、CR 目录（`changes/`）与评审报告目录（`reviews/`） |
 | `docs/standards/` | 随 kit 分发的研发规范（`replace` 类文件，升级时随官方版本替换，不要手改；项目自有约定写到项目自有文档） |
-| `.sdlc/` | 项目本地配置与机器状态：`owners.yaml`（真人签发白名单，项目负责人手工维护）、`actors.yaml`（自然人↔研发角色 R1-R10 注册表）、`roles.yaml`（额外业务角色词典）、`runners.yaml`（Agent 能力声明）、`constitution.yaml`、`approval-audit.jsonl`、`review-packs/`、`cache/mcp/`、`metrics-baseline.json`、`handoffs/`（不提交敏感缓存） |
+| `.sdlc/` | 项目本地配置与机器状态：`actors.yaml`（自然人↔研发角色 R1-R10 与签发人注册表，严格模式唯一签发依据）、`owners.yaml`（仅 legacy 兼容项目的签发白名单）、`roles.yaml`（额外业务角色词典）、`runners.yaml`（Agent 能力声明）、`constitution.yaml`（含项目专属 P0 红线）、`approval-audit.jsonl`、`review-packs/`、`cache/mcp/`、`metrics-baseline.json`、`handoffs/`（不提交敏感缓存） |
 
 ## 21 类文档与生效路径（最重要的边界）
 
@@ -34,20 +34,22 @@
 - **16 类走「隔离 Critic 评审 + 真人 approve」生效**（`requiresApprovalSignature: true`，均具文档级编码）：
   `PRD`、`MOD`、`FEAT`、`TD`、`ADR`、`API`、`DB`、`UIUX`、`TASK`、`TP`、`TR`、`ITER`、`RELEASE`、`RUNBOOK`、`INCIDENT`、`SECURITY`。
   其中 `RUNBOOK` 的文档编码由契约固定为 `RUNBOOK-OPS`（模板 frontmatter 不写 `code` 属正常）；`RELEASE` 的 `code`/`版本号` 是发布版本（如 `v1.0.0`），文档自身版本在 `version`（如 `v1.0`）；`TASK` 初始 frontmatter 无 `version`，由 `review-submit` 注入送审版本后供 `approve` 校验。
-  标准链路（由 **`.sdlc/owners.yaml` 登记的非起草人**执行 `approve`，Agent 不得自行执行）：
+  标准链路（由 **`.sdlc/actors.yaml` 登记的 `kind: human` 非起草人**执行 `approve --signature`，Agent 不得自行执行）：
 
   ```bash
-  node docs/00-governance/scripts/sdlc-gate.cjs review-pack --file <文档路径> --mode independent --reviewer <独立模型标识>
-  # 未参与本文档起草的独立 Critic 只读 .sdlc/review-packs/ 下的评审包，输出 critic-result.json（覆盖全部 6 个语义 Rubric）
-  node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档路径> --report <critic-result.json>
+  node docs/00-governance/scripts/sdlc-gate.cjs review-self --file <文档路径> --role <R#> --actor <作者>
+  node docs/00-governance/scripts/sdlc-gate.cjs review-prepare --file <文档路径> --skill <技能名> --role <R#> --actor <作者> --run <Run Lease id>
+  # 未参与本文档起草的独立 Critic（隔离会话或人工派发）只读 .sdlc/review-packs/ 下的评审包，输出 critic-result.json（覆盖全部 6 个语义 Rubric）
+  node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <文档路径> --report <critic-result.json> [--request <review-request.json>] --role <R#>
+  node docs/00-governance/scripts/sdlc-gate.cjs review-card --file <文档路径>
   # 以下命令由真人本人审阅后执行（Agent 禁止自行签发）：
-  node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档路径> --signer <owners.yaml 登记的非作者姓名>
+  node docs/00-governance/scripts/sdlc-gate.cjs approve --file <文档路径> --signer <actors.yaml 登记的非作者姓名> --role <R#> --signature <签名文件|base64>
   ```
 
 - **5 类不走 `approve`**（`requiresApprovalSignature: false`；对这 5 类执行 `review-pack` / `review-submit` / `approve` 会被工具入口拒绝（exit 1）且**零写盘**，切勿强试）：
   - **CR（变更请求）**：无 `status`/`version`，用 `结论`（`待评审`/`处理中`/`已接受待迁移`/`已完成`/`已拒绝`）与 `提出方确认`（`待确认`/`已确认`）状态机闭环。`exec` 门禁的未结清判定：`结论` 为 `待评审`/`处理中`/`已接受待迁移`，或 `结论` 为 `已完成` 但 `提出方确认` 非 `已确认` 时触发 `EXEC-CR-GATE` 阻塞编码。CR 落实在上游源文档修改后由上游写者重走 `approve`，下游重跑 `docpack build`/`refresh` 并重评重签。
   - **DELIVERY（交付说明）**：无 `code`/`status`/`version`，随代码同 MR 提交，靠 `lint --path <DELIVERY路径> --junit <JUnit XML>` 0 error 与 MR 人工评审合入。
-  - **TC（测试用例集）与 BUG（缺陷登记）**：多行登记表、无文档级 `code`（`noCode: true`）；TC 用 `用例编号` 列（如 `TC-AUTH-01-001`）绑定 AC，BUG 用缺陷表编号列（如 `BUG-AUTH-001`）登记缺陷。由 R7 以 `draft` 起草，经 MR 人工评审与 `lint` / `trace` 0 error 闭环；Agent 不把文档标为 `effective`（若团队约定由真人评审确认后写 `effective`，`lint` 仍会强制头部评审签字为 `owners.yaml` 登记的非作者真人及真实日期）。BUG 缺陷行关闭时必须完成逃逸归因：`root_cause_stage`、`escaped_upstream_doc`、`should_gate_have_caught`（未关闭行可填 `待归因`），关闭时 `should_gate_have_caught` 为 `yes` 须关联新规则+变异测试改进项（`gate_improvement_ref`），为 `semantic` 须关联新 Rubric+Golden Eval 改进项，目标 48 小时内回流。
+  - **TC（测试用例集）与 BUG（缺陷登记）**：多行登记表、无文档级 `code`（`noCode: true`）；TC 用 `用例编号` 列（如 `TC-AUTH-01-001`）绑定 AC，BUG 用缺陷表编号列（如 `BUG-AUTH-001`）登记缺陷。由 R7 以 `draft` 起草，经 MR 人工评审与 `lint` / `trace` 0 error 闭环；Agent 不把文档标为 `effective`（若团队约定由真人评审确认后写 `effective`，`lint` 仍会强制头部评审签字为 `actors.yaml` 登记的非作者真人及真实日期）。BUG 缺陷行关闭时必须完成逃逸归因：`root_cause_stage`、`escaped_upstream_doc`、`should_gate_have_caught`（未关闭行可填 `待归因`），关闭时 `should_gate_have_caught` 为 `yes` 须关联新规则+变异测试改进项（`gate_improvement_ref`），为 `semantic` 须关联新 Rubric+Golden Eval 改进项，目标 48 小时内回流。
   - **REVIEW（评审报告）**：只能由 `review-submit` 机器生成（`code` 格式 `REVIEW-YYYYMMDD-NNN`），不要手工复制模板冒充评审报告，也不要对 REVIEW 报告再跑评审或 `approve`。
 
 ## 全流程与 16 个技能分工（全部 `sdlc-` 前缀）
@@ -56,7 +58,7 @@
 
 | 顺序 / 阶段 | 技能 | 主责角色（Agent 起草） | 前置输入 | 主要输出 | 闭环方式 |
 |---|---|---|---|---|---|
-| S0 环境与治理基座（全程最先） | `sdlc-install` | R10 项目负责人 + 维护者 | 技能包目录、目标项目根、真人白名单 | kit 安装/升级/迁移、`.sdlc/owners.yaml` 与 `roles.yaml` 检查 | `install-kit.ps1 -Action check` exit 0、版本锁一致 |
+| S0 环境与治理基座（全程最先） | `sdlc-install` | R10 项目负责人 + 维护者 | 技能包目录、目标项目根、真人白名单 | kit 安装/升级/迁移、`.sdlc/actors.yaml` 与 `roles.yaml` 检查 | `install-kit.ps1 -Action check` exit 0、版本锁一致 |
 | S1 需求澄清（按需） | `sdlc-grilling` | R1（业务/产品） | 模糊想法、草稿或上游冲突描述 | 访谈纪要与问题清单（不产受管规格文档） | 结论移交 `sdlc-to-requirements` 落 PRD/MOD/FEAT |
 | S1 需求规格 | `sdlc-to-requirements` | R1 | 业务目标、用户场景、访谈结论 | `PRD` / `MOD` / `FEAT` | `review-pack → review-submit → approve` |
 | S2 技术方案 | `sdlc-to-tech-design` | R2 | 已生效 PRD/MOD/FEAT | `TD`（§7 登记 IF 接口项）/ `ADR` | 上述 `approve` 生效链 |

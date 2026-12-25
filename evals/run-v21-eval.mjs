@@ -133,7 +133,7 @@ const perms = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'contracts', 'role
   const provenanceOk = Boolean(ds?.provenance?.source) && cases.every((c) => typeof c.provenance === 'string' && c.provenance.length > 0);
   const rulesMeta = readJsonSafe('contracts/rules.json') || {};
   const allowedRuleIds = new Set();
-  for (const x of [...(rulesMeta.rules || []), ...(rulesMeta.e2eRules || [])]) if (x && x.id) allowedRuleIds.add(String(x.id));
+  for (const x of [...(rulesMeta.rules || []), ...(rulesMeta.e2eRules || []), ...(rulesMeta.processRules || [])]) if (x && x.id) allowedRuleIds.add(String(x.id));
   for (const x of rulesMeta.ruleAliases || []) { if (x && x.id) allowedRuleIds.add(String(x.id)); if (x && x.canonicalRuleId) allowedRuleIds.add(String(x.canonicalRuleId)); }
   const srcAll = [];
   const walkSrc = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walkSrc(p); else if (p.endsWith('.ts')) srcAll.push(fs.readFileSync(p, 'utf8')); } };

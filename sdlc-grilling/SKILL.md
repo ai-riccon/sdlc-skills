@@ -1,12 +1,12 @@
 ---
 name: sdlc-grilling
 description: 在需求模糊、口径不一、边界与异常不清时对用户进行高压追问澄清，逼出可验证业务口径。当用户说“帮我想清楚需求/拷问方案/把需求问透”时触发；不直接起草正式规格文档。
-version: "2.1.6"
+version: "3.0.0"
 ---
 
 # 对抗式需求访谈（Grilling）
 
-> 契约生成 pack 2.1.6/kit 2.1.6/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 3.0.0/kit 3.0.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
@@ -41,7 +41,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-grillin
 
 ## 4. 产出契约与模板入口
 
-- 不直接产出受管业务规格文档；评审报告由 `review-submit` 自动生成。角色登记：`.sdlc/roles.yaml`，签发白名单：`.sdlc/owners.yaml`。
+- 不直接产出受管业务规格文档；评审报告由 `review-submit` 自动生成。角色登记：`.sdlc/roles.yaml`，签发人注册表：`.sdlc/actors.yaml`（严格模式唯一事实源；仅 legacy 兼容项目使用 `.sdlc/owners.yaml`）。
 
 **硬约束要点**：
 - 访谈顺序：资金精度与口径 → 角色权限 → 状态全分支与回退 → 并发/重复提交 → 失败补偿 → 留痕审计。
@@ -60,4 +60,4 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-grillin
 
 交付边界：
 
-- 本技能交付辅助成果，移交对应规格技能或项目负责人；不得自行签发任何正式文档为已生效（签发一律由 .sdlc/owners.yaml 登记真人在独立评审通过后执行 `approve`）。
+- 本技能交付辅助成果，移交对应规格技能或项目负责人；不得自行签发任何正式文档为已生效（签发一律由 .sdlc/actors.yaml 登记的 kind: human 真人在独立评审通过后执行 `approve --signature`）。

@@ -1680,7 +1680,7 @@
     },
     "RELEASE": {
       "template": "release-plan-template.md",
-      "codePatternKey": "ITER",
+      "codePatternKey": "RELEASE",
       "codeLabel": "版本号",
       "statusLabel": "状态",
       "versionLabel": "版本（文档）",

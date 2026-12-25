@@ -75,7 +75,7 @@ export function stripSelfDefenseSections(markdown: string): string {
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
 
-function stripHtmlCommentsKeepCode(md: string): string {
+export function stripHtmlCommentsKeepCode(md: string): string {
   // Remove HTML comments except inside fenced code blocks
   const lines = md.split('\n');
   let inFence = false;
@@ -619,7 +619,7 @@ export function submitReview(opts: {
     '',
     verdict.exceptionIds.length > 0
       ? `本报告为有条件通过，绑定有效例外：${verdict.exceptionIds.join('、')}。例外到期前必须闭环并重新评审。`
-      : '无待裁决例外项。文档最终生效仍须由 .sdlc/owners.yaml 登记的非起草人通过 sdlc-gate approve 签发。',
+      : '无待裁决例外项。文档最终生效仍须由 .sdlc/actors.yaml 登记的非起草人（kind: human 且带真实 public_key）通过 sdlc-gate approve --signature 签发。',
     '',
     '## 变更记录',
     '',

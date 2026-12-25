@@ -41,7 +41,8 @@ try {
   const ver = meta.packVersion;
   const verMismatches = [];
   const expectEq = (label, actual, expected) => { if (actual !== expected) verMismatches.push(`${label}=${actual} ≠ ${expected}`); };
-  expectEq('contracts/meta.json packVersion', meta.packVersion, '2.1.6');
+  // 版本基线硬钉：发布新版本时必须同步修改此处（防止 meta.json 被静默改版而 CI 仍按旧基线通过）
+  expectEq('contracts/meta.json packVersion', meta.packVersion, '3.0.0');
   expectEq('contracts/meta.json kitVersion', meta.kitVersion, meta.packVersion);
   expectEq('manifest.yaml version', manifest.version, meta.packVersion);
   expectEq('manifest.yaml kitVersion', manifest.kitVersion, meta.kitVersion);
@@ -172,10 +173,10 @@ try {
     record('BUNDLE-ISOLATED-AJV', isoFails.length === 0, '无 node_modules 隔离环境下 review-pack 成功且 AJV Schema 正向放行/负向拦截均正常', isoFails);
   }
 
-  // 5. CHANGELOG 包含当前 2.0.0 版本段
+  // 5. CHANGELOG 包含当前 packVersion 版本段（版本号从 contracts/meta.json 读取，不硬编码）
   const changelog = readText('CHANGELOG.md');
-  const hasV2 = new RegExp(`^##\\s+\\[?v?${ver.replace(/\./g, '\\.')}\\]?\\b`, 'm').test(changelog);
-  record('CHANGELOG-ENTRY', hasV2, hasV2 ? `CHANGELOG.md 含 ## v${ver} 段落` : 'CHANGELOG.md 缺少当前版本段落', hasV2 ? [] : [`缺少 ## v${ver}`]);
+  const hasChangelogEntry = new RegExp(`^##\\s+\\[?v?${ver.replace(/\./g, '\\.')}\\]?\\b`, 'm').test(changelog);
+  record('CHANGELOG-ENTRY', hasChangelogEntry, hasChangelogEntry ? `CHANGELOG.md 含 ## v${ver} 段落` : 'CHANGELOG.md 缺少当前版本段落', hasChangelogEntry ? [] : [`缺少 ## v${ver}`]);
 
   // 6. lockfile 存在且 lockfileVersion 有效
   const lockPath = path.join(ROOT, 'tools/gate/package-lock.json');

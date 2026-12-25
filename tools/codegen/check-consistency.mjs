@@ -102,7 +102,7 @@ export function collectRepoIntegrityViolations(rootDir, contracts) {
   if (fs.existsSync(goldenPath)) {
     const rulesMeta = JSON.parse(fs.readFileSync(path.join(rootDir, 'contracts', 'rules.json'), 'utf8'));
     const allowedRuleIds = new Set();
-    for (const x of [...(rulesMeta.rules || []), ...(rulesMeta.e2eRules || [])]) if (x && x.id) allowedRuleIds.add(String(x.id));
+    for (const x of [...(rulesMeta.rules || []), ...(rulesMeta.e2eRules || []), ...(rulesMeta.processRules || [])]) if (x && x.id) allowedRuleIds.add(String(x.id));
     for (const x of rulesMeta.ruleAliases || []) {
       if (x && x.id) allowedRuleIds.add(String(x.id));
       if (x && x.canonicalRuleId) allowedRuleIds.add(String(x.canonicalRuleId));

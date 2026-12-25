@@ -6,7 +6,7 @@ import { buildRepoContext, computeContentHash, renderDocWithFrontmatter, type Do
 import { sha256Hex } from './normalize';
 import { RUBRICS, REVIEW_CONTRACT, READABILITY, PERMISSIONS, STATUS } from './contracts';
 import { runGate } from './engine';
-import { applyPreReviewState, buildReviewPack, submitReview } from './review';
+import { applyPreReviewState, buildReviewPack, submitReview, stripSelfDefenseSections, stripHtmlCommentsKeepCode } from './review';
 import { authorizeSkillStart, canSignDocType, checkLeaseForExec, strictActorsEnabled, loadLease, isPlaceholderActor, loadActors, organizationObligationsForType } from './rules/role-access';
 import { appendAuditEvent } from './audit';
 import { getRunnerCapability, dispatchViaAdapter } from './runners';
@@ -93,7 +93,7 @@ function buildPrompt(req: any, doc: Doc, targetText: string): string {
     '## 输入',
     `- 目标：${req.target_code || req.target}（${req.target_type}），路径 ${req.target}`,
     `- 目标哈希 target_hash：${req.target_hash}`,
-    `- 快照：${req.snapshot_path}`,
+    `- 快照：${req.snapshot_path}（已剥离作者自辩/自评与 critic-exclude 块；target_hash 仍绑定原始送审内容）`,
     req.pack_path ? `- 完整语义评审包：${req.pack_path}` : `- 语义 Rubric：${rubricIds.join('、')}`,
     `- 机器门禁：review-self 仅作入口，独立结论必须以 lint/语义复核为准`,
     '',
@@ -461,6 +461,10 @@ export function prepareReview(opts: { repoRoot: string; target: string; skill?: 
   }
   const dir = stateDir(repoRoot, t.key);
   fs.mkdirSync(dir, { recursive: true });
+  // v3.0.0 修复（独立评审自辩泄漏）：v2.1 链此前把未剥离的作者原文写入 snapshot-rN.md 并内嵌进 prompt，
+  // 使作者自辩/自评与 critic-exclude 块绕过 v2.0 评审包的剥离逻辑直接进入独立 Critic 上下文。
+  // 现统一剥离；target_hash 仍绑定原始送审内容哈希，剥离只影响 Critic 可见正文，不影响哈希与轮次校验。
+  snapshotRaw = stripHtmlCommentsKeepCode(stripSelfDefenseSections(snapshotRaw));
   const snapshotPath = path.join(dir, `snapshot-r${round}.md`);
   atomicWrite(snapshotPath, snapshotRaw);
   const targetHash = legacyHash;

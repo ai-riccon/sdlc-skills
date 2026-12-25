@@ -52,7 +52,7 @@ const M = {
     description: '负责 sdlc-skills 安装/升级检查与项目 kit 初始化、受控升级、备份和 v2.0 迁移。当用户要求安装/升级技能包、初始化项目模板门禁或迁移旧文档时触发；不写业务文档。',
     trig: ['初始化项目 kit（init）', '升级 pack/kit 或处理版本锁 INSTALL-VERSION-LOCK', '执行旧项目到 v2.0 契约的迁移'],
     notTrig: ['起草 PRD/API 等业务规格（用 sdlc-to-*）', '手改 status: effective 或代签（绝对禁止）'],
-    role: ['执行官方安装脚本、kit 初始化/预检/迁移并保护本地自定义配置', '仓库 contracts/ 与 sdlc-install/assets/kit（kit 唯一事实源）', '全部 SDLC 技能（依赖安装后的版本锁与 bundle）', '绝不伪造 owners.yaml 姓名或代跑 approve；未确认迁移的破坏性升级不写盘（exit 3）'],
+    role: ['执行官方安装脚本、kit 初始化/预检/迁移并保护本地自定义配置', '仓库 contracts/ 与 sdlc-install/assets/kit（kit 唯一事实源）', '全部 SDLC 技能（依赖安装后的版本锁与 bundle）', '绝不伪造 actors.yaml 姓名或代跑 approve；未确认迁移的破坏性升级不写盘（exit 3）'],
     ctxMode: 'install',
     refs: [],
     clarify: false,
@@ -76,9 +76,9 @@ const M = {
   'sdlc-governance': {
     cn: 'SDLC 治理与追溯（sdlc-governance）',
     description: '维护追溯矩阵、角色词典与例外治理，组织隔离 Critic 评审并输出质量度量看板（不代写业务规格内容）。当用户要求检查追溯矩阵、审计评审独立性、统计 self-review 占比或算 EDD 时触发。',
-    trig: ['全库追溯矩阵 17 项检查、孤立/幽灵编号排查', '组织独立评审（review-pack / review-submit）', 'owners.yaml 登记审计、CR/BUG 归因闭环与质量度量'],
+    trig: ['全库追溯矩阵 17 项检查、孤立/幽灵编号排查', '组织独立评审（review-prepare / review-submit）', 'actors.yaml 登记审计、CR/BUG 归因闭环与质量度量'],
     notTrig: ['代写某份 PRD/API/DB 正文（交对应领域技能）', '替真人签发或批准 CR 结论'],
-    role: ['维护追溯图、角色与评审纪律，组织独立 Critic 与度量', '全量受管文档受管字段、`.sdlc/owners.yaml`、角色登记表', '全体 SDLC 技能与项目负责人', '追溯只认 frontmatter 与受管表格字段，正文备注提及编号不算追溯；禁把活文档口头“是”当证据'],
+    role: ['维护追溯图、角色与评审纪律，组织独立 Critic 与度量', '全量受管文档受管字段、`.sdlc/actors.yaml`、角色登记表', '全体 SDLC 技能与项目负责人', '追溯只认 frontmatter 与受管表格字段，正文备注提及编号不算追溯；禁把活文档口头“是”当证据'],
     ctxMode: 'skill',
     refs: ['governance-guide.md'],
     clarify: false,
@@ -239,7 +239,7 @@ const M = {
     description: '按已就绪 TASK 执行代码实现、分支规范、write_scope 守卫与 JUnit 证据绑定，并编写交付说明（DELIVERY）。当用户要求按任务开发、实现功能、提交变更或写交付说明时触发。',
     trig: ['按 TASK 编码实现功能', '编码前后执行分支/CR/write_scope 守卫（`exec`/`check-diff`）', '编写 DELIVERY 交付说明'],
     notTrig: ['擅改 PRD/FEAT 业务口径（走 CR 交 sdlc-change-request）', '手改任务生成区或自批生效'],
-    role: ['按任务包快照与 write_scope 交付代码、测试与证据，写 DELIVERY', 'TASK（docpack 校验通过）+ 已生效 FEAT/TD/API/DB', 'sdlc-test-execution 与评审签发人', '禁改门禁脚本/模板/AGENTS.md 托管块/owners.yaml；未结 CR 禁编码（`EXEC-CR-GATE`）；禁编造测试证据'],
+    role: ['按任务包快照与 write_scope 交付代码、测试与证据，写 DELIVERY', 'TASK（docpack 校验通过）+ 已生效 FEAT/TD/API/DB', 'sdlc-test-execution 与评审签发人', '禁改门禁脚本/模板/AGENTS.md 托管块/actors.yaml；未结 CR 禁编码（`EXEC-CR-GATE`）；禁编造测试证据'],
     ctxMode: 'task',
     refs: ['implementation-guide.md'],
     clarify: false,
@@ -248,7 +248,7 @@ const M = {
     rules: [
       '**必须由 prompt 明确指定 TASK 编号或路径**；未指定时仅只读列出候选并立即停止请用户指定，严禁自动选择或“仅一个任务包默认开工”；仅补交付说明不改代码，须核对任务包/代码/提交/验证事实。',
       '分支匹配 `{branchPat}`（示例 `{branchExample}`）且与 `--task` 一致（`EXEC-BRANCH-GATE`）。',
-      '改动须在 `write_scope` 内，托管禁改区（门禁/模板/规范/脚本/owners.yaml/AGENTS.md 等）一律拦截（`EXEC-SCOPE-GATE`）；存在未结清 CR 时报 `EXEC-CR-GATE` 阻断编码。',
+      '改动须在 `write_scope` 内，托管禁改区（门禁/模板/规范/脚本/actors.yaml/AGENTS.md 等）一律拦截（`EXEC-SCOPE-GATE`）；存在未结清 CR 时报 `EXEC-CR-GATE` 阻断编码。',
       'DELIVERY 固定 H2 含「2. 逐章自检结果」（只填真实门禁退出码、测试报告证据，禁空话）与「6. Agent 参与情况」（如实披露 AI 生成范围）。',
     ],
     gates: [
@@ -406,7 +406,8 @@ export function renderSkillMarkdown(skillName, contracts) {
   };
   const fill = (s) => String(s).replace(/\{([A-Za-z0-9_]+)\}/g, (whole, k) => (Object.prototype.hasOwnProperty.call(map, k) ? map[k] : whole));
 
-  const ownersRel = roles.projectOwnersFile || '.sdlc/owners.yaml';
+  const ownersRel = '.sdlc/actors.yaml';
+  const legacyOwnersRel = roles.projectOwnersFile || '.sdlc/owners.yaml';
   const rolesRel = roles.projectRolesFile || '.sdlc/roles.yaml';
   const gate = 'node docs/00-governance/scripts/sdlc-gate.cjs';
   const skillPerm = permissions?.skills?.[skillName];
@@ -485,7 +486,7 @@ export function renderSkillMarkdown(skillName, contracts) {
     }
     L.push('');
   } else {
-    L.push(`- 不直接产出受管业务规格文档；评审报告由 \`review-submit\` 自动生成。角色登记：\`${rolesRel}\`，签发白名单：\`${ownersRel}\`。`, '');
+    L.push(`- 不直接产出受管业务规格文档；评审报告由 \`review-submit\` 自动生成。角色登记：\`${rolesRel}\`，签发人注册表：\`${ownersRel}\`（严格模式唯一事实源；仅 legacy 兼容项目使用 \`${legacyOwnersRel}\`）。`, '');
   }
   L.push('**硬约束要点**：');
   for (const r of m.rules) L.push(`- ${fill(r)}`);
@@ -539,7 +540,7 @@ export function renderSkillMarkdown(skillName, contracts) {
     L.push('- `DELIVERY`（无 `code`/`status`/`version`）随代码同 MR 提交，靠上方 `lint --path` + MR 评审闭环；禁调 `review-pack`/`review-submit`/`approve`（工具拒绝）。');
   } else {
     L.push('', '交付边界：', '');
-    L.push(`- 本技能交付辅助成果，移交对应规格技能或项目负责人；不得自行签发任何正式文档为已生效（签发一律由 ${ownersRel} 登记真人在独立评审通过后执行 \`approve\`）。`);
+    L.push(`- 本技能交付辅助成果，移交对应规格技能或项目负责人；不得自行签发任何正式文档为已生效（签发一律由 ${ownersRel} 登记的 kind: human 真人在独立评审通过后执行 \`approve --signature\`）。`);
   }
 
   // 6. Review / closure guidance conditioned on owned document types (signable vs non-signable)

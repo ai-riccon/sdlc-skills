@@ -45,11 +45,6 @@ export interface EngineOptions {
   reqLayerScanExplicitAny?: boolean;
 }
 
-const LINT_ONLY_RULES = new Set([
-  'SEC-CRED-SCAN', 'SEC-MCP-ISOLATION', 'REQ-LAYERING-AST', 'SEM-ROLE-REGISTRY',
-  'DB-LOGIC-DELETE', 'API-OPENAPI-PARSE', 'API-CONTRACT-MATCH', 'API-IF-IN-TD',
-  'TASK-SLICE-SET-MATCH', 'EXEC-BRANCH-GATE', 'EXEC-CR-GATE',
-]);
 const TRACE_RULES = new Set([
   'TRACE-GRAPH-FIELDS-ONLY', 'TRACE-ORPHAN-MATRIX', 'TRACE-TR-RELEASE-STATE',
   'TRACE-COVERAGE-ALL-ITEMS', 'TRACE-COVERAGE-JUNIT',
@@ -134,10 +129,6 @@ function enrichContextIndices(ctx: RepoContext, filesOverride?: Map<string, stri
     }
     ctx.docsByCode = mergedByCode;
 
-    const mergedRows = new Map<string, any[]>();
-    for (const d of ctx.docs) {
-      // rebuild rowDefs from each doc's structured rows using ctxAll + explicit docs
-    }
     const allDefs = new Map<string, any[]>();
     const addDefsFrom = (source: RepoContext) => {
       for (const [id, list] of source.rowDefs.entries()) {
@@ -153,7 +144,6 @@ function enrichContextIndices(ctx: RepoContext, filesOverride?: Map<string, stri
     ctx.rowDefs = allDefs;
     ctx.validIds = new Set<string>([...ctxAll.validIds, ...ctx.validIds]);
     for (const r of ctxAll.roles) ctx.roles.add(r);
-    void mergedRows;
   }
 }
 
@@ -363,6 +353,5 @@ export function runGate(opts: EngineOptions): GateResult {
     }
   }
 
-  void LINT_ONLY_RULES;
   return makeGateResult(command, repoRoot, findings, checkedFiles, startMs, opts);
 }

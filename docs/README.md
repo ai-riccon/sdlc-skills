@@ -7,9 +7,9 @@
 | 你的身份 / 目标 | 入口 | 说明 |
 |---|---|---|
 | 第一次安装或升级 kit | [README.md](../README.md) · [quickstart.md](user-guide/quickstart.md) · [CONTRIBUTING.md](../CONTRIBUTING.md) | 5 分钟安装、治理基座（actors/config/constitution/runners/锚点）、最小 0→1 闭环 |
-| 查全部命令/参数/退出码 | [cli-reference.md](user-guide/cli-reference.md) | `sdlc-gate` v2.1.6 命令、选项、规则与退出码 |
+| 查全部命令/参数/退出码 | [cli-reference.md](user-guide/cli-reference.md) | `sdlc-gate` v3.0.0 命令、选项、规则与退出码（含 v3.0.0 破坏性变更） |
 | 按角色照着手册执行 | [role-playbooks/](user-guide/role-playbooks/) | R1–R10 全部 10 份角色手册（可启动 skill/签发范围/门禁命令） |
-| 从 v2.0 升级 / 了解 v3.0 | [v2-to-v2.1.md](migration/v2-to-v2.1.md) · [v2.1-to-v3.0.md](migration/v2.1-to-v3.0.md) | 备份、升级、新增失败处理、回滚与 v3 就绪预演 |
+| 从 v2.0 升级 / 从 v2.1 升级到 v3.0 | [v2-to-v2.1.md](migration/v2-to-v2.1.md) · [v2.1-to-v3.0.md](migration/v2.1-to-v3.0.md) | 备份、升级、破坏性变更处理、回滚与 v3 就绪预演（v3.0.0 仍无 writer） |
 | 技术部门负责人 / 流程设计者 | [详细设计与全流程使用说明](design/sdlc-skills-detailed-design-and-usage-guide.md) · [v2.1 角色与评审指南](user-guide/roles-and-review-v2.1.md) | 完整设计、16 技能逐项规格、脚本、G0–G8 操作、权限边界、示例 prompt 与假设清单 |
 | 评估推广边界/最小团队/声明性字段/异栈适配 | [落地边界与推广前置](user-guide/adoption-boundaries.md) | 最小团队与 ITER 双 R10 约束、15 个 declarative-only 字段（`obligations` 提示）、技术栈适配清单与真实试点证据要求 |
 | 配置 CI 外部审计锚点 | [CI 外部锚点配置](user-guide/ci-audit-anchor.md) | GitHub Actions / GitLab CI 仓库外锚点持久化、`--init-anchor` bootstrap、排障 |
@@ -17,6 +17,7 @@
 | 查 v2.1 组织拍板结论 | [v2.1 组织拍板记录](governance/org-decisions-v2.1.md) | 角色/签批/strict/基线/工具绑定/例外审批/评审阈值与 adapter 白名单的已生效默认 |
 | 按角色最小权限安装技能 | [角色技能包指南](user-guide/role-bundles-and-demo.md) | `scripts/install-role-bundle.ps1` 读取 `permissions.json`，只复制该角色可启动的 skill |
 | 想先跑一遍 0→1 流程 | [0→1 离线演示](../examples/0to1-demo/README.md) | 不绑定 Agent 工具；`run-demo.mjs` 演示 5 项能力（角色越权、评审能力探测、converge 缺口、返工指标、v3 预演）；`run-full-flow.mjs` 跑完整 G0–G8 沙箱全链（人类签发用测试夹具密钥） |
+| 查看 v3.0.0 变更清单/验证结果/剩余风险 | [v3.0.0 发布报告](reports/sdlc-skills-v3.0.0-release-report.md) | 变更清单、实跑验证结果、v3.1 延后项与剩余风险 |
 | 查看 2.1.0 历史落实证据 | [实施报告](reports/sdlc-skills-v2.1.0-implementation-report.md) · [v2.1 自动评测报告](../evals/reports/v21-eval-report.json) | 2.1.0 阶段落实记录（历史快照，当前测试/评测以 CHANGELOG 与 `evals/reports/` 为准） |
 | 修改模板 / 契约 / 门禁代码 | [CONTRIBUTING.md](../CONTRIBUTING.md) · [evals/README.md](../evals/README.md) | 单一事实源、禁止手改生成物、评测与变异测试口径 |
 | 接入不同 Agent 工具 | [adapters/README.md](../adapters/README.md) | 技能安装面接入、prompt-only 派发、子 Agent 自动派发适配器与安全边界 |
@@ -28,9 +29,9 @@ README.md / CHANGELOG.md              面向使用者的安装、升级与版本
 docs/README.md                        本索引
 docs/user-guide/                      操作指南（快速开始/角色/评审/技能包/落地边界/10 份角色手册）
 docs/design/                          详细设计与全流程使用说明（含 16 技能规格与示例 prompt）
-docs/reports/                         2.1.0 阶段历史报告（历史快照）
+docs/reports/                         2.1.0 阶段历史报告（历史快照）与 v3.0.0 发布报告
 docs/governance/                      组织拍板记录
-docs/migration/                        迁移说明（v2→v2.1、v2.1→v3.0 预演）
+docs/migration/                       迁移说明（v2→v2.1、v2.1→v3.0 升级与破坏性变更）
 contracts/                            单一事实源（角色权限、规则、评审、可读性、阶段）
 tools/gate/src/                       确定性门禁实现
 evals/                                Golden / v2.1 专项评测与报告

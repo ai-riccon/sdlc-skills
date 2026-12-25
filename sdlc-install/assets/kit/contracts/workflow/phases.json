@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "workflow-phases",
-  "version": "2.1.6",
+  "version": "3.0.0",
   "phases": [
     {
       "id": "G0",

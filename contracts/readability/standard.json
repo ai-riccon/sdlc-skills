@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "readability-standard",
-  "version": "2.1.6",
+  "version": "3.0.0",
   "structuralChecks": [
     "RD-02",
     "RD-03",
@@ -113,6 +113,11 @@
   ],
   "genericFillerFingerprints": [
     "本节按上游有效契约填写具体、可核验的业务或设计事实，禁止使用模糊形容词或留空占位。",
+    "本节按上游有效契约填写具体、可核验的业务或设计事实",
+    "按契约核定的内容口径"
+  ],
+  "genericFillerPatterns": [
+    "本节填写「[^」\\n]{1,60}」的确定事实",
     "本节按上游有效契约填写具体、可核验的业务或设计事实",
     "按契约核定的内容口径"
   ],

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 一键验证聚合脚本（v2.1.6，降低维护复杂度）：
- *   node scripts/verify-all.mjs           静态一致性（codegen/consistency/契约消费/供应链/dist-src/verify-kit）
+ * 一键验证聚合脚本（v3.0.0）：
+ *   node scripts/verify-all.mjs           静态一致性（codegen/consistency/契约消费/规则登记/供应链/dist-src/verify-kit）
  *   node scripts/verify-all.mjs --full    静态 + typecheck + 全量测试 + golden/v21 离线评测 + demo 全流程
  *   node scripts/verify-all.mjs --release --full 另加 L4 变异测试（刷新入库报告）+ GBK 控制台黑盒 test-pack
  * 任何一步失败即最终 exit 1；步骤失败详情实时打印。
@@ -39,6 +39,8 @@ function run(id, cmd, args, cwd = ROOT) {
 run('codegen-check', process.execPath, [path.join(ROOT, 'tools', 'codegen', 'generate.mjs'), '--check']);
 run('check-consistency', process.execPath, [path.join(ROOT, 'tools', 'codegen', 'check-consistency.mjs')]);
 run('contract-enforcement', process.execPath, [path.join(ROOT, 'scripts', 'check-contract-enforcement.mjs')]);
+run('rule-registry', process.execPath, [path.join(ROOT, 'scripts', 'check-rule-registry.mjs')]);
+run('kit-contracts-sync', process.execPath, [path.join(ROOT, 'scripts', 'sync-kit-contracts.mjs'), '--check']);
 run('supply-chain', process.execPath, [path.join(ROOT, 'scripts', 'verify-supply-chain.mjs')]);
 run('verify-dist-src', process.execPath, [path.join(ROOT, 'scripts', 'verify-dist-src.mjs')]);
 run('verify-kit', 'pwsh', ['-NoProfile', '-File', path.join(ROOT, 'scripts', 'verify-kit.ps1')]);

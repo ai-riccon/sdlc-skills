@@ -1,12 +1,12 @@
 ---
 name: sdlc-install
 description: 负责 sdlc-skills 安装/升级检查与项目 kit 初始化、受控升级、备份和 v2.0 迁移。当用户要求安装/升级技能包、初始化项目模板门禁或迁移旧文档时触发；不写业务文档。
-version: "2.1.6"
+version: "3.0.0"
 ---
 
 # SDLC 套件安装与迁移（sdlc-install）
 
-> 契约生成 pack 2.1.6/kit 2.1.6/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 3.0.0/kit 3.0.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
@@ -19,7 +19,7 @@ version: "2.1.6"
 - 启动授权：仅 R10 可在新会话执行本技能；角色权限唯一事实源为 `contracts/roles/permissions.json`，越权由 `context build` 拒绝并零写盘。
 - 上游：仓库 contracts/ 与 sdlc-install/assets/kit（kit 唯一事实源）
 - 下游：全部 SDLC 技能（依赖安装后的版本锁与 bundle）
-- 红线：绝不伪造 owners.yaml 姓名或代跑 approve；未确认迁移的破坏性升级不写盘（exit 3）
+- 红线：绝不伪造 actors.yaml 姓名或代跑 approve；未确认迁移的破坏性升级不写盘（exit 3）
 - 状态：只写 `draft`（`in_review` 由 `review-submit` 写入）；禁手写 `effective`、代签、改头部摘要行。
 
 ## 3. 上下文装配（唯一入口）
@@ -40,7 +40,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-install
 
 ## 4. 产出契约与模板入口
 
-- 不直接产出受管业务规格文档；评审报告由 `review-submit` 自动生成。角色登记：`.sdlc/roles.yaml`，签发白名单：`.sdlc/owners.yaml`。
+- 不直接产出受管业务规格文档；评审报告由 `review-submit` 自动生成。角色登记：`.sdlc/roles.yaml`，签发人注册表：`.sdlc/actors.yaml`（严格模式唯一事实源；仅 legacy 兼容项目使用 `.sdlc/owners.yaml`）。
 
 **硬约束要点**：
 - 技能安装：`install.ps1`（`-Target` 指定目录、`-Check` 只读校验且目标缺失/为空按差异 exit 1、`-Force` 覆盖前备份到 `<Target>/.sdlc-backup/`）；各 SKILL.md version 须与 manifest.yaml 一致。
@@ -67,4 +67,4 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --repo-root <项目根>
 
 交付边界：
 
-- 本技能交付辅助成果，移交对应规格技能或项目负责人；不得自行签发任何正式文档为已生效（签发一律由 .sdlc/owners.yaml 登记真人在独立评审通过后执行 `approve`）。
+- 本技能交付辅助成果，移交对应规格技能或项目负责人；不得自行签发任何正式文档为已生效（签发一律由 .sdlc/actors.yaml 登记的 kind: human 真人在独立评审通过后执行 `approve --signature`）。

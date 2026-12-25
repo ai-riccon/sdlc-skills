@@ -1,6 +1,6 @@
 {
-  "kitVersion": "2.1.6",
-  "packVersion": "2.1.6",
+  "kitVersion": "3.0.0",
+  "packVersion": "3.0.0",
   "replacePrefixes": [
     "contracts/",
     "docs/00-governance/templates/",

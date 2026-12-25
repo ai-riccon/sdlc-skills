@@ -499,7 +499,13 @@ export function buildRepoContext(options: {
     return defaultReadFile(absPath);
   }
   function exists(absPath: string): boolean {
-    return readFile(absPath) !== null || (fs.existsSync(absPath) && fs.statSync(absPath).isFile());
+    // v3.0.0 性能修复：存在性判断不再读取整份文件内容（原先 readFile()!==null 会把整文件读入内存），
+    // 语义保持不变：filesOverride 覆盖优先（空串视为删除），否则以 statSync().isFile() 判定。
+    const key = normalizeAbs(absPath);
+    if (overrideNorm.has(key)) {
+      return overrideNorm.get(key)!.content !== '' || (fs.existsSync(absPath) && fs.statSync(absPath).isFile());
+    }
+    try { return fs.statSync(absPath).isFile(); } catch { return false; }
   }
 
   const pathsGiven = Array.isArray(options.paths) && options.paths.length > 0;

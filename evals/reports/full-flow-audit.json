@@ -1,7 +1,7 @@
 {
   "ok": true,
-  "generated_at": "2026-12-24T23:56:18.176Z",
-  "project_root": "C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-full-flow-FzBXN5",
+  "generated_at": "2026-12-25T02:49:09.569Z",
+  "project_root": "C:\\Users\\36906\\AppData\\Local\\Temp\\sdlc-full-flow-PhZGNB",
   "steps": [
     {
       "name": "G0 治理基座与角色隔离",
@@ -21,7 +21,7 @@
     },
     {
       "name": "G4 开工门禁",
-      "detail": "生成 R6 实现租约 run-20261224235547-163f03e6（含 v2.1 必填字段），G4 stage-check 与 handoff 通过。"
+      "detail": "生成 R6 实现租约 run-20261225024851-df09ddca（含 v2.1 必填字段），G4 stage-check 与 handoff 通过。"
     },
     {
       "name": "G5 实现与交付评审",
@@ -47,7 +47,7 @@
     },
     {
       "ok": true,
-      "assertion": "G0→G1 handoff 由真实阶段门验证后生成（HO-G0-R10-R1-20261224235456-a109）"
+      "assertion": "G0→G1 handoff 由真实阶段门验证后生成（HO-G0-R10-R1-20261225024822-666c）"
     },
     {
       "ok": true,

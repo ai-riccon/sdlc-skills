@@ -1,12 +1,12 @@
 ---
 name: sdlc-implement
 description: 按已就绪 TASK 执行代码实现、分支规范、write_scope 守卫与 JUnit 证据绑定，并编写交付说明（DELIVERY）。当用户要求按任务开发、实现功能、提交变更或写交付说明时触发。
-version: "2.1.6"
+version: "3.0.0"
 ---
 
 # 按任务包编码实现（sdlc-implement）
 
-> 契约生成 pack 2.1.6/kit 2.1.6/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
+> 契约生成 pack 3.0.0/kit 3.0.0/模板 v2.1；硬约束以 `contracts/` 与 `sdlc-gate` 为准。
 
 ## 1. 触发与不触发边界
 
@@ -19,7 +19,7 @@ version: "2.1.6"
 - 启动授权：仅 R6 可在新会话执行本技能；角色权限唯一事实源为 `contracts/roles/permissions.json`，越权由 `context build` 拒绝并零写盘。
 - 上游：TASK（docpack 校验通过）+ 已生效 FEAT/TD/API/DB
 - 下游：sdlc-test-execution 与评审签发人
-- 红线：禁改门禁脚本/模板/AGENTS.md 托管块/owners.yaml；未结 CR 禁编码（`EXEC-CR-GATE`）；禁编造测试证据
+- 红线：禁改门禁脚本/模板/AGENTS.md 托管块/actors.yaml；未结 CR 禁编码（`EXEC-CR-GATE`）；禁编造测试证据
 - 状态：只写 `draft`（`in_review` 由 `review-submit` 写入）；禁手写 `effective`、代签、改头部摘要行。
 
 ## 3. 上下文装配（唯一入口）
@@ -48,7 +48,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-impleme
 **硬约束要点**：
 - **必须由 prompt 明确指定 TASK 编号或路径**；未指定时仅只读列出候选并立即停止请用户指定，严禁自动选择或“仅一个任务包默认开工”；仅补交付说明不改代码，须核对任务包/代码/提交/验证事实。
 - 分支匹配 `^(feat|fix)\/[a-z][a-z0-9-]*\/(TASK-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{2})(?:-[a-z0-9-]+)?$`（示例 `feat/auth/TASK-AUTH-02-01`）且与 `--task` 一致（`EXEC-BRANCH-GATE`）。
-- 改动须在 `write_scope` 内，托管禁改区（门禁/模板/规范/脚本/owners.yaml/AGENTS.md 等）一律拦截（`EXEC-SCOPE-GATE`）；存在未结清 CR 时报 `EXEC-CR-GATE` 阻断编码。
+- 改动须在 `write_scope` 内，托管禁改区（门禁/模板/规范/脚本/actors.yaml/AGENTS.md 等）一律拦截（`EXEC-SCOPE-GATE`）；存在未结清 CR 时报 `EXEC-CR-GATE` 阻断编码。
 - DELIVERY 固定 H2 含「2. 逐章自检结果」（只填真实门禁退出码、测试报告证据，禁空话）与「6. Agent 参与情况」（如实披露 AI 生成范围）。
 - TDD（内联）：本会话按 `sdlc-test-driven-development` 红-绿-重构，无需先单独启动。
 

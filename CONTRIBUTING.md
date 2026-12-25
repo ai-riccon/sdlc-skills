@@ -149,6 +149,6 @@ git status --porcelain
 
 1. 开发分支（如 `release/<版本>` 或 `feat/<主题>`）上提交，不直接在 `main` 上提交或强推；`main` 配置分支保护，要求 CI 全绿评审后合入。
 2. 贡献者本地验证通过后正常 `git commit`。**是否 `git push`、是否创建/推送 tag 由有权限的维护者决定**，Agent 未经明确授权不得擅自 push、打 tag 或改动 `main`。
-3. 发布 tag 命名约定：`pack-v<packVersion>`（例如 `pack-v2.1.6`），打 tag 前确认 `main` 上的代码与 tag 提交通过完整 CI 与 `test-pack.ps1`。**评审/试点基线一律使用发布 tag（可 `git worktree add ../sdlc-pack pack-vX`），不使用会移动的工作区**。
+3. 发布 tag 命名约定：`pack-v<packVersion>`（例如 `pack-v3.0.0`），打 tag 前确认 `main` 上的代码与 tag 提交通过完整 CI 与 `test-pack.ps1`。**评审/试点基线一律使用发布 tag（可 `git worktree add ../sdlc-pack pack-vX`），不使用会移动的工作区**。
 4. 多会话/多任务并行开发必须各自使用独立 `git worktree`（如 `git worktree add ../sdlc-feat-xxx feat/...`），禁止多个会话共享同一工作区并发写源文件与生成物，避免安装/测试竞态与半成品漂移。
 5. 用户在 GitHub/GitLab 下载源码 zip 解压后，即按 `README.md` §2 运行 `pwsh install.ps1 -Target ...` 与 `install-kit.ps1`（用户无需构建 `tools/gate`，因为 kit 内已含构建好的自包含 `sdlc-gate.cjs` / `sdlc-context.cjs`）。

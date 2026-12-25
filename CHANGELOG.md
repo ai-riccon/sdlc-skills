@@ -3,6 +3,58 @@
 本文件记录 `sdlc-skills` 技能包的版本变更；README 仅保留项目介绍与使用说明。
 
 
+## v3.0.0（2026-12-25）
+
+基于 v2.1.6 的七维度质量评审（目标定位 / 流程覆盖完整性 / 可执行性 / 易用性 / 可维护性 / 一致性 / 落地风险，识别 K1–K12）逐项整改的**破坏性版本**。模板契约 `templateVersion` 仍为 `v2.1`（既有文档 `template_version` 不失效）；机器规则电池仍为 38 条（30 P0 + 8 P1）、6 个语义 Rubric、21 个文档类型不变；新增 31 条 `processRules` 登记并把 14 条 `e2eRules` 一并纳入规则登记门禁。
+
+### 破坏性变更（升级前必读，详见 [docs/migration/v2.1-to-v3.0.md](docs/migration/v2.1-to-v3.0.md)）
+
+- **CLI 移除旧兼容参数**：`review-submit` 不再接受 `--target`（旧等价 `--file`）与 `--rubric-file`（旧等价 `--report`）；未知参数继续 fail-closed（exit 2，`GATE-ARGS-UNKNOWN`）。`review-prepare` 仍只有 `--file` 必填（`--skill`/`--role`/`--actor`/`--run`/`--round` 可选，推荐按 AGENTS 托管块给全参数以绑定 Run Lease）；`review-submit` 的 `--request` 为可选（报告 `schema_version: critic-result/v2.1` 亦可触发编排路径）。
+- **ITER 编号收紧、RELEASE 编号独立**：`contracts/conventions/id-patterns.json` 的 `ITER` 由 `(ITER-[A-Za-z0-9-]+|v\d+\.\d+(\.\d+)?)` 收紧为 `ITER-[A-Za-z0-9-]+`，并新增 `RELEASE: v\d+\.\d+(\.\d+)?`；`contracts/docs/types.json` 的 RELEASE `codePatternKey` 由 `ITER` 改为 `RELEASE`。**历史使用 `vX.Y(.Z)` 形式编号的 ITER 文档会因编号不匹配被门禁拦截**，需改号为 `ITER-…` 或走例外流程。
+- **模板填写指引会被填充句门禁拦截**：`contracts/readability/standard.json` 新增 `genericFillerPatterns`（含模板渲染出的「本节填写「X」的确定事实；必填：…」句式），`DOC-FILLER-ZERO` 现在能真正命中未填写的模板文档。**从 kit 模板复制且未替换指引句的文档会被 lint 拦截**；`tools/codegen/lib/templates.mjs` 新增 `opts.fillGuidance`（默认 false 保留指引，true 渲染为已填写示例正文），测试夹具默认开启。
+- **签发人注册表口径统一为 `.sdlc/actors.yaml`**：生成器、kit 静态文档、规则卡与安装器输出统一以 `actors.yaml`（`kind: human` + `approve --signature`）为唯一签发人注册表；`.sdlc/owners.yaml` 明确标注为兼容回退，不再是推荐口径。
+- **项目专属合规红线不再硬编码在仓库**：`contracts/security/p0-overrides.json` 去掉「三级等保 / 预付卡 / 支付牌照」等项目专属表述，改为通用红线并指向 `.sdlc/constitution.yaml`；kit `governance-seeds/constitution.yaml.template` 新增「行业合规与牌照 / 资金安全 / 数据安全与凭据保护」三条项目专属 P0 红线种子，由各项目自行填写。
+- **kit `.ps1` 薄包装降级为兼容入口**：`doc-lint.ps1`、`docpack.ps1`、`check-req-layering.ps1`、`check-traceability.ps1`、`doc-inventory.ps1`、`build-dependency-index.ps1`、`sync-standards.ps1` 均为转发到 `sdlc-gate.cjs` 的 v2.0 兼容包装，文档改为以 `sdlc-gate.cjs` 为唯一入口。
+
+### 修复与加固（对应评审 K1–K12）
+
+- **K1 基线同步**：本次改造在 `git pull --ff-only origin main` 后的 v2.1.6（`14e8b87`，tag `pack-v2.1.6`）上开展，不再基于落后的 v2.1.0 快照。
+- **K2 评审入口与签发人文案**：AGENTS 托管块（`tools/codegen/generate.mjs`）与 kit `AGENTS.md` 的评审链改为 v3.0 实际签名（补 `--skill`/`--run`、`--request` 标为可选），签发人改为 `actors.yaml`，并新增 v3.0 修订记录行。
+- **K3 规则登记完整性**：新增 `scripts/check-rule-registry.mjs`（扫描 `tools/gate/src/**/*.ts` 规则发射上下文，校验 ID 已在 `contracts/rules.json` 登记；`scripts/*.mjs` 自检码仅 informational）；`contracts/rules.json` 新增 31 条 `processRules`（`severity: error` / `exitCode: 1` / `verification: engine`）；`tools/gate/src/contracts.ts` 的 `RULE_MAP` 扩为 `rules`/`e2eRules`/`processRules` 三层并新增 `RULE_COUNTS`（不改变现有退出码）。当前基线：登记 84 个 ID（含 `ruleAliases`）/ 引擎发射 78 个 / 未登记 0。
+- **K4 填充句指纹与模板脱节**：`tools/gate/src/rules/readability.ts` 抽出 `detectFillerHits()`，同时服务 `scoreReadability()` 与 `runReadabilityRules()`（破坏性影响见上）。
+- **K5 RELEASE/ITER 编号正则缺陷**：见上文破坏性变更。
+- **K6 独立评审自辩泄漏**：`tools/gate/src/review-orchestrator.ts` 在写 `snapshot-rN.md` 与生成 Critic prompt 前执行 `stripHtmlCommentsKeepCode(stripSelfDefenseSections(snapshotRaw))`（`review.ts` 导出 `stripHtmlCommentsKeepCode`），自辩/自评章节、`<!-- critic-exclude -->` 块与「自检说明 / 作者自评 / 自辩说明」引用行不再进入送审快照与 prompt；`target_hash` 仍绑定原始送审内容，源文档不被删改。
+- **K7 真实效果证据仍为 0/7（未修复，如实保留）**：v3.0.0 不伪造证据，`node scripts/check-promotion-evidence.mjs --require` 仍会阻塞推广宣称；真实试点/实测基线/真人可读性/第三方 adapter 实机验收/CI 外部锚点/组织就绪/语义质量人工抽样需由组织侧采集。
+- **K8 prompt_only 成本与 ITER 需 ≥2 活跃 R10**：v3.0.0 未改变该边界（仍由 `check-pilot-readiness.mjs` 报 `PILOT-READINESS-SIGNER-DEADLOCK`）。
+- **K9 声明性字段未机器强制**：仍为 `enforced:false`（`obligations` 提示面不变），不宣称已强制。
+- **K10 升级即阻断与 Windows-only CI**：`.github/workflows/ci.yml` 新增「Contract enforcement, rule registry and kit contract mirror」步骤；把 WP-14 rehearsal / simulated evals / pilot converge / runner equivalence 提到评测之前，新增「Drop committed eval reports」步骤删除入库报告、评测后校验报告存在且 `pack_version`/`packVersion` 等于 `contracts/meta.json`，再执行独立 report gate；新增 `verify-linux`（ubuntu-latest）跨平台 job。`.gitlab-ci.yml` 同步新增两个静态步骤、调整顺序、删除旧报告与新鲜度校验。**Linux job 已在真实 Linux（Debian x64 + PowerShell 7.4.6）完成验证**：静态一致性 6 项、供应链 10/10、`verify-kit.ps1`、typecheck、build 与全量测试 120/120 通过，且 Linux 构建产物与 Windows 逐字节一致（bundle sha256 前缀 `244e2bda9048`）；该 job 的 `npm ci` 在沙箱中以等价锁定版本安装验证，GitHub runner 首次运行仍需观察。
+- **K11 合规红线硬编码**：见上文破坏性变更。
+- **K12 评测自证与变异抽样范围**：CI 报告新鲜度门禁消除「评测读到入库旧报告」的自证风险；变异抽样范围与上限未变（e2e/process 规则纳入变异留待 v3.1）。
+- **性能**：`tools/gate/src/doc-model.ts` 的 `exists()` 由 `readFile() !== null` 改为 `stat` 判存在（保留 `filesOverride` 空串删除语义，未引入读缓存）。
+- **可维护性**：删除 `tools/gate/src/engine.ts` 中 `LINT_ONLY_RULES` / `mergedRows` 死代码；新增 `scripts/sync-kit-contracts.mjs`（`--check` / `--json`，只写 kit 侧、不自动删除孤儿文件）并接入 `scripts/verify-all.mjs`（新增 `rule-registry`、`kit-contracts-sync --check` 两步），消除 kit 契约镜像只能手工同步的历史问题；`scripts/verify-supply-chain.mjs` 去除过期注释与变量名，版本断言改为 `3.0.0`。
+- **版本与评测同步**：`scripts/rehearse-v3-migration.mjs` 从 `contracts/meta.json` 读版本写沙箱 lock、报告增加 `packVersion`、步骤改名 `2b-v3-write-refused` 并注明 writer 延后 v3.1；`evals/golden/role-workflow-readability-v2.json` 的 `packVersion` 改 3.0.0；`tools/codegen/check-consistency.mjs` 与 `evals/run-v21-eval.mjs` 的 `allowedRuleIds` 纳入 `processRules`。
+
+### 本轮补充修复（阻断级历史遗留与跨平台）
+
+- **依赖安装阻断（历史遗留，阻断级）**：`tools/gate/package-lock.json` 中 3 个条目指向 registry 上**不存在**的版本——`ms@2.1.5`、`mdast-util-gfm-autolink-literal@2.1.5`、`micromark-extension-gfm-table@2.1.5`（其 `integrity` 实为 2.1.3 / 2.1.2 的哈希，`debug@4.4.3` 的 `ms` 依赖范围被写成 `^2.1.5`，而 registry 真实元数据为 `^2.1.3`），导致 `npm ci` 在任何干净环境与 CI 必然 `E404` 失败（v2.1.6 起即存在）。已按 registry 真实元数据修正为 `ms@2.1.3` 与两个 `2.1.2`，并把 `debug.dependencies.ms` 修正为 `^2.1.3`；随后对 lockfile 全部 105 个条目逐条比对 registry（版本存在性 + `integrity` + 依赖范围）**零差异**，`npm ci` 恢复成功（81 包，exit 0），重建后 bundle 哈希不变。
+- **CI 依赖源加固**：`.github/workflows/ci.yml` 两个 job 在 `npm ci` 前执行 `npm config set replace-registry-host always`，使 GitHub runner 固定从 `registry.npmjs.org` 拉取（lockfile 的 `resolved` 仍指向国内镜像，便于国内团队），已本地实测该组合 `npm ci` 成功。
+- **`verify-kit.ps1` 跨平台**：`scripts/verify-kit.ps1` 中硬编码的 Windows 反斜杠路径字面量改为正斜杠 + `[System.IO.Path]::DirectorySeparatorChar`（原实现会在 Linux 上多项 Fail，直接导致新增的 `verify-linux` job 变红）；已在真实 Linux 验证通过，Windows 侧回归通过。
+- **依赖安全审计**：`npm audit` 仅 1 项 moderate（`esbuild <= 0.24.2`，GHSA-67mh-4wv8-2f99，仅影响 `esbuild --serve` 开发服务器；本仓库不使用该模式，产物为预构建 bundle 且 esbuild 不随包分发）——**本版不升级 bundler 大版本**，作为剩余风险登记，升级评估留待 v3.1。
+
+### 明确延后到 v3.1（v3.0.0 未实现，不得当作已交付）
+
+- 删除非 strict 回退：`strictActorsEnabled()` 仍允许 `config.yaml` 的 `strict: false` + 非空 `strict_reason` 且无 `.sdlc/actors.yaml` 时进入 legacy；`loadActors()` 仍回退读 `.sdlc/owners.yaml`。
+- legacy 评审链统一/删除：`approveDocument()` 仍同时依赖 v2.1 编排评审状态与 legacy REVIEW 报告绑定（`frontmatter.review.report` / `<!-- sdlc-review-result -->` / 哈希 / REVIEW 文档 lint），直接删 legacy `review-submit` 路径会破坏 approve 证据模型。
+- `migrate --to v3 --write` writer：v3.0.0 仍 `executable=false`、`--write` fail-closed（WP-14 rehearsal、v21 eval 的 `MIGRATE-V3-PLAN`、`scripts/test-pack.ps1` 的 `V21-PACK-02` 依赖此行为）。
+- `converge` 缺口阶段门禁。
+- 角色最小技能包默认安装。
+
+### 版本与测试
+
+- pack/kit `3.0.0`（`templateVersion` 仍 `v2.1`；`minNodeMajor` 20；bundle 路径 `docs/00-governance/scripts/sdlc-gate.cjs`）。
+- 新增 `tools/gate/test/v3-hardening.test.mjs`（6 项：规则登记、kit 契约镜像、CLI 别名 fail-closed、`DOC-FILLER-ZERO` 正反例、独立评审快照/prompt 剥离 + sha256 绑定 + 源文档不被删内容、RELEASE/ITER 正则）。
+- 变更清单、实跑验证结果与剩余风险见 [docs/reports/sdlc-skills-v3.0.0-release-report.md](docs/reports/sdlc-skills-v3.0.0-release-report.md)。
+
 ## v2.1.6（2026-12-25）
 
 针对 v2.1.5 质量评审遗留缺点与落地风险的整改补丁；**不改变核心目标与范围**，不改变 38 条机器规则计数、6 个语义 Rubric 或模板契约 v2.1。

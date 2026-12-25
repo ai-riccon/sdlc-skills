@@ -136,7 +136,9 @@ export function writeOwnersAndRoles(root) {
 }
 
 export function renderDoc(type, opts = {}) {
-  const raw = renderTemplateMarkdown(type, contracts(), opts);
+  // fillGuidance 默认 true：夹具文档代表「已填写」的干净基线（模板填写指引句式会被 v3.0.0 的 DOC-FILLER-ZERO 拦截）；
+  // 需要刻意保留模板指引以测试填充句检测时，显式传 { fillGuidance: false }。
+  const raw = renderTemplateMarkdown(type, contracts(), { fillGuidance: true, ...opts });
   const rel = opts.rel || SAMPLE_PLACEMENT[type].relPath;
   return { type, raw, rel, absRel: rel.replace(/\//g, path.sep) };
 }

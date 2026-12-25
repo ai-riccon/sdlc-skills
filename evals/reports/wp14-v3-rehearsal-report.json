@@ -1,6 +1,7 @@
 {
   "schemaVersion": "wp14-v3-rehearsal/v1",
-  "generatedAt": "2026-12-24T23:56:19.115Z",
+  "packVersion": "3.0.0",
+  "generatedAt": "2026-12-25T01:51:37.439Z",
   "mode": "sandbox-simulation-no-repo-mutation",
   "steps": [
     {
@@ -26,9 +27,10 @@
       "rollbackSteps": 4
     },
     {
-      "step": "2b-v3-write-refused-in-2.1.x",
+      "step": "2b-v3-write-refused",
       "ok": true,
-      "exit": 1
+      "exit": 1,
+      "note": "v3.0.0 不提供 v3 writer（延后 v3.1），--write 必须 fail-closed"
     },
     {
       "step": "3-simulated-v3-cleanup",
@@ -55,7 +57,7 @@
       "ok": true,
       "initExit": 0,
       "checkExit": 0,
-      "checkTail": "[CHECK] 项目 kit=2.1.6 期望=2.1.6 一致文件=102 漂移=0\r |   版本：一致"
+      "checkTail": "[CHECK] 项目 kit=3.0.0 期望=3.0.0 一致文件=102 漂移=0\r |   版本：一致"
     }
   ],
   "ok": true

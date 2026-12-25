@@ -74,7 +74,7 @@ export function machineRuleExamples(r, ctx) {
     'LINT-SIGNER-HUMAN': {
       why: '角色代码（TO/R1）可被任何 Agent 冒充，不能作为追责依据。',
       bad: 'approval.signer 或评审人字段填 TO、R1、R10 或 PM。',
-      good: '填 owners.yaml 已登记的真实自然人姓名或人员 ID（非角色代码），且签发人不能等于 author。',
+      good: '填 actors.yaml 已登记的真实自然人姓名或人员 ID（非角色代码），且签发人不能等于 author。',
     },
     'API-OPENAPI-PARSE': {
       why: '语法错误或不符合 3.1 规范的 YAML 会让契约生成器和 Mock 直接崩溃。',

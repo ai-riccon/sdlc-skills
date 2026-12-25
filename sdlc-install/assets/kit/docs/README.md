@@ -120,8 +120,8 @@
 | `deprecated` | 已废弃 | 按已确认 CR 结论由文档写者更新并跑过 `lint`/`trace`（废弃不走 `approve`） | 被新版本或新文档替代，保留存档，不再作为新工作依据 |
 
 - 版本号（frontmatter `version`）：草稿从 `v0.1` 起编，`review-pack` 默认把草稿冻结为 `v1.0` 送审（可用 `--bump patch|minor|major` 显式指定修订粒度）；小修订 `patch` 末位递增，次版本 `minor` 递增（0.x 首次送审冻结为 `v1.0`），结构性修改 `major` 进位（须重新独立评审与签发）。任务包（TASK）与 CR 无 `version` 字段（TASK 以变更记录与生成区哈希追踪变更，CR 以状态字段追踪）。
-- 评审与签发字段链：`review-pack` 内存计算送审快照与内容哈希（不回写文档）→ 独立 Critic 产出 `critic-result.json` → `review-submit` 核对哈希新鲜度与 6 个语义 Rubric 覆盖后写入 `review` 块（`mode`/`decision`/`report`/`report_sha256`）并生成 `REVIEW` 报告 → `approve` 七步门禁通过后写入 `approval` 块、`status: effective`，并由 `approval` 自动派生正文摘要行“评审/确认：`<姓名> <YYYY-MM-DD> <通过或按例外有条件通过>`”。
-- 禁止手改头部粗体摘要行（“状态/文档状态”、“评审/确认”、“评审模式”）使其与 frontmatter 脱节（`LINT-FRONTMATTER-SCHEMA` 强制一致性，提示运行 `review-submit`/`approve` 自动同步）。签发人必须是 `.sdlc/owners.yaml` 登记的自然人，不得使用 `R1`/`TO` 等角色代号，不得与文档 `author` 相同（禁止自签）；正式生效要求 `review.mode: independent`（`self-review` 仅为自审事实记录，不能支撑生效）。
+- 评审与签发字段链：`review-prepare`（或语义 Rubric 场景的 `review-pack`）内存计算送审快照与内容哈希（不回写文档）→ 独立 Critic 产出 `critic-result.json` → `review-submit` 核对哈希新鲜度与 6 个语义 Rubric 覆盖后写入 `review` 块（`mode`/`decision`/`report`/`report_sha256`）并生成 `REVIEW` 报告 → `review-card` 生成人类终审卡 → `approve --signature` 七步门禁通过后写入 `approval` 块、`status: effective`，并由 `approval` 自动派生正文摘要行“评审/确认：`<姓名> <YYYY-MM-DD> <通过或按例外有条件通过>`”。
+- 禁止手改头部粗体摘要行（“状态/文档状态”、“评审/确认”、“评审模式”）使其与 frontmatter 脱节（`LINT-FRONTMATTER-SCHEMA` 强制一致性，提示运行 `review-submit`/`approve` 自动同步）。签发人必须是 `.sdlc/actors.yaml` 登记的 `kind: human` 自然人（legacy 兼容项目才读 `.sdlc/owners.yaml`），不得使用 `R1`/`TO` 等角色代号，不得与文档 `author` 相同（禁止自签）；正式生效要求 `review.mode: independent`（`self-review` 仅为自审事实记录，不能支撑生效）。
 - 变更流自上而下：下游不得反向修改上游；发现上游缺口、矛盾或越界先走 `sdlc-change-request` 提交 CR，待上游重新生效（`approve`）后由 `sdlc-docpack`（`docpack build/refresh`）刷新下游任务包生成区并复核。上游文档不提前绑定下游编号、路径或待补链接。CR 不使用 `status`，而用 `结论` 与 `提出方确认` 表达状态机（详见 `ownership-matrix.md` §4）。
 
 ## 7. 门禁
@@ -131,10 +131,10 @@
 | 门禁阶段 | 检查内容 | 检查命令（项目根执行） |
 |---|---|---|
 | 上下文装配（起草前） | 按技能裁剪必读规范、上游契约切片、本技能规则卡与输入预算 | `node docs/00-governance/scripts/sdlc-context.cjs build --skill <技能名> --repo-root .`（或按技能指定 `--feature`/`--task`） |
-| 开工（写码前） | 任务包已生效（上游 `effective`）、`docpack verify` 哈希一致、`write_scope` 非空；分支符合 `branchPattern` 且含任务编号；范围内无未结清阻塞 CR | `scripts/docpack.ps1 -Action verify -Path <任务包>`；`node docs/00-governance/scripts/sdlc-gate.cjs exec preflight --repo-root . --task <TASK> --branch <分支> --base <基线分支>` |
-| 提交 / MR | 需求侧零技术内容、模板 H2 精确一致、frontmatter Schema 与正文摘要同步、零占位符、FR↔AC 覆盖、引用可追溯 | `scripts/check-req-layering.ps1`（需求分层专项）；`scripts/sdlc-gate lint -Strict`（全量 lint 0 error 0 warn）；`scripts/check-traceability.ps1 -Strict`（trace 预检）；MR 人工评审 |
-| 独立评审与签发 | 6 个语义 Rubric 全覆盖 + 机器 lint 0 error；上游哈希未过期；签发人白名单且非作者本人 | `review-pack` → 独立 Critic 输出 JSON → `review-submit` → 真人 `approve`（详见主 README §8） |
-| 迭代收尾 | 追溯矩阵 17 项检查项逐字齐全且结论全为“是/不适用”、无孤儿节点、引用均为合法状态 | `scripts/check-traceability.ps1 -Strict`；R10 复核 `traceability-matrix.md` |
+| 开工（写码前） | 任务包已生效（上游 `effective`）、`docpack verify` 哈希一致、`write_scope` 非空；分支符合 `branchPattern` 且含任务编号；范围内无未结清阻塞 CR | `node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task <TASK>`（兼容 `scripts/docpack.ps1 -Action verify -Path <任务包>`）；`node docs/00-governance/scripts/sdlc-gate.cjs exec preflight --repo-root . --task <TASK> --branch <分支> --base <基线分支>` |
+| 提交 / MR | 需求侧零技术内容、模板 H2 精确一致、frontmatter Schema 与正文摘要同步、零占位符、FR↔AC 覆盖、引用可追溯 | `node docs/00-governance/scripts/sdlc-gate.cjs lint --path <需求文档>`（需求分层专项 `REQ-LAYERING-AST`）；`node docs/00-governance/scripts/sdlc-gate.cjs lint --fail-on-warn`（全量 lint 0 error 0 warn）；`node docs/00-governance/scripts/sdlc-gate.cjs trace`（trace 预检）；MR 人工评审 |
+| 独立评审与签发 | 6 个语义 Rubric 全覆盖 + 机器 lint 0 error；上游哈希未过期；签发人白名单且非作者本人 | `review-self` → `review-prepare` → 独立 Critic 输出 JSON → `review-submit` → `review-card` → 真人 `approve --signature`（详见主 README §8） |
+| 迭代收尾 | 追溯矩阵 17 项检查项逐字齐全且结论全为“是/不适用”、无孤儿节点、引用均为合法状态 | `node docs/00-governance/scripts/sdlc-gate.cjs trace`；R10 复核 `traceability-matrix.md` |
 | 发布前准出 | `lint` + `trace` 全族规则与 kit 版本锁全部 0 error（含 `TRACE-COVERAGE-ALL-ITEMS` 与 TR 准出结论一致性） | `node docs/00-governance/scripts/sdlc-gate.cjs pre-release --repo-root .`（**不使用** `check-traceability.ps1 -RequireComplete`，该参数在 v2 会返回 exit 2） |
 | 提测 | 测试用例绑定 `AC` 覆盖需求；缺陷记录逃逸归因字段齐全（禁保留模板斜杠占位） | 按《测试规范》第 8 章与 `sdlc-test` 技能门禁自检（`node docs/00-governance/scripts/sdlc-gate.cjs lint`） |
 | 上线 | 发布计划与手册就绪、回滚方案明确 | 《迭代管理与完成标准规范》第 5 章 + `pre-release` |
@@ -149,7 +149,7 @@
 - 每季度核对一次本索引、目录结构与实际目录。
 - 规范同步：由 R10 组织整体同步 `docs/standards/`（不零散修改）。先运行 `scripts/sync-standards.ps1 -Source <规范源目录>`（默认 dry-run 仅比对报告差异），确认后加 `-Write`（或 `-Apply`，均映射 `--write`）写入并同步 `docs/standards/AGENTS.md`；导致规范文件数缩减时需显式加 `-ForceShrink`。
 - 模板升级：`template_version`（如 `v2.0`）的单一事实源是技能包 `contracts/meta.json`，由 CodeGen 写入 `templates/README.md` 与各模板 frontmatter `template_version`。禁止手工改模板头版本号。项目内升级 kit 与模板使用 `install-kit.ps1 -Action upgrade -ProjectRoot <项目根>`，涉及破坏性迁移时加 `-ApplyMigration`（自动备份至 `.sdlc-backup/` 并执行 `migrate`）；既有产出文档的 `template_version` 由 `sdlc-gate migrate` 迁移同步。
-- 项目 kit 升级保护：`managed` 文件由 kit 统一维护（本地修改默认拒绝覆盖，冲突时备份并保留现场，需显式 `-ForceManaged` 覆盖）；`seed` 文件（本文件、项目根 `README.md`、规范 README、追溯矩阵初稿）首次安装后归项目所有，升级**永不覆盖**；`living` 活文档不被覆盖；`.sdlc/owners.yaml`、`.sdlc/exceptions.yaml` 与 `kit-manifest.json` 受配置保护与版本锁管理。
+- 项目 kit 升级保护：`managed` 文件由 kit 统一维护（本地修改默认拒绝覆盖，冲突时备份并保留现场，需显式 `-ForceManaged` 覆盖）；`seed` 文件（本文件、项目根 `README.md`、规范 README、追溯矩阵初稿）首次安装后归项目所有，升级**永不覆盖**；`living` 活文档不被覆盖；`.sdlc/actors.yaml`、`.sdlc/owners.yaml`（legacy）、`.sdlc/exceptions.yaml` 与 `kit-manifest.json` 受配置保护与版本锁管理。
 - 外部平台文档：每季度通过 MCP 刷新登记表中的修订时间。
 
 ## 变更记录

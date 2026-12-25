@@ -45,7 +45,7 @@ node scripts/check-pilot-readiness.mjs --project-root D:\work\demo-app --require
   "result_summary": "G0–G8 全流程实际交付与返工数据摘要（含未达标项）",
   "stages_covered": ["G0","G1","G2","G3","G4","G5","G6","G7","G8"],
   "evidence_links": ["<CI 产物/评审记录/交付物路径>"],
-  "pack_version": "2.1.6"
+  "pack_version": "3.0.0"
 }
 ```
 

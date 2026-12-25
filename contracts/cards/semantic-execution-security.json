@@ -74,7 +74,7 @@
     "statement": "起草人与评审/签发人必须实质分离：self-review 报告可作为自查记录但绝不能作为 approve 证据；禁止伪造人类姓名、伪造评审结论、手改 REVIEW 报告或目标文档哈希来通过门禁。",
     "why": "签发链的全部价值在于独立判断与责任归属；一旦 Agent 自签或伪造报告哈希，所有下游机器门禁都会被虚假信任链污染。",
     "bad": "Agent 自己调用 approve 填一个看起来真实的人名，或直接把 status 改成 effective、review_decision 改成“通过”。",
-    "good": "目标文档评审完成后交给本机 owners.yaml 已登记的自然人执行 approve；若独立评审未通过，如实修订后重新 review-pack / review-submit。",
+    "good": "目标文档评审完成后交给本机 actors.yaml 已登记的非作者 kind: human 自然人执行 approve --signature；若独立评审未通过，如实修订后重新 review-prepare / review-submit。",
     "rubric_ids": [],
     "tags": [
       "approval",
