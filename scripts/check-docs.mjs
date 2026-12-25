@@ -13,6 +13,8 @@
  *   阻断 DOC-FORBIDDEN-PHRASE     命中 standard.json 的 forbiddenCompletionPhrases
  *   阻断 DOC-TEMPLATE-FILLER      独占一行的模板填充指纹/模式（描述该规则的说明文字不误判）
  *   阻断 DOC-MAP-UNREGISTERED     docs 活跃文档未在 docs/README.md 文档地图登记
+ *   阻断 KIT-TOC-MISSING          kit 规范缺少「## 目录」导航节
+ *   阻断 KIT-TOC-STALE            kit 规范目录条目与实际二级章节不一致（顺序或标题漂移）
  *   告警 DOC-ORPHAN               活跃文档无任何入链
  *   告警 DOC-DUPLICATE-SENTENCE   ≥80 字符长句在两份以上活跃文档重复
  *   告警 DOC-H2-NO-CONCLUSION     人类必读文档 H2 首块为散文且无结论/动作词
@@ -310,6 +312,30 @@ for (const b of BUDGETS) {
   }
 }
 
+// ---------------------------------------------------------------- kit 规范目录防漂移
+const KIT_STANDARDS_DIR = 'sdlc-install/assets/kit/docs/standards';
+const kitStandards = exists(KIT_STANDARDS_DIR)
+  ? fs.readdirSync(absOf(KIT_STANDARDS_DIR)).filter((f) => f.endsWith('.md') && f !== 'AGENTS.md').sort().map((f) => `${KIT_STANDARDS_DIR}/${f}`)
+  : [];
+for (const file of kitStandards) {
+  const model = parseLines(readText(file));
+  const h2 = model.filter((l) => l.kind === 'heading' && l.level === 2);
+  const tocHeading = h2.find((l) => l.text === '目录');
+  if (!tocHeading) { add(blocking, 'KIT-TOC-MISSING', file, 0, '缺少「## 目录」导航节'); continue; }
+  const expected = h2.filter((l) => l.text !== '目录').map((l) => l.text);
+  const items = [];
+  for (const l of model) {
+    if (l.n <= tocHeading.n) continue;
+    if (l.kind === 'heading') break;
+    if (l.kind !== 'list') continue;
+    const m = l.raw.trim().match(/^[-*+]\s+(.*)$/);
+    if (m) items.push(m[1].trim());
+  }
+  if (items.length !== expected.length || items.some((t, i) => t !== expected[i])) {
+    add(blocking, 'KIT-TOC-STALE', file, tocHeading.n, `目录条目 ${items.length} 与实际二级章节 ${expected.length} 不一致（顺序或标题漂移）`);
+  }
+}
+
 // ---------------------------------------------------------------- 文档地图登记
 const mapFile = 'docs/README.md';
 const mapEntries = [];
@@ -403,6 +429,7 @@ const report = {
   scope: { mustRead: mustRead.length, optionalRead: optionalRead.length, outOfScope: outOfScope.length, archive: archiveDocs.length },
   stats: {
     filesScanned: mustRead.length + optionalRead.length,
+    kitStandards: kitStandards.length,
     blocking: blocking.length,
     warnings: warnings.length,
     budgetExceptions: budgetExceptions.length,
@@ -423,7 +450,7 @@ if (asJson) {
     for (const f of list) { if (!byCode.has(f.code)) byCode.set(f.code, []); byCode.get(f.code).push(f); }
     return [...byCode.entries()];
   };
-  console.log(`[check-docs] 扫描 ${report.stats.filesScanned} 份文档（必读 ${mustRead.length} / 选读 ${optionalRead.length}）；阻断 ${blocking.length}，告警 ${warnings.length}，预算例外 ${budgetExceptions.length}`);
+  console.log(`[check-docs] 扫描 ${report.stats.filesScanned} 份文档（必读 ${mustRead.length} / 选读 ${optionalRead.length}）+ kit 规范 ${kitStandards.length} 份；阻断 ${blocking.length}，告警 ${warnings.length}，预算例外 ${budgetExceptions.length}`);
   for (const [code, items] of group(blocking)) {
     console.log(`\n✖ ${code}（${items.length}）`);
     for (const it of items.slice(0, 12)) console.log(`  - ${it.file}${it.line ? ':' + it.line : ''} ${it.message}`);

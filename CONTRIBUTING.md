@@ -91,7 +91,7 @@ pwsh -NoProfile -File scripts/verify-kit.ps1
 # 4. 供应链 10 项审计（内含 CHANGELOG 当前版本段落检查、dist/kit SHA256 一致、TS AST require 审计、隔离 AJV 正反实测等）
 node scripts/verify-supply-chain.mjs
 
-# 5. 人类文档可读性门禁（只读；阻断项存在即 exit 1，告警项不阻断）
+# 5. 人类文档可读性门禁（只读；含 kit 规范目录一致性；阻断项存在即 exit 1，告警项不阻断）
 node scripts/check-docs.mjs
 ```
 
