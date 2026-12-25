@@ -1,21 +1,53 @@
 # R8 发布负责人角色手册
 
+> **谁该读**：R8 本人，以及参与发布 Go/No-Go 的 R7、R9、R10。
+> **读完能做什么**：起草 RELEASE 与 CR、准备发布记录与回滚证据、主持 G7 发布门。
+> **下一步**：命令细节见 [cli-reference.md](../cli-reference.md)；评审与签发边界见 [adoption-boundaries.md](../adoption-boundaries.md) §6。
+
 ## 可启动 skill
 `sdlc-to-release`、`sdlc-grilling`、`sdlc-change-request`。
 
-## 可起草/签发
-RELEASE、CR；RELEASE 可由 R8 或 R10 非作者签发（双签为组织可选，非机器强制）；评审范围 TP、TR、RELEASE、RUNBOOK、ITER。
+## 可起草与签发
 
-## 典型启动与门禁
+结论：R8 起草 ITER、RELEASE、CR，只签发 RELEASE；ITER 只能由 R10 签发。
+
+| 动作 | 范围 |
+|---|---|
+| 可起草 | ITER、RELEASE、CR |
+| 可签发 | RELEASE |
+| 评审范围 | ITER、RELEASE、RUNBOOK、TP、TR |
+
+## 最短启动路径
 
 ```powershell
-# R8 仅可生成 RELEASE 输出；ITER 由 R10 使用 --output iter 生成
 node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-release --role R8 --actor <actor> --output release
-node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/project/<RELEASE 路径>.md
-node docs/00-governance/scripts/sdlc-gate.cjs pre-release
+# ITER 文档仍由 R8 起草，但签发只能由 R10 完成
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-release --role R8 --actor <actor> --output iter
+node docs/00-governance/scripts/sdlc-gate.cjs review-self --file <RELEASE 路径> --role R8 --actor <actor>
 ```
 
-## 关键约束
-- G7 发布门（`G7-Review 发布 Go/No-Go`）要求：已生效且准出通过的 TR、无未结清阻塞 CR、G6 handoff 有效；R8 主持、R10 决策、R9 确认生产变更/安全。
-- 未通过测试准出或安全/发布证据缺失时不得放行；发布计划必须包含灰度/回滚/监控与责任人。
-- 由 R8 以 RELEASE 租约起草；独立评审后由非作者授权人类（R8 或 R10）`approve`（双签为组织可选，非机器强制）；Agent 不得代签、不得代替人类做 Go/No-Go 决策。
+## 发布记录必须包含
+
+- 提交哈希、制品 digest、回滚演练结果与监控链接。
+- 安全与合规检查结论。
+- 依赖与配置变更清单、变更窗口与审批人。
+
+## 关键门禁
+
+| 阶段门 | 主持 | 参加 | 要求 |
+|---|---|---|---|
+| G7 发布 Go/No-Go | R8 | R9、R10 | 发布范围、回滚方案、监控与合规证据齐备 |
+| G8 发布后治理 | R10 | R8、R9 | 发布后 24 小时内完成复盘与记录 |
+
+## 关键约束与常见错误
+
+- rollout、rollback、monitoring 三个章节必须完整，缺失会被 lint 阻断。
+- 口径以 `contracts/release/` 与 `sdlc-gate lint` 的 `rule_id` 为准。
+- 不得签发 ITER；不得代替 R9 编写运维操作记录。
+- 独立评审通过后由非作者人类 `approve`，Agent 不得代签。
+
+## 参考
+
+- 命令、参数与退出码：[cli-reference.md](../cli-reference.md)
+- 评审、签发、strict 与 legacy 边界：[adoption-boundaries.md](../adoption-boundaries.md) §6
+- 发布契约：`contracts/release/`

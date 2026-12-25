@@ -1,14 +1,67 @@
 # R7 测试设计与执行负责人角色手册
 
+> **谁该读**：R7 本人，以及要提交测试证据或关闭缺陷的 R2、R6、R8、R10。
+> **读完能做什么**：起草 TP、TC、TR、BUG，签发 TP 与 TR，完成 TC 与 BUG 的人类终审卡闭环。
+> **下一步**：命令细节见 [cli-reference.md](../cli-reference.md)；评审与签发边界见 [adoption-boundaries.md](../adoption-boundaries.md) §6。
+
 ## 可启动 skill
 `sdlc-to-testing`、`sdlc-test-execution`、`sdlc-grilling`、`sdlc-change-request`。
 
-## 可起草/签发
-TP/TC/TR/BUG/CR；签发 TP、TR；评审范围 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK/TP/TC/TR/BUG。
+## 可起草与签发
 
-## 关键约束
-- 测试计划 TP 需 effective；TC 经编排评审 `review-submit` accept 后为 `independent_review_passed`（不再自动置 reviewed），须依次执行 `review-card → review-card-payload → 非作者人类离线签名 → review-card-sign`，签名成功后写 `status: reviewed`（不走 approve、永不 effective，不再要求 TP/TC 同时 effective）；严格模式下 `stage-check G3`、`lint`（`LINT-APPROVAL-STATE`）与 `docpack verify` 对 reviewed TC 校验有效人类签名终审卡链（手改 reviewed/无签名卡/重放旧签名被拒；显式 legacy 仅 G3/lint/docpack 对 TC/BUG 上游按历史状态兼容，不做机器验签）。`review-status`：accepted 后 `generate_review_card`，终审卡未签 `sign_review_card`，签后 `completed`；重新生成终审卡改变 `card_sha256` 使旧签名失效。TASK 引用 TC 时须定位真实 TC 文档（路径型/code型/定位/link 一致，非 TC/不匹配/伪造/未 reviewed fail-closed，切片只来自真实受治理文档；TC 编号空/`—` 定位按编号回退）。
-- BUG 可走编排评审（非必须），accept 后同样需 `review-card → review-card-payload → 非作者人类离线签名 → review-card-sign` 才写 `status: reviewed`（签后 `review-status` 返回 `mr_review_and_merge`；严格模式 `lint` 对 `reviewed` BUG 同样校验签名卡链；不走 approve）。
-- JUnit 必须带 commit 与 CI provenance，并归档到 `.sdlc/evidence/*.xml`（`stage-check G5/G6` 只扫描该目录）：`trace/check --junit .sdlc/evidence/<ci>.xml --commit <sha> --require-provenance --require-ci`，伪造/本地无 CI/过期 commit 分别报 `TRACE-JUNIT-UNATTESTED` / `TRACE-EVIDENCE-COMMIT-MISMATCH`；`lint --junit` 缺值 exit 2，单独传 `--commit` 同样触发 provenance 校验；JUnit 先做原始 XML 词法/良构扫描（不先全局删标签再拼接）：注释/CDATA/处理指令(PI)/DOCTYPE 仅在合法位置跳过，标签内/属性内插入即拒（split-tag/非良构 fail-closed），DOCTYPE 仅 prolog 根前一次且支持 `[ ... ]` 内部子集；PI 伪 testcase 不计有效，CDATA/注释/PI 文本中的 `<failure>` 不误报，真实任意 QName 坏标签仍拒；解析引号感知，testsuite/property 在 XML 中引号属性值内的合法 `>`/`<`（如 `name="x > 0"`）不误拒，未闭合/错配/非法根仍拒绝；failure/error/skipped 按 local-name 识别，任意数量/前导冒号 QName 前缀（如 `<j:failure>`/`<a:b:failure>`/`<:skipped>`）同样拒绝；G5/G6 所用的 `inspectJunitEvidence` 与 `lint --junit` 共用该良构 XML+实际 testcase 校验（注释/CDATA/PI/属性伪 testcase、空 suite 不列 valid）；provenance 仍仅 XML 自报字段校验，非密码学证明，真实性由 CI/MR 人工核验。
-- BUG 关闭必须有逃逸归因（root_cause_stage / escaped_upstream_doc / should_gate_have_caught）与 `gate_improvement_ref` 规则回流证据，48h 内完成；`sdlc-gate reflow` 检出逾期。
-- G6 测试准出评审由 R7 主持，R8/R10 参加；TR 结论通过并签发后才可进入发布阶段；`stage-check G6` 要求至少一份 `.sdlc/evidence/*.xml` 通过 provenance（commit + `ci=true`）。
+结论：R7 起草测试与缺陷文档，只签发 TP 与 TR；TC 与 BUG 走人类终审卡，不走 `approve`。
+
+| 动作 | 范围 |
+|---|---|
+| 可起草 | TP、TC、TR、BUG、CR |
+| 可签发 | TP、TR |
+| 评审范围 | PRD、MOD、FEAT、TD、API、DB、UIUX、TASK、TP、TC、TR、BUG |
+
+## 最短启动路径
+
+```powershell
+# 测试设计产出 TP / TC；测试执行产出 TR / BUG（--output 传受管文档类型）
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-to-testing --role R7 --actor <actor> --output tc --feature <FEAT 编号>
+node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-test-execution --role R7 --actor <actor> --output tr
+# TC / BUG 的评审链与非签发类型一致：自检 → 送审 → 回传 → 终审卡
+node docs/00-governance/scripts/sdlc-gate.cjs review-self --file <TC 路径> --role R7 --actor <actor>
+node docs/00-governance/scripts/sdlc-gate.cjs review-prepare --file <TC 路径> --skill sdlc-to-testing --role R7 --actor <actor> --run <RUN_ID>
+node docs/00-governance/scripts/sdlc-gate.cjs review-submit --file <TC 路径> --report critic-result.json --role <评审角色> --actor <评审派发人>
+node docs/00-governance/scripts/sdlc-gate.cjs review-card --file <TC 路径>
+node docs/00-governance/scripts/sdlc-gate.cjs trace --junit .sdlc/evidence/<ci>.xml --commit <sha> --require-provenance --require-ci
+```
+
+评审角色必须是该技能的 `review_roles`（测试设计为 R2、R6、R8、R10；测试执行为 R6、R8、R10），且派发人不能是作者。
+
+## TC 与 BUG 的终审卡闭环
+
+结论：TC 与 BUG 都不走 `approve`，必须由非作者人类签终审卡后才写 `status: reviewed`。
+
+1. `review-submit accept` 后停在 `independent_review_passed`，不会自动置 `reviewed`。
+2. 执行 `review-card` 生成终审卡，再 `review-card-payload` 生成签名载荷。
+3. 非作者人类离线签名后执行 `review-card-sign`；成功才写 `status: reviewed`。
+4. TC 永不 `effective`；签名后 `review-status` 返回 `completed`，BUG 返回 `mr_review_and_merge`。
+5. 重新生成终审卡会改变 `card_sha256`，使旧人类签名失效。
+
+严格模式下 `stage-check G3`、`lint`（`LINT-APPROVAL-STATE`）与 `docpack verify` 对 `reviewed` 的 TC 与 BUG 校验有效签名卡链。
+手改 `reviewed`、无签名卡、重放旧签名都会被拒；显式 legacy 只按历史状态兼容，不做机器验签。
+
+## JUnit 证据与准出
+
+- JUnit 必须带 commit 与 CI provenance，并归档到 `.sdlc/evidence/*.xml`；`stage-check G5/G6` 只扫描该目录。
+- 伪造、本地无 CI 或过期 commit 分别报 `TRACE-JUNIT-UNATTESTED` 与 `TRACE-EVIDENCE-COMMIT-MISMATCH`。
+- 解析规则（良构扫描、伪 testcase、命名空间前缀）见 [cli-reference.md](../cli-reference.md) §4。
+- provenance 只是 XML 自报字段，不是密码学证明，真实性由 CI 与 MR 人工核验。
+- `stage-check G6` 要求至少一份 `.sdlc/evidence/*.xml` 通过 provenance（commit 加 `ci=true`）。
+
+## BUG 关闭与回流
+
+- BUG 关闭必须写逃逸归因：`root_cause_stage`、`escaped_upstream_doc`、`should_gate_have_caught`。
+- 必须附 `gate_improvement_ref` 规则回流证据，并在 48 小时内完成；`sdlc-gate reflow` 会检出逾期。
+- G6 测试准出由 R7 主持，R8 与 R10 参加；TR 签发后才能进入发布阶段。
+
+## 参考
+
+- 命令、参数与退出码：[cli-reference.md](../cli-reference.md)
+- 评审、签发、strict 与 legacy 边界：[adoption-boundaries.md](../adoption-boundaries.md) §6
+- 角色权限唯一事实源：`contracts/roles/permissions.json`
