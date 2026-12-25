@@ -162,10 +162,7 @@
 
 ## 7. 发布状态
 
-- v3.0.0 变更集**仍停留在工作区，尚未提交**：105 个已跟踪文件修改 + 4 个新增文件（含本报告）。
-- 本地 `main` 与 `origin/main` 无提交差异（HEAD `14e8b87` = v2.1.6 / tag `pack-v2.1.6`），即**没有任何提交被推送或遗漏**；但工作区改动**未进入 Git 历史**，存在被误操作覆盖的风险，建议尽快授权提交。
-- 建议的发布动作（均需人工授权后执行）：
-  1. 建分支并提交：`git switch -c release/v3.0.0` → `git add -A` → `git commit`（`CONTRIBUTING.md` 禁止直接提交 `main`）；
-  2. 推送分支并观察首轮 GitHub Actions（Windows + Linux 双 job）；
-  3. 评审通过后合并主干，打 tag `pack-v3.0.0` 并推送 tag。
-- 本仓库治理约束：Agent 未经授权不得 push、不得打 tag。
+- v3.0.0 变更集已提交并推送到远端分支 `release/v3.0.0`（提交 `3966608`，109 个文件，+2501 / −896），工作区干净。
+- 远端 `main` 仍为 v2.1.6（`14e8b87`）：**未合并、未打 tag**。按 `CONTRIBUTING.md`，`main` 受分支保护，需 CI 全绿评审后合入；发布 tag 命名为 `pack-v3.0.0`，由有权限的维护者决定。
+- 推送后 GitHub Actions（Windows + Linux 双 job）会针对该分支运行，需观察首轮结果（重点是 `verify-linux` 与 `npm ci` 依赖源）。
+- 后续发布动作（需授权）：创建 PR → CI 全绿 + 评审 → 合入 `main` → 打 tag `pack-v3.0.0` 并推送。
