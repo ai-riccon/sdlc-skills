@@ -1169,8 +1169,11 @@ test('R4-F7-F8-JUNIT-PROVENANCE-NS: provenance 引号感知允许属性值合法
 
 test('R4-F9-CARD-GENERATION: DELIVERY/CR 重新生成终审卡必改变 card_sha 并作废旧签名；旧签名注入新卡链必败，重新签发通过', () => {
   const root = strictRepo('sdlc-r4-f9-');
+  // docCode 必须与 CLI 落盘键一致（生产调用方一律传 doc.code，见 docpack / lint / workflow / review-orchestrator）：
+  // CR 的 front matter code（CR-20261223-001）与文件名（cr-20261223-001.md）大小写不同，传 null 会让校验器按
+  // basename 找 state.json，在大小写敏感文件系统（Linux）上必然落空，Windows 因大小写不敏感才"碰巧通过"。
   const verifySigned = (docRel, docType, key, currentHash) => LIB.validateOrchestratedState({
-    repoRoot: root, targetRel: docRel, targetType: docType, docCode: null,
+    repoRoot: root, targetRel: docRel, targetType: docType, docCode: key,
     currentHash, allowedStatuses: ['awaiting_human_review'],
     requireCard: true, requireHumanCardSignature: true,
   });
@@ -1209,7 +1212,10 @@ test('R4-F9-CARD-GENERATION: DELIVERY/CR 重新生成终审卡必改变 card_sha
     // 把旧 human_signature 塞回新 state：载荷绑定 card_sha 变化 → requireHumanCardSignature 校验失败
     st.human_signature = oldSig;
     fs.writeFileSync(stateAbs(root, key), JSON.stringify(st, null, 2));
-    assert.equal(verifySigned(doc.rel, spec.docType, key, st.card_target_hash).ok, false, `${spec.type} 旧签名重放到新卡必须失败`);
+    const replay = verifySigned(doc.rel, spec.docType, key, st.card_target_hash);
+    assert.equal(replay.ok, false, `${spec.type} 旧签名重放到新卡必须失败`);
+    // 假失败护栏：必须因载荷绑定不匹配而失败，不得因"找不到 state.json"等环境原因恰好为 false（否则 Linux 类问题会被掩盖）
+    assert.match(String(replay.message || ''), /payload_sha256/, `${spec.type} 旧签名重放必须因 payload_sha256 与重建载荷不一致而失败（实际：${replay.message || replay.rule_id || '无消息'}）`);
     // 重新 review-card-payload → 签名 → review-card-sign 后恢复有效
     r = F.runCli(root, ['review-card-payload', '--file', doc.rel, '--signer', 'wangfang', '--role', 'R10', '--date', CARD_DATE, '--json']);
     assert.equal(r.code, 0, `${spec.type} 重新生成 payload 失败：${JSON.stringify(r.json)}`);

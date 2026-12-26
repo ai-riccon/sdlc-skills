@@ -573,11 +573,22 @@ test('V3-A7-LINT-JUNIT: lint --junit 真实校验失败/缺失/空/不可解析/
   assert.equal(r.json.findings.some(f => /TRACE-/.test(f.rule_id)), false);
 });
 
-test('V3-A5-GPG-BINDING: 登记公钥导入临时 GNUPGHOME 验签，其他 key 签名失败', { skip: (() => { const g = spawnSync('gpg', ['--version'], { encoding: 'utf8' }); return g.error || g.status !== 0 ? 'gpg 不可用，跳过真实 GPG 绑定测试' : false; })() }, () => {
+test('V3-A5-GPG-BINDING: 登记公钥导入临时 GNUPGHOME 验签，其他 key 签名失败', (t) => {
+  const gpgVer = spawnSync('gpg', ['--version'], { encoding: 'utf8' });
+  if (gpgVer.error || gpgVer.status !== 0) { t.skip('gpg 不可用，跳过真实 GPG 绑定测试'); return; }
   const dir = F.trackDir(fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-v3-gpg-')));
-  const homeA = path.join(dir, 'homeA'); const homeB = path.join(dir, 'homeB');
-  fs.mkdirSync(homeA, { recursive: true }); fs.mkdirSync(homeB, { recursive: true });
-  const runGpg = (home, args) => spawnSync('gpg', ['--homedir', home, '--batch', '--no-tty', '--pinentry-mode', 'loopback', '--passphrase', '', ...args], { encoding: 'utf8', env: { ...process.env, GNUPGHOME: home } });
+  const homeA = path.join(dir, 'homeA'); const homeB = path.join(dir, 'homeB'); const homeProbe = path.join(dir, 'homeProbe');
+  fs.mkdirSync(homeA, { recursive: true }); fs.mkdirSync(homeB, { recursive: true }); fs.mkdirSync(homeProbe, { recursive: true });
+  const runGpg = (home, args) => spawnSync('gpg', ['--homedir', home, '--batch', '--no-tty', '--pinentry-mode', 'loopback', '--passphrase', '', ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, GNUPGHOME: home } });
+  // 环境能力探测（K10 跨平台护栏）：部分 Windows runner 的 gpg 是 MSYS/Cygwin 构建，无法解析 Windows 绝对路径 homedir
+  // （会把 C:\... 当相对路径拼到 CWD），keygen 与 verifyWithGpg 必然全失败；此类环境显式跳过，真实绑定由 Linux job 覆盖。
+  // 探测用独立 homedir + 独立 keygen：探测失败只代表环境能力不足，后续真实 keygen 仍保留 assert，不把库回归伪装成跳过。
+  const probe = runGpg(homeProbe, ['--quick-gen-key', 'SDLC Probe <probe@example.test>', 'ed25519', 'sign', '0']);
+  if (probe.error || probe.status !== 0) {
+    const why = String(probe.stderr || probe.stdout || (probe.error && probe.error.message) || '').trim().slice(0, 200) || `exit=${probe.status}`;
+    t.skip(`当前 gpg 无法在临时 homedir 生成密钥（${why}），跳过真实 GPG 绑定测试；Linux job 覆盖该路径`);
+    return;
+  }
   let g = runGpg(homeA, ['--quick-gen-key', 'SDLC Test A <a@example.test>', 'ed25519', 'sign', '0']);
   assert.equal(g.status, 0, g.stderr);
   g = runGpg(homeB, ['--quick-gen-key', 'SDLC Test B <b@example.test>', 'ed25519', 'sign', '0']);
