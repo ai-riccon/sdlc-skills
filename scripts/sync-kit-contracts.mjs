@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * kit 契约镜像同步（v3.0.0）。
+ * kit 契约镜像同步（v4.0）。
  *
  * 背景：sdlc-install/assets/kit/contracts 是仓库 contracts/ 的只读镜像（kit-policy replacePrefixes 含 contracts/），
  * scripts/verify-kit.ps1 会双向比对哈希；历史上只能手工复制，容易漂移。本脚本提供唯一同步入口。

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 供应链与发布一致性核验（node scripts/verify-supply-chain.mjs）
+ * 供应链与发布一致性核验（v4.0，node scripts/verify-supply-chain.mjs）
  *
- * 零第三方依赖（仅用 Node 内置模块 + 仓库已声明依赖 tools/gate/node_modules/yaml），Node >= 20 可跨平台执行。
- * 退出码：0 全部通过；1 存在漂移或安全风险；2 环境/文件缺失。
+ * 零第三方网络依赖（仅 Node 内置模块 + 仓库已安装的 tools/gate/node_modules 中 yaml/typescript）。
+ * 退出码：0 全部通过；1 存在漂移或安全风险；2 环境/文件缺失/未捕获异常。
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,16 +11,26 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { builtinModules, createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(path.join(ROOT, 'tools', 'gate', 'package.json'));
 let YAML = null;
 try { YAML = require('yaml'); } catch { YAML = null; }
+let TS = null;
+try { TS = require('typescript'); } catch { TS = null; }
 
 const sha256File = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 const readText = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
+const dirHasFiles = (rel) => {
+  const abs = path.join(ROOT, rel);
+  if (!fs.existsSync(abs)) return false;
+  const st = fs.statSync(abs);
+  if (st.isFile()) return true;
+  return st.isDirectory() && fs.readdirSync(abs).length > 0;
+};
 
 const checks = [];
 const record = (id, ok, detail, failures = []) => {
@@ -28,98 +38,114 @@ const record = (id, ok, detail, failures = []) => {
 };
 
 try {
-  // 1. 版本元数据一致性
+  // ---------------------------------------------------------------- 1. 版本一致性
   const meta = readJson('contracts/meta.json');
   const gatePkg = readJson('tools/gate/package.json');
   const kitPolicy = readJson('sdlc-install/assets/kit-policy.json');
+  const lock = readJson('tools/gate/package-lock.json');
+  const typesDoc = readJson('contracts/docs/types.json');
+  const sectionSpecs = readJson('contracts/docs/section-specs.json');
+  const phases = readJson('contracts/workflow/phases.json');
+  const reviewContract = readJson('contracts/review/review.json');
   const manifestRaw = readText('manifest.yaml');
   const manifest = YAML ? YAML.parse(manifestRaw) : {
     version: (manifestRaw.match(/^version:\s*["']?([^"'\s]+)["']?/m) || [])[1],
     kitVersion: (manifestRaw.match(/^kitVersion:\s*["']?([^"'\s]+)["']?/m) || [])[1],
-    skills: manifestRaw.split(/^skills:\s*$/m)[1].split('\n').map((l) => l.trim().match(/^-\s+(.+)$/)).filter(Boolean).map((m) => m[1].trim()),
+    skills: (manifestRaw.split(/^skills:\s*$/m)[1] || '').split('\n').map((l) => l.trim().match(/^-\s+(.+)$/)).filter(Boolean).map((m) => m[1].trim()),
   };
   const ver = meta.packVersion;
   const verMismatches = [];
-  const expectEq = (label, actual, expected) => { if (actual !== expected) verMismatches.push(`${label}=${actual} ≠ ${expected}`); };
-  // 版本基线硬钉：发布新版本时必须同步修改此处（防止 meta.json 被静默改版而 CI 仍按旧基线通过）
-  expectEq('contracts/meta.json packVersion', meta.packVersion, '3.0.0');
-  expectEq('contracts/meta.json kitVersion', meta.kitVersion, meta.packVersion);
+  const expectEq = (label, actual, expected) => { if (String(actual) !== String(expected)) verMismatches.push(`${label}=${actual} ≠ ${expected}`); };
+  expectEq('contracts/meta.json packVersion', meta.packVersion, '4.0.0');
+  expectEq('contracts/meta.json kitVersion', meta.kitVersion, '4.0.0');
+  expectEq('contracts/meta.json templateVersion', meta.templateVersion, 'v4.0');
   expectEq('manifest.yaml version', manifest.version, meta.packVersion);
   expectEq('manifest.yaml kitVersion', manifest.kitVersion, meta.kitVersion);
   expectEq('kit-policy.json packVersion', kitPolicy.packVersion, meta.packVersion);
   expectEq('kit-policy.json kitVersion', kitPolicy.kitVersion, meta.kitVersion);
   expectEq('kit-policy.json templateVersion', kitPolicy.templateVersion, meta.templateVersion);
   expectEq('tools/gate/package.json version', gatePkg.version, meta.packVersion);
+  expectEq('package-lock root version', lock.version, meta.packVersion);
+  expectEq('package-lock packages[""] version', lock.packages?.['']?.version, meta.packVersion);
+  expectEq('contracts/docs/types.json version', typesDoc.version, meta.templateVersion);
+  expectEq('contracts/docs/section-specs.json version', sectionSpecs.version, meta.packVersion);
+  expectEq('contracts/workflow/phases.json version', phases.version, meta.packVersion);
+  expectEq('contracts/review/review.json version', reviewContract.version, meta.packVersion);
   if (!Number.isInteger(meta.minNodeMajor) || meta.minNodeMajor < 20) verMismatches.push(`minNodeMajor 异常：${meta.minNodeMajor}`);
-  if (gatePkg.engines?.node !== `>=${meta.minNodeMajor}`) verMismatches.push(`package.json engines.node=${gatePkg.engines?.node} 与 minNodeMajor=${meta.minNodeMajor} 不一致`);
-  record('VER-CONSISTENCY', verMismatches.length === 0, `pack=${meta.packVersion}, kit=${meta.kitVersion}, template=${meta.templateVersion}, minNode=${meta.minNodeMajor}`, verMismatches);
+  expectEq('tools/gate/package.json engines.node', gatePkg.engines?.node, `>=${meta.minNodeMajor}`);
+  record('VER-CONSISTENCY', verMismatches.length === 0,
+    `pack=4.0.0, kit=4.0.0, template=v4.0, minNode=${meta.minNodeMajor}`, verMismatches);
 
-  // 2. 16 个技能 SKILL.md frontmatter 版本、体积、目录与名称一致性
+  // ---------------------------------------------------------------- 2. 16 个技能 SKILL.md
   const skillFails = [];
   const skillNames = manifest.skills || [];
   if (skillNames.length !== 16) skillFails.push(`manifest.skills 数量=${skillNames.length}，期望 16`);
   for (const name of skillNames) {
     const rel = `${name}/SKILL.md`;
-    const abs = path.join(ROOT, rel);
-    if (!fs.existsSync(abs)) { skillFails.push(`缺少 ${rel}`); continue; }
-    const buf = fs.readFileSync(abs);
+    if (!exists(rel)) { skillFails.push(`缺少 ${rel}`); continue; }
+    const buf = fs.readFileSync(path.join(ROOT, rel));
     if (buf.length >= 6144) skillFails.push(`${rel} 大小 ${buf.length} 字节 ≥ 6144（必须 <6KB）`);
-    const txt = buf.toString('utf8');
-    const fmMatch = txt.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    const txt = buf.toString('utf8').replace(/\r\n/g, '\n');
+    const fmMatch = txt.match(/^---\n([\s\S]*?)\n---/);
     if (!fmMatch) { skillFails.push(`${rel} 缺少 YAML frontmatter`); continue; }
-    const fm = YAML ? YAML.parse(fmMatch[1]) : {};
+    let fm = {};
+    try { fm = YAML ? YAML.parse(fmMatch[1]) : {}; } catch (e) { skillFails.push(`${rel} frontmatter YAML 解析失败：${e.message}`); continue; }
     const fmVer = YAML ? fm.version : (fmMatch[1].match(/^version:\s*["']?([^"'\s]+)["']?/m) || [])[1];
     const fmName = YAML ? fm.name : (fmMatch[1].match(/^name:\s*["']?([^"'\s]+)["']?/m) || [])[1];
+    const fmDesc = YAML ? fm.description : (fmMatch[1].match(/^description:\s*(.+)$/m) || [])[1];
     if (String(fmVer) !== String(meta.packVersion)) skillFails.push(`${rel} version=${fmVer} ≠ ${meta.packVersion}`);
-    if (fmName && fmName !== name) skillFails.push(`${rel} name=${fmName} ≠ 目录名 ${name}`);
+    if (fmName !== name) skillFails.push(`${rel} name=${fmName} ≠ 目录名 ${name}`);
+    if (!String(fmDesc || '').trim()) skillFails.push(`${rel} 缺少 description`);
   }
-  // 反向检查仓库根下不允许存在未登记 SKILL.md
-  const rootEntries = fs.readdirSync(ROOT, { withFileTypes: true }).filter((d) => d.isDirectory() && !['node_modules', '.git', '.github', 'tools', 'scripts', 'contracts', 'evals', 'sdlc-install'].includes(d.name));
-  for (const d of rootEntries) {
-    if (fs.existsSync(path.join(ROOT, d.name, 'SKILL.md')) && !skillNames.includes(d.name)) skillFails.push(`未在 manifest.yaml 登记的 SKILL.md：${d.name}/SKILL.md`);
+  const excludedRoots = new Set(['node_modules', '.git', '.github', 'tools', 'scripts', 'contracts', 'evals', 'sdlc-install', 'docs', 'adapters', 'examples']);
+  for (const d of fs.readdirSync(ROOT, { withFileTypes: true })) {
+    if (!d.isDirectory() || excludedRoots.has(d.name)) continue;
+    if (fs.existsSync(path.join(ROOT, d.name, 'SKILL.md')) && !skillNames.includes(d.name)) {
+      skillFails.push(`未在 manifest.yaml 登记的 SKILL.md：${d.name}/SKILL.md`);
+    }
   }
-  record('SKILL-16-MANIFEST', skillFails.length === 0, `manifest 登记 ${skillNames.length} 个技能，全部 <6144B 且 frontmatter version=${ver}`, skillFails);
+  for (const legacyDir of ['grilling', 'test-driven-development']) {
+    if (exists(legacyDir)) skillFails.push(`不应存在未加前缀的旧技能目录：${legacyDir}`);
+  }
+  record('SKILL-16-MANIFEST', skillFails.length === 0,
+    `manifest 登记 ${skillNames.length} 个技能，全部 <6144B 且 frontmatter version=${ver}`, skillFails);
 
-  // 3. dist 与 kit 自包含 bundle 字节一致（SHA256） + kit 清单治理文件同步
-  const bundlePairs = [
-    ['tools/gate/dist/sdlc-gate.cjs', 'sdlc-install/assets/kit/docs/00-governance/scripts/sdlc-gate.cjs'],
-    ['tools/gate/dist/sdlc-context.cjs', 'sdlc-install/assets/kit/docs/00-governance/scripts/sdlc-context.cjs'],
-  ];
+  // ---------------------------------------------------------------- 3. bundle dist ↔ kit
+  const distGateRel = 'tools/gate/dist/sdlc-gate.cjs';
+  const kitGateRel = 'sdlc-install/assets/kit/docs/00-governance/scripts/sdlc-gate.cjs';
   const bundleFails = [];
   const bundleHashes = {};
-  for (const [a, b] of bundlePairs) {
+  for (const [a, b] of [[distGateRel, kitGateRel]]) {
     const pa = path.join(ROOT, a), pb = path.join(ROOT, b);
     if (!fs.existsSync(pa) || !fs.existsSync(pb)) { bundleFails.push(`缺少 bundle：${!fs.existsSync(pa) ? a : b}`); continue; }
     const ha = sha256File(pa), hb = sha256File(pb);
     bundleHashes[a] = `sha256:${ha}`;
     if (ha !== hb) bundleFails.push(`${a} 与 ${b} 哈希不一致（须先运行 node tools/gate/scripts/build.mjs）`);
   }
-  // 同目录不存在未同步的其他 .cjs bundle 副本
   const kitScriptsDir = path.join(ROOT, 'sdlc-install/assets/kit/docs/00-governance/scripts');
-  const cjsInKit = fs.readdirSync(kitScriptsDir).filter((f) => f.endsWith('.cjs')).sort();
-  if (JSON.stringify(cjsInKit) !== JSON.stringify(['sdlc-context.cjs', 'sdlc-gate.cjs'])) bundleFails.push(`kit scripts 目录 .cjs 清单异常：${cjsInKit.join(', ')}`);
-  record('BUNDLE-KIT-SYNC', bundleFails.length === 0, `kit .cjs=${cjsInKit.join(', ')}；dist 与 kit SHA256 完全一致`, bundleFails);
+  const cjsInKit = fs.readdirSync(kitScriptsDir).filter((f) => f.endsWith('.cjs') || f.endsWith('.ps1')).sort();
+  if (JSON.stringify(cjsInKit) !== JSON.stringify(['sdlc-gate.cjs'])) bundleFails.push(`kit scripts 目录清单异常：${cjsInKit.join(', ')}`);
+  if (exists('tools/gate/dist/sdlc-context.cjs')) bundleFails.push('tools/gate/dist 不应保留旧 sdlc-context.cjs');
+  record('BUNDLE-KIT-SYNC', bundleFails.length === 0,
+    'dist/sdlc-gate.cjs 与 kit 内 sdlc-gate.cjs 字节一致；kit scripts 仅 sdlc-gate.cjs', bundleFails);
 
-  // 4. Bundle 外部依赖审计：用 TypeScript AST 精确提取真实 CallExpression require("...")，零字符串/注释/正则字面量误报
-  const ts = require('typescript');
+  // ---------------------------------------------------------------- 4. bundle 仅 Node 内置依赖
   const builtinSet = new Set([...builtinModules, ...builtinModules.map((m) => 'node:' + m)]);
   const extReqFails = [];
   const seenExternal = new Set();
-  for (const rel of ['tools/gate/dist/sdlc-gate.cjs', 'tools/gate/dist/sdlc-context.cjs', 'tools/gate/dist/sdlc-lib.cjs']) {
+  if (!TS) extReqFails.push('缺少 typescript（tools/gate devDependencies），无法进行 bundle require AST 审计');
+  for (const rel of ['tools/gate/dist/sdlc-gate.cjs', 'tools/gate/dist/sdlc-lib.cjs']) {
     const p = path.join(ROOT, rel);
-    if (!fs.existsSync(p)) continue;
-    const src = ts.createSourceFile(p, fs.readFileSync(p, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+    if (!fs.existsSync(p)) { if (rel.endsWith('sdlc-gate.cjs')) extReqFails.push(`缺少构建产物 ${rel}`); continue; }
+    if (!TS) continue;
+    const src = TS.createSourceFile(p, fs.readFileSync(p, 'utf8'), TS.ScriptTarget.Latest, true, TS.ScriptKind.JS);
     const visit = (node) => {
-      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'require' && node.arguments.length >= 1) {
+      if (TS.isCallExpression(node) && TS.isIdentifier(node.expression) && node.expression.text === 'require' && node.arguments.length >= 1) {
         const a0 = node.arguments[0];
-        if (ts.isStringLiteralLike(a0)) {
+        if (TS.isStringLiteralLike(a0)) {
           const spec = a0.text;
-          if (spec.startsWith('.') || path.isAbsolute(spec)) {
-            // sdlc-context.cjs is allowed to be a thin wrapper requiring the sibling self-contained sdlc-gate.cjs
-            if (!(rel === 'tools/gate/dist/sdlc-context.cjs' && spec === './sdlc-gate.cjs')) {
-              extReqFails.push(`${rel} 含相对/绝对路径外部 require('${spec}')`);
-            }
-          } else {
+          if (spec.startsWith('.') || path.isAbsolute(spec)) extReqFails.push(`${rel} 含相对/绝对路径 require('${spec}')`);
+          else {
             seenExternal.add(spec);
             if (!builtinSet.has(spec)) extReqFails.push(`${rel} 含未内联第三方外部依赖 require('${spec}')`);
           }
@@ -127,121 +153,199 @@ try {
           extReqFails.push(`${rel} 含动态表达式 require(...)，静态不可审计`);
         }
       }
-      ts.forEachChild(node, visit);
+      TS.forEachChild(node, visit);
     };
     visit(src);
   }
-  record('BUNDLE-BUILTINS-ONLY', extReqFails.length === 0, `真实代码外部 require 模块=${[...seenExternal].sort().join(', ') || '(无)'}，全部为 Node 内置模块`, extReqFails);
+  record('BUNDLE-BUILTINS-ONLY', extReqFails.length === 0,
+    `真实代码外部 require 模块=${[...seenExternal].sort().join(', ') || '(无)'}，全部为 Node 内置模块`, extReqFails);
 
-  // 4b. 实证自包含：将 sdlc-gate.cjs 单独拷入无任何 node_modules 祖先的临时目录，跑通 review-pack 并触发 AJV Schema 正/负向校验
+  // ---------------------------------------------------------------- 5. 隔离自包含实证
   {
     const iso = fs.mkdtempSync(path.join(os.tmpdir(), 'sdlc-sc-iso-'));
     const isoFails = [];
     try {
       const bundleDst = path.join(iso, 'sdlc-gate.cjs');
-      fs.copyFileSync(path.join(ROOT, 'tools/gate/dist/sdlc-gate.cjs'), bundleDst);
-      // 动态导入仓库内 fixtures 的 getUnitBase 建立隔离文档仓库副本（不写原沙箱）
-      const fx = await import(pathToFileURL(path.join(ROOT, 'tools', 'gate', 'test', 'helpers', 'fixtures.mjs')).href);
-      const base = fx.getUnitBase();
-      const repo = path.join(iso, 'repo');
-      fs.cpSync(base.root, repo, { recursive: true });
-      const runCli = (args) => spawnSync(process.execPath, [bundleDst, ...args, '--repo-root', repo, '--skip-kit-lock', '--json'], { cwd: iso, encoding: 'utf8', timeout: 60000 });
-      const rp = runCli(['review-pack', '--file', base.rels.MOD, '--mode', 'independent', '--reviewer', 'supply-chain-selftest']);
-      if (rp.status !== 0 || (rp.stderr || '').includes('Cannot find module')) {
-        isoFails.push(`隔离 review-pack 失败 exit=${rp.status}: ${String(rp.stderr || rp.stdout).slice(0, 200)}`);
+      if (!exists(distGateRel)) {
+        isoFails.push('缺少 tools/gate/dist/sdlc-gate.cjs（先运行 node tools/gate/scripts/build.mjs）');
       } else {
-        const rpj = JSON.parse(rp.stdout);
-        const pack = rpj.pack || JSON.parse(fs.readFileSync(rpj.packPath, 'utf8'));
-        const ids = pack.rubric_set.map((r) => r.id);
-        const good = { review_id: 'REVIEW-SC-001', target_code: pack.target_code, target_content_sha256: pack.target_content_sha256, review_mode: 'independent', reviewer_agent_model: 'supply-chain-selftest', reviewed_rubrics: ids, items: ids.map((id) => ({ rule_id: id, subject_id: pack.target_code, verdict: 'pass', severity: 'P2', evidence: [{ file: pack.target_path, anchor: id }], reason: '供应链自包含正向 Schema 验证' })) };
-        const goodPath = path.join(iso, 'good.json'); fs.writeFileSync(goodPath, JSON.stringify(good));
-        const rg = runCli(['review-submit', '--file', base.rels.MOD, '--report', goodPath, '--reviewer', 'supply-chain-selftest']);
-        const gOut = String(rg.stdout || '') + String(rg.stderr || '');
-        if (gOut.includes('Cannot find module') || gOut.includes('不符合 Schema') || rg.status === null) isoFails.push(`隔离 AJV 正向校验异常：${gOut.slice(0, 240)}`);
-        // 负向：注入 Schema additionalProperties=false 禁止的额外字段，必须由 AJV 拦截报“不符合 Schema”
-        const bad = { ...good, injected_extra_field: 123 };
-        const badPath = path.join(iso, 'bad.json'); fs.writeFileSync(badPath, JSON.stringify(bad));
-        const rb = runCli(['review-submit', '--file', base.rels.MOD, '--report', badPath, '--reviewer', 'supply-chain-selftest']);
-        const bOut = String(rb.stdout || '') + String(rb.stderr || '');
-        if (!bOut.includes('不符合 Schema') || bOut.includes('Cannot find module')) isoFails.push(`隔离 AJV 负向校验未按预期拦截额外字段：exit=${rb.status} out=${bOut.slice(0, 240)}`);
+        fs.copyFileSync(path.join(ROOT, distGateRel), bundleDst);
+        const repo = path.join(iso, 'repo');
+        fs.mkdirSync(path.join(repo, 'docs', 'requirements'), { recursive: true });
+        fs.writeFileSync(path.join(repo, 'docs', 'requirements', 'prd-100-iso.md'), [
+          '---', 'code: PRD-100', 'template_version: v4.0', 'title: 隔离自检文档', '---', '',
+          '# 隔离自检文档', '', '## 1. 项目背景与目标', '', '隔离自检验证 bundle 自包含。', '',
+        ].join('\n'), 'utf8');
+        const run = (args) => spawnSync(process.execPath, [bundleDst, ...args], {
+          cwd: iso, encoding: 'utf8', timeout: 60000, maxBuffer: 16 * 1024 * 1024,
+        });
+        const verRes = run(['version', '--json']);
+        if (verRes.status !== 0) isoFails.push(`隔离 version 失败 exit=${verRes.status}: ${String(verRes.stderr || verRes.stdout).slice(0, 200)}`);
+        else {
+          try {
+            const vj = JSON.parse(verRes.stdout);
+            if (vj.packVersion !== meta.packVersion || vj.kitVersion !== meta.kitVersion) isoFails.push(`隔离 version 版本不符：${verRes.stdout.slice(0, 200)}`);
+          } catch { isoFails.push(`隔离 version 输出非 JSON：${verRes.stdout.slice(0, 200)}`); }
+        }
+        const packRes = run(['review', 'pack', '--file', 'docs/requirements/prd-100-iso.md', '--repo-root', repo, '--json']);
+        if (packRes.status !== 0 || String(packRes.stderr || '').includes('Cannot find module')) {
+          isoFails.push(`隔离 review pack 失败 exit=${packRes.status}: ${String(packRes.stderr || packRes.stdout).slice(0, 240)}`);
+        } else {
+          let pack = null;
+          try { pack = JSON.parse(packRes.stdout); } catch { isoFails.push(`隔离 review pack 输出非 JSON：${packRes.stdout.slice(0, 200)}`); }
+          if (pack) {
+            if (!/^sha256:[0-9a-f]{64}$/.test(pack.target_hash || '')) isoFails.push(`隔离 review pack target_hash 异常：${pack.target_hash}`);
+            if (!Array.isArray(pack.dimensions) || pack.dimensions.length !== 6) isoFails.push('隔离 review pack 审查维度数不为 6');
+            const reportPath = path.join(iso, 'report.json');
+            fs.writeFileSync(reportPath, JSON.stringify({
+              schema_version: 'critic-report/v1', target: pack.target, target_hash: pack.target_hash, verdict: 'pass', findings: [],
+            }, null, 2), 'utf8');
+            const subRes = run(['review', 'submit', '--file', 'docs/requirements/prd-100-iso.md', '--report', reportPath, '--repo-root', repo, '--json']);
+            const subOut = String(subRes.stdout || '') + String(subRes.stderr || '');
+            if (subRes.status !== 0 || subOut.includes('Cannot find module')) isoFails.push(`隔离 review submit 失败 exit=${subRes.status}: ${subOut.slice(0, 240)}`);
+            else {
+              try {
+                const sj = JSON.parse(subRes.stdout);
+                if (!sj.ok || sj.blocking_count !== 0) isoFails.push(`隔离 review submit 结果异常：${subRes.stdout.slice(0, 200)}`);
+              } catch { isoFails.push(`隔离 review submit 输出非 JSON：${subRes.stdout.slice(0, 200)}`); }
+            }
+          }
+        }
       }
     } catch (e) {
       isoFails.push(`隔离自包含测试异常：${e.message}`);
     } finally {
-      try { fs.rmSync(iso, { recursive: true, force: true }); } catch { /* best-effort */ }
+      try { fs.rmSync(iso, { recursive: true, force: true }); } catch { /* best effort */ }
     }
-    record('BUNDLE-ISOLATED-AJV', isoFails.length === 0, '无 node_modules 隔离环境下 review-pack 成功且 AJV Schema 正向放行/负向拦截均正常', isoFails);
+    record('BUNDLE-ISOLATED-SELFCONTAINED', isoFails.length === 0,
+      '无 node_modules 隔离目录中 version / review pack / review submit 均可运行', isoFails);
   }
 
-  // 5. CHANGELOG 包含当前 packVersion 版本段（版本号从 contracts/meta.json 读取，不硬编码）
-  const changelog = readText('CHANGELOG.md');
-  const hasChangelogEntry = new RegExp(`^##\\s+\\[?v?${ver.replace(/\./g, '\\.')}\\]?\\b`, 'm').test(changelog);
-  record('CHANGELOG-ENTRY', hasChangelogEntry, hasChangelogEntry ? `CHANGELOG.md 含 ## v${ver} 段落` : 'CHANGELOG.md 缺少当前版本段落', hasChangelogEntry ? [] : [`缺少 ## v${ver}`]);
-
-  // 6. lockfile 存在且 lockfileVersion 有效
-  const lockPath = path.join(ROOT, 'tools/gate/package-lock.json');
-  let lockOk = false, lockDetail = '';
-  if (fs.existsSync(lockPath)) {
-    try {
-      const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-      lockOk = Number(lock.lockfileVersion) >= 2 && Boolean(lock.packages && lock.packages['']);
-      lockDetail = `lockfileVersion=${lock.lockfileVersion}`;
-    } catch (e) { lockDetail = `JSON 解析失败：${e.message}`; }
-  } else lockDetail = 'package-lock.json 不存在';
-  record('NPM-LOCKFILE', lockOk, lockDetail, lockOk ? [] : [lockDetail]);
-
-  // 7. 产物无开发机绝对路径 / 机器名残留
-  const forbiddenPatterns = [
-    { label: 'D:\\Development 绝对路径', re: /D:(?:\\|\/)+Development/g },
-    { label: '用户目录 C:\\Users\\36906', re: /C:(?:\\|\/)+Users(?:\\|\/)+36906/g },
-  ];
-  const scanRelFiles = [
-    ...bundlePairs.map((x) => x[1]),
-    'tools/gate/dist/sdlc-gate.cjs',
-    'tools/gate/dist/sdlc-context.cjs',
-    'tools/gate/dist/sdlc-lib.cjs',
-  ];
-  // 同时扫 kit scripts 下 .ps1
-  for (const f of fs.readdirSync(kitScriptsDir).filter((x) => x.endsWith('.ps1'))) {
-    scanRelFiles.push(`sdlc-install/assets/kit/docs/00-governance/scripts/${f}`);
-  }
-  const pathFails = [];
-  for (const rel of [...new Set(scanRelFiles)]) {
-    const t = readText(rel);
-    for (const fp of forbiddenPatterns) {
-      if (fp.re.test(t)) pathFails.push(`${rel} 含 ${fp.label}`);
-    }
-  }
-  record('NO-DEV-PATH-IN-ARTIFACTS', pathFails.length === 0, `扫描 ${[...new Set(scanRelFiles)].length} 个产物/包装脚本，无开发机绝对路径`, pathFails);
-
-  // 8. 全仓明文私钥 PEM 块扫描（git 跟踪与未忽略文件；正则只匹配真实 PEM 结构，不误伤 SEC-CRED-SCAN 的检测正则）
-  const gitFiles = execFileSync('git', ['-C', ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 })
-    .split('\0').filter(Boolean);
-  const pemRe = /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----[\r\n]+(?:[A-Za-z0-9+/=]{20,}[\r\n]+){2,}-----END/g;
-  const pemFails = [];
-  let scanned = 0;
-  for (const rel of gitFiles) {
+  // ---------------------------------------------------------------- 6. 旧流程残留与资产删除
+  const residueFails = [];
+  const legacyRe = /\bactors\.yaml\b|\bowners\.yaml\b|\broles\.yaml\b|\bpermissions\.json\b|governance-seeds|sdlc-context|review-card|review_card|review-prepare|review-promot|\bapprove\b|\bapproval\b|\bhandoff\b|run[\s_-]?lease|\bROLE-UNAUTHORIZED|\bAPPROVAL-|exception-payload|audit_anchor|prompt_only|review-card|人工派发|终审卡|签批/i;
+  const scanFiles = [];
+  const walk = (rel, filter, out = []) => {
     const abs = path.join(ROOT, rel);
-    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
-    const st = fs.statSync(abs);
-    if (st.size > 16 * 1024 * 1024) continue;
-    const buf = fs.readFileSync(abs);
-    if (buf.includes(0)) continue; // binary
-    scanned++;
-    if (pemRe.test(buf.toString('utf8'))) pemFails.push(rel);
+    if (!fs.existsSync(abs)) return out;
+    for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
+      const p = path.join(abs, e.name);
+      if (e.isDirectory()) walk(path.relative(ROOT, p).replace(/\\/g, '/'), filter, out);
+      else if (filter(p)) out.push(path.relative(ROOT, p).replace(/\\/g, '/'));
+    }
+    return out;
+  };
+  scanFiles.push(...walk('tools/gate/src', (p) => p.endsWith('.ts')));
+  for (const s of skillNames) if (exists(`${s}/SKILL.md`)) scanFiles.push(`${s}/SKILL.md`);
+  scanFiles.push(...walk('sdlc-install/assets/kit/docs/standards', (p) => p.endsWith('.md') && !p.endsWith('AGENTS.md')));
+  scanFiles.push(...walk('sdlc-install/assets/kit/docs/00-governance/templates', (p) => p.endsWith('.md')));
+  for (const rel of scanFiles) {
+    const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    const m = text.match(legacyRe);
+    if (m) residueFails.push(`${rel} 命中旧流程残留：${m[0]}`);
   }
-  record('NO-PLAINTEXT-PRIVATE-KEY', pemFails.length === 0, `扫描 ${scanned} 个文本文件，无私钥 PEM 块`, pemFails);
+  const removedPaths = [
+    'tools/gate/src/approval-signature.ts', 'tools/gate/src/audit.ts', 'tools/gate/src/context.ts',
+    'tools/gate/src/exception-core.ts', 'tools/gate/src/exceptions.ts', 'tools/gate/src/gov-tools.ts',
+    'tools/gate/src/migrate.ts', 'tools/gate/src/review-chain.ts', 'tools/gate/src/review-orchestrator.ts',
+    'tools/gate/src/review-schema.ts', 'tools/gate/src/runners.ts', 'tools/gate/src/verdict.ts',
+    'tools/gate/src/metrics/rework.ts', 'tools/gate/src/rules/evidence.ts', 'tools/gate/src/rules/exec.ts',
+    'tools/gate/src/rules/role-access.ts', 'tools/gate/src/rules/roles.ts', 'tools/gate/src/rules/workflow.ts',
+    'scripts/check-pilot-readiness.mjs', 'scripts/check-promotion-evidence.mjs', 'scripts/collect-readability-pilot.mjs',
+    'scripts/install-role-bundle.ps1', 'scripts/rehearse-v3-migration.mjs', 'scripts/run-full-flow-sim.mjs',
+    'scripts/run-pilot-converge-closure.mjs', 'scripts/run-runner-equivalence.mjs', 'scripts/run-simulated-evals.mjs',
+    'scripts/check-contract-enforcement.mjs', 'evals/run-golden-eval.mjs', 'evals/run-v21-eval.mjs',
+    'examples/0to1-demo/run-full-flow.mjs',
+    'contracts/roles/permissions.json', 'contracts/cards.generated.json', 'contracts/context-baselines.json',
+    'contracts/conventions/status-machines.json',
+    'sdlc-install/assets/kit/docs/00-governance/ownership-matrix.md',
+    'sdlc-install/assets/kit/docs/00-governance/ssot-rules.md',
+    'sdlc-install/assets/kit/docs/00-governance/design-decisions.md',
+    'sdlc-install/assets/kit/docs/00-governance/error-codes.yaml',
+    'sdlc-install/assets/kit/docs/00-governance/templates/review-prompt.md',
+    'sdlc-install/assets/kit/docs/00-governance/scripts/sdlc-context.cjs',
+    'sdlc-install/assets/kit/docs/00-governance/scripts/doc-lint.ps1',
+    'sdlc-install/assets/kit/docs/00-governance/scripts/doc-inventory.ps1',
+    'sdlc-install/assets/kit/docs/00-governance/scripts/check-traceability.ps1',
+    'sdlc-install/assets/kit/docs/00-governance/scripts/check-req-layering.ps1',
+    'sdlc-install/assets/kit/docs/00-governance/scripts/docpack.ps1',
+    'sdlc-install/assets/kit/docs/00-governance/scripts/build-dependency-index.ps1',
+    'sdlc-install/assets/kit/docs/00-governance/scripts/sync-standards.ps1',
+    'docs/user-guide/adoption-boundaries.md', 'docs/user-guide/ci-audit-anchor.md',
+    'docs/user-guide/pilot-evidence-archive.md', 'docs/migration/v2-to-v2.1.md',
+    'docs/migration/v2.1-to-v3.0.md', 'docs/migration/v3-to-v4.md',
+    'docs/design/sdlc-skills-detailed-design-and-usage-guide.md',
+    'docs/governance/org-decisions-v2.1.md',
+  ];
+  for (const rel of removedPaths) {
+    if (fs.existsSync(path.join(ROOT, rel))) residueFails.push(`旧流程资产仍存在：${rel}`);
+  }
+  for (const rel of [
+    'sdlc-install/assets/kit/docs/00-governance/governance-seeds',
+    'sdlc-install/assets/kit/docs/examples', 'evals/golden', 'evals/fixtures', 'evals/pilot-evidence',
+    'evals/reports', 'docs/user-guide/role-playbooks', 'docs/reports/archive', 'docs/migration',
+  ]) {
+    if (dirHasFiles(rel)) residueFails.push(`旧流程目录仍含文件：${rel}`);
+  }
+  record('LEGACY-FLOW-RESIDUE', residueFails.length === 0,
+    `扫描 ${scanFiles.length} 个活动实现/技能/模板/规范文件与 ${removedPaths.length} 个已删路径：无旧流程残留`, residueFails);
 
-  // 9. 契约规模护栏（38 机器规则 = 30 P0 + 8 P1；6 语义 Rubric；21 文档模板类型）
-  const rulesJson = readJson('contracts/rules.json');
-  const ruleList = Array.isArray(rulesJson) ? rulesJson : rulesJson.rules;
-  const p0 = ruleList.filter((r) => r.tier === 'P0').length;
-  const p1 = ruleList.filter((r) => r.tier === 'P1').length;
-  const typesJson = readJson('contracts/docs/types.json');
-  const typeCount = Array.isArray(typesJson.types) ? typesJson.types.length : Object.keys(typesJson.types || typesJson).length;
-  const contractShapeOk = ruleList.length === 38 && p0 === 30 && p1 === 8 && typeCount === 21;
-  record('CONTRACT-COUNTS', contractShapeOk, `机器规则=${ruleList.length}（P0=${p0}, P1=${p1}），语义 Rubric=6，文档类型=${typeCount}`, contractShapeOk ? [] : ['契约数量偏离基线：应为 38 规则（30 P0+8 P1）/ 6 Rubric / 21 文档类型']);
+  // ---------------------------------------------------------------- 7. CHANGELOG 当前版本段
+  const changelog = readText('CHANGELOG.md');
+  const hasChangelogEntry = /^##\s+v4\.0\.0\b/m.test(changelog);
+  record('CHANGELOG-ENTRY', hasChangelogEntry,
+    hasChangelogEntry ? 'CHANGELOG.md 含 ## v4.0.0 段落' : 'CHANGELOG.md 缺少 ## v4.0.0 段落',
+    hasChangelogEntry ? [] : ['缺少 ## v4.0.0']);
 
+  // ---------------------------------------------------------------- 8. lockfile
+  const lockOk = Number(lock.lockfileVersion) === 3 && Boolean(lock.packages && lock.packages['']);
+  record('NPM-LOCKFILE', lockOk,
+    `lockfileVersion=${lock.lockfileVersion}，root=${lock.packages?.['']?.name || '(missing)'}@${lock.packages?.['']?.version || '(missing)'}`,
+    lockOk ? [] : [`lockfileVersion=${lock.lockfileVersion} 或 packages[""] 不符合 lockfileVersion 3`]);
+
+  // ---------------------------------------------------------------- 9. 产物无开发机绝对路径
+  const forbiddenPatterns = [
+    { label: 'D:\\Development 绝对路径', re: /D:(?:\\|\/)Development/ },
+    { label: '用户目录 C:\\Users\\36906', re: /C:(?:\\|\/)Users(?:\\|\/)36906/ },
+  ];
+  const scanArtifacts = [
+    'tools/gate/dist/sdlc-gate.cjs', 'tools/gate/dist/sdlc-lib.cjs',
+    'sdlc-install/assets/kit/docs/00-governance/scripts/sdlc-gate.cjs',
+  ];
+  const pathFails = [];
+  for (const rel of scanArtifacts) {
+    if (!exists(rel)) continue;
+    const t = readText(rel);
+    for (const fp of forbiddenPatterns) if (fp.re.test(t)) pathFails.push(`${rel} 含 ${fp.label}`);
+  }
+  record('NO-DEV-PATH-IN-ARTIFACTS', pathFails.length === 0,
+    `扫描 ${scanArtifacts.length} 个构建产物/kit 脚本，无开发机绝对路径`, pathFails);
+
+  // ---------------------------------------------------------------- 10. 全仓明文私钥 PEM 扫描
+  const pemFails = [];
+  let scannedFiles = 0;
+  try {
+    const gitFiles = execFileSync('git', ['-C', ROOT, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+      encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
+    }).split('\0').filter(Boolean);
+    const pemRe = /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----[\r\n]+(?:[A-Za-z0-9+/=]{20,}[\r\n]+){2,}-----END/g;
+    for (const rel of gitFiles) {
+      const abs = path.join(ROOT, rel);
+      if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
+      const st = fs.statSync(abs);
+      if (st.size > 16 * 1024 * 1024) continue;
+      const buf = fs.readFileSync(abs);
+      if (buf.includes(0)) continue;
+      scannedFiles++;
+      if (pemRe.test(buf.toString('utf8'))) pemFails.push(rel);
+    }
+  } catch (e) {
+    pemFails.push(`git 文件清单读取失败：${e.message}`);
+  }
+  record('NO-PLAINTEXT-PRIVATE-KEY', pemFails.length === 0,
+    `扫描 ${scannedFiles} 个文本文件，无私钥 PEM 块`, pemFails);
+
+  // ---------------------------------------------------------------- 输出
   const passed = checks.every((c) => c.ok);
   const report = {
     reportKind: 'sdlc-supply-chain-verify',

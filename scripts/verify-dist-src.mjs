@@ -39,7 +39,7 @@ if (fs.existsSync(distStampPath)) {
   if (distStamp !== expected) failures.push(`dist/src.sha256=${distStamp} currentSrc=${expected}; rebuild required`);
 }
 const bundleComparisons = [];
-for (const name of ['sdlc-gate.cjs', 'sdlc-context.cjs']) {
+for (const name of ['sdlc-gate.cjs']) {
   const distFile = path.join(gateDir, 'dist', name);
   const kitFile = path.join(kitScripts, name);
   if (!fs.existsSync(distFile) || !fs.existsSync(kitFile)) continue;

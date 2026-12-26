@@ -1,16 +1,11 @@
 #!/usr/bin/env node
 /**
- * 规则登记完整性门禁（v3.0.0 / K3）。
+ * 规则登记完整性门禁（v4.0.0）。
  *
  * 校验目标：引擎与治理脚本实际发射（emit）的每一个 rule_id 都必须在 contracts/rules.json 登记，
  * 防止「引擎报错但契约查不到规则」「--rules 无法过滤」「规则卡片缺失」三类漂移。
  *
- * 登记来源（任一命中即视为已登记）：
- *   - contracts/rules.json: rules[]（38 条机器规则电池基线）
- *   - contracts/rules.json: e2eRules[]（E2E/场景规则）
- *   - contracts/rules.json: processRules[]（流程/签发/例外/环境类规则，v3.0.0 新增）
- *   - contracts/rules.json: ruleAliases[]（id 与 canonicalRuleId）
- *
+ * 登记来源：contracts/rules.json 的 rules[]（v4 共 35 条结果正确性规则）。
  * 发射来源：tools/gate/src 下的 .ts 与 scripts 下的 .mjs 中出现在规则发射上下文里的 ID 字面量。
  *
  * 用法：
@@ -31,10 +26,8 @@ const EMIT_CONTEXT_RE = /\bfinding\s*\(|\bpush\s*\(|\bpushOn\s*\(|\berr\s*\(|\bw
 // 明显不是规则 ID 的常量白名单（协议/标准/载荷标识/示例编号）
 const IGNORE_IDS = new Set([
   'SHA-256', 'SHA-1', 'UTF-8', 'UTF-16', 'ISO-8601', 'RFC-3339', 'HTTP-404', 'HTTP-409', 'HTTP-500',
-  'SDLC-APPROVAL', 'SDLC-REVIEW-RESULT', 'SDLC-KIT', 'PROJECT-CUSTOM', 'OPENAPI-3', 'JSON-SCHEMA',
-  'SSH-ED25519', 'OPENPGP', 'BASE64', 'GIT-HEAD', 'NODE-MAJOR', 'API-ITEM', 'NON-P0', 'P0-P1',
-  'ADR-NNNN', // lint.ts 报错文案中的编号格式示例，非规则 ID
-  'REVIEW-SC-001', // verify-supply-chain 自检载荷的 review_id，非规则 ID
+  'SDLC-KIT', 'PROJECT-CUSTOM', 'OPENAPI-3', 'JSON-SCHEMA', 'BASE64', 'GIT-HEAD', 'NODE-MAJOR',
+  'API-ITEM', 'NON-P0', 'P0-P1', 'ADR-NNNN',
 ]);
 
 function walk(dir, predicate, out = []) {
@@ -56,12 +49,6 @@ export function loadRegistry() {
     if (!registered.has(String(id))) registered.set(String(id), source);
   };
   for (const r of rulesJson.rules || []) add(r.id, 'rules');
-  for (const r of rulesJson.e2eRules || []) add(r.id, 'e2eRules');
-  for (const r of rulesJson.processRules || []) add(r.id, 'processRules');
-  for (const r of rulesJson.ruleAliases || []) {
-    add(r.id, 'ruleAliases');
-    add(r.canonicalRuleId, 'ruleAliases.canonical');
-  }
   return { rulesJson, registered };
 }
 
@@ -106,8 +93,8 @@ const result = {
   unregistered,
   unregisteredSites: Object.fromEntries(unregistered.map((id) => [id, engineEmitted.get(id).slice(0, 3)])),
   registeredNotEmitted,
-  // 治理脚本自检码（PILOT-READINESS-* / PROMOTION-EVIDENCE-* / REPORT-VERSION-STALE 等）不属于门禁规则体系：
-  // 不参与 --rules 过滤、规则卡片与变异基线，仅在此列出以便发现新增漂移。
+  // 治理脚本自检码（VER-SKILL-BUNDLE 等）不属于门禁规则体系：
+  // 不参与 --rules 过滤与规则卡片，仅在此列出以便发现新增漂移。
   scriptCheckIds: scriptOnly,
 };
 

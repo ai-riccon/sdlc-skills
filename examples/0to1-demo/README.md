@@ -1,34 +1,24 @@
-# 0→1 工具无关演示
+# 0→1 端到端示例（v4.0）
 
-> **谁该读**：想先看效果再决定是否采用的人，以及需要验证门禁闭环的 R10 与 CI 负责人。
-> **读完能做什么**：跑通 5 项能力演示与完整 G0–G8 沙箱演练，知道演示与真实签批的区别。
-> **下一步**：先跑 `run-demo.mjs`，再跑 `run-full-flow.mjs`；接入真实工具见 [adapters/README.md](../../adapters/README.md)。
+> 读完能做什么：在系统临时目录跑通一次完整的单人 + 多 Agent 0→1 交付门禁闭环，看到无角色、无签批也能通过 G0–G8，且错误结果会被准确拦截。
+> 下一步：运行 `node examples/0to1-demo/run-demo.mjs`；真实接入见 [adapters/README.md](../../adapters/README.md) 与 [quickstart.md](../../docs/user-guide/quickstart.md)。
 
-两个脚本只依赖 Node.js >= 20 与仓库内 `sdlc-install` / `sdlc-gate`，不调用任何 Agent 工具或外部模型。
+## 运行
 
-它们在系统临时目录初始化沙箱并自动清理，不会改动仓库文件。
+只依赖 Node.js ≥ 20、PowerShell 7+（`pwsh`）与仓库内 `install-kit.ps1` / `sdlc-gate.cjs`，不调用任何 Agent 工具或外部模型；在临时沙箱执行并自动清理，不改仓库文件，不触碰 `riccon-rbac` 等真实项目。
 
 ```powershell
-# 5 项能力演示：角色越权拒绝、评审派发能力探测、converge 缺口、返工指标、v3 迁移预演
 node examples/0to1-demo/run-demo.mjs
-
-# 完整 G0–G8 0→1 全链沙箱演练（阶段门/handoff/独立评审/人类签发夹具/前置门禁，报告写入 evals/reports/full-flow-audit.json）
-node examples/0to1-demo/run-full-flow.mjs
 ```
 
-## 演示覆盖
+成功时退出码 `0`，逐项打印 `[PASS]` 并以 `[DEMO PASS] N 项断言全部通过（单人 + 多 Agent 同模式；无角色、无签批、无签名）` 结束；任一断言失败退出码 `1` 并打印 `[DEMO FAIL]`。
 
-与脚本实际输出逐项对应：
+## 它证明什么
 
-- `run-demo.mjs` 覆盖角色启动边界（`ROLE-UNAUTHORIZED-SKILL`）与评审派发能力探测（默认 `prompt_only`）。
-- 它还覆盖语义 `converge` 缺口与 append-only 修复任务。
-- 返工指标折叠为 `H/W/FPY/LPH`，无基线不宣称 100×。
-- 最后一节是 `migrate --to v3 --dry-run` 迁移就绪计划。
-- `run-full-flow.mjs` 调用仓库 `scripts/run-full-flow-sim.mjs`，在干净沙箱跑完整 G0–G8 全流程。
-- 其中临时人类签批使用测试夹具密钥，仅用于验证门禁闭环；**生产必须由真实人类私钥完成**。
+1. 真实执行 `sdlc-install/scripts/install-kit.ps1 -Action init` 初始化项目 kit，生成 `.sdlc/constitution.yaml` 与 kit 基座。
+2. 按 v4 模板契约生成 21 类干净文档（PRD/MOD/FEAT/TD/ADR/API/DB/UIUX/TP/TC/TASK/DELIVERY/TR/BUG/ITER/RELEASE/RUNBOOK/INCIDENT/SECURITY/CR/REVIEW）及 API 绑定的 OpenAPI 3.1 契约。
+3. 跑通 `docpack build/verify`、`lint`、`trace --junit`、`review pack` → `review submit` 与 `stage-check --phase G0..G8`。
+4. 验证 21 类文档 frontmatter 不含 `status`/`review`/`approval`/`signature` 等流程字段，项目不存在 `actors/owners/roles` 等角色配置。
+5. 用负向样例证明结果正确性门禁有效：AC 预期写成模糊词命中 `LINT-AC-TESTABLE`；缺少 G8 交付物命中 `STAGE-CHECK-GATE`。
 
-## 相关入口
-
-- 不同 Agent 工具接入方式：[adapters/README.md](../../adapters/README.md)
-- 角色最小权限技能包：[scripts/install-role-bundle.ps1](../../scripts/install-role-bundle.ps1)
-- 推广边界：[adoption-boundaries.md](../../docs/user-guide/adoption-boundaries.md)
+同一项目产物与门禁流程对「一名人类完成」和「人类 + 多个 Agent 分工」完全一致：人类只触发 skill、提供业务信息与决策；脚本、门禁、测试与自动独立 Critic 由技能 / Agent 执行。

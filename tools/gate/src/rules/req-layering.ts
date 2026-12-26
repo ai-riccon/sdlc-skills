@@ -1,20 +1,19 @@
-import { colIndex, REQ_LAYERING } from '../contracts';
-import { RepoContext } from '../doc-model';
+import { REQ_LAYERING } from '../contracts';
+import { Doc, RepoContext } from '../doc-model';
 import { finding } from '../finding';
 import type { Finding } from '../types';
 
-export function runReqLayeringRules(ctx: RepoContext, opts?: { scanExplicitAnyMd?: boolean }): Finding[] {
+export function runReqLayeringRules(ctx: RepoContext, opts?: { docs?: Doc[] }): Finding[] {
   const out: Finding[] = [];
   const docTypes: string[] = REQ_LAYERING.docTypes;
   const prefixes: string[] = REQ_LAYERING.excludedLinePrefixes || [];
+  const docs = opts?.docs || ctx.docs;
 
-  for (const d of ctx.docs) {
-    if (d.status === 'deprecated') continue;
-    const explicitAny = Boolean(opts?.scanExplicitAnyMd && ctx.explicitPathsGiven && d.explicit);
-    if (!explicitAny && !docTypes.includes(d.type || '')) continue;
+  for (const d of docs) {
+    if (d.unrecognized || !d.type) continue;
+    if (!docTypes.includes(d.type)) continue;
     const exemptRowLines = new Map<number, string>();
 
-    // Blank out HTML comments while preserving line positions
     const bodyLines = d.body.split('\n');
     let inComment = false;
     const cleanBodyLines = bodyLines.map(l => {
@@ -38,8 +37,6 @@ export function runReqLayeringRules(ctx: RepoContext, opts?: { scanExplicitAnyMd
       return res;
     });
 
-    // Build map from absolute line number -> set of column indices that are exempt scope-exclusion columns
-    const exemptCellColsByLine = new Map<number, number[]>(); // line -> array of cell index (1..n within pipes)
     for (const t of d.tables) {
       const exCols: number[] = [];
       t.headers.forEach((h, i) => {
@@ -49,9 +46,7 @@ export function runReqLayeringRules(ctx: RepoContext, opts?: { scanExplicitAnyMd
       for (const r of t.rows) {
         const parts = r.raw.split('|');
         if (parts.length - 2 !== t.headers.length) continue;
-        for (const ci of exCols) {
-          parts[ci + 1] = ' '.repeat(parts[ci + 1].length);
-        }
+        for (const ci of exCols) parts[ci + 1] = ' '.repeat(parts[ci + 1].length);
         exemptRowLines.set(r.line, parts.join('|'));
       }
     }
@@ -59,15 +54,10 @@ export function runReqLayeringRules(ctx: RepoContext, opts?: { scanExplicitAnyMd
     for (let i = 0; i < cleanBodyLines.length; i++) {
       const absLine = i + 1 + d.bodyOffsetLine;
       let lineText = cleanBodyLines[i];
-      if (exemptRowLines.has(absLine)) {
-        lineText = exemptRowLines.get(absLine)!;
-      }
+      if (exemptRowLines.has(absLine)) lineText = exemptRowLines.get(absLine)!;
       const trimmed = lineText.trim();
-      if (prefixes.some(p => trimmed.startsWith(p) || trimmed.replace(/^>\s*/, '').startsWith(p.replace(/^>\s*/, '')))) {
-        continue;
-      }
-
-      for (const pat of REQ_LAYERING.patterns) {
+      if (prefixes.some(p => trimmed.startsWith(p) || trimmed.replace(/^>\s*/, '').startsWith(p.replace(/^>\s*/, '')))) continue;
+      for (const pat of REQ_LAYERING.patterns as any[]) {
         const re = new RegExp(pat.regex, 'g');
         for (const m of lineText.matchAll(re)) {
           const snippet = m[0].length > 60 ? m[0].slice(0, 57) + '...' : m[0];

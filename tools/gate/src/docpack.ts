@@ -1,14 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { colIndex, idFullRegex, STATUS } from './contracts';
-import { Doc, RepoContext, normalizeAbs, renderDocWithFrontmatter, computeContentHash } from './doc-model';
-import { strictActorsEnabled } from './rules/role-access';
-import { validateOrchestratedState } from './review-chain';
+import { colIndex } from './contracts';
+import { Doc, RepoContext, normalizeAbs, renderDocWithFrontmatter } from './doc-model';
 import { extractSectionBySelector, parseAst } from './markdown';
-import { normalizeLfOnly, normalizeText, sha256Hex, canonicalHashPayload } from './normalize';
+import { normalizeLfOnly, normalizeText, sha256Hex, splitFrontmatter } from './normalize';
 import { finding } from './finding';
-import { validateExceptionRecord } from './exception-core';
 import type { Finding } from './types';
 import { isPlaceholderText, nonAllDashRows } from './rule-utils';
 
@@ -29,7 +26,6 @@ export interface SliceDecl {
   locCell?: string;
   linkHref?: string;
   declaredVersion: string;
-  declaredStatus: string;
   declaredCheck: string;
   selectors: string[];
   isExternal: boolean;
@@ -42,11 +38,10 @@ export interface ComputedSlice {
   absPath: string | null;
   relPath: string;
   version: string;
-  docSha256: string; // informational only — never enforced
-  sliceSha256: string; // enforced: hash of normalized referenced slice content
-  innerContent: string; // raw slice text (used for ctx block inner, compared literally)
+  docSha256: string;
+  sliceSha256: string;
+  innerContent: string;
   external: boolean;
-  sourceStatus: string;
   sourceType: string;
 }
 
@@ -108,7 +103,6 @@ function unescapeAttr(v: string): string {
   return v.replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 }
 
-/** Normalize slice_filter from CLI args or frontmatter (`module` may be comma/array; fr/ac may be comma string/array). */
 export function normalizeSliceFilter(raw: any): SliceFilter | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const toList = (v: any): string[] => {
@@ -132,16 +126,22 @@ export function normalizeSliceFilter(raw: any): SliceFilter | null {
   return Object.keys(out).length ? (out as SliceFilter) : null;
 }
 
+export function sliceFiltersEqual(a: SliceFilter | null, b: SliceFilter | null): boolean {
+  const canon = (f: SliceFilter | null) => ({
+    module: f?.module || null,
+    fr: f?.fr || [],
+    ac: f?.ac || []
+  });
+  return JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+}
+
 function stripIdKindAndSuffix(idRaw: string): { kind: string; featureScope: string; domain: string } {
   const id = String(idRaw || '').trim().toUpperCase();
   const parts = id.split('-');
   const kind = parts[0] || '';
   let scopeParts: string[] = [];
   if (kind === 'FR' || kind === 'AC') {
-    // FR-AUTH-01-01 / AC-AUTH-01-01 -> feature scope AUTH-01 (drop kind and last sequence segment)
     scopeParts = parts.length >= 4 ? parts.slice(1, -1) : parts.slice(1);
-  } else if (kind === 'MOD') {
-    scopeParts = parts.slice(1);
   } else {
     scopeParts = parts.slice(1);
   }
@@ -150,15 +150,6 @@ function stripIdKindAndSuffix(idRaw: string): { kind: string; featureScope: stri
   return { kind, featureScope, domain };
 }
 
-/**
- * 应用 frontmatter/CLI slice_filter：对 FR/AC 编号列表类表格按行过滤（保留表头、BR 行与非表格正文），
- * 不改动正文叙述。保持 AST 解析跳过代码块伪标题的语义（标题定位来自 remark AST）。
- * 语义：
- * - module：匹配行内 MOD- 编号，或匹配 FR/AC 的域段（FR-AUTH-01-01 / AC-AUTH-01-01 的 AUTH；也接受 AUTH-01）；
- * - fr：匹配显式 FR 编号，或匹配 AC 行的同特性段（AC-AUTH-01-01 与 FR-AUTH-01-01 同属 AUTH-01）；
- * - ac：匹配显式 AC 编号，或匹配 FR 行的同特性段；
- * - 多个维度同时提供时按 AND 匹配；未提供维度不约束。
- */
 export function applySliceFilter(sliceTextRaw: string, filterInput?: SliceFilter | null): string {
   const sliceText = sliceTextRaw;
   const filter = normalizeSliceFilter(filterInput);
@@ -176,14 +167,12 @@ export function applySliceFilter(sliceTextRaw: string, filterInput?: SliceFilter
   const dropRanges: Array<{ start: number; end: number }> = [];
   const visit = (node: any) => {
     if (node.type === 'table') {
-      // GFM mdast table children = [headerRow, bodyRow...]; delimiter row is not a node (starting at 2 skipped first data row).
       for (let i = 1; i < node.children.length; i++) {
         const row = node.children[i];
         const rowText = sliceText.slice(row.position.start.offset, row.position.end.offset);
         const frIds = (rowText.match(/\bFR-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
         const acIds = (rowText.match(/\bAC-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
         const modIds = (rowText.match(/\bMOD-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
-        // 仅对含 FR/AC 标识的需求/验收行做过滤；BR/MOD/纯文字行保留
         if (frIds.length === 0 && acIds.length === 0) continue;
         const rowModules = new Set<string>();
         const rowScopes = new Set<string>();
@@ -210,8 +199,7 @@ export function applySliceFilter(sliceTextRaw: string, filterInput?: SliceFilter
           const acHit = acIds.some((id) => acSet.has(id)) || frIds.some((id) => acScopes.has(stripIdKindAndSuffix(id).featureScope));
           checks.push(acHit);
         }
-        const keepRow = checks.every(Boolean);
-        if (!keepRow) dropRanges.push({ start: row.position.start.offset, end: row.position.end.offset });
+        if (!checks.every(Boolean)) dropRanges.push({ start: row.position.start.offset, end: row.position.end.offset });
       }
     }
     if (node.children) for (const c of node.children) visit(c);
@@ -245,7 +233,7 @@ export interface TaskDocpack {
   slices: ComputedSlice[];
   parseErrors: Array<{ message: string; line?: number }>;
   declaredSectionSet: string[];
-  sliceGroupHashes: Map<number, string>; // rowIdx -> combined slice sha12 for 校验值 cell
+  sliceGroupHashes: Map<number, string>;
   filter?: SliceFilter | null;
 }
 
@@ -307,7 +295,6 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
     const cRef = colIndex(refTable.headers, '引用的文档');
     const cLoc = colIndex(refTable.headers, '定位');
     const cVer = colIndex(refTable.headers, '版本');
-    const cStatus = colIndex(refTable.headers, '状态');
     const cSec = colIndex(refTable.headers, '需读章节');
     const cCheck = colIndex(refTable.headers, '校验值');
     const rows = nonAllDashRows(refTable);
@@ -319,7 +306,6 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
       const locCell = cLoc >= 0 ? String(row.cells[cLoc] || '').trim() : '';
       const loc = locCell || parsedRef.rest;
       const declaredVersion = (cVer >= 0 ? row.cells[cVer] : '') || '';
-      const declaredStatus = (cStatus >= 0 ? row.cells[cStatus] : '') || '';
       const declaredCheck = (cCheck >= 0 ? row.cells[cCheck] : '') || '';
       const secRaw = (cSec >= 0 ? row.cells[cSec] : '') || '';
       const parsedSec = parseSectionSelectors(secRaw);
@@ -332,8 +318,7 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
       const selectors = parsedSec.selectors.length > 0 ? parsedSec.selectors : ['全文'];
       decls.push({
         rowIdx, rawDocRef: rawRef, docRefClean, loc, locCell, linkHref: parsedRef.linkHref,
-        declaredVersion, declaredStatus, declaredCheck,
-        selectors, isExternal,
+        declaredVersion, declaredCheck, selectors, isExternal,
       });
       declaredSelectorsRaw.push(...selectors);
     });
@@ -345,26 +330,23 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
         let relPath = '';
         let docCode = d.docRefClean || 'EXTERNAL';
         let contentRaw = '';
-        let sourceStatus = d.declaredStatus || '—';
         let sourceType = 'EXTERNAL';
         let version = d.declaredVersion || '—';
 
         if (d.isExternal) {
           relPath = d.loc;
-          const cache = ctx.exists(resolveExternalCachePath(ctx.repoRoot!, d.loc)) ? resolveExternalCachePath(ctx.repoRoot!, d.loc) : null;
+          const cache = ctx.exists(resolveExternalCachePath(ctx.repoRoot, d.loc)) ? resolveExternalCachePath(ctx.repoRoot, d.loc) : null;
           if (!cache) {
-            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${path.relative(ctx.repoRoot!, resolveExternalCachePath(ctx.repoRoot!, d.loc))}，请先拉取缓存并记录拉取时间` });
+            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${path.relative(ctx.repoRoot, resolveExternalCachePath(ctx.repoRoot, d.loc))}，请先拉取缓存并记录拉取时间` });
             continue;
           }
           contentRaw = ctx.readFile(cache) || '';
-          const metaErr = verifyExternalCacheMeta(ctx.repoRoot!, d.loc, cache, contentRaw);
+          const metaErr = verifyExternalCacheMeta(ctx.repoRoot, d.loc, cache, contentRaw);
           if (metaErr) {
             parseErrors.push({ message: metaErr });
             continue;
           }
-          sourceStatus = String(d.declaredStatus || '已生效');
         } else {
-          // 非外部引用与 resolveUpstreamDoc 复用同一权威解析：只接受 ctx.docs 内受治理文档，禁止从任意含 '---' 文件取切片。
           const resolved = resolveUpstreamTarget(ctx, t, d.rawDocRef, d.locCell || '');
           if (!resolved.doc) {
             parseErrors.push({ message: resolved.error || `任务包 §2 引用的上游文档无法定位：${d.rawDocRef}（定位=${resolved.loc || d.loc || '空'}）` });
@@ -375,12 +357,11 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
           relPath = doc.relPath;
           docCode = doc.code || d.docRefClean;
           contentRaw = ctx.readFile(doc.absPath) || '';
-          sourceStatus = (STATUS.statusToZh as Record<string, string>)[doc.status || ''] || doc.status || '未知';
           sourceType = doc.type || 'DOC';
           version = doc.version || d.declaredVersion || '—';
         }
 
-        const srcBody = contentRaw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+        const srcBody = splitFrontmatter(contentRaw).body;
         const ex = extractSliceContent(srcBody, sel, filter);
         if (ex.error) {
           parseErrors.push({ message: `${docCode} ${ex.error}` });
@@ -388,15 +369,14 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
         }
         const innerContent = ex.inner;
         const sliceSha256 = sha256Hex(normalizeText(innerContent));
-        const docSha256 = sha256Hex(normalizeText(canonicalHashPayload(contentRaw))); // informational only
+        const docSha256 = sha256Hex(normalizeText(contentRaw));
         slices.push({
           declIdx, docCode, section: sel, absPath, relPath,
           version, docSha256, sliceSha256, innerContent,
-          external: d.isExternal, sourceStatus, sourceType,
+          external: d.isExternal, sourceType,
         });
         declSlices.push(sliceSha256);
       }
-      // 校验值列 = 该引用行所选切片 slice_sha256 排序拼接的 sha256 前 12 位（仅依赖被引用切片，不受无关章节影响）
       sliceGroupHashes.set(d.rowIdx, sha256Hex(declSlices.slice().sort().join('\n')).slice(0, 12));
     });
   }
@@ -420,7 +400,7 @@ export function renderGeneratedRegion(docpack: TaskDocpack): string {
       `v="${escapeAttr(s.version)}"`,
       `slice_sha256="${s.sliceSha256}"`,
       `doc_sha256="${s.docSha256}"`,
-      s.external ? `external="true"` : '',
+      s.external ? 'external="true"' : '',
     ].filter(Boolean).join(' ');
     lines.push(`<!-- ctx:begin ${attrs} -->`);
     if (s.external) {
@@ -461,8 +441,6 @@ export function parseGeneratedBlocks(raw: string): { found: boolean; region: str
     while ((am = attrRe.exec(rawAttrs)) !== null) attrs[am[1]] = unescapeAttr(am[2]);
     blocks.push({ attrs, rawAttrs, inner: m[2].trim() + '\n', rawText: m[0] });
   }
-  const normalizedBlocksLen = blocks.reduce((acc, x) => acc + x.rawText.length, 0);
-  void normalizedBlocksLen;
   return { found: true, region, blocks, rawInner: region, startIdx: b, endIdx: e + GEN_END.length };
 }
 
@@ -471,7 +449,6 @@ export function buildRefreshedTaskBody(t: Doc, ctx: RepoContext, opts?: { filter
   if (dp.parseErrors.length > 0) {
     return { body: t.body, docpack: dp, error: dp.parseErrors.map((e) => e.message).join('；') };
   }
-  // 回填 §2 表：版本、状态（最新）、校验值（组合 slice 哈希），按 body 内行号精确替换
   const tableSpec = (t.spec?.tables || []).find((x: any) => x.anchor === 'task-refs');
   const refTable = t.tables.find((x) => x.anchor === 'task-refs')
     || t.tables.find((tb) => tableSpec && colIndex(tb.headers, tableSpec.columns[0]) >= 0);
@@ -479,7 +456,6 @@ export function buildRefreshedTaskBody(t: Doc, ctx: RepoContext, opts?: { filter
   if (refTable) {
     const cRef = colIndex(refTable.headers, '引用的文档');
     const cVer = colIndex(refTable.headers, '版本');
-    const cStatus = colIndex(refTable.headers, '状态');
     const cCheck = colIndex(refTable.headers, '校验值');
     const bodyLines = body.split('\n');
     for (const row of refTable.rows) {
@@ -490,7 +466,6 @@ export function buildRefreshedTaskBody(t: Doc, ctx: RepoContext, opts?: { filter
       const cells = row.cells.slice();
       const mySlices = dp.slices.filter((s) => matchDecls.some((md) => dp.decls.indexOf(md) === s.declIdx));
       if (cVer >= 0 && mySlices.length > 0 && !matchDecls[0].isExternal) cells[cVer] = mySlices[0].version;
-      if (cStatus >= 0 && mySlices.length > 0 && !matchDecls[0].isExternal) cells[cStatus] = mySlices[0].sourceStatus;
       if (cCheck >= 0) cells[cCheck] = String(dp.sliceGroupHashes.get(matchDecls[0].rowIdx) || '—');
       const lineIdx = row.line - 1 - t.bodyOffsetLine;
       if (lineIdx >= 0 && lineIdx < bodyLines.length && bodyLines[lineIdx].trim().startsWith('|')) {
@@ -515,34 +490,34 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
   const out: Finding[] = [];
   for (const t of docsToCheck) {
     if (t.type !== 'TASK' || t.unrecognized) continue;
+    const beforeFindingCount = out.length;
     const parsed = parseGeneratedBlocks(t.raw);
-    const refTable = t.tables.find((x) => x.anchor === 'task-refs');
+    const refTable = t.tables.find((x) => x.anchor === 'task-refs')
+      || t.tables.find((tb) => (t.spec?.tables || []).some((x: any) => x.anchor === 'task-refs' && colIndex(tb.headers, x.columns[0]) >= 0 && colIndex(tb.headers, '需读章节') >= 0));
     const hasRealDecl = refTable ? nonAllDashRows(refTable).some((r) => {
-      const v = (r.cells[colIndex(refTable.headers, '引用的文档')] || '').trim();
+      const cRef = colIndex(refTable.headers, '引用的文档');
+      if (cRef < 0) return false;
+      const v = (r.cells[cRef] || '').trim();
       return v && v !== '—' && !isPlaceholderText(v);
     }) : false;
 
     if (!parsed.found) {
-      if (hasRealDecl || t.status === 'effective') {
+      if (hasRealDecl) {
         out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, 1, '任务包缺少生成区标记 <!-- SDLC:GENERATED:BEGIN --> ... <!-- SDLC:GENERATED:END -->，请运行 docpack build/refresh 生成'));
       }
       continue;
     }
     const dp = ('filterOverride' in opts) ? computeTaskDocpack(t, ctx, { filter: opts.filterOverride }) : computeTaskDocpack(t, ctx);
-    for (const pe of dp.parseErrors) {
-      out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, 1, `任务包上游引用/切片解析失败：${pe.message}`));
+    if (dp.parseErrors.length > 0) {
+      for (const pe of dp.parseErrors) {
+        out.push(finding('TASK-UPSTREAM-MISSING', t.relPath, pe.line || 1, `任务包上游引用/切片解析失败：${pe.message}`));
+      }
+      continue;
     }
 
-    // 手改生成区检测：重算完整生成区并与原文比对（忽略首尾换行差异）
-    const expectedRegion = '\n' + renderGeneratedRegion(dp).slice(GEN_BEGIN.length, -GEN_END.length) + '\n';
-    const stripEdge = (s: string) => s.replace(/^\s*\n/, '').replace(/\s+$/, '');
-    const stripHandCompare = (s: string) => stripEdge(s).replace(/\s+doc_sha256="[^"]*"/g, ''); const bodyHasHandEdit = stripHandCompare(parsed.region) !== stripHandCompare(renderGeneratedRegion(dp).slice(GEN_BEGIN.length, -GEN_END.length));
-    void expectedRegion;
-
-    // 三方 ctx 集合相等：生成区 ctx: 行 == §2 需读章节声明集合 == 实际生成快照章节集合
     const ctxLineMatch = parsed.region.match(/(?:^|\n)\s*ctx\s*[：:]\s*([^\n]+)/);
     const ctxLineVal = ctxLineMatch ? ctxLineMatch[1].trim() : '';
-    const ctxLineParsed = ctxLineVal === '无' ? { selectors: [] } : parseSectionSelectors(ctxLineVal);
+    const ctxLineParsed = ctxLineVal === '无' ? { selectors: [] as string[] } : parseSectionSelectors(ctxLineVal);
     const ctxLineSet = sectionSetOfSelectors(ctxLineParsed.selectors || []);
     const genSectionsSet = sectionSetOfSelectors(parsed.blocks.map((b) => b.attrs.section || ''));
     const declaredSet = dp.declaredSectionSet;
@@ -555,10 +530,8 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
       out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `ctx 三方集合不一致：ctx 行声明={${ctxLineSet.join(',')}}，§2 声明={${declaredSet.join(',')}}，生成快照={${genSectionsSet.join(',')}}（必须三者相等）`));
     }
 
-    // (docCode, section) 对集合必须一致
     const declaredPairs = new Set<string>();
     dp.decls.forEach((d, declIdx) => {
-      // 与切片生成同源：使用实际解析到的受治理文档 code（无 code 时退回声明引用），避免路径型引用与 code 型生成不一致。
       const resolvedCode = dp.slices.find((s) => s.declIdx === declIdx)?.docCode || d.docRefClean;
       d.selectors.forEach((sel) => declaredPairs.add(`${resolvedCode}@@${sel}`));
     });
@@ -570,7 +543,6 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
       out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `任务包切片 (文档, 章节) 集合不一致：缺失=[${missing.join(', ')}]，多余=[${extra.join(', ')}]`));
     }
 
-    // 每个被引用切片的 slice_sha256 强校验（不校验全文 doc_sha256；未引用章节改错别字不误伤！）
     for (const s of dp.slices) {
       const hit = parsed.blocks.find((b) => (b.attrs.code === s.docCode || b.attrs.path === s.relPath) && b.attrs.section === s.section);
       if (!hit) continue;
@@ -585,7 +557,6 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
       }
     }
 
-    // §2 校验值列须等于该引用行组合 slice 哈希（仅在声明了真实行时检查）
     if (refTable) {
       const cRef = colIndex(refTable.headers, '引用的文档');
       const cCheck = colIndex(refTable.headers, '校验值');
@@ -603,19 +574,124 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
       });
     }
 
-    if (bodyHasHandEdit && missing.length === 0 && extra.length === 0 && ctxMatchesDecl && ctxMatchesGen) {
-      // 如果内容与期望生成区不同且不是因为源内容已变化（上面 slice/content 已各自精确报错），这里给出兜底手改提示
-      const anySliceMismatch = out.some((f) => f.rule_id === 'TASK-SLICE-SET-MATCH' && f.file === t.relPath);
-      void anySliceMismatch;
+    const normalizeRegion = (s: string) => normalizeLfOnly(s).replace(/\s+doc_sha256="[^"]*"/g, '').trim();
+    const expectedRegion = renderGeneratedRegion(dp).slice(GEN_BEGIN.length, -GEN_END.length);
+    if (normalizeRegion(parsed.region) !== normalizeRegion(expectedRegion)
+      && !out.slice(beforeFindingCount).some(f => f.rule_id === 'TASK-SLICE-SET-MATCH')) {
+      out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, '生成区包含非机器生成的改动（手改痕迹），请运行 docpack refresh 恢复机器生成内容'));
     }
-    if (bodyHasHandEdit) {
-      const already = out.some((f) => f.rule_id === 'TASK-SLICE-SET-MATCH' && f.file === t.relPath && f.line === t.bodyOffsetLine + 1 && f.message.includes('正文与上游'));
-      if (!already && out.filter((f) => f.rule_id === 'TASK-SLICE-SET-MATCH').length === 0) {
-        out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, '生成区包含非机器生成的改动（手改痕迹），请运行 docpack refresh 恢复机器生成内容'));
+  }
+  return out;
+}
+
+function normalizeGlob(raw: string): string {
+  return String(raw || '').trim().replace(/`/g, '').replace(/^\.\//, '').replace(/\\/g, '/');
+}
+
+function isValidWriteGlob(raw: string): { ok: boolean; reason?: string } {
+  const g = normalizeGlob(raw);
+  if (!g) return { ok: false, reason: '为空' };
+  if (g === '—' || g === '-' || g === '无') return { ok: false, reason: '不得为 —/无' };
+  if (isPlaceholderText(g)) return { ok: false, reason: '不得为占位符' };
+  if (g.startsWith('/') || /^[A-Za-z]:/.test(g)) return { ok: false, reason: '不得为绝对路径' };
+  if (g.split('/').some(seg => seg === '..')) return { ok: false, reason: '不得包含 .. 越界路径' };
+  if (/\s/.test(g)) return { ok: false, reason: '不得包含空白字符' };
+  return { ok: true };
+}
+
+export function runTaskWriteScopeRule(_ctx: RepoContext, docsToCheck: Doc[]): Finding[] {
+  const out: Finding[] = [];
+  for (const t of docsToCheck) {
+    if (t.type !== 'TASK' || t.unrecognized) continue;
+    const raw = t.frontmatter?.write_scope;
+    let scope: string[] = [];
+    if (Array.isArray(raw)) scope = raw.map(x => String(x ?? '').trim()).filter(Boolean);
+    else if (typeof raw === 'string') scope = raw.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
+    if (scope.length === 0) {
+      out.push(finding('TASK-WRITE-SCOPE', t, t.lineOfKey('write_scope'), 'TASK frontmatter.write_scope 必须为非空 glob 列表（允许写入路径）'));
+      continue;
+    }
+    const normalizedScope = new Set<string>();
+    for (const g of scope) {
+      const chk = isValidWriteGlob(g);
+      if (!chk.ok) {
+        out.push(finding('TASK-WRITE-SCOPE', t, t.lineOfKey('write_scope'), `write_scope 路径“${g}”非法：${chk.reason}`));
+      } else {
+        normalizedScope.add(normalizeGlob(g));
+      }
+    }
+
+    const wsTable = t.tables.find(x => x.anchor === 'write-scope')
+      || t.tables.find(tb => colIndex(tb.headers, '允许写入路径（glob）') >= 0);
+    if (!wsTable) {
+      out.push(finding('TASK-WRITE-SCOPE', t, t.lineOfKey('write_scope'), 'TASK 缺少实现约束表（write-scope），须声明允许写入路径（glob）'));
+      continue;
+    }
+    const rows = nonAllDashRows(wsTable);
+    const tableGlobs = new Set<string>();
+    if (rows.length === 0) {
+      out.push(finding('TASK-WRITE-SCOPE', t, wsTable.startLine, '实现约束表（write-scope）缺少有效写入路径行'));
+    }
+    for (const r of rows) {
+      const cell = (r.cells[0] || '').trim();
+      if (!cell || cell === '—') {
+        out.push(finding('TASK-WRITE-SCOPE', t, r.line, '实现约束表写入路径为空或 —'));
+        continue;
+      }
+      const chk = isValidWriteGlob(cell);
+      if (!chk.ok) {
+        out.push(finding('TASK-WRITE-SCOPE', t, r.line, `实现约束表路径“${cell}”非法：${chk.reason}`));
+        continue;
+      }
+      const g = normalizeGlob(cell);
+      tableGlobs.add(g);
+      if (!normalizedScope.has(g)) {
+        out.push(finding('TASK-WRITE-SCOPE', t, r.line, `实现约束表路径【${g}】未在 frontmatter.write_scope 声明（两处必须一致）`));
+      }
+    }
+    for (const g of normalizedScope) {
+      if (tableGlobs.size > 0 && !tableGlobs.has(g)) {
+        out.push(finding('TASK-WRITE-SCOPE', t, t.lineOfKey('write_scope'), `frontmatter.write_scope【${g}】未在实现约束表（write-scope）中声明（两处必须一致）`));
       }
     }
   }
   return out;
+}
+
+export function refreshOrBuildTask(t: Doc, ctx: RepoContext, opts: { filter?: SliceFilter | null; clearFilter?: boolean } = {}): { raw: string; error?: string; rule_id?: string; docpack?: TaskDocpack } {
+  let chosenFilter: SliceFilter | null;
+  let persistFilter = false;
+  if (opts.clearFilter) {
+    chosenFilter = null;
+    persistFilter = true;
+  } else if (opts.filter !== undefined) {
+    chosenFilter = normalizeSliceFilter(opts.filter);
+    persistFilter = true;
+  } else {
+    chosenFilter = normalizeSliceFilter(t.frontmatter?.slice_filter);
+  }
+  const built = buildRefreshedTaskBody(t, ctx, { filter: chosenFilter });
+  if (built.error) return { raw: t.raw, error: built.error, rule_id: 'TASK-UPSTREAM-MISSING' };
+  const fm = JSON.parse(JSON.stringify(t.frontmatter || {}));
+  if (persistFilter) {
+    if (chosenFilter) fm.slice_filter = chosenFilter;
+    else delete fm.slice_filter;
+  }
+  const wsTable = t.tables.find((x) => x.anchor === 'write-scope');
+  if (wsTable && fm) {
+    const scopeRows = nonAllDashRows(wsTable).map((r) => (r.cells[0] || '').trim()).filter((v) => v && v !== '—');
+    if (scopeRows.length > 0) fm.write_scope = scopeRows;
+  }
+  const full = renderDocWithFrontmatter(t, fm, built.body);
+  return { raw: full, docpack: built.docpack };
+}
+
+export function atomicWriteText(absPath: string, content: string): void {
+  const dir = path.dirname(absPath);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmp = path.join(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}.tmp`);
+  fs.writeFileSync(tmp, content, 'utf8');
+  fs.renameSync(tmp, absPath);
 }
 
 function upstreamRefCellParts(rawRef: string): { cleanRef: string; linkHref: string } {
@@ -646,7 +722,7 @@ function docMatchesAbsOrRel(ctx: RepoContext, abs: string, relHint?: string): Do
   return hits.sort((a, b) => a.relPath.localeCompare(b.relPath, 'en'))[0];
 }
 
-function isGovernedUpstreamDoc(d: Doc | undefined): d is Doc {
+function isGovernedDoc(d: Doc | undefined): d is Doc {
   return Boolean(d && d.type && !d.unrecognized);
 }
 
@@ -655,12 +731,11 @@ function tcDocMatchesId(d: Doc | undefined, cleanRef: string): d is Doc {
 }
 
 function findCodeDoc(ctx: RepoContext, cleanRef: string): Doc | undefined {
-  const hits = (ctx.docsByCode.get(cleanRef) || []).filter(isGovernedUpstreamDoc);
+  const hits = (ctx.docsByCode.get(cleanRef) || []).filter(isGovernedDoc);
   if (hits.length > 0) return hits[0];
-  return ctx.docs.find((d) => isGovernedUpstreamDoc(d) && d.code && d.code.toLowerCase() === cleanRef.toLowerCase());
+  return ctx.docs.find((d) => isGovernedDoc(d) && d.code && d.code.toLowerCase() === cleanRef.toLowerCase());
 }
 
-/** 仅按受治理文档（ctx.docs 内已识别类型）解析路径/文件名/相对任务目录路径；不读取任意文件系统文件。 */
 function resolveGovernedPathDoc(ctx: RepoContext, taskDoc: Doc, rawLocation: string): Doc | undefined {
   const loc = normalizeUpstreamLoc(rawLocation);
   if (!loc) return undefined;
@@ -674,13 +749,13 @@ function resolveGovernedPathDoc(ctx: RepoContext, taskDoc: Doc, rawLocation: str
   }
   for (const c of absCands) {
     const hit = docMatchesAbsOrRel(ctx, c.abs, c.rel);
-    if (isGovernedUpstreamDoc(hit)) return hit;
+    if (isGovernedDoc(hit)) return hit;
   }
   if (!/[\\/]/.test(norm)) {
     const base = path.basename(norm).toLowerCase();
     const stem = base.replace(/\.md$/i, '');
     const named = ctx.docs.filter((d) => {
-      if (!isGovernedUpstreamDoc(d)) return false;
+      if (!isGovernedDoc(d)) return false;
       const db = path.basename(d.relPath).toLowerCase();
       return db === base || db.replace(/\.md$/i, '') === stem;
     });
@@ -692,11 +767,6 @@ function resolveGovernedPathDoc(ctx: RepoContext, taskDoc: Doc, rawLocation: str
   return undefined;
 }
 
-/**
- * TC 编号型引用统一解析（computeTaskDocpack 与 resolveUpstreamDoc 共用）：
- * - 显式定位（定位列/href）必须解析到 ctx.docs 中真实 type=TC 且 raw 严格包含该编号的文档，否则 fail-closed；
- * - 无有效定位时才按文档 code / 全库真实 TC 文档中查找包含该编号者。
- */
 function resolveTcDocForRef(ctx: RepoContext, taskDoc: Doc, cleanRef: string, locRaw: string, linkHref = ''): { doc?: Doc; loc: string; error?: string } {
   const locCandidates: string[] = [];
   for (const raw of [locRaw, linkHref]) {
@@ -727,11 +797,6 @@ function resolveTcDocForRef(ctx: RepoContext, taskDoc: Doc, cleanRef: string, lo
   return { loc: '', error: `无法在仓库中定位包含编号 ${cleanRef} 的真实 TC 文档（type=TC）` };
 }
 
-/**
- * 上游引用统一权威解析（computeTaskDocpack / runTaskSliceRule / runUpstreamEffectiveRule 共用）：
- * - 只接受 ctx.docs 内受治理文档；
- * - 路径型引用、code 型引用、定位列、link href 若同时给出，必须全部解析到同一受治理文档，否则 fail-closed。
- */
 function resolveUpstreamTarget(ctx: RepoContext, taskDoc: Doc, rawRef: string, locRaw: string): { doc?: Doc; cleanRef: string; loc: string; error?: string } {
   const parts = upstreamRefCellParts(rawRef);
   const cleanRef = parts.cleanRef;
@@ -751,7 +816,7 @@ function resolveUpstreamTarget(ctx: RepoContext, taskDoc: Doc, rawRef: string, l
   if (cleanRef) {
     if (isPathRef) {
       const refDoc = resolveGovernedPathDoc(ctx, taskDoc, cleanRef);
-      if (!refDoc) return { cleanRef, loc, error: `路径型引用 ${cleanRef} 未解析到 ctx.docs 内的受治理上游文档` };
+      if (!refDoc) return { cleanRef, loc, error: `路径型引用 ${cleanRef} 未解析到受治理上游文档` };
       sources.push(refDoc);
     } else {
       const codeDoc = findCodeDoc(ctx, cleanRef);
@@ -765,7 +830,7 @@ function resolveUpstreamTarget(ctx: RepoContext, taskDoc: Doc, rawRef: string, l
   }
   for (const lc of locCandidates) {
     const locDoc = resolveGovernedPathDoc(ctx, taskDoc, lc);
-    if (!locDoc) return { cleanRef, loc: lc, error: `上游引用定位 ${lc} 未解析到 ctx.docs 内的受治理文档` };
+    if (!locDoc) return { cleanRef, loc: lc, error: `上游引用定位 ${lc} 未解析到受治理文档` };
     sources.push(locDoc);
   }
   if (sources.length === 0) return { cleanRef, loc, error: `无法定位上游文档 ${rawRef}` };
@@ -777,132 +842,11 @@ function resolveUpstreamTarget(ctx: RepoContext, taskDoc: Doc, rawRef: string, l
   return { doc: first, cleanRef, loc };
 }
 
-function resolveUpstreamDoc(ctx: RepoContext, taskDoc: Doc, rawRef: string, locRaw: string): { doc?: Doc; cleanRef: string; loc: string } {
-  const res = resolveUpstreamTarget(ctx, taskDoc, rawRef, locRaw);
-  return { doc: res.doc, cleanRef: res.cleanRef, loc: res.loc };
-}
-
 function isTcCodeRefId(ref: string): boolean {
   return /^TC-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{3}$/i.test(String(ref || '').trim());
 }
 
-/** TC 用例编号必须按严格词边界出现在 TC 文档正文/表格中（避免 TC-AUTH-01-001 误匹配 ...0010）；编号匹配大小写无关。 */
 function tcIdPresentInRaw(raw: string, tcId: string): boolean {
   const esc = String(tcId || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(?<![A-Za-z0-9-])${esc}(?![A-Za-z0-9-])`, 'i').test(String(raw || ''));
-}
-
-function exceptionTargetRelForTask(ctx: RepoContext, taskDoc: Doc): string | null {
-  const exId = String(taskDoc.frontmatter?.exception_id || '').trim();
-  if (!exId || !idFullRegex('EXCEPTION').test(exId)) return null;
-  const exAbs = path.join(ctx.repoRoot, '.sdlc', 'exceptions', `${exId}.json`);
-  if (!fs.existsSync(exAbs)) return null;
-  // 仅已通过完整校验（签名/状态/有效期/目标哈希/补偿任务绑定）的例外记录，且当前 TASK 必须就是该记录登记的补偿任务
-  // （相对路径 === compensating_task 且 code === compensating_task_code）才可对例外 target 豁免 effective 要求；
-  // 任意普通 TASK 仅写 exception_id 不得借例外 target 跳过上游生效检查。
-  const vr = validateExceptionRecord(ctx.repoRoot, exAbs);
-  if (!vr.ok || !vr.record) return null;
-  const rec = vr.record;
-  const taskRel = String(taskDoc.relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
-  const recTaskRel = String(rec.compensating_task || '').replace(/\\/g, '/').replace(/^\.\//, '');
-  const taskCode = String(taskDoc.code || '').trim();
-  const recTaskCode = String(rec.compensating_task_code || '').trim();
-  if (!taskRel || taskRel !== recTaskRel) return null;
-  if (!taskCode || taskCode !== recTaskCode) return null;
-  const target = String(rec.target || '').replace(/\\/g, '/').trim();
-  return target || null;
-}
-
-export function runUpstreamEffectiveRule(ctx: RepoContext, docsToCheck: Doc[]): Finding[] {
-  const out: Finding[] = [];
-  for (const t of docsToCheck) {
-    if (t.type !== 'TASK') continue;
-    const refTable = t.tables.find((x) => x.anchor === 'task-refs');
-    if (!refTable) continue;
-    const cRef = colIndex(refTable.headers, '引用的文档');
-    const cLoc = colIndex(refTable.headers, '定位');
-    if (cRef < 0) continue;
-    const rows = nonAllDashRows(refTable);
-    const compTargetRel = exceptionTargetRelForTask(ctx, t);
-    for (const r of rows) {
-      const rawRef = (r.cells[cRef] || '').trim();
-      if (!rawRef || rawRef === '—' || isPlaceholderText(rawRef)) continue;
-      const locRaw = cLoc >= 0 ? (r.cells[cLoc] || '').trim() : '';
-      const resolved = resolveUpstreamDoc(ctx, t, rawRef, locRaw);
-      const d = resolved.doc;
-      if (!d) {
-        const label = resolved.cleanRef || rawRef;
-        out.push(finding('TASK-UPSTREAM-NOT-EFFECTIVE', t.relPath, r.line, `任务包引用的上游文档 ${label} 在仓库中不存在${resolved.loc ? `（定位=${resolved.loc}）` : ''}`));
-        continue;
-      }
-      // 紧急例外补偿评审 TASK：目标文档是待评审对象（可为 draft/reviewed/effective），不作为必须已生效上游阻塞。
-      if (compTargetRel && d.relPath.replace(/\\/g, '/') === compTargetRel) continue;
-      const status = String(d.status || '').toLowerCase();
-      if (d.type === 'TC') {
-        if (!['reviewed', 'locked'].includes(status)) {
-          out.push(finding('TASK-UPSTREAM-NOT-EFFECTIVE', t.relPath, r.line, `任务包引用的上游文档 ${d.code || d.relPath}（TC）当前状态为 ${(STATUS.statusToZh as Record<string, string>)[d.status || ''] || d.status}（${d.status || 'draft'}），TC 需先完成独立评审并锁定为 reviewed（兼容 locked），未锁定不得据此编码/交付`));
-          continue;
-        }
-        // strict 项目：reviewed/locked 必须能验证有效人类签名终审卡评审链（target 当前哈希、cards 链、非作者人类签名）。
-        if (strictActorsEnabled(ctx.repoRoot)) {
-          const chain = validateOrchestratedState({
-            repoRoot: ctx.repoRoot, targetRel: d.relPath, targetType: d.type || null, docCode: d.code || null,
-            currentHash: computeContentHash(d.raw), allowedStatuses: ['awaiting_human_review'],
-            requireCard: true, requireHumanCardSignature: true, docAuthor: d.author,
-          });
-          if (!chain.ok) {
-            out.push(finding('TASK-UPSTREAM-NOT-EFFECTIVE', t.relPath, r.line, `任务包引用的上游文档 ${d.code || d.relPath}（TC）虽标记 ${status}，但缺少有效的人类签名终审卡评审链（${chain.rule_id || 'REVIEW-SELF-NOT-INDEPENDENT'}：${chain.message}）；手改 reviewed 或未执行 review-card → review-card-payload → review-card-sign 不得作为已锁定上游`));
-            continue;
-          }
-        }
-        continue;
-      }
-      if (d.status !== 'effective') {
-        out.push(finding('TASK-UPSTREAM-NOT-EFFECTIVE', t.relPath, r.line, `任务包引用的上游文档 ${d.code || d.relPath} 当前状态为 ${(STATUS.statusToZh as Record<string, string>)[d.status || ''] || d.status}（${d.status}），未生效（effective），不得据此编码`));
-      }
-    }
-  }
-  return out;
-}
-
-export function refreshOrBuildTask(t: Doc, ctx: RepoContext, opts: { allowDraftUpstream?: boolean; filter?: SliceFilter | null; clearFilter?: boolean } = {}): { raw: string; error?: string; docpack?: TaskDocpack } {
-  if (!opts.allowDraftUpstream) {
-    const eff = runUpstreamEffectiveRule(ctx, [t]);
-    if (eff.length > 0) {
-      return { raw: t.raw, error: eff.map((e) => e.message).join('；') };
-    }
-  }
-  let effectiveFilter: SliceFilter | null;
-  let persistFilter = false;
-  if (opts.clearFilter) {
-    effectiveFilter = null;
-    persistFilter = true;
-  } else if (opts.filter !== undefined) {
-    effectiveFilter = normalizeSliceFilter(opts.filter);
-    persistFilter = true;
-  } else {
-    effectiveFilter = normalizeSliceFilter(t.frontmatter?.slice_filter);
-  }
-  const built = buildRefreshedTaskBody(t, ctx, { filter: effectiveFilter });
-  if (built.error) return { raw: t.raw, error: built.error };
-  const fm = JSON.parse(JSON.stringify(t.frontmatter || {}));
-  if (persistFilter) {
-    if (effectiveFilter) fm.slice_filter = effectiveFilter;
-    else delete fm.slice_filter;
-  }
-  const wsTable = t.tables.find((x) => x.anchor === 'write-scope');
-  if (wsTable && fm) {
-    const scopeRows = nonAllDashRows(wsTable).map((r) => (r.cells[0] || '').trim()).filter((v) => v && v !== '—');
-    if (scopeRows.length > 0) fm.write_scope = scopeRows;
-  }
-  const full = renderDocWithFrontmatter(t, fm, built.body);
-  return { raw: full, docpack: built.docpack };
-}
-
-export function atomicWriteText(absPath: string, content: string): void {
-  const dir = path.dirname(absPath);
-  fs.mkdirSync(dir, { recursive: true });
-  const tmp = path.join(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}.tmp`);
-  fs.writeFileSync(tmp, content, 'utf8');
-  fs.renameSync(tmp, absPath);
 }

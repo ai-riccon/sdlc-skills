@@ -1,70 +1,50 @@
 ---
 name: sdlc-install
-description: 负责 sdlc-skills 安装/升级检查与项目 kit 初始化、受控升级、备份和 v2.0 迁移。当用户要求安装/升级技能包、初始化项目模板门禁或迁移旧文档时触发；不写业务文档。
-version: "3.0.0"
+description: 负责 sdlc-skills 安装、升级检查与项目 kit 初始化、受控升级、备份和自定义扩展预留。当用户要求安装/升级技能包、初始化项目模板与门禁或检查 kit 一致性时触发；不写业务文档。
+version: "4.0.0"
 ---
 
-# SDLC 套件安装与迁移（sdlc-install）
+# SDLC 套件安装与项目初始化（sdlc-install）
 
-> pack 3.0.0/kit 3.0.0/模板 v2.1；硬约束见 `contracts/` 与 `sdlc-gate`。
+> pack 4.0.0 / kit 4.0.0 / 模板 v4.0；契约单一事实源 `contracts/`，门禁入口 `node docs/00-governance/scripts/sdlc-gate.cjs`。
 
 ## 1. 触发与不触发边界
 
-- 触发：初始化项目 kit（init）；升级 pack/kit 或处理版本锁 INSTALL-VERSION-LOCK；执行旧项目到 v2.0 契约的迁移。
-- 不触发：起草 PRD/API 等业务规格（用 sdlc-to-*）；手改 status: effective 或代签（绝对禁止）。
+- 触发：初始化项目 kit（init）；升级技能包或 kit、核对版本一致性；检查 kit 漂移与冲突备份处理。
+- 不触发：起草 PRD/API 等业务规格（用 sdlc-to-*）；手改门禁脚本或生成模板绕过检查。
+- 触发者：任何人或 Agent 在需要时直接触发本 skill，无需授权或额外配置。
 
-## 2. 角色与上下游职责边界
+## 2. 输入、交付物与模板入口
 
-- 主责：执行官方安装脚本、kit 初始化/预检/迁移并保护本地自定义配置
-- 启动授权：仅 R10 可执行；权限唯一事实源 `contracts/roles/permissions.json`，越权由 `context build` 拒绝并零写盘。
-- 上游：仓库 contracts/ 与 sdlc-install/assets/kit（kit 唯一事实源）
-- 下游：全部 SDLC 技能（依赖安装后的版本锁与 bundle）
-- 红线：绝不伪造 actors.yaml 姓名或代跑 approve；未确认迁移的破坏性升级不写盘（exit 3）
-- 状态：只写 `draft`（`in_review` 由评审工具写；`reviewed` 仅 TC/BUG 经 `review-card-sign` 写）；禁手写 effective/reviewed、代签、改摘要行。
+- 输入：sdlc-skills 技能包目录、目标项目根目录与项目既有 kit 配置。
+- 交付物：安装/升级后的 kit（模板、规范、契约副本、门禁脚本）、项目基础配置（如 .sdlc/constitution.yaml）与版本/校验结果。
+- 模板入口：本 skill 不直接产出受管文档；涉及受管文档时使用对应领域技能的模板。
+- 契约与规范入口：`contracts/docs/types.json`、`contracts/docs/section-specs.json`、`contracts/conventions/id-patterns.json`、`contracts/api/contract.json`、`contracts/db/database.json`、`contracts/uiux/states.json`、`contracts/security/p0-overrides.json`、`contracts/security/secrets.json`、`contracts/grilling/questions.json`、`docs/standards/`（按领域）。
 
-## 3. 上下文装配（唯一入口）
+**安装与升级约束**：
+- 本 skill 直接使用 node / pwsh 执行安装与升级脚本，不要求用户手动复制文件或逐步执行中间命令。
+- 技能安装：`pwsh ./install.ps1 -Target <技能目录> [-Check]`；省略 `-Check` 才写入，覆盖前由脚本按策略备份。
+- kit 初始化/升级：`pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action init|upgrade|check -ProjectRoot <项目根>`；升级保留项目活文档与自定义区，冲突按脚本备份策略处理。
+- 版本事实源：`contracts/meta.json`、`manifest.yaml`、`sdlc-install/assets/kit-policy.json` 与 kit 契约副本保持一致（4.0.0 / v4.0）；升级后运行版本与 lint 校验。
 
-项目根执行：
+## 3. 工作方式
 
-```bash
-node docs/00-governance/scripts/sdlc-gate.cjs context build --skill sdlc-install --role R10 --actor <actor-id>
-```
-
-- 安装升级以文件哈希、manifest 与脚本退出码为准，无需注入业务规则卡片；规范同步用 `sync-standards`（默认 dry-run，`--write` 才落盘且防缩水）。
-- P0 全注入；非 P0 按相关性在 1200 token 内裁剪（`--max-tokens` 调，省略见 `omittedNonP0Ids`）。
-
-**执行前门禁（不通过仅报阻断原因与待澄清问题，不写文件）**：
-- **意图范围**：不明先只读排查，唯一可推断时列依据并**经用户确认才写**；多候选或无法推断即停，**不明确不写文件**。
-- **冲突阶段**：核对编号/路径/状态/归属与上游生效；已生效目标先判阶段（开发前/开发中/验收后），矛盾即停；下游不改上游，变更走 CR。
-- **规范上下文**：先读 `docs/standards/AGENTS.md` 与适用规范条款（本技能无内置 references 目录），核对上游生效；不足/未生效即停列缺口，**禁编造/推测**。
-
-## 4. 产出契约与模板入口
-
-- 不直接产出受管业务规格文档；评审报告由 `review-submit` 自动生成。业务角色词典：`.sdlc/roles.yaml`（仅需求业务角色）；研发人员/签发人注册表：`.sdlc/actors.yaml`（执行授权来自 `contracts/roles/permissions.json`，严格模式唯一事实源；仅 legacy 兼容项目使用 `.sdlc/owners.yaml`）。
-
-**硬约束要点**：
-- 技能安装：`install.ps1`（`-Target` 指定目录、`-Check` 只读校验且目标缺失/为空按差异 exit 1、`-Force` 覆盖前备份到 `<Target>/.sdlc-backup/`）；各 SKILL.md version 须与 manifest.yaml 一致。
-- kit 初始化：`install-kit.ps1 -Action init -ProjectRoot <根>`；仅 replace 类同名差异冲突未加 `-BackupConflicts` → exit 2 且零写入；managed 永远合并托管块保留本地内容，living 永不覆盖，seed 保留本地。
-- kit 升级：`install-kit.ps1 -Action upgrade`。遇破坏性升级（主版本或 templateVersion 变化）未加 `-ApplyMigration` → 不写文件并 **exit 3**；加 `-ApplyMigration` 自动备份并跑 `migrate --write`。
-- install-kit 退出码：0=成功且 lint 无 error；1=check 发现版本/replace 文件/managed 块漂移；2=环境错/未初始化/init 冲突；3=需后续动作（预检未迁移、迁移后仍有 lint error 或待真人重新签发）。
-- `AGENTS.md` 只合并 `SDLC-KIT:MANAGED` 托管块，完整保留 `PROJECT:CUSTOM` 块与外部自定义；未改动的 obsolete kit 文件移入备份 `obsolete/`，本地改过的保留。
-- 迁移诚实：`migrate` 幂等（二次 `--write` 零字节变化）；旧“已生效”无 v2 签发的文档退回 `in_review`，原签署存入 `legacy_review`（`legacy_unverified: true`），绝不伪造 approval。
-
-## 5. 门禁、隔离评审与真人签发
-
-门禁自检：
+1. 人类只负责触发本 skill、提供业务信息与确认决策；本 skill 直接使用 `node` / `pwsh` 执行脚本与门禁，自动化完成检查与修复循环。
+2. 编写或修改前先核对上游文档、模板与契约；禁止编造编号、引用、测试结果或证据；不明确处向用户确认或记入开放问题。
+3. 产出或修改后运行正确性门禁（按需选择命令，均记录真实退出码）：
 
 ```bash
-pwsh ./install.ps1 -Target <目标skills目录> -Check
-pwsh <skills目录>/sdlc-install/scripts/install-kit.ps1 -Action check -ProjectRoot <项目根>
+pwsh ./install.ps1 -Target <目标技能目录> -Check
+pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action check -ProjectRoot <项目根>
+node docs/00-governance/scripts/sdlc-gate.cjs version
 node docs/00-governance/scripts/sdlc-gate.cjs lint --repo-root <项目根>
 ```
 
-- **退出码**：0 通过；1 规则违规；2 环境/参数/版本锁（INSTALL-VERSION-LOCK 升 kit）或未知参数；3 待后续动作。
-- **执行后自检与规范 review（必做）**：记录命令/退出码/证据等级；对照规范/模板/适用规范条款（本技能无内置 references） 逐项判定「符合/不适用/存在例外」+条款号+证据；「必须」不符先修正，否则登记例外并停交接；未执行禁写通过。
-- **改动清单与漂移检查（必做）**：列出增删改文件与摘要，核对落实/位置/无冲突重复遗漏及文档/脚本/版本/测试/引用一致；涉 Git/发布核对工作区/提交/远端；漂移如实说明并处理，未处理停交接，**不得称已完成**。
-- **交付**：状态、改动清单与漂移结论、自检退出码、评审要点、待确认项、下一步（无自有签发文档；按本节交付边界移交）；不得改 effective/代签/改评审结论。
+- 自动独立 Critic：对交付物或代码变更派生只读、全新上下文的 Critic 子会话，只审查正确性（内容、一致性、可测性、可追溯、安全、测试证据与代码缺陷）；按 findings 修复全部阻断问题并复检。Critic 不修改文件，由本 skill 自动触发并直接读取结论，无需用户额外操作。
+- 质量优先：门禁或 Critic 报错必须定位修复；不得通过修改门禁、契约、模板生成物、删除失败测试或伪造证据使检查通过。
 
-交付边界：
+## 4. 交付与自检
 
-- 本技能交付辅助成果，移交对应规格技能或项目负责人；不得自行签发任何正式文档为已生效（签发一律由 .sdlc/actors.yaml 登记的 kind: human 真人在独立评审通过后执行 `approve --signature`）。
+- 交付内容：改动文件与摘要、执行过的命令及退出码、证据路径与证据等级（实测 / 静态核验 / 未验证）、遗留问题与下一步。
+- 未实际执行的检查不得写为通过；不得宣称流程性签发或流程已完成；模板与契约的生成物不得手改。
+- 全部阻断问题修复并复检通过后再结束；无法完成时如实报告阻断原因、未覆盖范围与所需信息。

@@ -74,7 +74,6 @@ export function extractCreateTables(sql: string, baseLineOffset = 1): CreateTabl
     for (const part of parts) {
       const p = part.trim();
       if (!p) continue;
-      const upper = p.toUpperCase();
       const isConstraint = /^(CONSTRAINT|PRIMARY\s+KEY|UNIQUE\b|UNIQUE\s+KEY|UNIQUE\s+INDEX|KEY\b|INDEX\b|FOREIGN\s+KEY|CHECK\b)/i.test(p);
       if (isConstraint) {
         const isUnique = /^UNIQUE\b|^UNIQUE\s+KEY|^UNIQUE\s+INDEX/i.test(p) || /^CONSTRAINT\b/i.test(p) && /\bUNIQUE\b/i.test(p);
@@ -112,7 +111,7 @@ export function extractCreateTables(sql: string, baseLineOffset = 1): CreateTabl
   return blocks;
 }
 
-export function runDbRules(ctx: RepoContext, opts: { explicitPaths?: string[] } = {}): Finding[] {
+export function runDbRules(ctx: RepoContext, opts: { explicitPaths?: string[]; docs?: Doc[]; scanSqlDirs?: boolean } = {}): Finding[] {
   const out: Finding[] = [];
   const push = (target: Doc | string, line: number, msg: string, extra: any = {}) => {
     out.push(finding('DB-LOGIC-DELETE', target, line, msg, extra));
@@ -178,7 +177,7 @@ export function runDbRules(ctx: RepoContext, opts: { explicitPaths?: string[] } 
   };
 
   // 1. Scan DB docs: fenced sql blocks + §3 字段定义 tables + §4 索引设计 tables + §2 表清单
-  for (const d of ctx.docs) {
+  for (const d of (opts.docs || ctx.docs)) {
     if (d.type !== 'DB') continue;
     const rawLines = d.raw.split('\n');
     let inSqlFence = false;
@@ -323,9 +322,11 @@ export function runDbRules(ctx: RepoContext, opts: { explicitPaths?: string[] } 
     }
   }
   if (!explicitSqlScanned) {
-    if (!opts.explicitPaths || opts.explicitPaths.length === 0) {
-      for (const dirRel of ['db', 'sql', 'migrations', 'src/main/resources/db']) {
-        scanSqlDir(path.join(ctx.repoRoot, dirRel), ctx, push);
+    if (opts.scanSqlDirs ?? ((opts.explicitPaths || []).length === 0)) {
+      if (opts.scanSqlDirs !== false) {
+        for (const dirRel of ['db', 'sql', 'migrations', 'src/main/resources/db']) {
+          scanSqlDir(path.join(ctx.repoRoot, dirRel), ctx, push);
+        }
       }
     }
   }

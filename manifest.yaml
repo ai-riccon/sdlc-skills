@@ -1,7 +1,7 @@
 name: sdlc-skills
-version: "3.0.0"
-kitVersion: "3.0.0"
-description: "面向研发团队各角色的 SDLC 技能包：文档编写、编码实现与测试执行（遵循 docs/standards 与 docs/00-governance/templates）"
+version: "4.0.0"
+kitVersion: "4.0.0"
+description: "SDLC 工程技能包：文档编写、编码实现、测试执行、发布与运维（遵循 docs/standards 与 docs/00-governance/templates）"
 skills:
   - sdlc-grilling
   - sdlc-test-driven-development

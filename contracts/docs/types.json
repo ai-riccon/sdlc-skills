@@ -1,5 +1,5 @@
 {
-  "version": "v2.1",
+  "version": "v4.0",
   "fuzzyWords": [
     "正常",
     "正确",
@@ -36,10 +36,6 @@
       "template": "requirement-outline-template.md",
       "codePatternKey": "PRD",
       "codeLabel": "编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -56,9 +52,7 @@
         "regex": "^prd-(\\d{3})-",
         "template": "PRD-{1}"
       },
-      "requiredFields": {
-        "需求负责人": "nonempty"
-      },
+      "requiredFields": {},
       "requireWriteScope": false,
       "h2": [
         "1. 项目背景与目标",
@@ -72,8 +66,7 @@
         "9. 验收与发布总体要求",
         "10. 依赖与假设",
         "11. 开放问题",
-        "变更记录",
-        "例外登记"
+        "变更记录"
       ],
       "tables": [
         {
@@ -110,25 +103,15 @@
           "columns": [
             "序号",
             "问题",
-            "需谁决策",
+            "影响",
             "期限",
             "结论",
-            "状态",
-            "例外编号"
+            "状态"
           ],
           "minRows": 0,
           "keyColumn": "问题",
           "kind": "openq"
         }
-      ],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R1"
-      ],
-      "signerRoles": [
-        "R1",
-        "R10"
       ],
       "requiredUpstream": [],
       "requiredSections": [
@@ -143,41 +126,13 @@
         "9. 验收与发布总体要求",
         "10. 依赖与假设",
         "11. 开放问题",
-        "变更记录",
-        "例外登记"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+        "变更记录"
+      ]
     },
     "MOD": {
       "template": "module-requirement-template.md",
       "codePatternKey": "MOD",
       "codeLabel": "编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -195,13 +150,12 @@
         "template": "MOD-{1U}"
       },
       "requiredFields": {
-        "所属总纲": "nonempty",
-        "需求负责人": "nonempty"
+        "所属总纲": "nonempty"
       },
       "requireWriteScope": false,
       "h2": [
         "1. 需求编号与名称",
-        "2. 需求负责人",
+        "2. 需求来源与依据",
         "3. 背景与目标",
         "4. 范围",
         "5. 用户角色与场景",
@@ -218,8 +172,7 @@
         "16. 发布要求",
         "17. 开放问题清单",
         "18. 变更记录",
-        "19. 例外登记",
-        "附录：业务侧评审检查要点"
+        "附录：业务侧验收核对要点"
       ],
       "tables": [
         {
@@ -256,32 +209,22 @@
           "columns": [
             "序号",
             "问题",
-            "需谁决策",
+            "影响",
             "期限",
             "结论",
-            "状态",
-            "例外编号"
+            "状态"
           ],
           "minRows": 0,
           "keyColumn": "问题",
           "kind": "openq"
         }
       ],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R1"
-      ],
-      "signerRoles": [
-        "R1",
-        "R10"
-      ],
       "requiredUpstream": [
         "PRD"
       ],
       "requiredSections": [
         "1. 需求编号与名称",
-        "2. 需求负责人",
+        "2. 需求来源与依据",
         "3. 背景与目标",
         "4. 范围",
         "5. 用户角色与场景",
@@ -298,41 +241,13 @@
         "16. 发布要求",
         "17. 开放问题清单",
         "18. 变更记录",
-        "19. 例外登记",
-        "附录：业务侧评审检查要点"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+        "附录：业务侧验收核对要点"
+      ]
     },
     "FEAT": {
       "template": "feature-card-template.md",
       "codePatternKey": "FEAT",
       "codeLabel": "特性编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -350,8 +265,7 @@
         "template": "FEAT-{1U}-{2}"
       },
       "requiredFields": {
-        "所属模块": "nonempty",
-        "需求负责人": "nonempty"
+        "所属模块": "nonempty"
       },
       "requireWriteScope": false,
       "h2": [
@@ -412,25 +326,15 @@
           "columns": [
             "序号",
             "问题",
-            "需谁决策",
+            "影响",
             "期限",
             "结论",
-            "状态",
-            "例外编号"
+            "状态"
           ],
           "minRows": 0,
           "keyColumn": "问题",
           "kind": "openq"
         }
-      ],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R1"
-      ],
-      "signerRoles": [
-        "R1",
-        "R10"
       ],
       "requiredUpstream": [
         "MOD"
@@ -445,39 +349,12 @@
         "7. 依赖关系",
         "8. 开放问题",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "TD": {
       "template": "technical-design-template.md",
       "codePatternKey": "TD",
       "codeLabel": "编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -495,8 +372,7 @@
         "template": "TD-{1U}-{2}"
       },
       "requiredFields": {
-        "对应需求": "nonempty",
-        "技术负责人": "nonempty"
+        "对应需求": "nonempty"
       },
       "requireWriteScope": false,
       "h2": [
@@ -515,8 +391,7 @@
         "13. 工作量估算",
         "14. 开放问题",
         "15. 变更记录",
-        "16. 例外登记",
-        "附录：评审检查清单"
+        "附录：设计核对清单"
       ],
       "tables": [
         {
@@ -551,25 +426,15 @@
           "columns": [
             "序号",
             "问题",
-            "需谁决策",
+            "影响",
             "期限",
             "结论",
-            "状态",
-            "例外编号"
+            "状态"
           ],
           "minRows": 0,
           "keyColumn": "问题",
           "kind": "openq"
         }
-      ],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R2"
-      ],
-      "signerRoles": [
-        "R2",
-        "R10"
       ],
       "requiredUpstream": [
         "FEAT"
@@ -590,41 +455,13 @@
         "13. 工作量估算",
         "14. 开放问题",
         "15. 变更记录",
-        "16. 例外登记",
-        "附录：评审检查清单"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+        "附录：设计核对清单"
+      ]
     },
     "ADR": {
       "template": "adr-template.md",
       "codePatternKey": "ADR",
       "codeLabel": "编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -643,8 +480,7 @@
       },
       "requiredFields": {
         "所属模块": "nonempty",
-        "关联技术方案": "nonempty",
-        "决策人": "nonempty"
+        "关联技术方案": "nonempty"
       },
       "requireWriteScope": false,
       "h2": [
@@ -657,15 +493,6 @@
         "变更记录"
       ],
       "tables": [],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R2"
-      ],
-      "signerRoles": [
-        "R2",
-        "R10"
-      ],
       "requiredUpstream": [
         "TD"
       ],
@@ -677,39 +504,12 @@
         "5. 影响与约束",
         "6. 后续动作",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "API": {
       "template": "api-doc-template.md",
       "codePatternKey": "API",
       "codeLabel": "编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -736,7 +536,6 @@
         "2. 接口详情",
         "3. 消息契约",
         "4. 契约文件",
-        "例外登记",
         "变更记录"
       ],
       "tables": [
@@ -770,15 +569,6 @@
           "kind": "response"
         }
       ],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R3"
-      ],
-      "signerRoles": [
-        "R2",
-        "R3"
-      ],
       "requiredUpstream": [
         "TD"
       ],
@@ -787,41 +577,13 @@
         "2. 接口详情",
         "3. 消息契约",
         "4. 契约文件",
-        "例外登记",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "DB": {
       "template": "db-design-template.md",
       "codePatternKey": "DB",
       "codeLabel": "编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -853,7 +615,6 @@
         "8. 变更与回滚",
         "9. 权限",
         "10. 废弃标记",
-        "例外登记",
         "变更记录"
       ],
       "tables": [
@@ -882,15 +643,6 @@
           "kind": "index"
         }
       ],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R4"
-      ],
-      "signerRoles": [
-        "R2",
-        "R4"
-      ],
       "requiredUpstream": [
         "TD"
       ],
@@ -905,41 +657,13 @@
         "8. 变更与回滚",
         "9. 权限",
         "10. 废弃标记",
-        "例外登记",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "UIUX": {
       "template": "uiux-spec-template.md",
       "codePatternKey": "UIUX",
       "codeLabel": "编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -986,15 +710,6 @@
           "kind": "uiux-states"
         }
       ],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R5"
-      ],
-      "signerRoles": [
-        "R1",
-        "R5"
-      ],
       "requiredUpstream": [
         "FEAT"
       ],
@@ -1009,39 +724,12 @@
         "8. 切图与资源",
         "9. 走查记录",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "TASK": {
       "template": "task-pack-template.md",
       "codePatternKey": "TASK",
       "codeLabel": "任务包编号",
-      "statusLabel": "文档状态",
-      "versionLabel": null,
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -1060,27 +748,26 @@
       },
       "requireWriteScope": true,
       "h2": [
-        "1. 任务说明（A 编写）",
-        "2. 引用区（B，Agent 起草、机器校验，R6 确认）",
-        "3. 生成区（C，工具写入，禁止手改）",
-        "4. 开发任务清单（A 编写）",
-        "5. 实现约束（A 编写）",
-        "6. 自测要求（A 编写）",
-        "7. 依赖与风险（A 编写）",
-        "8. 完成判据（只读，不写结论）",
-        "9. 开放问题（A 编写）",
+        "1. 任务说明",
+        "2. 引用区（上游引用与章节声明）",
+        "3. 生成区（工具写入，禁止手改）",
+        "4. 开发任务清单",
+        "5. 实现约束",
+        "6. 自测要求",
+        "7. 依赖与风险",
+        "8. 完成判据（只读）",
+        "9. 开放问题",
         "变更记录"
       ],
       "tables": [
         {
-          "section": "2. 引用区（B，Agent 起草、机器校验，R6 确认）",
+          "section": "2. 引用区（上游引用与章节声明）",
           "anchor": "task-refs",
           "columns": [
             "引用的文档",
             "来源",
             "定位",
             "版本",
-            "状态",
             "需读章节",
             "校验值"
           ],
@@ -1089,7 +776,7 @@
           "kind": "task-ref"
         },
         {
-          "section": "5. 实现约束（A 编写）",
+          "section": "5. 实现约束",
           "anchor": "write-scope",
           "columns": [
             "允许写入路径（glob）",
@@ -1100,78 +787,41 @@
           "kind": "write-scope"
         },
         {
-          "section": "9. 开放问题（A 编写）",
+          "section": "9. 开放问题",
           "anchor": "open-questions",
           "columns": [
             "序号",
             "问题",
-            "需谁决策",
+            "影响",
             "期限",
             "结论",
-            "状态",
-            "例外编号"
+            "状态"
           ],
           "minRows": 0,
           "keyColumn": "问题",
           "kind": "openq"
         }
       ],
-      "requiresEffectiveVersion": false,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R6"
-      ],
-      "signerRoles": [
-        "R2",
-        "R6"
-      ],
       "requiredUpstream": [
         "FEAT"
       ],
       "requiredSections": [
-        "1. 任务说明（A 编写）",
-        "2. 引用区（B，Agent 起草、机器校验，R6 确认）",
-        "3. 生成区（C，工具写入，禁止手改）",
-        "4. 开发任务清单（A 编写）",
-        "5. 实现约束（A 编写）",
-        "6. 自测要求（A 编写）",
-        "7. 依赖与风险（A 编写）",
-        "8. 完成判据（只读，不写结论）",
-        "9. 开放问题（A 编写）",
+        "1. 任务说明",
+        "2. 引用区（上游引用与章节声明）",
+        "3. 生成区（工具写入，禁止手改）",
+        "4. 开发任务清单",
+        "5. 实现约束",
+        "6. 自测要求",
+        "7. 依赖与风险",
+        "8. 完成判据（只读）",
+        "9. 开放问题",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "DELIVERY": {
       "template": "delivery-note-template.md",
       "codePatternKey": null,
       "codeLabel": null,
-      "statusLabel": null,
-      "versionLabel": null,
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": true,
       "fixedCode": null,
       "codeUsesField": null,
@@ -1187,70 +837,36 @@
       "idFromFile": null,
       "requiredFields": {
         "任务包": "nonempty",
-        "分支": "nonempty",
         "提交范围": "nonempty"
       },
       "requireWriteScope": false,
       "h2": [
         "1. 改动摘要",
         "2. 逐章自检结果",
-        "3. 例外清单",
+        "3. 偏差与处理",
         "4. 遗留清单",
         "5. 验证记录",
         "6. Agent 参与情况",
         "变更记录"
       ],
       "tables": [],
-      "requiresEffectiveVersion": false,
-      "requiresApprovalSignature": false,
-      "authorRoles": [
-        "R6"
-      ],
-      "signerRoles": [],
       "requiredUpstream": [
         "TASK"
       ],
       "requiredSections": [
         "1. 改动摘要",
         "2. 逐章自检结果",
-        "3. 例外清单",
+        "3. 偏差与处理",
         "4. 遗留清单",
         "5. 验证记录",
         "6. Agent 参与情况",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "TP": {
       "template": "test-plan-template.md",
       "codePatternKey": "TP",
       "codeLabel": "编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -1280,19 +896,10 @@
         "6. 准入条件",
         "7. 准出条件",
         "8. 风险与应对",
-        "9. 人员与分工",
+        "9. 测试工具与自动化策略",
         "变更记录"
       ],
       "tables": [],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R7"
-      ],
-      "signerRoles": [
-        "R7",
-        "R10"
-      ],
       "requiredUpstream": [
         "FEAT",
         "TASK"
@@ -1306,41 +913,14 @@
         "6. 准入条件",
         "7. 准出条件",
         "8. 风险与应对",
-        "9. 人员与分工",
+        "9. 测试工具与自动化策略",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "TC": {
       "template": "test-case-template.md",
       "codePatternKey": null,
       "codeLabel": null,
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": true,
       "fixedCode": null,
       "codeUsesField": null,
@@ -1386,12 +966,6 @@
           "kind": "tc"
         }
       ],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": false,
-      "authorRoles": [
-        "R7"
-      ],
-      "signerRoles": [],
       "requiredUpstream": [
         "TP"
       ],
@@ -1402,39 +976,12 @@
         "4. 覆盖统计",
         "5. 未覆盖项",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "TR": {
       "template": "test-report-template.md",
       "codePatternKey": "TR",
       "codeLabel": "报告编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -1463,15 +1010,6 @@
         "变更记录"
       ],
       "tables": [],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R7"
-      ],
-      "signerRoles": [
-        "R7",
-        "R10"
-      ],
       "requiredUpstream": [
         "TP",
         "TC"
@@ -1486,39 +1024,12 @@
         "7. 准出建议",
         "8. Agent 参与情况",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "BUG": {
       "template": "bug-registry-template.md",
       "codePatternKey": null,
       "codeLabel": null,
-      "statusLabel": "文档状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": true,
       "fixedCode": null,
       "codeUsesField": null,
@@ -1559,12 +1070,6 @@
           "kind": "bug"
         }
       ],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": false,
-      "authorRoles": [
-        "R7"
-      ],
-      "signerRoles": [],
       "requiredUpstream": [
         "FEAT"
       ],
@@ -1573,39 +1078,12 @@
         "2. 缺陷详情",
         "3. 缺陷分析",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "ITER": {
       "template": "iteration-plan-template.md",
       "codePatternKey": "ITER",
       "codeLabel": "编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": "迭代编号",
@@ -1633,14 +1111,6 @@
         "变更记录"
       ],
       "tables": [],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R10"
-      ],
-      "signerRoles": [
-        "R10"
-      ],
       "requiredUpstream": [
         "FEAT"
       ],
@@ -1653,39 +1123,12 @@
         "6. 完成标准",
         "7. 迭代收尾",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "RELEASE": {
       "template": "release-plan-template.md",
       "codePatternKey": "RELEASE",
       "codeLabel": "版本号",
-      "statusLabel": "状态",
-      "versionLabel": "版本（文档）",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": "版本号",
@@ -1699,8 +1142,7 @@
       "filePattern": "^[a-z0-9.-]+-release-plan\\.md$",
       "idFromFile": null,
       "requiredFields": {
-        "版本号": "nonempty",
-        "发布负责人": "nonempty"
+        "版本号": "nonempty"
       },
       "requireWriteScope": false,
       "h2": [
@@ -1731,15 +1173,6 @@
           "kind": "release-scope"
         }
       ],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R8"
-      ],
-      "signerRoles": [
-        "R8",
-        "R10"
-      ],
       "requiredUpstream": [
         "TR"
       ],
@@ -1755,39 +1188,12 @@
         "9. 发布后观察",
         "10. 复盘",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "RUNBOOK": {
       "template": "ops-runbook-template.md",
       "codePatternKey": null,
       "codeLabel": null,
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": true,
       "fixedCode": "RUNBOOK-OPS",
       "codeUsesField": null,
@@ -1801,9 +1207,7 @@
       "dirOwned": false,
       "filePattern": "^ops-runbook\\.md$",
       "idFromFile": null,
-      "requiredFields": {
-        "运维人员": "nonempty"
-      },
+      "requiredFields": {},
       "requireWriteScope": false,
       "h2": [
         "1. 系统概览",
@@ -1816,15 +1220,6 @@
         "变更记录"
       ],
       "tables": [],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R9"
-      ],
-      "signerRoles": [
-        "R9",
-        "R10"
-      ],
       "requiredUpstream": [
         "RELEASE"
       ],
@@ -1837,39 +1232,12 @@
         "6. 故障处理流程",
         "7. 外部依赖与联系人",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "INCIDENT": {
       "template": "incident-review-template.md",
       "codePatternKey": "INCIDENT",
       "codeLabel": "故障编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": "故障编号",
@@ -1884,8 +1252,7 @@
       "filePattern": "^[a-z0-9-]*inc-[a-z0-9-]+\\.md$|^[a-z0-9]{8}-inc[a-z0-9-]*\\.md$|inc-.*\\.md$",
       "idFromFile": null,
       "requiredFields": {
-        "故障编号": "nonempty",
-        "复盘负责人": "nonempty"
+        "故障编号": "nonempty"
       },
       "requireWriteScope": false,
       "h2": [
@@ -1898,15 +1265,6 @@
         "变更记录"
       ],
       "tables": [],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R9"
-      ],
-      "signerRoles": [
-        "R9",
-        "R10"
-      ],
       "requiredUpstream": [
         "RUNBOOK"
       ],
@@ -1918,39 +1276,12 @@
         "5. 改进项",
         "6. 需沉淀的知识",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "SECURITY": {
       "template": "security-incident-template.md",
       "codePatternKey": "SECURITY",
       "codeLabel": "事件编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": true,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": "事件编号",
@@ -1964,8 +1295,7 @@
       "filePattern": "^[a-z0-9-]*sec-[a-z0-9-]+\\.md$|sec-.*\\.md$",
       "idFromFile": null,
       "requiredFields": {
-        "事件编号": "nonempty",
-        "安全负责人": "nonempty"
+        "事件编号": "nonempty"
       },
       "requireWriteScope": false,
       "h2": [
@@ -1978,15 +1308,6 @@
         "变更记录"
       ],
       "tables": [],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": true,
-      "authorRoles": [
-        "R9"
-      ],
-      "signerRoles": [
-        "R9",
-        "R10"
-      ],
       "requiredUpstream": [
         "TD"
       ],
@@ -1998,39 +1319,12 @@
         "5. 改进项",
         "6. 合规记录",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "CR": {
       "template": "change-request-template.md",
       "codePatternKey": "CR",
       "codeLabel": "请求编号",
-      "statusLabel": null,
-      "versionLabel": null,
-      "hasReview": false,
-      "isReviewType": false,
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -2049,9 +1343,7 @@
       "requiredFields": {
         "目标文档": "nonempty",
         "目标章节": "nonempty",
-        "提出方（角色/姓名）": "nonempty",
-        "提出时间": "nonempty",
-        "期望处置期限": "nonempty"
+        "提出时间": "nonempty"
       },
       "requireWriteScope": false,
       "h2": [
@@ -2062,21 +1354,6 @@
         "变更记录"
       ],
       "tables": [],
-      "requiresEffectiveVersion": false,
-      "requiresApprovalSignature": false,
-      "authorRoles": [
-        "R1",
-        "R2",
-        "R3",
-        "R4",
-        "R5",
-        "R6",
-        "R7",
-        "R8",
-        "R9",
-        "R10"
-      ],
-      "signerRoles": [],
       "requiredUpstream": [
         "FEAT"
       ],
@@ -2086,39 +1363,12 @@
         "3. 建议",
         "4. 处置",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     },
     "REVIEW": {
       "template": "review-report-template.md",
       "codePatternKey": "REVIEW",
-      "codeLabel": "评审编号",
-      "statusLabel": "状态",
-      "versionLabel": "版本",
-      "hasReview": false,
-      "isReviewType": true,
+      "codeLabel": "审查编号",
       "noCode": false,
       "fixedCode": null,
       "codeUsesField": null,
@@ -2132,94 +1382,29 @@
       "filePattern": "^([a-z0-9-]*review[a-z0-9-]*|\\d{4}-\\d{2}-\\d{2}-.+)\\.md$",
       "idFromFile": null,
       "requiredFields": {
-        "评审日期": "nonempty",
-        "评审类型": "nonempty",
-        "评审范围": "nonempty",
-        "评审依据": "nonempty",
-        "评审人": "nonempty",
-        "目标文档编号": "nonempty"
+        "目标文档": "nonempty"
       },
       "requireWriteScope": false,
       "h2": [
-        "1. 评审结论",
+        "1. 审查结论",
         "2. 检查证据",
         "3. 发现与处置",
         "4. 未覆盖项与残余风险",
-        "5. 完成门禁核对",
+        "5. 门禁核对",
         "6. 待确认项",
         "变更记录"
       ],
       "tables": [],
-      "requiresEffectiveVersion": true,
-      "requiresApprovalSignature": false,
-      "authorRoles": [],
-      "signerRoles": [],
-      "requiredUpstream": [
-        "TASK"
-      ],
+      "requiredUpstream": [],
       "requiredSections": [
-        "1. 评审结论",
+        "1. 审查结论",
         "2. 检查证据",
         "3. 发现与处置",
         "4. 未覆盖项与残余风险",
-        "5. 完成门禁核对",
+        "5. 门禁核对",
         "6. 待确认项",
         "变更记录"
-      ],
-      "readabilityRubric": [
-        "RD-01",
-        "RD-02",
-        "RD-03",
-        "RD-04",
-        "RD-05",
-        "RD-06",
-        "RD-07",
-        "RD-08",
-        "RD-09",
-        "RD-10",
-        "RD-11",
-        "RD-12"
-      ],
-      "allowSkipRule": {
-        "allowedFor": [
-          "UIUX",
-          "API",
-          "DB",
-          "SECURITY"
-        ],
-        "rule": "仅无对应场景时允许记录“不涉及” scope：必须写明理由与批准人，禁止空节或占位词"
-      }
+      ]
     }
-  },
-  "escapeAttribution": {
-    "rootCauseStageEnum": [
-      "requirement",
-      "design",
-      "contract",
-      "task_pack",
-      "implementation",
-      "test",
-      "ops"
-    ],
-    "pendingValue": "待归因",
-    "shouldGateHaveCaughtEnum": [
-      "yes",
-      "semantic",
-      "novel"
-    ],
-    "upstreamRequiredStages": [
-      "requirement",
-      "design",
-      "contract",
-      "task_pack"
-    ],
-    "closureStatusCr": [
-      "已完成"
-    ],
-    "closureStatusBug": [
-      "已关闭",
-      "closed",
-      "已解决"
-    ]
   }
 }

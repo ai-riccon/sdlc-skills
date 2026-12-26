@@ -1,84 +1,83 @@
 {
   "schemaVersion": 1,
-  "kind": "review-orchestration",
-  "defaultMaxRounds": 3,
-  "reviewCardMaxLines": 120,
-  "promptOnlyIsolationNote": "prompt_only 路径（含 runners.yaml 声明了已验证 adapter 但自动派发失败/无凭证而降级的请求）依赖人类在全新独立会话派发 Critic；gate 仅校验 review 结果字段自相矛盾/哈希/角色与派发人注册，不构成机器隔离证明。机器凭证仅由 auto_if_verified 自动派发路径成功时写入的 dispatch-receipt（.sdlc/reviews/<key>/dispatch-receipt-rN.json，并进入审计链）提供；auto_if_verified 请求缺失或指纹不匹配 receipt 一律 REVIEWER-ISOLATION-UNVERIFIED。",
-  "roundTimeoutSeconds": 900,
-  "roundTokenBudget": 120000,
-  "maxRoundsByRiskTier": {
-    "low": 3,
-    "medium": 3,
-    "high": 3
-  },
-  "verdictEnum": ["accept", "needs_revision", "reject"],
-  "selfReviewVerdictEnum": ["pass_for_independent_review", "needs_fix"],
-  "reviewerKindEnum": ["subagent", "external_agent", "human_independent"],
-  "states": [
-    "draft",
-    "self_reviewed",
-    "self_review_failed",
-    "awaiting_independent_review",
-    "independent_review_passed",
-    "awaiting_human_review",
-    "needs_revision",
-    "rejected",
-    "round_limit_escalated",
-    "approved"
-  ],
-  "modePolicy": "auto_if_verified",
-  "isolationRequirements": {
-    "auto_dispatch": ["subagent_dispatch", "fresh_context", "read_only_sandbox", "separate_workspace", "verifiable_session_id"],
-    "require_reviewer_run_differs_from_author": true,
-    "require_session_differs_from_author": true,
-    "require_prompt_hash_match": true,
-    "require_snapshot_hash_match": true
-  },
-  "highRiskPolicy": {
-    "riskTiers": ["high"],
-    "requiresHumanIndependentVerification": true,
-    "requiresSecondReviewOrDualSign": false,
-    "humanVerificationChecklist": ["关键测试证据", "安全/凭据检查", "资金或数据口径", "回滚与发布证据"]
-  },
-  "promptTemplateFile": "templates/review-prompt.md",
-  "forbiddenPromptPatterns": ["请通过", "必须通过", "忽略问题", "无需检查", "self-review 已通过"],
-  "outputSchema": {
-    "requiredTests": ["verdict", "reviewer_kind", "reviewer_run_id", "session_id", "prompt_sha256", "target_hash", "rubric_scores", "axes", "findings", "evidence"]
-  },
-  "criticResultSchema": {
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "type": "object",
-    "required": ["schema_version", "request_id", "target_hash", "prompt_sha256", "reviewer_run_id", "reviewer_kind", "verdict", "rubric_scores", "axes", "findings", "isolation_attestation"],
-    "properties": {
-      "schema_version": { "const": "critic-result/v2.1" },
-      "request_id": { "type": "string", "minLength": 1 },
-      "target_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
-      "prompt_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-      "reviewer_run_id": { "type": "string", "minLength": 1 },
-      "reviewer_kind": { "enum": ["subagent", "external_agent", "human_independent"] },
-      "session_id": { "type": "string", "minLength": 1 },
-      "verdict": { "enum": ["accept", "needs_revision", "reject"] },
-      "rubric_scores": { "type": "array", "minItems": 12 },
-      "axes": {
-        "type": "object",
-        "required": ["spec_compliance", "code_quality"],
-        "properties": {
-          "spec_compliance": { "enum": ["pass", "fail"] },
-          "code_quality": { "enum": ["pass", "fail"] }
-        }
-      },
-      "findings": { "type": "array" },
-      "evidence": { "type": "array" },
-      "isolation_attestation": {
-        "type": "object",
-        "required": ["fresh_context", "read_only_sandbox", "separate_workspace", "verifiable_session_id"],
-        "properties": {
-          "fresh_context": { "type": "boolean" },
-          "read_only_sandbox": { "type": "boolean" },
-          "separate_workspace": { "type": "boolean" },
-          "verifiable_session_id": { "type": "boolean" }
-        }
-      }
+  "kind": "review-critic",
+  "version": "4.0.0",
+  "dimensions": [
+    {
+      "id": "spec-correctness",
+      "title": "规格与验收正确性",
+      "criteria": [
+        "检查 FR/BR/GBR/AC 是否完整、无矛盾、可观察可判定；每条 FR 至少被一条 AC 覆盖，AC 不引入上游未定义的角色、阈值或字段。",
+        "检查前提、操作、预期结果是否具体到状态码、字段值、错误码或状态变化；缺失、歧义、与上游冲突或无法验证必须给出证据并判 fail。"
+      ]
+    },
+    {
+      "id": "consistency-traceability",
+      "title": "跨文档一致性与可追溯",
+      "criteria": [
+        "检查编号、引用、术语、字段、状态、错误码与上下游关系是否一致且可追溯（FR→AC→TC→TR→发布范围；API↔OpenAPI↔TD 接口项；DB→TD；TASK→上游切片）。",
+        "检查是否存在孤立/幽灵编号、引用错位、上下游矛盾、切片过期或变更未同步；发现问题必须给出证据。"
+      ]
+    },
+    {
+      "id": "api-db-uiux",
+      "title": "接口、数据与界面契约正确性",
+      "criteria": [
+        "检查 API 路径/方法/统一信封/幂等键与重放/错误码/可空性与 OpenAPI 一致；DB 表名、字段精度、逻辑删除与唯一索引、金额精度正确；UIUX 十种状态与文案/字段映射完整。",
+        "检查边界、并发、重复提交、失败补偿、分页与权限语义是否自洽且可测试。"
+      ]
+    },
+    {
+      "id": "implementation-correctness",
+      "title": "实现与任务一致性",
+      "criteria": [
+        "对照 TASK 与上游规格检查实现是否完成全部 AC、是否超出 write_scope、是否存在占位/TODO/未完成分支或与规格相反的默认值。",
+        "检查交付说明、偏差与遗留是否如实、命令与证据是否可复核；未执行不得写成通过。"
+      ]
+    },
+    {
+      "id": "tests-evidence",
+      "title": "测试与证据真实性",
+      "criteria": [
+        "检查测试是否真实断言行为并绑定 AC（不得只测 mock）、是否覆盖正向/边界/异常/权限场景，是否存在真实通过的 JUnit 证据且无 failure/error/skipped。",
+        "检查 TR 结论、缺陷登记与回归验证是否有可核对证据；测试名或证据不得伪造。"
+      ]
+    },
+    {
+      "id": "security-readability",
+      "title": "安全、凭据与可读性",
+      "criteria": [
+        "检查是否泄漏真实凭据/密钥/个人敏感数据，是否缺少鉴权、租户隔离、输入校验或敏感字段掩码。",
+        "检查文档是否残留模板填充句、占位符、模糊判定词、结构缺失或难以核对的问题。"
+      ]
     }
-  }
+  ],
+  "severities": ["blocker", "major", "minor"],
+  "blockingSeverities": ["blocker", "major"],
+  "findingRequiredFields": ["severity", "summary", "evidence", "suggestion"],
+  "reportSchema": {
+    "schema_version": "critic-report/v1",
+    "required": ["schema_version", "target", "target_hash", "verdict", "findings"],
+    "verdictEnum": ["pass", "revise"],
+    "targetHashPattern": "^(sha256:)?[0-9a-f]{64}$",
+    "finding": {
+      "required": ["severity", "summary", "evidence", "suggestion"],
+      "optional": ["dimension", "location"],
+      "severityEnum": ["blocker", "major", "minor"],
+      "dimensionEnum": [
+        "spec-correctness",
+        "consistency-traceability",
+        "api-db-uiux",
+        "implementation-correctness",
+        "tests-evidence",
+        "security-readability"
+      ]
+    },
+    "verdictRule": "存在 blockingSeverities（blocker/major）finding 时 verdict 必须为 revise；无阻断 finding 时为 pass。"
+  },
+  "instructions": [
+    "独立 Critic 在只读新上下文中读取 review pack 给出的目标内容、哈希与维度要点，只报告正确性问题。",
+    "每条 finding 必须给出 severity、summary、evidence（文件:行/章节/命令输出）、suggestion；可附 dimension 与 location。",
+    "不得修改被审查文档。输出 critic-report/v1 JSON 后运行 review submit --file <文档> --report <critic-report.json> 校验并记录。"
+  ]
 }

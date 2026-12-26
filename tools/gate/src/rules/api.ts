@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import { API_CONTRACT, colIndex, HTTP_METHODS, matchesIdKind } from '../contracts';
+import { API_CONTRACT, colIndex, matchesIdKind } from '../contracts';
 import { Doc, RepoContext } from '../doc-model';
-import { validateOpenApi31, collectOpenApiOperations, resolveRef, resolvePointer } from '../openapi';
+import { validateOpenApi31, collectOpenApiOperations, resolveRef } from '../openapi';
 import { finding } from '../finding';
 import type { Finding } from '../types';
 import { isPlaceholderText, nonAllDashRows } from '../rule-utils';
@@ -14,7 +14,7 @@ function isPlainObj(v: any): boolean {
 
 function mergeAllOf(schema: any, root: any): any {
   if (!isPlainObj(schema)) return schema;
-  let s = resolveRef(schema, root);
+  const s = resolveRef(schema, root);
   if (!isPlainObj(s)) return s;
   if (!Array.isArray(s.allOf)) return s;
   const merged: any = { ...s, properties: { ...(s.properties || {}) }, required: [...(s.required || [])] };
@@ -44,24 +44,38 @@ function schemaTypeIs(schema: any, root: any, expected: string): boolean {
   return false;
 }
 
-export function findOpenApiFiles(ctx: RepoContext, opts: { openapi?: string; explicitPaths?: string[]; includeSkeleton?: boolean } = {}): string[] {
-  const set = new Set<string>();
-  const roots = [path.join(ctx.repoRoot, 'docs/design')];
-  for (const r of roots) {
-    walkOpenApi(r, set);
+function walkOpenApi(dir: string, out: Set<string>) {
+  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'templates' || e.name === 'standards' || e.name === 'node_modules' || e.name.startsWith('.')) continue;
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) walkOpenApi(full, out);
+    else if (/\.openapi\.(yaml|yml)$/i.test(e.name)) out.add(path.resolve(full));
   }
-  for (const d of ctx.docs) {
+}
+
+function resolveDocLinkedOpenApi(doc: Doc, repoRoot: string, value: string): string | null {
+  const val = value.replace(/`/g, '').trim();
+  if (!val || !/\.(yaml|yml)$/i.test(val)) return null;
+  const c1 = path.resolve(path.dirname(doc.absPath), val);
+  if (fs.existsSync(c1)) return c1;
+  const c2 = path.resolve(repoRoot, val);
+  if (fs.existsSync(c2)) return c2;
+  return c1;
+}
+
+export function findOpenApiFiles(ctx: RepoContext, opts: { openapi?: string; explicitPaths?: string[]; docs?: Doc[]; scanDesignDir?: boolean } = {}): string[] {
+  const set = new Set<string>();
+  const docs = opts.docs || ctx.docs;
+  if (opts.scanDesignDir) walkOpenApi(path.join(ctx.repoRoot, 'docs/design'), set);
+  for (const d of docs) {
     if (d.type !== 'API') continue;
     for (const t of d.tables) {
       const fi = colIndex(t.headers, '文件');
       if (fi < 0) continue;
       for (const r of nonAllDashRows(t)) {
-        const val = (r.cells[fi] || '').replace(/`/g, '').trim();
-        if (!val || val === '—' || !/\.(yaml|yml)$/i.test(val)) continue;
-        const cand1 = path.resolve(path.dirname(d.absPath), val);
-        const cand2 = path.resolve(ctx.repoRoot, val);
-        if (fs.existsSync(cand1)) set.add(cand1);
-        else if (fs.existsSync(cand2)) set.add(cand2);
+        const abs = resolveDocLinkedOpenApi(d, ctx.repoRoot, (r.cells[fi] || '').trim());
+        if (abs) set.add(abs);
       }
     }
   }
@@ -72,33 +86,18 @@ export function findOpenApiFiles(ctx: RepoContext, opts: { openapi?: string; exp
   }
   for (const p of opts.explicitPaths || []) {
     const abs = path.isAbsolute(p) ? p : path.resolve(ctx.cwd || ctx.repoRoot, p);
-    if (abs.toLowerCase().endsWith('.yaml') || abs.toLowerCase().endsWith('.yml')) set.add(abs);
-  }
-  if (opts.includeSkeleton) {
-    const sk = path.join(ctx.repoRoot, 'docs/00-governance/templates/openapi-skeleton.yaml');
-    if (fs.existsSync(sk)) set.add(sk);
+    if (/\.(yaml|yml)$/i.test(abs)) set.add(abs);
   }
   return Array.from(set).sort((a, b) => a.localeCompare(b, 'en'));
 }
 
-function walkOpenApi(dir: string, out: Set<string>) {
-  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return;
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === 'templates' || e.name === 'standards' || e.name === 'node_modules' || e.name.startsWith('.')) continue;
-    const full = path.join(dir, e.name);
-    if (e.isDirectory()) walkOpenApi(full, out);
-    else if (/\.(openapi\.)?(yaml|yml)$/i.test(e.name) && /\.openapi\.(yaml|yml)$/i.test(e.name)) out.add(path.resolve(full));
-  }
+function docDisplayForFile(absPath: string, ctx: RepoContext): { relPath: string } {
+  return { relPath: path.relative(ctx.repoRoot, absPath).replace(/\\/g, '/') };
 }
 
-function docDisplayForFile(absPath: string, ctx: RepoContext, fallbackVersion?: string): { relPath: string; version?: string } {
-  const rel = path.relative(ctx.repoRoot, absPath).replace(/\\/g, '/');
-  const matchDoc = ctx.docs.find(d => d.relPath.toLowerCase() === rel.toLowerCase());
-  return { relPath: rel, version: matchDoc?.version || fallbackVersion };
-}
-
-export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicitPaths?: string[] } = {}): Finding[] {
+export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicitPaths?: string[]; docs?: Doc[]; scanDesignDir?: boolean } = {}): Finding[] {
   const out: Finding[] = [];
+  const targetDocs = opts.docs || ctx.docs;
   const files = findOpenApiFiles(ctx, opts);
   const parsedMap = new Map<string, any>();
 
@@ -114,34 +113,30 @@ export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicit
       docObj = YAML.parse(raw, { uniqueKeys: true });
     } catch (e: any) {
       const line = Array.isArray(e.linePos) && e.linePos[0]?.line ? e.linePos[0].line : 1;
-      out.push(finding('API-OPENAPI-PARSE', disp.relPath, line, `OpenAPI YAML 语法解析失败（YAML 解析错误属规格错误，不予豁免）：${e.message.split('\n')[0]}`));
+      out.push(finding('API-OPENAPI-PARSE', disp.relPath, line, `OpenAPI YAML 语法解析失败：${String(e.message || e).split('\n')[0]}`));
       continue;
     }
     parsedMap.set(path.resolve(f), docObj);
     const errs = validateOpenApi31(docObj);
-    if (errs.length === 0 && docObj.openapi !== API_CONTRACT.openApiVersion) {
-      errs.push(`openapi 版本须与契约一致为 ${API_CONTRACT.openApiVersion}，实际为 ${docObj.openapi}`);
+    if (errs.length === 0 && docObj?.openapi !== API_CONTRACT.openApiVersion) {
+      errs.push(`openapi 版本须与契约一致为 ${API_CONTRACT.openApiVersion}，实际为 ${docObj?.openapi}`);
     }
     for (const err of errs) {
       out.push(finding('API-OPENAPI-PARSE', disp.relPath, findOpenApiErrorLine(raw, err), `OpenAPI 3.1 规范结构校验失败：${err}`));
     }
   }
 
-  // API-CONTRACT-MATCH on parsed specs
   for (const [absF, spec] of parsedMap.entries()) {
     if (!isPlainObj(spec) || !isPlainObj(spec.paths)) continue;
     const disp = docDisplayForFile(absF, ctx);
     const pushApi = (line: number, msg: string, extra: any = {}) => out.push(finding('API-CONTRACT-MATCH', disp.relPath, line, msg, extra));
-
     const ops = collectOpenApiOperations(spec);
     for (const { method, path: p, op, pathItem, key } of ops) {
-      // 1. Path pattern contract
       const pathRe = new RegExp(API_CONTRACT.pathPattern);
       if (!pathRe.test(p) || p.startsWith('/api/')) {
         pushApi(1, `${key} 路径不符合对外路径契约（${API_CONTRACT.pathRule}）：实际=${p}`, { expected: API_CONTRACT.pathPattern, actual: p });
       }
 
-      // 2. Parameters placement rules (forbid idempotency keys in query/body, forbid trace_id header)
       const params: any[] = [];
       if (Array.isArray(pathItem.parameters)) params.push(...pathItem.parameters.map((x: any) => resolveRef(x, spec)));
       if (Array.isArray(op.parameters)) params.push(...op.parameters.map((x: any) => resolveRef(x, spec)));
@@ -164,7 +159,6 @@ export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicit
         }
       }
 
-      // 3. Idempotency on non-exempt POST/PUT/PATCH/DELETE
       const exemptKeywords: string[] = API_CONTRACT.idempotency.exemptPathKeywords || [];
       const pathExempt = exemptKeywords.some((kw: string) => p.toLowerCase().includes(kw.toLowerCase()));
       const explicitOptOut = op['x-idempotent'] === false;
@@ -175,7 +169,6 @@ export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicit
         } else if (idemHeader.required !== true && API_CONTRACT.idempotency.requireHeaderRequiredFlag) {
           pushApi(1, `${key} 请求头 ${API_CONTRACT.idempotency.headerName} 必须声明 required: true`);
         }
-        // Replay response header documentation: check 2xx responses headers for Idempotent-Replay
         const respCodes = Object.keys(op.responses || {}).filter(k => /^2\d\d$/.test(k));
         let hasReplayHeader = false;
         for (const rc of respCodes) {
@@ -190,7 +183,6 @@ export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicit
         }
       }
 
-      // 4. HTTP 409 description must never mean successful idempotent replay
       if (isPlainObj(op.responses) && op.responses['409']) {
         const r409 = resolveRef(op.responses['409'], spec);
         const desc = String(r409?.description || '');
@@ -199,46 +191,36 @@ export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicit
         }
       }
 
-      // 5. Response envelope 4 required fields with exact types
       for (const [rc, respRaw] of Object.entries(op.responses || {}) as Array<[string, any]>) {
         if (rc.startsWith('x-')) continue;
         const resp = resolveRef(respRaw, spec);
         if (!isPlainObj(resp?.content)) continue;
         for (const [mt, media] of Object.entries(resp.content) as Array<[string, any]>) {
           if (!isPlainObj(media) || media.schema === undefined) continue;
-          if (!/json/i.test(mt) && rc.startsWith('2')) continue; // non-json only skip on 2xx
+          if (!/json/i.test(mt) && rc.startsWith('2')) continue;
           const sch = mergeAllOf(media.schema, spec);
           const props = isPlainObj(sch.properties) ? sch.properties : {};
           const required = Array.isArray(sch.required) ? sch.required : [];
           const label = `${key} responses.${rc}`;
-
           for (const envField of API_CONTRACT.envelope.fields) {
             const fname = envField.name;
             if (!props[fname]) {
               pushApi(1, `${label} 响应外层缺少固定字段 ${fname}（禁止返回裸业务对象）`, { expected: 'code/message/data/traceId', actual: Object.keys(props).join(',') });
             } else {
-              if (!required.includes(fname)) {
-                pushApi(1, `${label} 响应外层字段 ${fname} 未列入 required`);
-              }
+              if (!required.includes(fname)) pushApi(1, `${label} 响应外层字段 ${fname} 未列入 required`);
               if (fname !== 'data') {
                 const expectedType = (envField as any).type as string;
                 if (!schemaTypeIs(props[fname], spec, expectedType)) {
                   pushApi(1, `${label} 响应字段 ${fname} 类型必须为 ${expectedType}`, { expected: expectedType, actual: JSON.stringify((resolveRef(props[fname], spec) as any).type || props[fname]) });
                 }
-              } else {
-                if (!schemaTypeIs(props[fname], spec, 'object')) {
-                  pushApi(1, `${label} 响应 data 字段类型必须为 object|null（不得为 string/数组顶层裸返回）`, { expected: 'object|null', actual: JSON.stringify(resolveRef(props[fname], spec).type || '') });
-                }
+              } else if (!schemaTypeIs(props[fname], spec, 'object')) {
+                pushApi(1, `${label} 响应 data 字段类型必须为 object|null（不得为 string/数组顶层裸返回）`, { expected: 'object|null', actual: JSON.stringify(resolveRef(props[fname], spec).type || '') });
               }
             }
           }
-
-          // Forbidden aliases at top level
           for (const alias of API_CONTRACT.envelope.forbiddenAliases) {
             if (props[alias]) pushApi(1, `${label} 响应外层包含禁用别名 ${alias}（链路追踪字段固定为 traceId）`);
           }
-
-          // Error code integer & business pattern checks
           const codeProp = props.code ? resolveRef(props.code, spec) : null;
           if (isPlainObj(codeProp) && rc !== 'default' && Number(rc) >= 400) {
             if (Array.isArray(codeProp.enum)) {
@@ -254,7 +236,6 @@ export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicit
         }
       }
 
-      // x-error-codes extension support
       if (Array.isArray(op['x-error-codes'])) {
         for (const cv of op['x-error-codes']) {
           if (typeof cv !== 'number' || !new RegExp(API_CONTRACT.errorCode.businessErrorPattern).test(String(cv))) {
@@ -267,10 +248,8 @@ export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicit
     }
   }
 
-  // API-CONTRACT-MATCH on API Markdown docs: error-code tables + consistency with OpenAPI (method/path/operationId)
-  for (const d of ctx.docs) {
+  for (const d of targetDocs) {
     if (d.type !== 'API') continue;
-    // Error code tables anywhere in API doc
     for (const t of d.tables) {
       const ci = colIndex(t.headers, '错误码');
       if (ci < 0) continue;
@@ -288,39 +267,50 @@ export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicit
       }
     }
 
-    // Compare with linked OpenAPI
-    for (const t of d.tables) {
-      if (colIndex(t.headers, '接口项编号') < 0 || colIndex(t.headers, '方法') < 0 || colIndex(t.headers, '路径') < 0) continue;
-      // Collect linked spec files
-      const linked: any[] = [];
-      for (const t4 of d.tables) {
-        const fi = colIndex(t4.headers, '文件');
-        if (fi < 0) continue;
-        for (const r4 of nonAllDashRows(t4)) {
-          const v = (r4.cells[fi] || '').replace(/`/g, '').trim();
-          const c1 = path.resolve(path.dirname(d.absPath), v);
-          const c2 = path.resolve(ctx.repoRoot, v);
-          const target = fs.existsSync(c1) ? c1 : (fs.existsSync(c2) ? c2 : '');
-          if (target && parsedMap.has(path.resolve(target))) linked.push(parsedMap.get(path.resolve(target)));
-          else if (v.endsWith('.yaml') || v.endsWith('.yml')) {
-            for (const [k, obj] of parsedMap.entries()) if (path.basename(k) === path.basename(v)) linked.push(obj);
-          }
-        }
+    const linkedFiles: string[] = [];
+    for (const t4 of d.tables) {
+      const fi = colIndex(t4.headers, '文件');
+      if (fi < 0) continue;
+      for (const r4 of nonAllDashRows(t4)) {
+        const abs = resolveDocLinkedOpenApi(d, ctx.repoRoot, (r4.cells[fi] || '').trim());
+        if (abs && !linkedFiles.includes(abs)) linkedFiles.push(abs);
       }
+    }
+    const missingLinked: string[] = [];
+    const linkedSpecs: any[] = [];
+    for (const abs of linkedFiles) {
+      const spec = parsedMap.get(path.resolve(abs));
+      if (isPlainObj(spec)) linkedSpecs.push(spec);
+      else if (!fs.existsSync(abs)) missingLinked.push(path.relative(ctx.repoRoot, abs).replace(/\\/g, '/'));
+    }
+
+    const overviewTables = d.tables.filter(t => colIndex(t.headers, '接口项编号') >= 0 && colIndex(t.headers, '方法') >= 0 && colIndex(t.headers, '路径') >= 0);
+    const hasOverviewRows = overviewTables.some(t => nonAllDashRows(t).length > 0);
+    if (hasOverviewRows) {
+      if (linkedFiles.length === 0) {
+        out.push(finding('API-CONTRACT-MATCH', d, 1, 'API 文档缺少绑定的 OpenAPI 契约文件（须提供同目录 .openapi.yaml 并在“文件”表登记）'));
+      } else if (linkedSpecs.length === 0) {
+        out.push(finding('API-CONTRACT-MATCH', d, 1, `API 文档绑定的 OpenAPI 契约文件不存在或无法解析：${missingLinked.join('、') || linkedFiles.map(f => path.relative(ctx.repoRoot, f).replace(/\\/g, '/')).join('、')}`));
+      }
+    }
+
+    const docOps = new Set<string>();
+    for (const t of overviewTables) {
+      const mi = colIndex(t.headers, '方法');
+      const pi = colIndex(t.headers, '路径');
+      const oi = colIndex(t.headers, 'operationId');
       for (const r of nonAllDashRows(t)) {
-        const mi = colIndex(t.headers, '方法');
-        const pi = colIndex(t.headers, '路径');
-        const oi = colIndex(t.headers, 'operationId');
         const method = (r.cells[mi] || '').trim().toUpperCase();
         const pPath = (r.cells[pi] || '').trim().replace(/`/g, '');
         const opId = oi >= 0 ? (r.cells[oi] || '').trim() : '';
         if (!pPath.startsWith('/') || !method) continue;
+        docOps.add(`${method} ${pPath}`);
         if (!new RegExp(API_CONTRACT.pathPattern).test(pPath)) {
           out.push(finding('API-CONTRACT-MATCH', d, r.line, `API 文档“路径”列不符合路径契约：${pPath}`));
         }
-        if (linked.length > 0) {
+        if (linkedSpecs.length > 0) {
           let foundOp: any = null;
-          for (const spec of linked) {
+          for (const spec of linkedSpecs) {
             for (const o of collectOpenApiOperations(spec)) {
               if (o.method === method && o.path === pPath) { foundOp = o.op; break; }
             }
@@ -333,17 +323,23 @@ export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicit
         }
       }
     }
-  }
+    if (linkedSpecs.length > 0 && docOps.size > 0) {
+      for (const spec of linkedSpecs) {
+        for (const o of collectOpenApiOperations(spec)) {
+          if (!docOps.has(`${o.method} ${o.path}`)) {
+            out.push(finding('API-CONTRACT-MATCH', d, 1, `OpenAPI 契约中的 ${o.method} ${o.path} 未在 API 文档接口总览中登记（契约与文档漂移）`));
+          }
+        }
+      }
+    }
 
-  // ---- API-IF-IN-TD: associated interface items must be registered in TD if-registry table rows ----
-  for (const d of ctx.docs) {
-    if (d.type !== 'API') continue;
     const declaredIfs = new Set<string>();
     const assocRaw = d.fields['关联接口项'];
     const assocStr = Array.isArray(assocRaw) ? assocRaw.join(' ') : String(assocRaw || '');
     for (const m of assocStr.matchAll(/IF-[A-Za-z0-9-]+/g)) {
       const tok = m[0];
-      if (matchesIdKind(tok, 'IF')) declaredIfs.add(tok);
+      if (!matchesIdKind(tok, 'IF')) continue;
+      declaredIfs.add(tok);
       const okInTd = (ctx.rowDefs.get(tok) || []).some(o => o.kind === 'IF' && o.doc.type === 'TD');
       if (!okInTd) {
         out.push(finding('API-IF-IN-TD', d, d.lineOfKey('关联接口项'), `API 关联接口项【${tok}】未在所属 TD 的接口清单表（if-registry）中登记为行定义（正文提及不算）`));
@@ -354,13 +350,14 @@ export function runApiRules(ctx: RepoContext, opts: { openapi?: string; explicit
       if (ii < 0 || colIndex(t.headers, '方法') < 0) continue;
       for (const r of nonAllDashRows(t)) {
         const cell = (r.cells[ii] || '').trim();
-        const ifTokens = (cell.match(/IF-[A-Za-z0-9-]+/g) || []);
-        for (const tok of ifTokens) {
-          if (matchesIdKind(tok, 'IF') && !declaredIfs.has(tok)) {
+        for (const m of cell.matchAll(/IF-[A-Za-z0-9-]+/g)) {
+          const tok = m[0];
+          if (!matchesIdKind(tok, 'IF')) continue;
+          if (!declaredIfs.has(tok)) {
             out.push(finding('API-IF-IN-TD', d, r.line, `API 总览行“接口项编号”=${tok} 未列入文档头部/frontmatter 的“关联接口项”字段`));
           }
           const okInTd = (ctx.rowDefs.get(tok) || []).some(o => o.kind === 'IF' && o.doc.type === 'TD');
-          if (matchesIdKind(tok, 'IF') && !okInTd) {
+          if (!okInTd) {
             out.push(finding('API-IF-IN-TD', d, r.line, `API 接口项【${tok}】未在 TD 接口清单表行中定义`));
           }
         }

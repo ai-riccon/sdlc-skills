@@ -1,11 +1,10 @@
 {
   "schemaVersion": 1,
   "kind": "document-section-specs",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "types": {
     "PRD": {
       "purpose": "定义产品级业务目标、范围、角色、全局规则与模块边界，作为需求总纲唯一事实源。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 项目背景与目标": {
           "purpose": "本节用于记录 PRD 中「项目背景与目标」的事实与结论。",
@@ -24,8 +23,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 范围": {
@@ -44,8 +42,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 用户角色与业务场景": {
@@ -65,8 +62,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 业务术语表": {
@@ -86,8 +82,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 全局业务规则": {
@@ -109,8 +104,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 模块清单": {
@@ -130,8 +124,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "7. 端到端主干流程": {
@@ -150,8 +143,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "8. 业务侧的总体要求": {
@@ -170,8 +162,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "9. 验收与发布总体要求": {
@@ -192,8 +183,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "10. 依赖与假设": {
@@ -213,32 +203,29 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "11. 开放问题": {
-          "purpose": "本节用于记录 PRD 中「开放问题」的事实与结论。",
+          "purpose": "记录 PRD 中「开放问题」的未决事项、影响、期限与状态。",
           "required_fields": [
             "序号",
             "问题",
-            "需谁决策",
+            "影响",
             "期限",
             "结论",
-            "状态",
-            "例外编号"
+            "状态"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "未决事项如实保留，不得写成既定事实",
+            "结论与状态一致且可核对"
           ],
           "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -258,37 +245,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
-          ]
-        },
-        "例外登记": {
-          "purpose": "本节用于记录 PRD 中「例外登记」的事实与结论。",
-          "required_fields": [
-            "例外编号",
-            "条款",
-            "理由",
-            "批准人",
-            "到期日"
-          ],
-          "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
-          ],
-          "good_example": "PRD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 PRD-示例 对应章节）。",
-          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
-          "validation_rules": [
-            "LINT-SECTIONS-EXACT",
-            "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "MOD": {
       "purpose": "定义单个业务模块的端到端需求、规则、权限矩阵、验收索引与非功能业务口径。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 需求编号与名称": {
           "purpose": "本节用于记录 MOD 中「需求编号与名称」的事实与结论。",
@@ -306,28 +269,26 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "2. 需求负责人": {
-          "purpose": "本节用于记录 MOD 中「需求负责人」的事实与结论。",
+        "2. 需求来源与依据": {
+          "purpose": "说明本模块需求的来源依据、上游文档编号与适用边界。",
           "required_fields": [
-            "本节事实/结论",
-            "依据与引用（文档编号+章节）",
-            "可核对证据或未验证说明"
+            "来源文档",
+            "依据章节",
+            "适用边界"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "来源可追溯到上游文档编号与章节",
+            "适用边界与假设清晰可核对"
           ],
           "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 背景与目标": {
@@ -346,8 +307,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 范围": {
@@ -366,8 +326,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 用户角色与场景": {
@@ -386,8 +345,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 业务流程": {
@@ -406,8 +364,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "7. 业务规则清单": {
@@ -429,8 +386,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "8. 功能需求清单": {
@@ -449,8 +405,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "9. 非功能需求（业务口径）": {
@@ -469,8 +424,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "10. 数据需求（业务信息与留痕）": {
@@ -489,8 +443,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "11. 权限矩阵": {
@@ -510,8 +463,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "12. 外部交互需求": {
@@ -530,8 +482,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "13. 验收标准（索引）": {
@@ -552,8 +503,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "14. 依赖与假设": {
@@ -573,8 +523,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "15. 统计与埋点需求": {
@@ -593,8 +542,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "16. 发布要求": {
@@ -613,32 +561,29 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "17. 开放问题清单": {
-          "purpose": "本节用于记录 MOD 中「开放问题清单」的事实与结论。",
+          "purpose": "记录 MOD 中「开放问题清单」的未决事项、影响、期限与状态。",
           "required_fields": [
             "序号",
             "问题",
-            "需谁决策",
+            "影响",
             "期限",
             "结论",
-            "状态",
-            "例外编号"
+            "状态"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "未决事项如实保留，不得写成既定事实",
+            "结论与状态一致且可核对"
           ],
           "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "18. 变更记录": {
@@ -658,57 +603,32 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "19. 例外登记": {
-          "purpose": "本节用于记录 MOD 中「例外登记」的事实与结论。",
+        "附录：业务侧验收核对要点": {
+          "purpose": "汇总业务侧验收核对要点，便于验证需求完整性、可测性与一致性。",
           "required_fields": [
-            "例外编号",
-            "条款",
-            "理由",
-            "批准人",
-            "到期日"
+            "核对项",
+            "检查方法",
+            "通过证据"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "核对项可逐项判定",
+            "证据指向文档章节或测试用例"
           ],
           "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
-          ]
-        },
-        "附录：业务侧评审检查要点": {
-          "purpose": "本节用于记录 MOD 中「附录：业务侧评审检查要点」的事实与结论。",
-          "required_fields": [
-            "本节事实/结论",
-            "依据与引用（文档编号+章节）",
-            "可核对证据或未验证说明"
-          ],
-          "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
-          ],
-          "good_example": "MOD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 MOD-示例 对应章节）。",
-          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
-          "validation_rules": [
-            "LINT-SECTIONS-EXACT",
-            "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "FEAT": {
       "purpose": "把模块需求拆成可独立验收的特性，完整给出 FR、BR、AC 与依赖边界。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 业务概述": {
           "purpose": "本节用于记录 FEAT 中「业务概述」的事实与结论。",
@@ -728,8 +648,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 前置条件": {
@@ -748,8 +667,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 范围": {
@@ -768,8 +686,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 功能需求": {
@@ -788,8 +705,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 业务规则": {
@@ -808,8 +724,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 验收标准": {
@@ -831,8 +746,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "7. 依赖关系": {
@@ -852,32 +766,29 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "8. 开放问题": {
-          "purpose": "本节用于记录 FEAT 中「开放问题」的事实与结论。",
+          "purpose": "记录 FEAT 中「开放问题」的未决事项、影响、期限与状态。",
           "required_fields": [
             "序号",
             "问题",
-            "需谁决策",
+            "影响",
             "期限",
             "结论",
-            "状态",
-            "例外编号"
+            "状态"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "未决事项如实保留，不得写成既定事实",
+            "结论与状态一致且可核对"
           ],
           "good_example": "FEAT 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 FEAT-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -897,15 +808,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "TD": {
       "purpose": "给出实现 FEAT 的技术方案、架构边界、数据/接口/安全/测试策略与 Constitution Check。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 背景与目标": {
           "purpose": "本节用于记录 TD 中「背景与目标」的事实与结论。",
@@ -923,8 +832,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 范围": {
@@ -943,8 +851,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 需求追溯": {
@@ -964,8 +871,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 模块划分与限界上下文": {
@@ -984,8 +890,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 领域模型": {
@@ -1004,8 +909,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 数据模型": {
@@ -1024,8 +928,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "7. 接口清单": {
@@ -1045,8 +948,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "8. 非功能方案": {
@@ -1065,8 +967,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "9. 对既有功能的影响": {
@@ -1085,8 +986,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "10. 风险与依赖": {
@@ -1095,7 +995,7 @@
             "风险描述",
             "概率/影响",
             "缓解措施",
-            "责任人"
+            "验证方式"
           ],
           "must_include": [
             "至少一条可核对的具体事实或明确的不涉及理由",
@@ -1106,8 +1006,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "11. 架构决策记录": {
@@ -1126,8 +1025,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "12. 发布方案": {
@@ -1146,8 +1044,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "13. 工作量估算": {
@@ -1166,32 +1063,29 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "14. 开放问题": {
-          "purpose": "本节用于记录 TD 中「开放问题」的事实与结论。",
+          "purpose": "记录 TD 中「开放问题」的未决事项、影响、期限与状态。",
           "required_fields": [
             "序号",
             "问题",
-            "需谁决策",
+            "影响",
             "期限",
             "结论",
-            "状态",
-            "例外编号"
+            "状态"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "未决事项如实保留，不得写成既定事实",
+            "结论与状态一致且可核对"
           ],
           "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "15. 变更记录": {
@@ -1211,57 +1105,32 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "16. 例外登记": {
-          "purpose": "本节用于记录 TD 中「例外登记」的事实与结论。",
+        "附录：设计核对清单": {
+          "purpose": "汇总技术方案设计核对项与证据，便于验证完整性、一致性与可实施性。",
           "required_fields": [
-            "例外编号",
-            "条款",
-            "理由",
-            "批准人",
-            "到期日"
+            "核对项",
+            "对应章节",
+            "核对证据"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "核对项可逐项判定",
+            "证据指向文档章节或接口/数据契约"
           ],
           "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
-          ]
-        },
-        "附录：评审检查清单": {
-          "purpose": "本节用于记录 TD 中「附录：评审检查清单」的事实与结论。",
-          "required_fields": [
-            "本节事实/结论",
-            "依据与引用（文档编号+章节）",
-            "可核对证据或未验证说明"
-          ],
-          "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
-          ],
-          "good_example": "TD 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TD-示例 对应章节）。",
-          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
-          "validation_rules": [
-            "LINT-SECTIONS-EXACT",
-            "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "ADR": {
       "purpose": "记录一项影响架构或跨模块约束的关键决策、备选方案、取舍与后果。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 背景": {
           "purpose": "本节用于记录 ADR 中「背景」的事实与结论。",
@@ -1279,8 +1148,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 可选方案": {
@@ -1299,8 +1167,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 选定方案": {
@@ -1319,8 +1186,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 被否决方案的原因": {
@@ -1339,8 +1205,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 影响与约束": {
@@ -1359,8 +1224,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 后续动作": {
@@ -1379,8 +1243,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -1400,15 +1263,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "API": {
       "purpose": "定义接口清单、请求响应、错误码、幂等/分页/并发语义，并绑定 OpenAPI 契约。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 接口总览": {
           "purpose": "本节用于记录 API 中「接口总览」的事实与结论。",
@@ -1430,8 +1291,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 接口详情": {
@@ -1451,8 +1311,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 消息契约": {
@@ -1471,8 +1330,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 契约文件": {
@@ -1491,30 +1349,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
-          ]
-        },
-        "例外登记": {
-          "purpose": "本节用于记录 API 中「例外登记」的事实与结论。",
-          "required_fields": [
-            "例外编号",
-            "条款",
-            "理由",
-            "批准人",
-            "到期日"
-          ],
-          "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
-          ],
-          "good_example": "API 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 API-示例 对应章节）。",
-          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
-          "validation_rules": [
-            "LINT-SECTIONS-EXACT",
-            "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -1534,15 +1369,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "DB": {
       "purpose": "定义表、字段、索引、约束、迁移、留痕与逻辑删除方案，保持与 TD/API 一致。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 设计前评估（基线引用与差异）": {
           "purpose": "本节用于记录 DB 中「设计前评估（基线引用与差异）」的事实与结论。",
@@ -1560,8 +1393,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 表清单": {
@@ -1579,8 +1411,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 字段定义": {
@@ -1599,8 +1430,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 索引设计": {
@@ -1620,8 +1450,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 参照关系": {
@@ -1640,8 +1469,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 容量与性能": {
@@ -1660,8 +1488,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "7. 保留期限与归档": {
@@ -1680,8 +1507,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "8. 变更与回滚": {
@@ -1701,8 +1527,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "9. 权限": {
@@ -1722,8 +1547,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "10. 废弃标记": {
@@ -1742,30 +1566,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
-          ]
-        },
-        "例外登记": {
-          "purpose": "本节用于记录 DB 中「例外登记」的事实与结论。",
-          "required_fields": [
-            "例外编号",
-            "条款",
-            "理由",
-            "批准人",
-            "到期日"
-          ],
-          "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
-          ],
-          "good_example": "DB 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DB-示例 对应章节）。",
-          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
-          "validation_rules": [
-            "LINT-SECTIONS-EXACT",
-            "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -1785,15 +1586,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "UIUX": {
       "purpose": "定义页面结构、交互流程、文案、权限与 10 种强制界面状态。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 信息架构": {
           "purpose": "本节用于记录 UIUX 中「信息架构」的事实与结论。",
@@ -1811,8 +1610,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 交互稿": {
@@ -1831,8 +1629,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 视觉稿": {
@@ -1851,8 +1648,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 标注稿": {
@@ -1869,8 +1665,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 界面文案清单": {
@@ -1889,8 +1684,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 设计令牌变更清单": {
@@ -1909,8 +1703,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "7. 可访问性标注": {
@@ -1929,8 +1722,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "8. 切图与资源": {
@@ -1949,8 +1741,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "9. 走查记录": {
@@ -1969,8 +1760,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -1990,18 +1780,16 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "TASK": {
-      "purpose": "把已生效上游拆成可安全执行的垂直切片，声明 write_scope、依赖、证据与完成判据。",
-      "decisionSummaryRequired": true,
+      "purpose": "把上游需求/设计拆成可交付的垂直切片，声明 write_scope、依赖、证据与完成判据。",
       "sections": {
-        "1. 任务说明（A 编写）": {
-          "purpose": "本节用于记录 TASK 中「任务说明（A 编写）」的事实与结论。",
+        "1. 任务说明": {
+          "purpose": "本节用于记录 TASK 中「任务说明」的事实与结论。",
           "required_fields": [
             "本节事实/结论",
             "依据与引用（文档编号+章节）",
@@ -2016,36 +1804,51 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "2. 引用区（B，Agent 起草、机器校验，R6 确认）": {
-          "purpose": "本节用于声明任务引用范围（只写引用元数据，不复制上游正文）。",
+        "2. 引用区（上游引用与章节声明）": {
+          "purpose": "声明任务包引用的上游文档、版本、需读章节与校验值，供 docpack 生成切片快照。",
           "required_fields": [
             "引用的文档",
             "来源",
             "定位",
             "版本",
-            "状态",
             "需读章节",
             "校验值"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "引用上游编号真实存在且可定位",
+            "需读章节只写选择器（如 §7、全文）"
           ],
           "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "3. 生成区（C，工具写入，禁止手改）": {
-          "purpose": "本节用于记录 TASK 中「生成区（C，工具写入，禁止手改）」的事实与结论。",
+        "3. 生成区（工具写入，禁止手改）": {
+          "purpose": "由 docpack 工具写入上游切片快照与校验值，禁止手工修改。",
+          "required_fields": [
+            "切片快照",
+            "切片校验值"
+          ],
+          "must_include": [
+            "仅由 docpack 生成",
+            "与 §2 引用声明一致"
+          ],
+          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
+          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO"
+          ]
+        },
+        "4. 开发任务清单": {
+          "purpose": "本节用于记录 TASK 中「开发任务清单」的事实与结论。",
           "required_fields": [
             "本节事实/结论",
             "依据与引用（文档编号+章节）",
@@ -2060,32 +1863,11 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "4. 开发任务清单（A 编写）": {
-          "purpose": "本节用于记录 TASK 中「开发任务清单（A 编写）」的事实与结论。",
-          "required_fields": [
-            "本节事实/结论",
-            "依据与引用（文档编号+章节）",
-            "可核对证据或未验证说明"
-          ],
-          "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
-          ],
-          "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
-          "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
-          "validation_rules": [
-            "LINT-SECTIONS-EXACT",
-            "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
-          ]
-        },
-        "5. 实现约束（A 编写）": {
-          "purpose": "本节用于记录 TASK 中「实现约束（A 编写）」的事实与结论。",
+        "5. 实现约束": {
+          "purpose": "本节用于记录 TASK 中「实现约束」的事实与结论。",
           "required_fields": [
             "允许写入路径（glob）",
             "说明"
@@ -2099,12 +1881,11 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "6. 自测要求（A 编写）": {
-          "purpose": "本节用于记录 TASK 中「自测要求（A 编写）」的事实与结论。",
+        "6. 自测要求": {
+          "purpose": "本节用于记录 TASK 中「自测要求」的事实与结论。",
           "required_fields": [
             "本节事实/结论",
             "依据与引用（文档编号+章节）",
@@ -2119,17 +1900,16 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "7. 依赖与风险（A 编写）": {
-          "purpose": "本节用于记录 TASK 中「依赖与风险（A 编写）」的事实与结论。",
+        "7. 依赖与风险": {
+          "purpose": "本节用于记录 TASK 中「依赖与风险」的事实与结论。",
           "required_fields": [
             "风险描述",
             "概率/影响",
             "缓解措施",
-            "责任人"
+            "验证方式"
           ],
           "must_include": [
             "至少一条可核对的具体事实或明确的不涉及理由",
@@ -2140,12 +1920,11 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "8. 完成判据（只读，不写结论）": {
-          "purpose": "本节用于记录 TASK 中「完成判据（只读，不写结论）」的事实与结论。",
+        "8. 完成判据（只读）": {
+          "purpose": "本节用于记录 TASK 中「完成判据（只读）」的事实与结论。",
           "required_fields": [
             "本节事实/结论",
             "依据与引用（文档编号+章节）",
@@ -2160,32 +1939,29 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "9. 开放问题（A 编写）": {
-          "purpose": "本节用于记录 TASK 中「开放问题（A 编写）」的事实与结论。",
+        "9. 开放问题": {
+          "purpose": "记录 TASK 中「开放问题」的未决事项、影响、期限与状态。",
           "required_fields": [
             "序号",
             "问题",
-            "需谁决策",
+            "影响",
             "期限",
             "结论",
-            "状态",
-            "例外编号"
+            "状态"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "未决事项如实保留，不得写成既定事实",
+            "结论与状态一致且可核对"
           ],
           "good_example": "TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -2205,15 +1981,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "DELIVERY": {
-      "purpose": "记录一次任务交付的改动清单、范围/漂移检查、测试证据、未决项与评审结论。",
-      "decisionSummaryRequired": false,
+      "purpose": "记录一次任务交付的改动清单、范围/漂移检查、测试证据、遗留项与验证结论。",
       "sections": {
         "1. 改动摘要": {
           "purpose": "本节用于记录 DELIVERY 中「改动摘要」的事实与结论。",
@@ -2231,8 +2005,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 逐章自检结果": {
@@ -2251,28 +2024,27 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "3. 例外清单": {
-          "purpose": "本节用于记录 DELIVERY 中「例外清单」的事实与结论。",
+        "3. 偏差与处理": {
+          "purpose": "记录交付相对任务包/设计契约的偏差、原因、影响与处理验证证据。",
           "required_fields": [
-            "本节事实/结论",
-            "依据与引用（文档编号+章节）",
-            "可核对证据或未验证说明"
+            "偏差项",
+            "原因",
+            "影响",
+            "处理与验证证据"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "无偏差时明确写“无”",
+            "每项偏差有处理方式与验证证据"
           ],
           "good_example": "DELIVERY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DELIVERY-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 遗留清单": {
@@ -2291,8 +2063,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 验证记录": {
@@ -2311,8 +2082,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. Agent 参与情况": {
@@ -2331,8 +2101,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -2352,15 +2121,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "TP": {
       "purpose": "定义测试范围、环境、数据、策略、覆盖映射与退出标准。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 测试范围": {
           "purpose": "本节用于记录 TP 中「测试范围」的事实与结论。",
@@ -2378,8 +2145,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 测试类型与覆盖对象": {
@@ -2399,8 +2165,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 需求覆盖映射": {
@@ -2419,8 +2184,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 测试环境与数据": {
@@ -2440,8 +2204,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 进度安排": {
@@ -2460,8 +2223,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 准入条件": {
@@ -2480,8 +2242,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "7. 准出条件": {
@@ -2500,8 +2261,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "8. 风险与应对": {
@@ -2510,7 +2270,7 @@
             "风险描述",
             "概率/影响",
             "缓解措施",
-            "责任人"
+            "验证方式"
           ],
           "must_include": [
             "至少一条可核对的具体事实或明确的不涉及理由",
@@ -2521,28 +2281,26 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "9. 人员与分工": {
-          "purpose": "本节用于记录 TP 中「人员与分工」的事实与结论。",
+        "9. 测试工具与自动化策略": {
+          "purpose": "说明测试执行所需的工具链、自动化框架、测试数据与证据产出方式。",
           "required_fields": [
-            "本节事实/结论",
-            "依据与引用（文档编号+章节）",
-            "可核对证据或未验证说明"
+            "自动化框架",
+            "测试数据工具",
+            "证据输出路径"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "工具与命令可复现执行",
+            "证据输出路径与测试报告一致"
           ],
           "good_example": "TP 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TP-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -2562,15 +2320,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "TC": {
-      "purpose": "给出可执行、可追溯、绑定 AC 的测试用例集合（reviewed 锁定，不生效）。",
-      "decisionSummaryRequired": false,
+      "purpose": "给出可执行、可追溯、绑定 AC 的测试用例集合。",
       "sections": {
         "1. 用例索引": {
           "purpose": "本节用于记录 TC 中「用例索引」的事实与结论。",
@@ -2593,8 +2349,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 用例详情": {
@@ -2613,8 +2368,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 设计方法记录": {
@@ -2633,8 +2387,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 覆盖统计": {
@@ -2653,8 +2406,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 未覆盖项": {
@@ -2673,8 +2425,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -2694,15 +2445,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "TR": {
       "purpose": "记录本轮测试执行范围、被测 commit、JUnit 证据、缺陷与准出结论。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 测试范围与被测版本": {
           "purpose": "本节用于记录 TR 中「测试范围与被测版本」的事实与结论。",
@@ -2720,8 +2469,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 执行环境": {
@@ -2740,8 +2488,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 执行统计": {
@@ -2760,8 +2507,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 缺陷统计": {
@@ -2780,8 +2526,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 需求覆盖情况": {
@@ -2800,8 +2545,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 未覆盖项与风险": {
@@ -2810,7 +2554,7 @@
             "风险描述",
             "概率/影响",
             "缓解措施",
-            "责任人"
+            "验证方式"
           ],
           "must_include": [
             "至少一条可核对的具体事实或明确的不涉及理由",
@@ -2821,8 +2565,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "7. 准出建议": {
@@ -2841,8 +2584,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "8. Agent 参与情况": {
@@ -2861,8 +2603,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -2882,15 +2623,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "BUG": {
       "purpose": "登记缺陷、复现证据、根因阶段、修复/回归验证与逃逸归因。",
-      "decisionSummaryRequired": false,
       "sections": {
         "1. 缺陷索引": {
           "purpose": "本节用于记录 BUG 中「缺陷索引」的事实与结论。",
@@ -2911,8 +2650,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 缺陷详情": {
@@ -2931,8 +2669,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 缺陷分析": {
@@ -2951,8 +2688,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -2972,15 +2708,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "ITER": {
       "purpose": "定义迭代目标、范围、依赖、容量与验收目标。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 迭代目标": {
           "purpose": "本节用于记录 ITER 中「迭代目标」的事实与结论。",
@@ -2998,8 +2732,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 范围与优先级": {
@@ -3018,8 +2751,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 工作量估算": {
@@ -3038,8 +2770,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 排期": {
@@ -3058,8 +2789,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 风险": {
@@ -3068,7 +2798,7 @@
             "风险描述",
             "概率/影响",
             "缓解措施",
-            "责任人"
+            "验证方式"
           ],
           "must_include": [
             "至少一条可核对的具体事实或明确的不涉及理由",
@@ -3079,8 +2809,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 完成标准": {
@@ -3099,8 +2828,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "7. 迭代收尾": {
@@ -3119,8 +2847,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -3140,15 +2867,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "RELEASE": {
       "purpose": "定义发布范围、版本、灰度、回滚、验证点与 Go/No-Go 证据。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 发布范围": {
           "purpose": "本节用于记录 RELEASE 中「发布范围」的事实与结论。",
@@ -3167,8 +2892,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 发布顺序": {
@@ -3187,8 +2911,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 灰度与特性开关": {
@@ -3207,8 +2930,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 配置变更": {
@@ -3227,8 +2949,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 数据库变更执行": {
@@ -3247,8 +2968,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 回滚方案": {
@@ -3268,8 +2988,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "7. 发布前检查": {
@@ -3288,8 +3007,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "8. 执行记录": {
@@ -3308,8 +3026,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "9. 发布后观察": {
@@ -3328,8 +3045,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "10. 复盘": {
@@ -3348,8 +3064,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -3369,15 +3084,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "RUNBOOK": {
       "purpose": "给出可执行的生产部署、回滚、监控、告警与应急操作手册。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 系统概览": {
           "purpose": "本节用于记录 RUNBOOK 中「系统概览」的事实与结论。",
@@ -3395,8 +3108,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 环境": {
@@ -3415,8 +3127,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 值班安排": {
@@ -3435,8 +3146,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 常用操作": {
@@ -3455,8 +3165,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 告警处置": {
@@ -3475,8 +3184,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 故障处理流程": {
@@ -3495,8 +3203,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "7. 外部依赖与联系人": {
@@ -3516,8 +3223,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -3537,15 +3243,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "INCIDENT": {
       "purpose": "记录故障时间线、影响、根因、处置、复盘与改进项。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 影响": {
           "purpose": "本节用于记录 INCIDENT 中「影响」的事实与结论。",
@@ -3563,8 +3267,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 时间线": {
@@ -3583,8 +3286,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 根因": {
@@ -3603,8 +3305,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 处置过程": {
@@ -3623,8 +3324,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 改进项": {
@@ -3643,8 +3343,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 需沉淀的知识": {
@@ -3663,8 +3362,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -3684,15 +3382,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "SECURITY": {
       "purpose": "记录安全事件、影响面、遏制、取证、整改与合规结论。",
-      "decisionSummaryRequired": true,
       "sections": {
         "1. 事件概述": {
           "purpose": "本节用于记录 SECURITY 中「事件概述」的事实与结论。",
@@ -3710,8 +3406,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 时间线": {
@@ -3730,8 +3425,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 根因与影响范围": {
@@ -3750,8 +3444,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 处置": {
@@ -3770,8 +3463,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "5. 改进项": {
@@ -3790,8 +3482,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 合规记录": {
@@ -3810,8 +3501,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -3831,15 +3521,13 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "CR": {
-      "purpose": "登记变更原因、影响图、迁移方案、验收证据与结清状态。",
-      "decisionSummaryRequired": true,
+      "purpose": "登记变更原因、影响、迁移方案、验证证据与处理结论。",
       "sections": {
         "1. 问题": {
           "purpose": "本节用于记录 CR 中「问题」的事实与结论。",
@@ -3857,8 +3545,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 影响": {
@@ -3877,8 +3564,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 建议": {
@@ -3897,8 +3583,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 处置": {
@@ -3917,8 +3602,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -3938,34 +3622,31 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }
     },
     "REVIEW": {
-      "purpose": "记录独立评审范围、Rubric 全项、findings、证据与结论。",
-      "decisionSummaryRequired": true,
+      "purpose": "记录独立审查的范围、检查项、发现、证据与结论。",
       "sections": {
-        "1. 评审结论": {
-          "purpose": "本节用于记录 REVIEW 中「评审结论」的事实与结论。",
+        "1. 审查结论": {
+          "purpose": "给出仅基于证据的审查结论、阻断问题数量与是否可交付判断。",
           "required_fields": [
-            "本节事实/结论",
-            "依据与引用（文档编号+章节）",
-            "可核对证据或未验证说明"
+            "结论",
+            "阻断问题数",
+            "证据摘要"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "结论由证据支撑",
+            "存在阻断问题时结论不得为通过"
           ],
           "good_example": "REVIEW 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 REVIEW-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "2. 检查证据": {
@@ -3984,8 +3665,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "3. 发现与处置": {
@@ -4004,8 +3684,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "4. 未覆盖项与残余风险": {
@@ -4014,7 +3693,7 @@
             "风险描述",
             "概率/影响",
             "缓解措施",
-            "责任人"
+            "验证方式"
           ],
           "must_include": [
             "至少一条可核对的具体事实或明确的不涉及理由",
@@ -4025,28 +3704,26 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
-        "5. 完成门禁核对": {
-          "purpose": "本节用于记录 REVIEW 中「完成门禁核对」的事实与结论。",
+        "5. 门禁核对": {
+          "purpose": "记录 lint、docpack、trace、stage-check 等门禁命令的退出码与结论。",
           "required_fields": [
-            "本节事实/结论",
-            "依据与引用（文档编号+章节）",
-            "可核对证据或未验证说明"
+            "命令",
+            "退出码",
+            "结论"
           ],
           "must_include": [
-            "至少一条可核对的具体事实或明确的不涉及理由",
-            "引用上游时给出文档编号与章节"
+            "记录真实命令与退出码",
+            "未执行不得写通过"
           ],
           "good_example": "REVIEW 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 REVIEW-示例 对应章节）。",
           "bad_example": "只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。",
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "6. 待确认项": {
@@ -4065,8 +3742,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         },
         "变更记录": {
@@ -4086,8 +3762,7 @@
           "validation_rules": [
             "LINT-SECTIONS-EXACT",
             "LINT-PLACEHOLDER-ZERO",
-            "DOC-FILLER-ZERO",
-            "DOC-READABILITY"
+            "DOC-FILLER-ZERO"
           ]
         }
       }

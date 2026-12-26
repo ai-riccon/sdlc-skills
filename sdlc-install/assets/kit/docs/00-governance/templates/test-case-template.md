@@ -1,20 +1,11 @@
 ---
-status: draft
-version: v0.1
-template_version: v2.1
-author: 李聪
+template_version: v4.0
 title: 账户模块测试用例集
 特性: FEAT-AUTH-01
 被测版本: v1.0.0
 ---
 
 # 账户模块测试用例集
-
-**状态**：草稿
-**版本**：v0.1
-**评审/确认**：待评审
-**评审模式**：unreviewed
-**模板版本**：v2.1
 
 ## 1. 用例索引
 

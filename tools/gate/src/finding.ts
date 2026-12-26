@@ -4,14 +4,13 @@ import type { Doc } from './doc-model';
 
 export function finding(
   ruleId: string,
-  target: Doc | { relPath: string; version?: string | null } | string,
+  target: Doc | { relPath: string } | string,
   line: number,
   message: string,
   extra: Partial<Finding> = {}
 ): Finding {
   const meta = RULE_MAP.get(ruleId) || { severity: 'error' };
   const relPath = typeof target === 'string' ? target : target.relPath;
-  const docVersion = typeof target === 'string' ? undefined : (target.version ?? undefined);
   return {
     rule_id: ruleId,
     severity: (extra.severity || meta.severity || 'error') as 'error' | 'warning',
@@ -21,7 +20,6 @@ export function finding(
     message,
     ...(extra.expected !== undefined ? { expected: String(extra.expected) } : {}),
     ...(extra.actual !== undefined ? { actual: String(extra.actual) } : {}),
-    ...(docVersion ? { doc_version: docVersion } : {}),
     ...(extra.fix !== undefined ? { fix: extra.fix } : {})
   };
 }

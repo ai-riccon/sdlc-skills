@@ -1,38 +1,31 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-项目文档 kit（v2.0.0）的初始化、一致性检查与受控升级。
+项目文档 kit（v4.0.0）的初始化、一致性检查与最小升级。
 
 .DESCRIPTION
 策略（sdlc-install/assets/kit-policy.json）：
-  replace  模板、脚本、规范库：升级时备份后覆盖。
-  managed  AGENTS.md 等声明文件：只替换 SDLC-KIT:MANAGED 托管块（并确保 PROJECT:CUSTOM 块存在），完整保留用户在托管块之外的自定义规则与冲突配置。
-  seed     其他种子文件：仅当本地哈希等于上次安装记录 kitSha256 时自动更新；本地改过则保留并报告冲突。
-  living   traceability-matrix.md、design-decisions.md：只初始化，永不覆盖。
+  replace  contracts/、templates/、scripts/、standards/：kit 托管文件，随 kit 覆盖（覆盖前备份）。
+  managed  AGENTS.md：只替换 SDLC-KIT:MANAGED 托管块，保留 PROJECT:CUSTOM 与块外内容。
+  living   traceability-matrix.md：只初始化，升级永不覆盖。
+  seed     其他种子文件（README.md、docs/README.md、目录占位）：首次安装后归项目所有，升级不覆盖。
 
-退出码（严格执行，供 CI 与 sdlc-install 技能判断）：
-  0  成功：check 完全一致；init 完成；upgrade 完成且升级后 lint 无 error。
-  1  check 发现版本或文件漂移（本地被改动的 replace 文件、托管块被手改、版本不一致）；或一般文件写入失败中止。
-  2  环境/参数错误：未初始化（upgrade/check 缺 manifest）、路径不存在、init 未加 -BackupConflicts 遇到同名不同内容文件。
-  3  需要后续动作（ACTION_REQUIRED）：
-     - upgrade 检测到破坏性升级（主版本变化或 templateVersion 变化）且未加 -ApplyMigration：本脚本不写任何项目文件，仅输出预检影响与命令。
-     - upgrade 已写盘（或已执行 -ApplyMigration 迁移），但迁移/升级后 sdlc-gate lint 仍存在 error（含迁移退回 in_review 后待重新评审签发的文档违规，或业务文档尚未符合 v2.0 契约）。
-     重要：migrate 绝不伪造评审人或签字。被退回的 legacy effective 文档标 legacy_review.legacy_unverified=true，必须经 review-self -> review-prepare -> 独立 Critic -> review-submit -> review-card -> 真人 approve 重新生效（仅 16 类需签发文档）；DELIVERY/TC/BUG/CR 按各自非 approve 闭环处理（DELIVERY/TC/BUG/CR 须由非作者人类 review-card -> review-card-payload -> 离线签名 -> review-card-sign；TC/BUG 签后写 reviewed，DELIVERY/CR 不改 status；Agent 环境拒绝；G5 DELIVERY 在 strict 与 legacy 均强制校验该人类签名终审卡，legacy 仍需 actors.yaml 或 legacy owners.yaml 登记带非占位 public_key 的非作者 human；legacy 仅 G3/lint/docpack 对 TC/BUG 上游按历史状态兼容、不做机器验签）。
+退出码：
+  0  成功：init 完成；check 无漂移；upgrade 完成。
+  1  check 发现 kit 托管文件或版本漂移。
+  2  参数/环境错误：未初始化（check/upgrade 缺 manifest）、路径不存在、init 遇 replace 冲突且未加 -BackupConflicts。
 
 .PARAMETER Action
-init | upgrade | check（默认 check）。支持位置参数或 -Action。
+init | check | upgrade（默认 check）。支持位置参数或 -Action。
 
 .PARAMETER ProjectRoot
 目标项目根目录，默认当前目录。
 
 .PARAMETER BackupConflicts
-仅 init：同名不同内容文件先备份到 .sdlc-backup/<时间戳>/ 再覆盖。
-
-.PARAMETER ApplyMigration
-仅 upgrade：执行破坏性/契约升级迁移（调用 bundle migrate --write），覆盖前所有被改动文件自动备份到 .sdlc-backup/<时间戳>/。
+仅 init：同名不同内容的 replace 文件先备份到 .sdlc-backup/<时间戳>/ 再覆盖；不加时零写入并 exit 2。
 
 .PARAMETER Json
-以 JSON 输出结构化结果（同时始终退出对应退出码）。
+以纯 JSON 输出结构化结果（同时始终退出对应退出码）。
 #>
 [CmdletBinding()]
 param(
@@ -41,26 +34,21 @@ param(
     [string]$Action = 'check',
     [string]$ProjectRoot = (Get-Location).Path,
     [switch]$BackupConflicts,
-    [switch]$ApplyMigration,
     [switch]$Json
 )
 
 $ErrorActionPreference = 'Stop'
+try {
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+} catch {}
 
 $SkillRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $AssetsRoot = Join-Path $SkillRoot 'assets'
 $KitRoot = Join-Path $AssetsRoot 'kit'
 $PolicyPath = Join-Path $AssetsRoot 'kit-policy.json'
 $ManifestRel = 'docs/00-governance/kit-manifest.json'
-$BundleRel = 'docs/00-governance/scripts/sdlc-gate.cjs'
-
-if (-not (Test-Path -LiteralPath $KitRoot -PathType Container)) { Write-Output "[FAIL] 缺少 kit 快照：$KitRoot"; exit 2 }
-if (-not (Test-Path -LiteralPath $PolicyPath -PathType Leaf)) { Write-Output "[FAIL] 缺少 kit-policy.json：$PolicyPath"; exit 2 }
-if (-not (Test-Path -LiteralPath $ProjectRoot -PathType Container)) { Write-Output "[FAIL] 项目根目录不存在：$ProjectRoot"; exit 2 }
-
-$ProjectRoot = (Resolve-Path -LiteralPath $ProjectRoot).Path
-$policy = Get-Content -LiteralPath $PolicyPath -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
-$manifestPath = Join-Path $ProjectRoot ($ManifestRel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+$ConstitutionRel = '.sdlc/constitution.yaml'
 
 function Write-Utf8Lf {
     param([string]$Path, [string]$Text)
@@ -88,29 +76,48 @@ function Get-TextSha256 {
     return (Get-Sha256Hex ([System.Text.Encoding]::UTF8.GetBytes($norm)))
 }
 
+function Fail-Exit {
+    param([string]$Message, [int]$Code = 2, [hashtable]$Extra = $null)
+    if ($Json) {
+        $obj = [ordered]@{ action = $Action; ok = $false; exitCode = $Code; error = $Message }
+        if ($Extra) { foreach ($k in $Extra.Keys) { $obj[$k] = $Extra[$k] } }
+        Write-Output ($obj | ConvertTo-Json -Depth 8)
+    } else {
+        Write-Output "[FAIL] $Message"
+    }
+    exit $Code
+}
+
+if (-not (Test-Path -LiteralPath $KitRoot -PathType Container)) { Fail-Exit "缺少 kit 快照：$KitRoot" }
+if (-not (Test-Path -LiteralPath $PolicyPath -PathType Leaf)) { Fail-Exit "缺少 kit-policy.json：$PolicyPath" }
+if (-not (Test-Path -LiteralPath $ProjectRoot -PathType Container)) { Fail-Exit "项目根目录不存在：$ProjectRoot" }
+
+$ProjectRoot = (Resolve-Path -LiteralPath $ProjectRoot).Path
+$policy = Get-Content -LiteralPath $PolicyPath -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
+$manifestPath = Join-Path $ProjectRoot ($ManifestRel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+$constitutionPath = Join-Path $ProjectRoot ($ConstitutionRel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+
 function Get-ManagedBlockText {
     param([string]$Text)
     $pattern = '<!--\s*SDLC-KIT:MANAGED:BEGIN[^\n]*?-->[\s\S]*?<!--\s*SDLC-KIT:MANAGED:END\s*-->'
-    $m = [regex]::Match($Text, $pattern)
-    if ($m.Success) { return ($m.Value -replace [char]13, '').Trim() }
+    $m = [regex]::Match(($Text -replace [char]13, ''), $pattern)
+    if ($m.Success) { return $m.Value.Trim() }
     return $null
 }
 
 function Merge-ManagedBlockContent {
     param([string]$LocalText, [string]$KitText)
     $kitBlock = Get-ManagedBlockText $KitText
-    if (-not $kitBlock) { return $KitText }
+    if (-not $kitBlock) { return ($KitText -replace [char]13, '').Trim() + [char]10 }
     $pattern = '<!--\s*SDLC-KIT:MANAGED:BEGIN[^\n]*?-->[\s\S]*?<!--\s*SDLC-KIT:MANAGED:END\s*-->'
     $localNorm = ($LocalText -replace [char]13, '').Trim()
     if ($localNorm -match $pattern) {
         $merged = [regex]::Replace($localNorm, $pattern, { param($m) $kitBlock }, [System.Text.RegularExpressions.RegexOptions]::None, [System.TimeSpan]::FromSeconds(5))
     } else {
-        # Local has no managed block yet: prepend kit managed block + preserve 100% of local content below
         $merged = $kitBlock + ([char]10 + [char]10) + $localNorm
     }
-    # Ensure PROJECT:CUSTOM markers exist if kit template carries them and local lacks them (both branches)
     if (($KitText -match 'PROJECT:CUSTOM:BEGIN') -and ($merged -notmatch 'PROJECT:CUSTOM:BEGIN')) {
-        $merged = $merged.TrimEnd() + ([char]10 + [char]10) + '<!-- PROJECT:CUSTOM:BEGIN -->' + [char]10 + '<!-- 项目自定义规则写在此处；升级永远不会改动本块 -->' + [char]10 + '<!-- PROJECT:CUSTOM:END -->'
+        $merged = $merged.TrimEnd() + ([char]10 + [char]10) + '<!-- PROJECT:CUSTOM:BEGIN -->' + [char]10 + '项目自定义约定写在此处，升级 kit 永不触碰本区块。' + [char]10 + '<!-- PROJECT:CUSTOM:END -->'
     }
     return $merged.Trim() + [char]10
 }
@@ -124,14 +131,17 @@ function Get-KitFiles {
 
 $managedFiles = @()
 if ($policy.ContainsKey('managedBlockFiles') -and $policy['managedBlockFiles']) { $managedFiles = @($policy['managedBlockFiles']) }
+$replacePrefixes = @($policy['replacePrefixes'])
+$livingFiles = @()
+if ($policy.ContainsKey('livingFiles') -and $policy['livingFiles']) { $livingFiles = @($policy['livingFiles']) }
 
 function Get-FilePolicy {
     param([string]$Rel)
     if ($managedFiles -contains $Rel) { return 'managed' }
-    foreach ($p in @($policy['replacePrefixes'])) {
+    foreach ($p in $replacePrefixes) {
         if ($Rel.StartsWith($p, [System.StringComparison]::OrdinalIgnoreCase)) { return 'replace' }
     }
-    if (@($policy['livingFiles']) -contains $Rel) { return 'living' }
+    if ($livingFiles -contains $Rel) { return 'living' }
     return 'seed'
 }
 
@@ -165,14 +175,16 @@ function Backup-TargetFile {
     Copy-Item -LiteralPath $src -Destination $dst -Force
 }
 
+function Get-BackupRel {
+    if ($script:BackupDir -and (Test-Path -LiteralPath $script:BackupDir)) {
+        return $script:BackupDir.Substring($ProjectRoot.Length + 1).Replace('\', '/')
+    }
+    return $null
+}
+
 function Read-Manifest {
     if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { return $null }
     try { return (Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable) } catch { return $null }
-}
-
-function Write-Manifest {
-    param([hashtable]$Manifest)
-    Write-Utf8Lf -Path $manifestPath -Text ($Manifest | ConvertTo-Json -Depth 10)
 }
 
 function New-Manifest {
@@ -191,398 +203,250 @@ function New-Manifest {
         $files[$rel] = $entry
     }
     $now = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ssK')
-    $m = [ordered]@{
+    return [ordered]@{
         kitVersion = [string]$policy['kitVersion']
         packVersion = [string]$policy['packVersion']
         templateVersion = [string]$policy['templateVersion']
         installedAt = if ($Old -and $Old['installedAt']) { $Old['installedAt'] } else { $now }
         updatedAt = $now
-        replacePrefixes = @($policy['replacePrefixes'])
-        livingFiles = @($policy['livingFiles'])
+        replacePrefixes = $replacePrefixes
+        livingFiles = $livingFiles
         managedBlockFiles = $managedFiles
         files = $files
     }
-    return $m
 }
 
-function Invoke-BundleGate {
-    param([string[]]$GateArgs)
-    $bundle = Join-Path $ProjectRoot ($BundleRel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-    if (-not (Test-Path -LiteralPath $bundle -PathType Leaf)) {
-        return [pscustomobject]@{ ok = $false; exitCode = 2; json = $null; stdout = ''; message = "缺少门禁 bundle：$bundle" }
-    }
-    $fullArgs = @($bundle) + $GateArgs + @('--repo-root', $ProjectRoot, '--json')
-    $out = & node @fullArgs 2>&1 | Out-String
-    $code = $LASTEXITCODE
-    $parsed = $null
-    try { $parsed = $out | ConvertFrom-Json -AsHashtable } catch {}
-    return [pscustomobject]@{ ok = ($code -eq 0); exitCode = $code; json = $parsed; stdout = $out; message = '' }
+function Write-ManifestFile {
+    param($Manifest)
+    Write-Utf8Lf -Path $manifestPath -Text ($Manifest | ConvertTo-Json -Depth 10)
 }
 
-function Show-BackupNote {
-    if ($script:BackupDir -and (Test-Path -LiteralPath $script:BackupDir)) {
-        Write-Output "[INFO] 覆盖前备份目录：$($script:BackupDir.Substring($ProjectRoot.Length + 1))"
-    }
+function New-ConstitutionText {
+    $name = (Split-Path -Leaf $ProjectRoot)
+    if ([string]::IsNullOrWhiteSpace($name)) { $name = 'local-project' }
+    if ($name -match '^(?:示例(?:项目|内容)?|样例|项目名|project|placeholder|待定|待填写|待填|占位|占位符)$') { $name = "$name-workspace" }
+    $safeName = $name.Replace('\', '\\').Replace('"', '\"')
+    $lines = @(
+        '# 项目原则与安全红线（v4 基线；可按项目实际补充，禁止留空占位）',
+        'schema_version: 1',
+        "project: `"$safeName`"",
+        'principles:',
+        '  - 交付物必须与代码、测试证据和上游引用一致，禁止未验证通过或编造证据。',
+        '  - 安全与数据保护优先：禁止明文凭据与敏感数据入库，涉及资金或状态变更必须可核对、可回滚。',
+        '  - 门禁与独立 Critic 发现的阻断问题必须修复并复检通过后才能交付。'
+    )
+    return ($lines -join [char]10)
 }
 
 # ---------------- init ----------------
 if ($Action -eq 'init') {
     if ($null -ne (Read-Manifest)) {
-        Write-Output "[FAIL] 项目已初始化（存在 $ManifestRel），请改用 -Action check 或 -Action upgrade。"
-        exit 2
+        Fail-Exit "项目已初始化（存在 $ManifestRel），请改用 -Action check 或 -Action upgrade。" 2
     }
     $kitFiles = Get-KitFiles
     $conflicts = @()
     foreach ($rel in $kitFiles) {
         $dst = Get-TargetPath $rel
-        if (Test-Path -LiteralPath $dst -PathType Leaf) {
-            $src = Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-            if ((Get-Sha256 $dst) -ne (Get-Sha256 $src)) {
-                $pol = Get-FilePolicy $rel
-                # Only kit-owned replace files require -BackupConflicts to overwrite.
-                # managed files merge managed blocks; living/seed files preserve existing local content (including in init).
-                if ($pol -eq 'replace') { $conflicts += $rel }
-            }
-        }
+        if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) { continue }
+        if ((Get-FilePolicy $rel) -ne 'replace') { continue }
+        $src = Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+        if ((Get-Sha256 $dst) -ne (Get-Sha256 $src)) { $conflicts += $rel }
     }
     if ($conflicts.Count -gt 0 -and -not $BackupConflicts) {
-        Write-Output "[BLOCKED] 目标项目存在内容不同的 kit 托管 replace 文件 $($conflicts.Count) 个，未做任何修改（退出码 2）："
-        $conflicts | Select-Object -First 30 | ForEach-Object { Write-Output "  - $_" }
-        Write-Output 'managed 文件会自动合并托管块并保留本地内容；living/seed 文件保留本地内容不覆盖。上述 replace 文件请确认后加 -BackupConflicts 重新执行（覆盖前会备份）。'
-        exit 2
+        Fail-Exit "目标项目存在内容不同的 kit replace 文件 $($conflicts.Count) 个，未做任何修改；确认后加 -BackupConflicts 重新执行（覆盖前备份到 .sdlc-backup/）。" 2 @{ conflicts = @($conflicts) }
     }
-    $created = 0; $keptSame = 0; $overwritten = 0; $mergedCount = 0; $keptLocal = 0; $seedLocal = 0
-    foreach ($rel in $kitFiles) {
-        $dst = Get-TargetPath $rel
-        $pol = Get-FilePolicy $rel
-        $src = Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-        if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) {
-            Copy-KitFile $rel
-            $created++
-            continue
-        }
-        $sameHash = ((Get-Sha256 $dst) -eq (Get-Sha256 $src))
-        if ($pol -eq 'managed') {
-            $kitText = [System.IO.File]::ReadAllText($src)
-            $localText = [System.IO.File]::ReadAllText($dst)
-            $merged = Merge-ManagedBlockContent -LocalText $localText -KitText $kitText
-            if (($localText -replace [char]13, '') -ne $merged) { Backup-TargetFile $rel; Write-Utf8Lf -Path $dst -Text $merged }
-            $mergedCount++
-            continue
-        }
-        if ($sameHash) { $keptSame++; continue }
-        if ($pol -eq 'living') {
-            # living files belong to the project: never overwritten on init, regardless of -BackupConflicts
+
+    $created = 0; $overwritten = 0; $merged = 0; $keptSame = 0; $keptLocal = 0
+    try {
+        foreach ($rel in $kitFiles) {
+            $dst = Get-TargetPath $rel
+            $src = Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+            $pol = Get-FilePolicy $rel
+            if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) {
+                Copy-KitFile $rel
+                $created++
+                continue
+            }
+            $sameHash = ((Get-Sha256 $dst) -eq (Get-Sha256 $src))
+            if ($pol -eq 'managed') {
+                $kitText = [System.IO.File]::ReadAllText($src)
+                $localText = [System.IO.File]::ReadAllText($dst)
+                $mergedText = Merge-ManagedBlockContent -LocalText $localText -KitText $kitText
+                if ((($localText -replace [char]13, '').TrimEnd() + [char]10) -ne $mergedText) {
+                    Backup-TargetFile $rel
+                    Write-Utf8Lf -Path $dst -Text $mergedText
+                    $merged++
+                } else {
+                    $keptSame++
+                }
+                continue
+            }
+            if ($sameHash) { $keptSame++; continue }
+            if ($pol -eq 'replace') {
+                Backup-TargetFile $rel
+                Copy-KitFile $rel
+                $overwritten++
+                continue
+            }
+            # living / seed：保留本地内容
             $keptLocal++
-            continue
         }
-        if ($pol -eq 'seed') {
-            # seed files are local starting assets: preserve existing content even if -BackupConflicts is passed
-            $seedLocal++
-            $keptLocal++
-            continue
+        Write-ManifestFile (New-Manifest -Old $null)
+        $constitutionCreated = $false
+        if (-not (Test-Path -LiteralPath $constitutionPath -PathType Leaf)) {
+            Write-Utf8Lf -Path $constitutionPath -Text (New-ConstitutionText)
+            $constitutionCreated = $true
         }
-        # replace policy: precheck guarantees -BackupConflicts is present for differing files here
-        if ($BackupConflicts) { Backup-TargetFile $rel }
-        Copy-KitFile $rel
-        $overwritten++
+    } catch {
+        Fail-Exit "init 写入失败：$($_.Exception.Message)" 2
     }
-    Write-Manifest (New-Manifest -Old $null)
-    # D-1 默认 strict：新项目 init 即落地 .sdlc/config.yaml（strict: true）；已有配置不覆盖。
-    # 需要 legacy 兼容的老项目必须显式写 strict: false + 非空 strict_reason（显式逃生口）。
-    $cfgPath = Join-Path $ProjectRoot ('.sdlc' -replace '/', [System.IO.Path]::DirectorySeparatorChar) | Join-Path -ChildPath 'config.yaml'
-    $configInitialized = $false
-    if (-not (Test-Path -LiteralPath $cfgPath -PathType Leaf)) {
-        $cfgText = @(
-            '# 由 install-kit.ps1 init 生成：新项目默认严格研发模式（strict: true）。',
-            '# legacy 逃生口：仅当 R10 书面确认并填写 strict_reason 时才可改为 strict: false（缺 reason 时仍按 strict 处理）。',
-            'strict: true',
-            'audit_anchor: external',
-            'review:',
-            '  mode: auto_if_verified',
-            '  max_rounds: 3',
-            '  human_final_approval: required',
-            'high_risk:',
-            '  human_independent_verification: true',
-            '  second_review_or_dual_sign: false'
-        ) -join [char]10
-        Write-Utf8Lf -Path $cfgPath -Text $cfgText
-        $configInitialized = $true
+
+    $totalCreated = $created + $(if ($constitutionCreated) { 1 } else { 0 })
+    $backupRel = Get-BackupRel
+    if ($Json) {
+        $summary = [ordered]@{
+            action = 'init'; ok = $true; exitCode = 0
+            kitVersion = [string]$policy['kitVersion']; packVersion = [string]$policy['packVersion']; templateVersion = [string]$policy['templateVersion']
+            created = $created; totalCreated = $totalCreated; overwritten = $overwritten; merged = $merged
+            keptSame = $keptSame; keptLocal = $keptLocal; constitutionCreated = $constitutionCreated
+            manifest = $ManifestRel; constitution = $ConstitutionRel; backupDir = $backupRel
+        }
+        Write-Output ($summary | ConvertTo-Json -Depth 6)
+    } else {
+        Write-Output "[OK] 项目 kit 初始化完成（kit $($policy['kitVersion']) / 模板 $($policy['templateVersion'])）：新建 $created 个 kit 文件（另有 .sdlc/constitution.yaml 新建=$constitutionCreated，合计新增 $totalCreated），覆盖 replace $overwritten，托管块合并 $merged，一致保留 $keptSame，保留本地 seed/living $keptLocal"
+        if ($backupRel) { Write-Output "[INFO] 覆盖前备份目录：$backupRel" }
+        Write-Output '[NEXT] 触发 sdlc-install 完成 G0 核对；随后按交付主线触发 sdlc-to-requirements / sdlc-to-tech-design / sdlc-to-tasks / sdlc-implement 等技能，技能自动运行 lint / docpack / trace / stage-check 与独立 Critic。'
     }
-    $summary = [ordered]@{ action = 'init'; ok = $true; exitCode = 0; kitVersion = $policy['kitVersion']; created = $created; overwritten = $overwritten; merged = $mergedCount; keptSame = $keptSame; keptLocal = $keptLocal; seedLocal = $seedLocal; configInitialized = $configInitialized }
-    Write-Output "[OK] 项目 kit 初始化完成（kit $($policy['kitVersion'])）：新建 $created，覆盖 replace $overwritten，托管块合并 $mergedCount，一致保留 $keptSame，保留本地 living/seed $keptLocal（其中 seed 本地差异 $seedLocal）"
-    Show-BackupNote
-    if ($Json) { $summary | ConvertTo-Json -Depth 6 }
     exit 0
 }
 
-# ---------------- check / upgrade ----------------
+# ---------------- check / upgrade 共用：读取 manifest ----------------
 $manifest = Read-Manifest
 if ($null -eq $manifest) {
-    Write-Output "[FAIL] 项目尚未初始化或 manifest 损坏（缺少/无法解析 $ManifestRel），请先执行 init。"
-    exit 2
+    Fail-Exit "项目尚未初始化或 manifest 损坏（缺少/无法解析 $ManifestRel），请先执行 -Action init。" 2
 }
-
 $kitFiles = Get-KitFiles
 $kitSet = @{}
 foreach ($k in $kitFiles) { $kitSet[$k] = $true }
-$oldFiles = @{}
-if ($manifest.ContainsKey('files') -and $manifest['files']) { $oldFiles = $manifest['files'] }
 
+# ---------------- check ----------------
 if ($Action -eq 'check') {
-    $drift = @(); $ok = 0; $livingNote = @(); $seedLocal = @()
+    $drift = @(); $ok = 0
     $versionMismatch = ([string]$manifest['kitVersion'] -ne [string]$policy['kitVersion'])
     foreach ($rel in $kitFiles) {
         $pol = Get-FilePolicy $rel
+        if ($pol -ne 'replace' -and $pol -ne 'managed') { continue }
         $dst = Get-TargetPath $rel
         $src = Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-        if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) {
-            if ($pol -eq 'seed') { $seedLocal += "missing:$rel" } else { $drift += "missing:$rel" }
-            continue
-        }
-        $kitHash = Get-Sha256 $src
-        $curHash = Get-Sha256 $dst
-        if ($pol -eq 'living') {
-            if ($curHash -ne $kitHash) { $livingNote += $rel }
-            $ok++
-            continue
-        }
+        if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) { $drift += "missing:$rel"; continue }
         if ($pol -eq 'managed') {
             $kitMb = Get-ManagedBlockText ([System.IO.File]::ReadAllText($src))
             $locMb = Get-ManagedBlockText ([System.IO.File]::ReadAllText($dst))
             if (-not $kitMb -or $kitMb -ne $locMb) { $drift += "managed-block-drift:$rel" } else { $ok++ }
             continue
         }
-        if ($curHash -eq $kitHash) { $ok++; continue }
-        if ($pol -eq 'seed') { $seedLocal += $rel } else { $drift += "replace-drift:$rel" }
+        if ((Get-Sha256 $dst) -eq (Get-Sha256 $src)) { $ok++ } else { $drift += "replace-drift:$rel" }
     }
     $exitCode = if ($versionMismatch -or $drift.Count -gt 0) { 1 } else { 0 }
     $rep = [ordered]@{
         action = 'check'; ok = ($exitCode -eq 0); exitCode = $exitCode
-        installedKitVersion = $manifest['kitVersion']; expectedKitVersion = $policy['kitVersion']
-        versionMismatch = $versionMismatch; consistentCount = $ok; drift = $drift; seedLocalModified = $seedLocal; livingModified = $livingNote
+        installedKitVersion = [string]$manifest['kitVersion']; expectedKitVersion = [string]$policy['kitVersion']
+        versionMismatch = $versionMismatch; consistentCount = $ok; drift = @($drift)
     }
-    if ($Json) { Write-Output ($rep | ConvertTo-Json -Depth 6) }
-    else {
-        Write-Output "[CHECK] 项目 kit=$($manifest['kitVersion']) 期望=$($policy['kitVersion']) 一致文件=$ok 漂移=$($drift.Count)"
-        if ($versionMismatch) {
-            Write-Output "  版本：不一致（已安装 $($manifest['kitVersion'])，期望 $($policy['kitVersion'])）"
-        } else {
-            Write-Output '  版本：一致'
-        }
+    if ($Json) {
+        Write-Output ($rep | ConvertTo-Json -Depth 6)
+    } else {
+        Write-Output "[CHECK] 项目 kit=$($manifest['kitVersion']) 期望=$($policy['kitVersion']) 一致托管文件=$ok 漂移=$($drift.Count)"
+        if ($versionMismatch) { Write-Output "  版本：不一致（已安装 $($manifest['kitVersion'])，期望 $($policy['kitVersion'])）" } else { Write-Output '  版本：一致' }
         $drift | ForEach-Object { Write-Output "  [DRIFT] $_" }
     }
     exit $exitCode
-
 }
 
-# Action = upgrade
-$oldKitVersion = [string]$manifest['kitVersion']
-$newKitVersion = [string]$policy['kitVersion']
-$oldTplVersion = if ($manifest.ContainsKey('templateVersion') -and $manifest['templateVersion']) { [string]$manifest['templateVersion'] } else { '' }
-$newTplVersion = [string]$policy['templateVersion']
-$oldMajor = ($oldKitVersion -split '\.')[0]
-$newMajor = ($newKitVersion -split '\.')[0]
-# strict 默认值变化（默认策略由 legacy 非严格改为 strict）也属于破坏性升级：
-# 若老项目既无 .sdlc/actors.yaml，也没有显式有效 strict 配置（strict:true 或 strict:false+strict_reason），
-# 升级会静默改变其授权行为，必须先走 exit 3 预检并显式 -ApplyMigration。
-$strictDefaultChange = $false
-$projActors = Join-Path $ProjectRoot ('.sdlc' -replace '/', [System.IO.Path]::DirectorySeparatorChar) | Join-Path -ChildPath 'actors.yaml'
-$projConfig = Join-Path $ProjectRoot ('.sdlc' -replace '/', [System.IO.Path]::DirectorySeparatorChar) | Join-Path -ChildPath 'config.yaml'
-if (-not (Test-Path -LiteralPath $projActors -PathType Leaf)) {
-    $hasExplicitStrict = $false
-    if (Test-Path -LiteralPath $projConfig -PathType Leaf) {
-        $cfgText = [System.IO.File]::ReadAllText($projConfig)
-        $hasExplicitStrict = $cfgText -match '(?m)^\s*strict\s*:\s*true\s*$'
-        if (-not $hasExplicitStrict -and ($cfgText -match '(?m)^\s*strict\s*:\s*false\s*$') -and ($cfgText -match '(?m)^\s*strict_reason\s*:\s*\S')) {
-            $hasExplicitStrict = $true
-        }
-    }
-    if (-not $hasExplicitStrict) { $strictDefaultChange = $true }
-}
-$isBreaking = ($oldMajor -ne $newMajor) -or ($oldTplVersion -ne '' -and $oldTplVersion -ne $newTplVersion) -or $strictDefaultChange
-
-# Pre-upgrade lint snapshot (using current project docs) with NEW kit bundle from assets (read-only execution against kit assets)
-$kitAssetBundle = Join-Path $KitRoot ($BundleRel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-$preLintCmd = @($kitAssetBundle, 'lint', '--repo-root', $ProjectRoot, '--json', '--skip-kit-lock')
-$preRaw = & node @preLintCmd 2>&1 | Out-String
-$preExit = $LASTEXITCODE
-$preErrors = @()
+# ---------------- upgrade ----------------
+$oldFiles = @{}
+if ($manifest.ContainsKey('files') -and $manifest['files']) { $oldFiles = $manifest['files'] }
+$fromKitVersion = [string]$manifest['kitVersion']
+$toKitVersion = [string]$policy['kitVersion']
+$updated = 0; $added = 0; $merged = 0; $unchanged = 0; $keptLocal = 0
+$removedObsolete = @(); $keptObsoleteModified = @()
 try {
-    $pj = $preRaw | ConvertFrom-Json -AsHashtable
-    if ($pj -and $pj.ContainsKey('findings') -and $pj['findings']) {
-        $preErrors = @($pj['findings'] | Where-Object { $_['severity'] -eq 'error' -and $_['rule_id'] -ne 'GATE-ENV-NO-DOCS' })
-    }
-} catch {}
-
-if ($isBreaking -and -not $ApplyMigration) {
-    $plan = [ordered]@{
-        action = 'upgrade'; ok = $false; exitCode = 3; dryRun = $true
-        reason = 'BREAKING_UPGRADE_REQUIRES_MIGRATION'
-        fromKitVersion = $oldKitVersion; toKitVersion = $newKitVersion
-        fromTemplateVersion = $oldTplVersion; toTemplateVersion = $newTplVersion
-        strictDefaultChange = $strictDefaultChange
-        currentLintErrorsUnderV2Rules = $preErrors.Count
-        message = '检测到破坏性契约升级（kit 主版本、模板契约版本变化或默认 strict 授权策略变化）。本次未修改任何项目文件。确认备份后执行：install-kit.ps1 -Action upgrade -ProjectRoot <项目根> -ApplyMigration'
-        sampleErrors = @($preErrors | Select-Object -First 20)
-    }
-    if ($Json) { Write-Output ($plan | ConvertTo-Json -Depth 8) }
-    else {
-        $oldTplLabel = if ($oldTplVersion) { $oldTplVersion } else { '(v1)' }
-        Write-Output "[PREFLIGHT] 破坏性升级预检：$oldKitVersion -> $newKitVersion（模板 $oldTplLabel -> $newTplVersion）"
-        Write-Output "  新门禁规则下当前文档已有 error 级问题 $($preErrors.Count) 条（预检不修改任何文件）。"
-        Write-Output "  迁移机制说明：migrate 保留正文内容，将未经 v2 签发链验证的旧‘已生效/已签署’文档退回 in_review 并归档到 legacy_review(legacy_unverified=true)，绝不伪造评审人或签字。"
-        $preErrors | Select-Object -First 15 | ForEach-Object { Write-Output ("  - " + $_['file'] + " [" + $_['rule_id'] + "] " + $_['message']) }
-        Write-Output "  下一步：重新执行本命令并加 -ApplyMigration（所有改动自动备份到 .sdlc-backup/<时间戳>/），随后处理退回项：16 类需 approve 文档走 review-self -> review-prepare -> 独立 Critic -> review-submit -> review-card -> 真人 approve；DELIVERY 必须走编排评审 review-self -> review-prepare -> review-submit -> review-card -> review-card-payload -> 离线签名 -> review-card-sign 后随代码 MR 合入（不走 approve）；TC/BUG/CR 不走 approve（CR 按结论与提出方确认闭环），TC/BUG 须经 review-card -> review-card-payload -> 离线签名 -> review-card-sign 后锁定 reviewed（Agent 环境拒绝）；TC/BUG 以 lint/trace 0 error 与 MR 闭环；G5 DELIVERY 在 strict 与 legacy 均强制校验人类签名终审卡（legacy 仍需 actors.yaml 或 legacy owners.yaml 登记带非占位 public_key 的非作者 human），显式 legacy 仅 G3/lint/docpack 对 TC/BUG 上游按历史状态兼容、不做机器验签。"
-    }
-    exit 3
-}
-
-# Perform upgrade writes (with backups)
-$updated = @(); $added = @(); $mergedList = @(); $unchanged = 0; $conflicts = @(); $livingKept = @()
-foreach ($rel in $kitFiles) {
-    $pol = Get-FilePolicy $rel
-    $dst = Get-TargetPath $rel
-    $src = Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-    $kitHash = Get-Sha256 $src
-    if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) {
-        if ($pol -eq 'living') { Copy-KitFile $rel } else { Copy-KitFile $rel }
-        $added += $rel
-        continue
-    }
-    $curHash = Get-Sha256 $dst
-    if ($pol -eq 'managed') {
-        $kitText = [System.IO.File]::ReadAllText($src)
-        $localText = [System.IO.File]::ReadAllText($dst)
-        $merged = Merge-ManagedBlockContent -LocalText $localText -KitText $kitText
-        if (($localText -replace [char]13, '').Trim() -ne $merged.Trim()) {
-            Backup-TargetFile $rel
-            Write-Utf8Lf -Path $dst -Text $merged
-            $mergedList += $rel
-        } else { $unchanged++ }
-        continue
-    }
-    if ($curHash -eq $kitHash) { $unchanged++; continue }
-    if ($pol -eq 'replace') {
-        Backup-TargetFile $rel
-        Copy-KitFile $rel
-        $updated += $rel
-    } elseif ($pol -eq 'living') {
-        $livingKept += $rel
-    } else {
-        if ($oldFiles.ContainsKey($rel) -and $oldFiles[$rel]['kitSha256'] -eq $curHash) {
+    foreach ($rel in $kitFiles) {
+        $dst = Get-TargetPath $rel
+        $src = Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+        $pol = Get-FilePolicy $rel
+        if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) {
+            Copy-KitFile $rel
+            $added++
+            continue
+        }
+        $sameHash = ((Get-Sha256 $dst) -eq (Get-Sha256 $src))
+        if ($pol -eq 'managed') {
+            $kitText = [System.IO.File]::ReadAllText($src)
+            $localText = [System.IO.File]::ReadAllText($dst)
+            $mergedText = Merge-ManagedBlockContent -LocalText $localText -KitText $kitText
+            if ((($localText -replace [char]13, '').TrimEnd() + [char]10) -ne $mergedText) {
+                Backup-TargetFile $rel
+                Write-Utf8Lf -Path $dst -Text $mergedText
+                $merged++
+            } else {
+                $unchanged++
+            }
+            continue
+        }
+        if ($pol -eq 'replace') {
+            if ($sameHash) { $unchanged++; continue }
             Backup-TargetFile $rel
             Copy-KitFile $rel
-            $updated += $rel
+            $updated++
+            continue
+        }
+        # living / seed：永不覆盖
+        if ($sameHash) { $unchanged++ } else { $keptLocal++ }
+    }
+
+    # 新版 kit 不再包含的旧托管文件：本地未改动的备份后移除；本地改过的保留
+    foreach ($rel in @($oldFiles.Keys)) {
+        if ($kitSet.ContainsKey($rel)) { continue }
+        $oldPol = if ($oldFiles[$rel].ContainsKey('policy')) { [string]$oldFiles[$rel]['policy'] } else { 'replace' }
+        if ($oldPol -eq 'living' -or $oldPol -eq 'seed') { continue }
+        $dst = Get-TargetPath $rel
+        if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) { continue }
+        $oldKitSha = [string]$oldFiles[$rel]['kitSha256']
+        if ($oldKitSha -and (Get-Sha256 $dst) -eq $oldKitSha) {
+            Backup-TargetFile $rel 'obsolete'
+            Remove-Item -LiteralPath $dst -Force
+            $removedObsolete += $rel
         } else {
-            $conflicts += $rel
+            $keptObsoleteModified += $rel
         }
     }
-}
 
-# Obsolete kit-managed files: only auto-remove (move to backup/obsolete) when local file was NOT locally modified
-$obsoleteRemoved = @(); $obsoleteKeptModified = @()
-foreach ($rel in $oldFiles.Keys) {
-    if ($kitSet.ContainsKey($rel)) { continue }
-    # Never delete living docs even if removed from kit policy
-    $oldPol = if ($oldFiles[$rel].ContainsKey('policy')) { [string]$oldFiles[$rel]['policy'] } else { 'replace' }
-    if ($oldPol -eq 'living') { continue }
-    $dst = Get-TargetPath $rel
-    if (-not (Test-Path -LiteralPath $dst -PathType Leaf)) { continue }
-    $oldKitSha = [string]$oldFiles[$rel]['kitSha256']
-    if ($oldKitSha -and (Get-Sha256 $dst) -eq $oldKitSha) {
-        Backup-TargetFile $rel 'obsolete'
-        Remove-Item -LiteralPath $dst -Force
-        $obsoleteRemoved += $rel
-    } else {
-        $obsoleteKeptModified += $rel
+    Write-ManifestFile (New-Manifest -Old $manifest)
+    $constitutionCreated = $false
+    if (-not (Test-Path -LiteralPath $constitutionPath -PathType Leaf)) {
+        Write-Utf8Lf -Path $constitutionPath -Text (New-ConstitutionText)
+        $constitutionCreated = $true
     }
+} catch {
+    Fail-Exit "upgrade 写入失败：$($_.Exception.Message)" 2
 }
 
-# 升级落盘后确保 strict 默认策略显式化：缺失 config.yaml 则生成 strict:true；已有 strict:false 缺 reason 则补写 legacy_reason 保留原语义。
-$configInitialized = $false
-$configReasonAdded = $false
-if (-not (Test-Path -LiteralPath $projConfig -PathType Leaf)) {
-    $cfgText = @(
-        '# 由 install-kit.ps1 upgrade 生成：默认严格研发模式（strict: true）；如需 legacy 兼容请显式写 strict: false + strict_reason。',
-        'strict: true',
-        'audit_anchor: external',
-        'review:',
-        '  mode: auto_if_verified',
-        '  max_rounds: 3',
-        '  human_final_approval: required'
-    ) -join [char]10
-    Write-Utf8Lf -Path $projConfig -Text $cfgText
-    $configInitialized = $true
-} else {
-    $cfgRaw = [System.IO.File]::ReadAllText($projConfig)
-    if (($cfgRaw -match '(?m)^\s*strict\s*:\s*false\s*$') -and -not ($cfgRaw -match '(?m)^\s*strict_reason\s*:\s*\S')) {
-        Write-Utf8Lf -Path $projConfig -Text (($cfgRaw.TrimEnd() + [char]10 + 'strict_reason: "legacy opt-out preserved on upgrade; R10 复核后迁移到 strict: true"'))
-        $configReasonAdded = $true
-    }
-}
-
-Write-Manifest (New-Manifest -Old $manifest)
-
-# Run migrate if -ApplyMigration (bundle is now installed in project scripts/)
-$migrateResult = $null
-if ($ApplyMigration) {
-    $mg = Invoke-BundleGate -GateArgs @('migrate', '--write', '--skip-kit-lock')
-    $migrateResult = [ordered]@{ exitCode = $mg.exitCode; ok = $mg.ok }
-    if ($mg.json) {
-        $migrateResult['changed'] = $mg.json['changed']
-        $migrateResult['writtenCount'] = $mg.json['writtenCount']
-        $migrateResult['warnings'] = @($mg.json['warnings'])
-    } else {
-        $migrateResult['rawOutput'] = $mg.stdout
-    }
-    # Keep manifest version metadata accurate even if migrate touched kit-manifest.json
-    Write-Manifest (New-Manifest -Old $manifest)
-}
-
-# Post-upgrade lint verification using project-installed bundle (skip-kit-lock because migrated docs may still need human action)
-$lintCheck = Invoke-BundleGate -GateArgs @('lint', '--skip-kit-lock')
-$postErrors = @()
-$postWarnings = @()
-if ($lintCheck.json -and $lintCheck.json.ContainsKey('findings') -and $lintCheck.json['findings']) {
-    $postErrors = @($lintCheck.json['findings'] | Where-Object { $_['severity'] -eq 'error' -and $_['rule_id'] -ne 'GATE-ENV-NO-DOCS' })
-    $postWarnings = @($lintCheck.json['findings'] | Where-Object { $_['severity'] -eq 'warning' })
-}
-
-# Exit 3 when human/agent follow-up is required (breaking upgrade without migration was handled above; post-upgrade remaining errors require action)
-$needAction = ($postErrors.Count -gt 0) -or ($migrateResult -ne $null -and $migrateResult['exitCode'] -ne 0) -or ($conflicts.Count -gt 0 -and $isBreaking)
-$exitCode = if ($needAction) { 3 } else { 0 }
-
-$summary = [ordered]@{
-    action = 'upgrade'; ok = ($exitCode -eq 0); exitCode = $exitCode
-    fromKitVersion = $oldKitVersion; toKitVersion = $newKitVersion
-    isBreaking = $isBreaking; strictDefaultChange = $strictDefaultChange; applyMigration = [bool]$ApplyMigration
-    configInitialized = $configInitialized; configReasonAdded = $configReasonAdded
-    updatedCount = $updated.Count; addedCount = $added.Count; mergedCount = $mergedList.Count
-    unchangedCount = $unchanged; seedConflicts = $conflicts; livingKept = $livingKept
-    obsoleteRemovedToBackup = $obsoleteRemoved; obsoleteKeptLocalModified = $obsoleteKeptModified
-    postLintErrorCount = $postErrors.Count; postLintWarningCount = $postWarnings.Count
-    postLintErrors = @($postErrors | Select-Object -First 50)
-    migrate = $migrateResult
-    backupDir = if ($script:BackupDir) { $script:BackupDir.Substring($ProjectRoot.Length + 1) } else { $null }
-}
-
+$backupRel = Get-BackupRel
 if ($Json) {
-    Write-Output ($summary | ConvertTo-Json -Depth 10)
-} else {
-    Write-Output "[UPGRADE] kit $($oldKitVersion) → $($newKitVersion)：更新 $($updated.Count)，新增 $($added.Count)，托管块合并 $($mergedList.Count)，未变 $unchanged，seed 冲突保留 $($conflicts.Count)，obsolete 移入备份 $($obsoleteRemoved.Count)（本地已改保留 $($obsoleteKeptModified.Count)）"
-    $conflicts | ForEach-Object { Write-Output "  [seed 冲突-保留本地] $_" }
-    if ($obsoleteRemoved.Count -gt 0) { $obsoleteRemoved | ForEach-Object { Write-Output "  [obsolete-已备份移除] $_" } }
-    if ($migrateResult) { Write-Output "  migrate 执行 exit=$($migrateResult['exitCode'])" }
-    Write-Output "  升级后 lint：error=$($postErrors.Count) warning=$($postWarnings.Count)（--skip-kit-lock）"
-    $postErrors | Select-Object -First 20 | ForEach-Object { Write-Output ("  - " + $_['file'] + " [" + $_['rule_id'] + "] " + $_['message']) }
-    if ($needAction) {
-        Write-Output "  [ACTION REQUIRED, exit 3] kit 文件已就位，但上述文档违规或迁移后退回评审项需处理后重新评审；16 类需签发文档由真人 approve，其余类型按非 approve 闭环处理。"
-        Write-Output "  签发流程（仅限 requiresApprovalSignature=true 的 16 类文档）：node docs/00-governance/scripts/sdlc-gate.cjs review-self --file <文档> --role <R#> --actor <作者> -> review-prepare --file <文档> --skill <技能名> --role <R#> --actor <作者> --run <Run Lease id> -> Critic 独立评审 -> review-submit --file <文档> --report <critic.json> --role <R#> --actor <评审派发人> -> review-card --file <文档> -> 真人 approval-payload 签名 -> approve --file <文档> --signer <actors.yaml 登记的非作者真人姓名> --role <R#> --date <YYYY-MM-DD> --signature <签名文件|base64>"
-        Write-Output "  非签发类型：DELIVERY/TC/BUG/CR 走编排评审自检->review-prepare->独立评审->review-submit->review-card -> review-card-payload -> 非作者人类离线签名 -> review-card-sign 形成人类签名终审卡后随 MR 合入（不走 approve；TC/BUG 签后写 reviewed，DELIVERY/CR 不改 status；Agent 环境拒绝）；G5 DELIVERY 在 strict 与 legacy 均强制校验该人类签名终审卡（legacy 仍需 actors.yaml 或 legacy owners.yaml 登记带非占位 public_key 的非作者 human），显式 legacy 仅 G3/lint/docpack 对 TC/BUG 上游按历史状态兼容、不做机器验签；review-status accepted 未生成卡：签发型 human_final_review_and_approve / 非签发型 generate_review_card；重新生成 review-card 会改变 card_sha256 使旧人类签名失效；REVIEW 由 review-submit 自动生成。"
-    } else {
-        Write-Output '  [OK] 升级完成且 v2.0 门禁无 error（exit 0）。'
+    $summary = [ordered]@{
+        action = 'upgrade'; ok = $true; exitCode = 0
+        fromKitVersion = $fromKitVersion; toKitVersion = $toKitVersion
+        templateVersion = [string]$policy['templateVersion']
+        updated = $updated; added = $added; merged = $merged; unchanged = $unchanged; keptLocal = $keptLocal
+        removedObsolete = @($removedObsolete); keptObsoleteModified = @($keptObsoleteModified)
+        constitutionCreated = $constitutionCreated; backupDir = $backupRel
     }
-    Show-BackupNote
+    Write-Output ($summary | ConvertTo-Json -Depth 8)
+} else {
+    Write-Output "[OK] kit 升级完成：$fromKitVersion → $toKitVersion（模板 $($policy['templateVersion'])）：更新 $updated，新增 $added，托管块合并 $merged，未变 $unchanged，保留本地 seed/living $keptLocal，备份后移除旧托管文件 $($removedObsolete.Count)（本地已改保留 $($keptObsoleteModified.Count)）"
+    if ($keptObsoleteModified.Count -gt 0) { $keptObsoleteModified | ForEach-Object { Write-Output "  [KEEP-LOCAL] $_" } }
+    if ($backupRel) { Write-Output "[INFO] 覆盖前备份目录：$backupRel" }
+    Write-Output '[NEXT] 运行 -Action check 确认零漂移；再触发对应业务技能运行 lint / docpack / trace / stage-check 与独立 Critic。'
 }
-exit $exitCode
+exit 0

@@ -2,7 +2,7 @@
 
 ## ui-ux-pro-max
 
-`sdlc-to-uiux/references/design-guidance.md` distills general design-decision patterns, rule categories and review concepts informed by the open-source `ui-ux-pro-max` skill. No upstream source code, datasets or Python scripts are bundled in or required by `sdlc-skills`.
+`sdlc-skills` v3 and earlier included `sdlc-to-uiux/references/design-guidance.md` (removed in v4.0 along with all `references/` directories); it and the retained UI/UX design standards distilled general design-decision patterns, rule categories and review concepts informed by the open-source `ui-ux-pro-max` skill. No upstream source code, datasets or Python scripts are bundled in or required by `sdlc-skills`.
 
 - Repository: <https://github.com/nextlevelbuilder/ui-ux-pro-max-skill>
 - Referenced version: 2.15.0 (commit `d18aea91eae076fc7259ac546a4774b6c2f25752`)

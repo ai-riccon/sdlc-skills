@@ -1,78 +1,35 @@
 {
   "schemaVersion": 1,
   "kind": "workflow-phases",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "phases": [
     {
       "id": "G0",
-      "name": "初始化与治理基座",
+      "name": "初始化与运行基座",
       "exitSkill": "sdlc-install",
-      "allowedRoles": [
-        "R10"
-      ],
-      "entryCriteria": [
-        "仓库或项目根存在",
-        "安装器可执行"
-      ],
       "requiredOutputs": [
-        "kit 基座",
-        ".sdlc/actors.yaml",
-        ".sdlc/constitution.yaml",
-        ".sdlc/runners.yaml"
+        "kit 基座（模板/规范/契约副本）",
+        ".sdlc/constitution.yaml"
       ],
-      "optionalOutputs": [],
-      "reviewNode": "G0-Review 治理基座确认",
-      "humanDecision": "R10 确认角色注册、签发人公钥、项目宪法、是否启用严格模式/双签",
-      "nextPhases": [
-        "G1"
-      ],
-      "handoffTo": [
-        "sdlc-to-requirements",
-        "sdlc-grilling"
-      ]
+      "conditionalOutputs": [],
+      "optionalOutputs": []
     },
     {
       "id": "G1",
-      "name": "需求发现与规格生效",
+      "name": "需求发现与规格",
       "exitSkill": "sdlc-to-requirements",
-      "allowedRoles": [
-        "R1",
-        "R10"
-      ],
-      "entryCriteria": [
-        "G0 handoff 有效",
-        "必要 grilling 纪要可追"
-      ],
       "requiredOutputs": [
         "PRD",
         "MOD",
         "FEAT"
       ],
-      "optionalOutputs": [],
-      "reviewNode": "G1-Review 需求门",
-      "humanDecision": "业务负责人/独立 Critic 审范围与可测 AC；非作者 R1 或 R10 人类签发",
-      "nextPhases": [
-        "G2"
-      ],
-      "handoffTo": [
-        "sdlc-to-tech-design",
-        "sdlc-to-uiux"
-      ]
+      "conditionalOutputs": [],
+      "optionalOutputs": []
     },
     {
       "id": "G2",
       "name": "架构与契约设计",
       "exitSkill": "sdlc-to-tech-design",
-      "allowedRoles": [
-        "R2",
-        "R3",
-        "R4",
-        "R5"
-      ],
-      "entryCriteria": [
-        "G1 handoff 有效",
-        "FEAT 已生效"
-      ],
       "requiredOutputs": [
         "TD",
         "ADR"
@@ -82,219 +39,87 @@
         "DB",
         "UIUX"
       ],
-      "optionalOutputs": [
-        "UIUX"
-      ],
-      "notApplicableRecord": {
-        "requiresRole": [
-          "R2",
-          "R10"
-        ],
-        "fields": [
-          "文档类型",
-          "结论",
-          "理由",
-          "确认人",
-          "日期"
-        ]
-      },
-      "reviewNode": "G2-Review 架构与契约门",
-      "humanDecision": "R2 主持跨域联合评审；TD/ADR 与分域文档由矩阵指定角色非作者签发",
-      "nextPhases": [
-        "G3"
-      ],
-      "handoffTo": [
-        "sdlc-to-testing",
-        "sdlc-to-tasks"
-      ]
+      "optionalOutputs": []
     },
     {
       "id": "G3",
       "name": "测试设计与任务拆解",
       "exitSkill": "sdlc-to-tasks",
-      "allowedRoles": [
-        "R6",
-        "R7"
-      ],
-      "entryCriteria": [
-        "G2 handoff 有效",
-        "TD/ADR/条件契约已生效"
-      ],
       "requiredOutputs": [
         "TP",
         "TC",
         "TASK"
       ],
-      "optionalOutputs": [],
-      "reviewNode": "G3-Review 任务就绪与测试设计门",
-      "humanDecision": "R7 主持测试设计评审；R2/R6/R7 任务就绪评审；TP/TASK 非作者签发，TC reviewed 锁定",
-      "nextPhases": [
-        "G4"
-      ],
-      "handoffTo": [
-        "sdlc-implement",
-        "sdlc-test-driven-development"
-      ]
+      "conditionalOutputs": [],
+      "optionalOutputs": []
     },
     {
       "id": "G4",
-      "name": "任务开工授权（每 TASK）",
+      "name": "任务就绪与执行边界确认",
       "exitSkill": "sdlc-implement",
-      "allowedRoles": [
-        "R6"
-      ],
-      "entryCriteria": [
-        "G3 handoff 有效",
-        "TASK preview/status effective",
-        "R6 run lease 有效",
-        "workspace 基线明确"
-      ],
       "requiredOutputs": [
-        "exec preflight 通过记录",
-        "run lease"
+        "TASK 就绪核对（引用切片与写域通过检查）"
       ],
-      "optionalOutputs": [],
-      "reviewNode": "G4-Review 自动门禁（无需人工逐步批）",
-      "humanDecision": "失败由 R2/R6 处理；任何越权/越界停止",
-      "nextPhases": [
-        "G5"
-      ],
-      "handoffTo": [
-        "sdlc-implement",
-        "sdlc-test-driven-development"
-      ]
+      "conditionalOutputs": [],
+      "optionalOutputs": []
     },
     {
       "id": "G5",
-      "name": "单任务实现、TDD 与代码评审",
+      "name": "单任务实现、TDD 与独立审查",
       "exitSkill": "sdlc-implement",
-      "allowedRoles": [
-        "R6"
-      ],
-      "entryCriteria": [
-        "G4 通过",
-        "TASK effective",
-        "docpack verify 通过"
-      ],
       "requiredOutputs": [
         "代码",
         "测试",
         "DELIVERY",
-        "CI/JUnit 证据",
-        "独立与人类评审结果"
+        "JUnit 证据",
+        "独立 Critic 审查结果"
       ],
+      "conditionalOutputs": [],
       "optionalOutputs": [
         "迁移脚本"
-      ],
-      "reviewNode": "G5-Review 单任务代码评审",
-      "humanDecision": "非作者 R6/R2 双轴评审；MR 由非作者批准",
-      "nextPhases": [
-        "G6"
-      ],
-      "handoffTo": [
-        "sdlc-test-execution"
       ]
     },
     {
       "id": "G6",
       "name": "集成测试与验收",
       "exitSkill": "sdlc-test-execution",
-      "allowedRoles": [
-        "R7"
-      ],
-      "entryCriteria": [
-        "相关 TASK 已完成 G5",
-        "R7 run lease",
-        "TC reviewed"
-      ],
       "requiredOutputs": [
         "TR",
         "BUG 登记",
         "JUnit 全量证据",
-        "归因闭环"
+        "缺陷回归验证记录"
       ],
-      "optionalOutputs": [],
-      "reviewNode": "G6-Review 测试准出门",
-      "humanDecision": "R7 主持测试准出评审；TR 非作者 R7/R10 签发",
-      "nextPhases": [
-        "G7"
-      ],
-      "handoffTo": [
-        "sdlc-to-release",
-        "sdlc-to-operations"
-      ]
+      "conditionalOutputs": [],
+      "optionalOutputs": []
     },
     {
       "id": "G7",
       "name": "发布与运维就绪",
       "exitSkill": "sdlc-to-release",
-      "allowedRoles": [
-        "R8",
-        "R10",
-        "R9"
-      ],
-      "entryCriteria": [
-        "G6 handoff 有效",
-        "TR effective 通过",
-        "无未结 CR"
-      ],
       "requiredOutputs": [
         "RELEASE",
         "ITER",
         "RUNBOOK"
       ],
+      "conditionalOutputs": [],
       "optionalOutputs": [
         "SECURITY"
-      ],
-      "reviewNode": "G7-Review 发布 Go/No-Go",
-      "humanDecision": "R8 主持，R10 决策，R9 确认生产变更/安全",
-      "nextPhases": [
-        "G8"
-      ],
-      "handoffTo": [
-        "sdlc-to-operations"
       ]
     },
     {
       "id": "G8",
       "name": "上线后验证与学习闭环",
       "exitSkill": "sdlc-governance",
-      "allowedRoles": [
-        "R8",
-        "R9",
-        "R10"
-      ],
-      "entryCriteria": [
-        "G7 发布完成",
-        "生产观测或反馈可获取"
-      ],
       "requiredOutputs": [
         "上线验证结果",
-        "metrics 更新",
-        "门禁改进项"
+        "质量复盘记录",
+        "改进项"
       ],
+      "conditionalOutputs": [],
       "optionalOutputs": [
         "INCIDENT",
         "CR"
-      ],
-      "reviewNode": "G8-Review 上线复盘门",
-      "humanDecision": "R8/R9/R10 与受影响角色复盘；改进项有 owner 与期限",
-      "nextPhases": [],
-      "handoffTo": []
+      ]
     }
-  ],
-  "handoff": {
-    "artifactDir": ".sdlc/handoffs",
-    "requiredFields": [
-      "handoff_id",
-      "from",
-      "to",
-      "inputs",
-      "exit_criteria",
-      "unresolved",
-      "policy_sha256",
-      "created_at"
-    ],
-    "staleOnUpstreamChange": true
-  }
+  ]
 }

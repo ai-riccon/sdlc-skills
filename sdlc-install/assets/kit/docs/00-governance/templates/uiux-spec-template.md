@@ -1,24 +1,12 @@
 ---
 code: UIUX-AUTH-001
-status: draft
-version: v0.1
-template_version: v2.1
-author: 李聪
+template_version: v4.0
 title: 账户登录界面交互规范
 对应需求: FEAT-AUTH-01
 对应特性: FEAT-AUTH-01
 ---
 
 # 账户登录界面交互规范
-
-**编号**：UIUX-AUTH-001
-**状态**：草稿
-**版本**：v0.1
-**评审/确认**：待评审
-**评审模式**：unreviewed
-**模板版本**：v2.1
-
-**决策摘要**：结论=待评审；范围=按本文档第 2 节；状态=draft；最大风险/未决项=见开放问题表；建议=待独立评审。
 
 ## 1. 信息架构
 

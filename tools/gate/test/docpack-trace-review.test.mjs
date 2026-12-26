@@ -1,0 +1,344 @@
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import {
+  DEFAULT_TASK, cleanupTemp, cloneProject, createCleanProject, findingsOf, makeCriticReport,
+  mutateDoc, packReview, readText, replaceOnce, runGate, submitReport, writeJunit, writeText,
+} from './helpers/sandbox.mjs';
+
+let base;
+before(() => { base = createCleanProject({ prefix: 'sdlc-dtr-base-' }); });
+after(() => { if (base) cleanupTemp(base.root); });
+
+// ---------------------------------------------------------------- docpack
+
+test('docpack build → verify 通过，生成区切片与校验值落盘', () => {
+  const p = cloneProject(base);
+  const build = runGate(p.root, ['docpack', 'build', '--task', DEFAULT_TASK]);
+  assert.equal(build.code, 0, build.out);
+  assert.equal(build.json.tasks[0].ok, true);
+  assert.equal(build.json.tasks[0].sliceCount, 1);
+
+  const verify = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
+  assert.equal(verify.code, 0, verify.out);
+  assert.equal(verify.json.ok, true);
+  assert.equal(verify.json.findings.length, 0);
+
+  const raw = readText(p.root, p.docs.TASK);
+  assert.match(raw, /<!-- SDLC:GENERATED:BEGIN -->/);
+  assert.match(raw, /^ctx: §7$/m);
+  assert.match(raw, /<!-- ctx:begin code="MOD-AUTH" section="7" path="docs\/requirements\/auth\/auth-mod\.md"/);
+  assert.match(raw, /<!-- ctx:end -->/);
+  assert.match(raw, /\| MOD-AUTH \| 上游模块需求文档 \| docs\/requirements\/auth\/auth-mod\.md \| v1\.0 \| §7 \| [0-9a-f]{12} \|/);
+});
+
+test('上游变更后 verify 拒绝（TASK-SLICE-SET-MATCH），refresh 后恢复通过', () => {
+  const p = cloneProject(base);
+  mutateDoc(p.root, p.docs.MOD, (s) => s.replace('\n## 8. 功能需求清单', '\n补充：冻结规则新增说明。\n\n## 8. 功能需求清单'));
+
+  const stale = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
+  assert.equal(stale.code, 1, stale.out);
+  const sf = findingsOf(stale, 'TASK-SLICE-SET-MATCH');
+  assert.ok(sf.length >= 1, stale.out);
+  assert.ok(sf.some((f) => /slice_sha256 已变化/.test(f.message) || /正文与上游源切片内容不一致/.test(f.message)), stale.out);
+
+  const refreshed = runGate(p.root, ['docpack', 'refresh', '--task', DEFAULT_TASK]);
+  assert.equal(refreshed.code, 0, refreshed.out);
+  assert.match(readText(p.root, p.docs.TASK), /补充：冻结规则新增说明/);
+
+  const ok = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
+  assert.equal(ok.code, 0, ok.out);
+  assert.equal(ok.json.findings.length, 0);
+});
+
+test('手改 TASK §3 生成区内容被 verify 拒绝', () => {
+  const p = cloneProject(base);
+  const raw = readText(p.root, p.docs.TASK);
+  const b = raw.indexOf('<!-- ctx:begin');
+  const e = raw.indexOf('<!-- ctx:end -->', b);
+  const block = raw.slice(b, e);
+  assert.ok(block.includes('BR-AUTH-01-01'));
+  writeText(p.root, p.docs.TASK, raw.slice(0, b) + block.replace('BR-AUTH-01-01', 'BR-AUTH-01-99') + raw.slice(e));
+
+  const res = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
+  assert.equal(res.code, 1, res.out);
+  const findings = findingsOf(res, 'TASK-SLICE-SET-MATCH');
+  assert.ok(findings.some((f) => /可能被手改/.test(f.message)), res.out);
+});
+
+test('docpack 过滤参数持久化与校验：不一致或 clear 不匹配返回 TASK-SLICE-SET-MATCH', () => {
+  const p = cloneProject(base);
+  const built = runGate(p.root, ['docpack', 'build', '--task', DEFAULT_TASK, '--filter-ac', 'AC-AUTH-01-01']);
+  assert.equal(built.code, 0, built.out);
+  assert.match(readText(p.root, p.docs.TASK), /slice_filter:/);
+
+  const same = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK, '--filter-ac', 'AC-AUTH-01-01']);
+  assert.equal(same.code, 0, same.out);
+
+  const mismatch = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK, '--filter-ac', 'AC-AUTH-01-02']);
+  assert.equal(mismatch.code, 1, mismatch.out);
+  assert.ok(findingsOf(mismatch, 'TASK-SLICE-SET-MATCH').some((f) => /过滤参数与任务包持久化/.test(f.message)), mismatch.out);
+
+  const clear = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK, '--clear-filter']);
+  assert.equal(clear.code, 1, clear.out);
+  assert.ok(findingsOf(clear, 'TASK-SLICE-SET-MATCH').some((f) => /校验参数=null/.test(f.message)), clear.out);
+
+  const cleared = runGate(p.root, ['docpack', 'build', '--task', DEFAULT_TASK, '--clear-filter']);
+  assert.equal(cleared.code, 0, cleared.out);
+  assert.doesNotMatch(readText(p.root, p.docs.TASK), /slice_filter:/);
+  assert.equal(runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]).code, 0);
+});
+
+test('缺失上游引用与未知 TASK 被拒绝（TASK-UPSTREAM-MISSING / GATE-ENV-NO-DOCS）', () => {
+  const p = cloneProject(base);
+  mutateDoc(p.root, p.docs.TASK, (s) => s.replace(/^\| MOD-AUTH \|/m, '| MOD-NOPE |'));
+
+  const build = runGate(p.root, ['docpack', 'build', '--task', DEFAULT_TASK]);
+  assert.equal(build.code, 1, build.out);
+  assert.ok(findingsOf(build, 'TASK-UPSTREAM-MISSING').some((f) => /MOD-NOPE 在受治理文档中不存在/.test(f.message)), build.out);
+
+  const verify = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
+  assert.equal(verify.code, 1, verify.out);
+  assert.ok(findingsOf(verify, 'TASK-UPSTREAM-MISSING').some((f) => /任务包上游引用\/切片解析失败/.test(f.message)), verify.out);
+
+  const none = runGate(base.root, ['docpack', 'build', '--task', 'TASK-NOPE-99-99']);
+  assert.equal(none.code, 2, none.out);
+  assert.equal(none.json.findings[0].rule_id, 'GATE-ENV-NO-DOCS');
+});
+
+// ---------------------------------------------------------------- trace
+
+test('trace 正例：矩阵 17 项齐全、追溯有效、JUnit 真实通过', () => {
+  const withJunit = runGate(base.root, ['trace', '--junit', '.sdlc/evidence/junit.xml']);
+  assert.equal(withJunit.code, 0, withJunit.out);
+  assert.equal(withJunit.json.findings.length, 0);
+
+  const matrixOnly = runGate(base.root, ['trace']);
+  assert.equal(matrixOnly.code, 0, matrixOnly.out);
+});
+
+test('TRACE-COVERAGE-JUNIT：failure/error/skipped、空文件、无 testcase、伪 testcase 均被拒绝', () => {
+  const cases = [
+    {
+      name: 'failure-error-skipped',
+      xml: `<?xml version="1.0"?><testsuite name="auth"><testcase classname="com.riccon.auth.CardFreezeServiceTest" name="freezeRejectsConsumption"><failure message="boom"/></testcase><testcase name="e"><error/></testcase><testcase name="s"><skipped/></testcase></testsuite>`,
+      expect: /包含 failure\/error\/skipped 标签/,
+      extra: /结果为失败\/错误\/跳过/,
+    },
+    { name: 'empty', xml: '', expect: /JUnit 文件为空/ },
+    { name: 'no-testcase', xml: `<?xml version="1.0"?><testsuite name="auth"></testsuite>`, expect: /XML 中无 testcase/ },
+    { name: 'malformed', xml: `<testsuite><testcase name="x"></testsuite>`, expect: /JUnit XML 校验失败/ },
+    {
+      name: 'fake-testcase',
+      xml: `<?xml version="1.0"?><testsuite name="auth"><testcase classname="com.riccon.auth.CardFreezeServiceTest" name="otherTest"/></testsuite>`,
+      expect: /在 JUnit 证据中不存在（未实际执行或标识伪造）/,
+    },
+  ];
+  for (const c of cases) {
+    const p = cloneProject(base);
+    writeJunit(p.root, c.xml);
+    const res = runGate(p.root, ['trace', '--junit', '.sdlc/evidence/junit.xml']);
+    assert.equal(res.code, 1, `${c.name}: ${res.out}`);
+    const fs = findingsOf(res, 'TRACE-COVERAGE-JUNIT');
+    assert.ok(fs.some((f) => c.expect.test(f.message)), `${c.name} 未命中 ${c.expect}：${res.out}`);
+    if (c.extra) assert.ok(fs.some((f) => c.extra.test(f.message)), `${c.name} 缺少次级提示：${res.out}`);
+  }
+});
+
+test('TRACE-COVERAGE-JUNIT：TC 缺失 AC 关联与孤立 AC', () => {
+  const p = cloneProject(base);
+  replaceOnce(p.root, p.docs.TC, '| AC-AUTH-01-01 |', '| — |');
+  const res = runGate(p.root, ['trace', '--junit', '.sdlc/evidence/junit.xml']);
+  assert.equal(res.code, 1, res.out);
+  const fs = findingsOf(res, 'TRACE-COVERAGE-JUNIT');
+  assert.ok(fs.some((f) => /未在“关联验收标准”列填写任何合法 AC 编号/.test(f.message)), res.out);
+  assert.ok(fs.some((f) => /AC-AUTH-01-01 未被任何测试用例/.test(f.message)), res.out);
+});
+
+test('TRACE-COVERAGE-ALL-ITEMS：矩阵 17 项结论缺失/非法均被拒绝', () => {
+  const invalid = cloneProject(base);
+  mutateDoc(invalid.root, 'docs/00-governance/traceability-matrix.md', (s) => s.replace('| 按追溯主表与受管文档证据核对 | 是 |', '| 按追溯主表与受管文档证据核对 | 待填 |'));
+  const r1 = runGate(invalid.root, ['trace']);
+  assert.equal(r1.code, 1, r1.out);
+  assert.ok(findingsOf(r1, 'TRACE-COVERAGE-ALL-ITEMS').some((f) => /结论必须为 是\/不适用，实际=待填/.test(f.message)), r1.out);
+
+  const missing = cloneProject(base);
+  mutateDoc(missing.root, 'docs/00-governance/traceability-matrix.md', (s) => s.split('\n').filter((l) => !l.includes('每个需求总纲模块都在对应模块需求文档头部登记')).join('\n'));
+  const r2 = runGate(missing.root, ['trace']);
+  assert.equal(r2.code, 1, r2.out);
+  assert.ok(findingsOf(r2, 'TRACE-COVERAGE-ALL-ITEMS').some((f) => /缺少契约要求的 2\.1\/2\.2 检查项/.test(f.message)), r2.out);
+});
+
+test('TRACE-ORPHAN-MATRIX / TRACE-TR-RELEASE-STATE / TRACE-GRAPH-FIELDS-ONLY', () => {
+  const orphan = cloneProject(base);
+  mutateDoc(orphan.root, 'docs/00-governance/traceability-matrix.md', (s) => s.split('\n').filter((l) => !l.startsWith('| MOD-AUTH | FEAT-AUTH-01 |')).join('\n'));
+  const r1 = runGate(orphan.root, ['trace']);
+  assert.equal(r1.code, 1, r1.out);
+  assert.ok(findingsOf(r1, 'TRACE-ORPHAN-MATRIX').some((f) => /属于孤立特性/.test(f.message)), r1.out);
+
+  const state = cloneProject(base);
+  mutateDoc(state.root, 'docs/00-governance/traceability-matrix.md', (s) => s.replace('| TR-AUTH-v1.0.0 | — | v1.0.0 | 已上线 |', '| — | — | — | 待测试 |'));
+  const r2 = runGate(state.root, ['trace']);
+  assert.equal(r2.code, 1, r2.out);
+  assert.ok(findingsOf(r2, 'TRACE-TR-RELEASE-STATE').some((f) => /状态为“待测试”，但“测试报告”列未匹配到任何 TR 文档/.test(f.message)), r2.out);
+
+  const graph = cloneProject(base);
+  replaceOnce(graph.root, graph.docs.DELIVERY, '任务包: TASK-AUTH-02-01', '任务包: TASK-NOPE-99-99');
+  const r3 = runGate(graph.root, ['trace']);
+  assert.equal(r3.code, 1, r3.out);
+  assert.ok(findingsOf(r3, 'TRACE-GRAPH-FIELDS-ONLY').some((f) => /引用的上游编号 TASK-NOPE-99-99 不存在/.test(f.message)), r3.out);
+});
+
+// ---------------------------------------------------------------- review
+
+test('review pack：输出 target_hash、6 个审查维度与 critic-report/v1 模板', () => {
+  const p = cloneProject(base);
+  const res = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(res.code, 0, res.out);
+  const j = res.json;
+  assert.equal(j.target, p.docs.DELIVERY);
+  assert.match(j.target_hash, /^sha256:[0-9a-f]{64}$/);
+  assert.equal(j.target_hash, 'sha256:' + crypto.createHash('sha256').update(
+    readText(p.root, p.docs.DELIVERY).replace(/\r\n?/g, '\n').normalize('NFC')
+      .split('\n').map((l) => l.replace(/[ \t]+$/g, '')).join('\n').replace(/\n*$/g, '') + '\n',
+    'utf8',
+  ).digest('hex'));
+  assert.equal(j.doc_type, 'DELIVERY');
+  assert.equal(j.title, '账户模块交付说明');
+  assert.deepEqual(j.dimensions.map((d) => d.id), [
+    'spec-correctness', 'consistency-traceability', 'api-db-uiux',
+    'implementation-correctness', 'tests-evidence', 'security-readability',
+  ]);
+  assert.deepEqual(j.severities, ['blocker', 'major', 'minor']);
+  assert.deepEqual(j.blocking_severities, ['blocker', 'major']);
+  assert.equal(j.report_template.schema_version, 'critic-report/v1');
+  assert.ok(j.target_content.includes('## 1. 改动摘要'));
+  assert.ok(Array.isArray(j.instructions) && j.instructions.length > 0);
+
+  const missing = runGate(p.root, ['review', 'pack', '--file', 'docs/tasks/not-found.md']);
+  assert.equal(missing.code, 2, missing.out);
+  assert.equal(missing.json.rule_id, 'GATE-ENV-NO-DOCS');
+  writeText(p.root, 'docs/requirements/unrecognized.md', '# 无类型\n\n正文。\n');
+  const unrecognized = runGate(p.root, ['review', 'pack', '--file', 'docs/requirements/unrecognized.md']);
+  assert.equal(unrecognized.code, 2, unrecognized.out);
+  assert.equal(unrecognized.json.rule_id, 'GATE-ENV-UNRECOGNIZED');
+});
+
+test('review submit：minor-only 通过并写入 critic-result/v1 记录', () => {
+  const p = cloneProject(base);
+  const pack = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(pack.code, 0, pack.out);
+  const report = makeCriticReport(pack.json, {
+    findings: [{
+      severity: 'minor', dimension: 'spec-correctness', location: '§1',
+      summary: '措辞可优化', evidence: 'docs/tasks/auth-delivery.md §1', suggestion: '补充一句验证范围说明',
+    }],
+  });
+  const res = submitReport(p.root, p.docs.DELIVERY, report, 'minor-report.json');
+  assert.equal(res.code, 0, res.out);
+  assert.equal(res.json.ok, true);
+  assert.equal(res.json.verdict, 'pass');
+  assert.equal(res.json.blocking_count, 0);
+  assert.equal(res.json.finding_count, 1);
+  assert.match(res.json.result_path, /^\.sdlc\/reviews\/[0-9a-f]{16}\.json$/);
+  const stored = JSON.parse(readText(p.root, res.json.result_path));
+  assert.equal(stored.schema_version, 'critic-result/v1');
+  assert.equal(stored.target, p.docs.DELIVERY);
+  assert.equal(stored.target_hash, pack.json.target_hash);
+  assert.equal(stored.verdict, 'pass');
+  assert.equal(stored.blocking_count, 0);
+  assert.equal(stored.finding_count, 1);
+  assert.equal(stored.findings[0].severity, 'minor');
+  assert.equal(runGate(p.root, ['stage-check', '--phase', 'G5']).code, 0);
+});
+
+test('review submit：blocker/major 阻断 finding 被拒绝（REVIEW-BLOCKING-FINDINGS），G5 也拒绝阻断结果', () => {
+  const p = cloneProject(base);
+  const pack = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(pack.code, 0, pack.out);
+  const report = makeCriticReport(pack.json, {
+    findings: [
+      { severity: 'blocker', summary: '交付说明编造验证结果', evidence: '§5 声明通过但缺少证据', suggestion: '补充真实 JUnit 证据与命令退出码' },
+      { severity: 'major', summary: '缺少偏差记录', evidence: '§3 留空', suggestion: '如实记录偏差与处理' },
+    ],
+  });
+  const res = submitReport(p.root, p.docs.DELIVERY, report, 'blocking-report.json');
+  assert.equal(res.code, 1, res.out);
+  assert.equal(res.json.ok, false);
+  assert.equal(res.json.rule_id, 'REVIEW-BLOCKING-FINDINGS');
+  assert.equal(res.json.findings[0].rule_id, 'REVIEW-BLOCKING-FINDINGS');
+  assert.equal(res.json.blocking_count, 2);
+  assert.equal(res.json.verdict, 'revise');
+  assert.ok(res.json.result_path);
+  const stored = JSON.parse(readText(p.root, res.json.result_path));
+  assert.equal(stored.blocking_count, 2);
+  assert.equal(stored.verdict, 'revise');
+
+  const g5 = runGate(p.root, ['stage-check', '--phase', 'G5']);
+  assert.equal(g5.code, 1, g5.out);
+  assert.ok(findingsOf(g5, 'REVIEW-BLOCKING-FINDINGS').some((f) => /包含 2 个阻断 finding/.test(f.message)), g5.out);
+});
+
+test('review submit：schema、维度、verdict 自洽与过期 target_hash 均拒绝（REVIEW-SCHEMA-INVALID）', () => {
+  const p = cloneProject(base);
+  const pack = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(pack.code, 0, pack.out);
+
+  const cases = [
+    {
+      name: 'verdict-mismatch',
+      report: makeCriticReport(pack.json, { verdict: 'pass', findings: [{ severity: 'major', summary: 'x', evidence: 'y', suggestion: 'z' }] }),
+      expect: /verdict=pass 与 findings 不一致/,
+    },
+    {
+      name: 'schema-version',
+      report: { ...makeCriticReport(pack.json), schema_version: 'critic-report/v0' },
+      expect: /schema_version 必须为 critic-report\/v1/,
+    },
+    {
+      name: 'missing-field',
+      report: makeCriticReport(pack.json, { findings: [{ severity: 'minor', evidence: 'y', suggestion: 'z' }] }),
+      expect: /findings\[0\]\.summary 缺失或为空/,
+    },
+    {
+      name: 'bad-dimension',
+      report: makeCriticReport(pack.json, { findings: [{ severity: 'minor', summary: 'x', evidence: 'y', suggestion: 'z', dimension: 'nope' }] }),
+      expect: /dimension 非法/,
+    },
+    {
+      name: 'stale-hash',
+      report: makeCriticReport(pack.json, { targetHash: 'sha256:' + '0'.repeat(64) }),
+      expect: /target_hash 与当前文档内容不一致/,
+    },
+    {
+      name: 'findings-not-array',
+      report: { ...makeCriticReport(pack.json), findings: {} },
+      expect: /findings 必须为数组/,
+    },
+  ];
+  for (const c of cases) {
+    const res = submitReport(p.root, p.docs.DELIVERY, c.report, `${c.name}.json`);
+    assert.equal(res.code, 1, `${c.name}: ${res.out}`);
+    assert.equal(res.json.rule_id, 'REVIEW-SCHEMA-INVALID', `${c.name}: ${res.out}`);
+    assert.ok(findingsOf(res, 'REVIEW-SCHEMA-INVALID').some((f) => c.expect.test(f.message)), `${c.name}: ${res.out}`);
+  }
+});
+
+test('目标修改后旧审查结果失效：G5 报 REVIEW-RESULT-STALE，旧报告提交报 REVIEW-SCHEMA-INVALID', () => {
+  const p = cloneProject(base);
+  const oldPack = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(oldPack.code, 0, oldPack.out);
+  mutateDoc(p.root, p.docs.DELIVERY, (s) => s.replace('总结改动模块', '总结改动模块（已更新）'));
+
+  const g5 = runGate(p.root, ['stage-check', '--phase', 'G5']);
+  assert.equal(g5.code, 1, g5.out);
+  assert.ok(findingsOf(g5, 'REVIEW-RESULT-STALE').some((f) => /Critic 审查结果已过期/.test(f.message)), g5.out);
+
+  const newPack = packReview(p.root, p.docs.DELIVERY);
+  assert.notEqual(newPack.json.target_hash, oldPack.json.target_hash);
+  const oldReport = makeCriticReport(oldPack.json);
+  const submit = submitReport(p.root, p.docs.DELIVERY, oldReport, 'old-report.json');
+  assert.equal(submit.code, 1, submit.out);
+  assert.equal(submit.json.rule_id, 'REVIEW-SCHEMA-INVALID');
+  assert.ok(findingsOf(submit, 'REVIEW-SCHEMA-INVALID').some((f) => /target_hash 与当前文档内容不一致/.test(f.message)), submit.out);
+});

@@ -1,78 +1,72 @@
-# sdlc-skills
+# sdlc-skills（v4.0.0）
 
-> **谁该读**：技术部门全员，尤其是第一次接触本项目的项目经理、需求、设计、开发、测试与治理角色。
-> **读完能做什么**：5 分钟装好技能包与项目 kit，知道命令、角色边界、升级说明分别去哪查。
-> **下一步**：先跑「30 秒版本」，再按「快速入口」跳到对应文档。
-
-> 发布状态：`v3.0.0` 位于 `release/v3.0.0` 分支，待合并 `main` 与打 `pack-v3.0.0` tag 后才视为已发布。
-
-## 这是什么
-
-一句话：技术部门用一套 **Agent 工具无关** 的契约与确定性门禁，驱动任意 Agent 完成软件从 0 到 1 交付。
-
-六个可验证承诺：角色可验证、任务启动可拒绝、阶段可交接、关键节点可独立评审、交付物可读可追溯、返工可度量。
+面向结果正确性的轻量 SDLC 技能包：一个人或多人、搭配任意数量 Agent，按同一模式完成从需求到上线运维的交付。单一模式，不分档；无最小团队、角色分工或签批强制。
 
 ## 快速入口
 
-按目的跳转，每行只指向一份主文档。
-
 | 我想… | 先读 |
 |---|---|
-| 5 分钟安装并跑通第一次 | [docs/user-guide/quickstart.md](docs/user-guide/quickstart.md) |
-| 查常用 CLI 命令与退出码 | [docs/user-guide/cli-reference.md](docs/user-guide/cli-reference.md) |
-| 按角色只安装允许的 skill | [docs/user-guide/quickstart.md](docs/user-guide/quickstart.md) §4 |
-| 理解 R1–R10、评审与签批 | [docs/user-guide/adoption-boundaries.md](docs/user-guide/adoption-boundaries.md) · [docs/user-guide/role-playbooks/](docs/user-guide/role-playbooks/) |
-| 评估推广边界、最小团队、声明性字段、异栈适配 | [docs/user-guide/adoption-boundaries.md](docs/user-guide/adoption-boundaries.md) |
-| 从 v2.0 升级到 v2.1 | [docs/migration/v2-to-v2.1.md](docs/migration/v2-to-v2.1.md) |
-| 了解 v2.1 → v3.0 升级与破坏性变更 | [docs/migration/v2.1-to-v3.0.md](docs/migration/v2.1-to-v3.0.md) |
-| 接 Claude Code / Codex / Cursor / OpenCode 等 | [adapters/README.md](adapters/README.md) |
-| 运行工具无关 0→1 演示 | [examples/0to1-demo/README.md](examples/0to1-demo/README.md) |
-| 参与维护、改契约、跑评测 | [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/README.md](docs/README.md) |
-| 看 v3.0.0 变更清单、验证结果与剩余风险 | [docs/reports/sdlc-skills-v3.0.0-release-report.md](docs/reports/sdlc-skills-v3.0.0-release-report.md) |
-| 看 2.1.0 落实与验证证据 | [docs/reports/archive/sdlc-skills-v2.1.0-implementation-report.md](docs/reports/archive/sdlc-skills-v2.1.0-implementation-report.md) |
+| 5 分钟安装并跑通 0→1 | [docs/user-guide/quickstart.md](docs/user-guide/quickstart.md) |
+| 查命令、参数、退出码与常见 rule_id | [docs/user-guide/cli-reference.md](docs/user-guide/cli-reference.md) |
+| 理解目标架构与扩展方式 | [docs/architecture.md](docs/architecture.md) |
+| 维护、构建、测试与零漂移检查 | [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/maintainers.md](docs/maintainers.md) |
+| 看版本变更记录 | [CHANGELOG.md](CHANGELOG.md) |
+| 查文档地图 | [docs/README.md](docs/README.md) |
 
-参数全集以命令行帮助输出为准；文档只收录常用与关键参数。
-
-## 30 秒版本
-
-四步：装技能包 → 初始化项目 kit → 在项目内验证 → 按角色装最小技能包。
+## 30 秒安装
 
 ```powershell
-# 1) 安装技能包
 pwsh -NoProfile -File install.ps1 -Force
-# 2) 初始化项目 kit（已有项目先备份，使用 -Action upgrade）
 pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action init -ProjectRoot <你的项目>
-# 3) 在项目内验证安装（bundle 以 cwd/--repo-root 定位项目；全新项目无受管文档时 check 按设计 exit 2 GATE-ENV-NO-DOCS）
 Push-Location <你的项目>
-node docs/00-governance/scripts/sdlc-gate.cjs --version --json
-# 创建首份受管文档后，按文档校验：
-node docs/00-governance/scripts/sdlc-gate.cjs lint --path <文档路径>
+node docs/00-governance/scripts/sdlc-gate.cjs version --json
+node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G0
 Pop-Location
-# 4) 按角色安装最小技能包（示例：R6 开发实现负责人）
-pwsh -NoProfile -File scripts/install-role-bundle.ps1 -Role R6 -TargetDir D:\tmp\sdlc-role-R6
 ```
 
-## 核心边界
+- `install.ps1`：安装 16 个 `sdlc-` 技能到 `~/.agents/skills`（`-Target` 可改目录，`-Check` 只读校验，`-Force` 备份覆盖）。
+- `install-kit.ps1`：支持 `-Action init|check|upgrade` 与 `-Json`；初始化模板、规范、契约副本、门禁与 `.sdlc/constitution.yaml` 基线。
+- 无需配置人员名单、角色、公钥或任何流程审批项。
 
-完整边界以 [docs/user-guide/adoption-boundaries.md](docs/user-guide/adoption-boundaries.md) 为准；本页只列 5 条。
+## 核心设计
 
-1. **角色与权限**：唯一事实源是 `contracts/roles/permissions.json`。
-   越权启动在写盘前拒绝（`ROLE-UNAUTHORIZED-SKILL` / `ROLE-SIGNER-NOT-ALLOWED`）。
-2. **评审与签发**：作者自检不等于独立评审。签发类由非作者人类 `approve`；非签发类（DELIVERY/TC/BUG/CR）由非作者人类签终审卡。Agent 不能签发。
-3. **阶段与证据**：G0–G8 阶段门 + handoff 哈希交接。JUnit 归档 `.sdlc/evidence/*.xml`，仅 XML 自报 provenance，非密码学证明。
-4. **例外与可读性**：例外须 R10 人类签名并绑定补偿任务哈希。可读性按 RD-01…RD-12 与 12 维语义评审。
-5. **返工与版本**：返工 `R=W/H`，无 measured 基线不得宣称 1/100。
-   `templateVersion=v2.1` 未变，既有文档继续有效；`migrate --to v3` 仍只提供 dry-run（writer 计划 v3.1）。
+- **单一模式**：交付物不删减，21 类文档模板与 G0–G8 阶段产出完整保留。
+- **人类只触发 skill**：人类提供业务信息与决策；所有脚本、门禁与修复循环由 skill / Agent 自动执行。
+- **门禁只查结果正确性**：内容完整性、编号与引用一致、AC 可测、追溯与切片新鲜、API/DB/UIUX 规范、安全扫描、JUnit 证据。
+- **轻量自动独立 Critic**：技能自动派生只读、全新上下文的 Critic 子会话审查交付物与代码，只找正确性问题；阻断问题修复后复检，无签名、卡片或人工派发。
+- **轻量 kit**：只保留模板、17 份工程规范、契约副本、自包含门禁 `sdlc-gate.cjs` 与追溯矩阵基线。
 
-## 目录与文档
+## v4.0.0 破坏性变更
 
-先看 [docs/README.md](docs/README.md) 的完整文档地图；升级与兼容说明见 [CHANGELOG.md](CHANGELOG.md) 与迁移文档。
+- 单一模式：不设分档、最小团队、角色权限、签批/终审卡/签名、交接与租约、例外/审计、试点与推广等流程机制；不再生成角色、执行器或审计配置及状态目录。
+- 结果正确性门禁保留 `version`、`lint`、`docpack`、`trace`、`stage-check`、`review` 6 组命令；其余流程命令已删除，调用返回 exit 2。
+- 版本升级为 `4.0.0` / 模板 `v4.0`；保留 21 类文档模板与 G0–G8 阶段产出，模板与技能清除流程字段。
+- 不提供旧版迁移、兼容层或自动状态迁移工具；v4 为不兼容重构版本。
 
-| 目录 | 内容 |
+## 保留的 gate 命令
+
+统一入口：`node docs/00-governance/scripts/sdlc-gate.cjs`。
+
+| 命令 | 用途 |
 |---|---|
-| `contracts/` | 单一事实源（角色权限、文档契约、错误码） |
-| `tools/gate/` | 门禁实现与测试 |
-| `sdlc-install/` | 安装器与项目 kit |
+| `version [--json]` | 输出 pack / kit / 模板版本（`--version --json` 为等价别名） |
+| `lint [--path <文档>...] [--repo-root <dir>] [--json]` | 文档结构、契约、安全与需求分层检查 |
+| `docpack build\|refresh\|verify --path <TASK> \| --task <TASK编号>` | 任务包上游切片生成与校验 |
+| `trace --repo-root <dir> \| --junit <xml> [--json]` | 追溯矩阵、覆盖与测试证据校验 |
+| `stage-check --phase G0..G8 [--task <TASK编号>]` | 阶段产出完整性与正确性核对 |
+| `review pack --file <文档>` / `review submit --file <文档> --report <critic-report.json>` | 自动独立 Critic 评审材料与结果校验 |
+
+其余流程化命令已全部删除，调用返回 exit 2。
+详见 [cli-reference.md](docs/user-guide/cli-reference.md)。
+
+## 目录
+
+| 路径 | 内容 |
+|---|---|
+| `contracts/` | 单一事实源：文档类型/章节规范/编号、API/DB/UIUX/安全、阶段产出与规则注册 |
+| `tools/codegen/` | 由契约生成 21 份模板、16 份 `SKILL.md` 与 kit 版本元数据 |
+| `tools/gate/` | 门禁 TypeScript 源码、构建脚本与测试 |
+| `sdlc-install/` | 项目 kit 快照、`kit-policy.json` 与 `install-kit.ps1` |
 | `sdlc-*/` | 16 个技能 |
-| `evals/` | Golden 与 v2.1 评测 |
-| `examples/0to1-demo/`、`adapters/`、`docs/` | 演示、工具适配、文档 |
+| `scripts/` | 开发验证与一致性脚本（verify-all、verify-kit、test-pack、check-docs 等） |
+| `docs/` | 用户指南、架构与维护文档 |

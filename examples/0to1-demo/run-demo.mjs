@@ -1,48 +1,90 @@
 #!/usr/bin/env node
-/**
- * 工具无关的 sdlc-skills 0→1 能力演示（不调用任何特定 Agent 工具）。
- * 只在系统临时目录创建沙箱，演示结束后自动清理。
- */
+// v4 0→1 端到端示例：单人 + 多 Agent 同模式，无角色、无签批、无流程配置。
+// 在系统临时目录用真实 install-kit.ps1 init 建立项目，渲染 21 类 v4 模板样例，
+// 走通 lint / docpack / trace / review / stage-check G0–G8，并验证错误结果会被拦截。
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { initKitSandbox, writeFileEnsured, runCli, LIB } from '../../tools/gate/test/helpers/fixtures.mjs';
+import {
+  OPENAPI_REL, cleanupTemp, cloneProject, createCleanProject, frontmatterKeys, removeFile, runGate,
+  submitReport, makeCriticReport, packReview,
+} from '../../tools/gate/test/helpers/sandbox.mjs';
 
-const root = initKitSandbox({ prefix: 'sdlc-demo-0to1-' });
-const out = [];
-const step = (title, detail) => { out.push(`\n## ${title}\n${detail}`); };
+const FORBIDDEN_FM_KEYS = new Set([
+  'status', 'review', 'approval', 'signature', 'signer', 'author', 'reviewer',
+  'review_mode', 'review_decision', 'reviewer_kind', 'review_round', 'approval_status', 'handoff', 'lease',
+]);
 
-// 1) 角色启动边界：R1 可启动需求技能，R1 启动实现技能被拒绝
-const okStart = LIB.authorizeSkillStart({ repoRoot: root, skill: 'sdlc-to-requirements', role: 'R1' });
-const deniedStart = LIB.authorizeSkillStart({ repoRoot: root, skill: 'sdlc-implement', role: 'R1' });
-step('1. 角色仅执行对应 skill 启动任务', `- R1 启动 sdlc-to-requirements：${okStart.ok ? 'ALLOW' : 'DENY ' + okStart.rule_id}\n- R1 启动 sdlc-implement：${deniedStart.ok ? 'ALLOW' : 'DENY ' + deniedStart.rule_id + ' — ' + deniedStart.message}`);
+let passed = 0;
+function check(cond, label) {
+  assert.ok(cond, label);
+  passed++;
+  console.log(`[PASS] ${label}`);
+}
 
-// 2) 独立评审编排能力探测（无 runner 时 stop-and-prompt，不擅自派发）
-const cap = runCli(root, ['runners', 'capability']);
-step('2. 评审派发能力探测（工具无关）', `- 默认 runner 能力：${cap.json?.mode || cap.json?.dispatch_mode || cap.json?.default_mode || '(无已验证自动派发 runner)'}\n- 规则：支持子 Agent 派发才自动评审，否则停下输出评审 prompt 交人类派发，主 Agent 整改后人类终审`);
+let project = null;
+let negative = null;
+try {
+  console.log('=== sdlc-skills v4.0 0→1 示例（临时沙箱，无角色/无签批） ===');
+  project = createCleanProject({ prefix: 'sdlc-demo-' });
+  const { root, docs } = project;
 
-// 3) 语义 converge：任务声明完成但实现含 TODO 且缺测试 → 输出缺口 + append-only 修复任务
-const taskRel = 'docs/tasks/TASK-DEMO-01-checkout.md';
-writeFileEnsured(path.join(root, taskRel), [
-  '---', 'code: TASK-DEMO-01', 'status: draft', 'template_version: v2.1', 'title: 结算金额校验（演示）', 'write_scope:', '  - "src/**"', '  - "tests/**"', '---', '',
-  '# 结算金额校验（演示）', '',
-  '## 完成判据', '', '- [x] 金额以最小货币单位（分）BIGINT 存储', '- [ ] 金额溢出校验并补充自动化测试', '',
-].join('\n'));
-writeFileEnsured(path.join(root, 'src/checkout.ts'), 'export function pay(amount: number) {\n  // TODO: 溢出校验尚未实现\n  return amount;\n}\n');
-const conv = runCli(root, ['converge', '--file', taskRel, '--files', 'src/checkout.ts']);
-step('3. 语义收敛审计（missing/partial/contradicts/unrequested）', `- ok=${conv.json?.ok} 缺口数=${conv.json?.gap_count}\n- 缺口类别：${(conv.json?.gaps || []).map(g => `${g.class}:${g.item}`).join('；')}\n- 自动生成的 append-only 修复任务：${(conv.json?.repair_tasks || []).join(', ')}`);
+  check(Object.keys(docs).length === 21, 'install-kit init 后按 v4 模板生成 21 类文档');
+  check(fs.existsSync(path.join(root, OPENAPI_REL)), 'API 文档绑定同目录 OpenAPI 3.1 契约');
+  check(fs.existsSync(path.join(root, '.sdlc', 'constitution.yaml')), 'G0 基线 .sdlc/constitution.yaml 已生成');
+  check(!fs.existsSync(path.join(root, '.sdlc', 'actors.yaml')) && !fs.existsSync(path.join(root, '.sdlc', 'owners.yaml')),
+    '项目不存在 actors/owners/roles 等角色配置文件');
 
-// 4) 返工指标：事件流折叠，无基线时不宣称 100×
-const now = new Date().toISOString();
-LIB.appendReworkEvent({ repoRoot: root, event: { handoff_id: 'HO-DEMO-1', outcome: 'accepted', created_at: now } });
-LIB.appendReworkEvent({ repoRoot: root, event: { handoff_id: 'HO-DEMO-1', outcome: 'reworked', rework_reason_code: 'missing_test', created_at: now, phase: 'G5', role: 'R6' } });
-const rework = LIB.computeReworkMetrics({ repoRoot: root });
-step('4. 返工率/FPY/LPH 指标口径', `- H=${rework.observed?.H} W=${rework.observed?.W} R_post=${rework.observed?.R_post} FPY=${rework.observed?.FPY} LPH=${rework.observed?.LPH}\n- 100× 宣称：${rework.claim_status || 'not_supported（缺少冻结基线或样本不足）'}`);
+  const lint = runGate(root, ['lint']);
+  check(lint.code === 0 && lint.json.checkedCount === 21 && lint.json.findings.length === 0, 'lint 检查全部 21 类文档通过（0 error）');
 
-// 5) v3 迁移就绪预演：只读、不写盘
-const mig = runCli(root, ['migrate', '--to', 'v3', '--dry-run']);
-step('5. v3 迁移就绪预演（只读）', `- dryRun=${mig.json?.dryRun} target=${mig.json?.targetVersion} executable=${mig.json?.v3Readiness?.executable}\n- 备份命令：${mig.json?.v3Readiness?.backupCommand}\n- 回滚步骤数：${(mig.json?.v3Readiness?.rollbackSteps || []).length}`);
+  const dpVerify = runGate(root, ['docpack', 'verify', '--task', 'TASK-AUTH-02-01']);
+  check(dpVerify.code === 0 && dpVerify.json.findings.length === 0, 'docpack verify：TASK §2 引用与 §3 生成区切片一致');
 
-console.log('# sdlc-skills 0→1 工具无关演示结果\n' + out.join('\n'));
-const failed = !okStart.ok || deniedStart.ok || !conv.json || conv.json.ok || !conv.json.repair_tasks?.length || !rework.observed || rework.observed.H !== 1 || rework.observed.W !== 1 || mig.json?.v3Readiness?.executable !== false;
-if (failed) { console.error('\n[DEMO FAILED] 演示断言未通过'); process.exit(1); }
-console.log('\n[DEMO PASS] 角色隔离、评审编排、语义收敛、返工指标与 v3 迁移预演全部符合预期。');
+  const trace = runGate(root, ['trace', '--junit', '.sdlc/evidence/junit.xml']);
+  check(trace.code === 0 && trace.json.findings.length === 0, 'trace：矩阵 17 项齐全、AC↔TC↔JUnit 证据一致');
+
+  const pack = packReview(root, docs.DELIVERY);
+  check(pack.code === 0 && /^sha256:[0-9a-f]{64}$/.test(pack.json.target_hash) && pack.json.dimensions.length === 6,
+    'review pack 输出目标哈希与 6 个独立 Critic 审查维度');
+  const review = submitReport(root, docs.DELIVERY, makeCriticReport(pack.json), 'demo-critic-pass.json');
+  check(review.code === 0 && review.json.verdict === 'pass' && review.json.blocking_count === 0,
+    'review submit 校验并记录 critic-result/v1 通过结果');
+
+  for (const phase of ['G0', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8']) {
+    const r = runGate(root, ['stage-check', '--phase', phase]);
+    check(r.code === 0, `stage-check --phase ${phase} 通过`);
+  }
+
+  const banned = [];
+  for (const rel of Object.values(docs)) {
+    for (const k of frontmatterKeys(fs.readFileSync(path.join(root, rel), 'utf8'))) {
+      if (FORBIDDEN_FM_KEYS.has(k)) banned.push(`${rel}:${k}`);
+    }
+  }
+  check(banned.length === 0, '21 类文档 frontmatter 无 status/review/approval/signature 等流程字段');
+
+  // 负向证明：错误结果必须被对应规则拦截
+  negative = cloneProject(project, 'sdlc-demo-neg-');
+  const featAbs = path.join(negative.root, negative.docs.FEAT);
+  const featRaw = fs.readFileSync(featAbs, 'utf8');
+  const mutated = featRaw.replace('返回业务结果码 0', '返回正常结果');
+  check(mutated !== featRaw, '负向样例可构造（AC 预期结果改为模糊词）');
+  fs.writeFileSync(featAbs, mutated, 'utf8');
+  const badLint = runGate(negative.root, ['lint', '--path', negative.docs.FEAT]);
+  check(badLint.code === 1 && badLint.json.findings.some((f) => f.rule_id === 'LINT-AC-TESTABLE'),
+    '错误 AC（模糊词“正常”）被 LINT-AC-TESTABLE 拦截（exit 1）');
+
+  removeFile(negative.root, negative.docs.REVIEW);
+  const badG8 = runGate(negative.root, ['stage-check', '--phase', 'G8']);
+  check(badG8.code === 1 && badG8.json.findings.some((f) => f.rule_id === 'STAGE-CHECK-GATE'),
+    '缺少 G8 交付物被 STAGE-CHECK-GATE 拦截（exit 1）');
+
+  console.log(`[DEMO PASS] ${passed} 项断言全部通过（单人 + 多 Agent 同模式；无角色、无签批、无签名）`);
+} catch (err) {
+  console.error(`[DEMO FAIL] ${err && err.stack ? err.stack : err}`);
+  process.exitCode = 1;
+} finally {
+  if (negative) cleanupTemp(negative.root);
+  if (project) cleanupTemp(project.root);
+}

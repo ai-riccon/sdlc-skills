@@ -1,24 +1,15 @@
 {
   "name": "@sdlc-skills/gate",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
-  "description": "Deterministic Markdown AST, OpenAPI, traceability, task-pack and approval gate engine for sdlc-skills",
+  "description": "结果正确性门禁引擎（文档 lint、docpack、JUnit/trace、阶段检查与 Critic 结果校验）",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
-    "test:unit": "node --test --test-concurrency=1 test/unit.test.mjs test/contract.test.mjs",
-    "test:contract": "node --test --test-concurrency=1 test/contract.test.mjs",
-    "test:e2e": "npm run build && node --test --test-concurrency=1 test/e2e.test.mjs",
-    "test:mutation": "npm run build && node test/mutation.mjs",
-    "test:golden": "node ../../evals/run-golden-eval.mjs && node ../../evals/run-v21-eval.mjs",
-    "test:v21-eval": "node ../../evals/run-v21-eval.mjs",
-    "test:pack": "pwsh -NoProfile -File ../../scripts/test-pack.ps1",
-    "verify:kit": "pwsh -NoProfile -File ../../scripts/verify-kit.ps1",
-    "verify:supply-chain": "npm run build && node ../../scripts/verify-supply-chain.mjs"
+    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs"
   },
   "dependencies": {
     "ajv": "^8.17.1",

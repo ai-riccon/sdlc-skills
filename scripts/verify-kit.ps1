@@ -1,216 +1,198 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-技能包自检：kit 快照与本仓库 docs/ 是否一致、manifest 与目录/技能头是否一致。
+  v4.0 kit 快照自检（只读，exit 0/1）。
 
 .DESCRIPTION
-开发期校验脚本，只读。检查：
-  1. manifest.yaml 与 kit-policy.json 的版本一致
-  2. manifest 列出的技能目录均存在且 SKILL.md 的 name 与目录名一致
-  3. kit 快照中的 docs/** 与本仓库 docs/** 哈希一致（README.md 为 kit 种子豁免），并反向检查仓库受管文件均已同步进 kit
-  4. kit 快照清单数量：规范库 .md 18 个（17 份规范 + AGENTS.md 索引）、模板 21 份、脚本 7 个
+  校验单一事实源与 kit 快照一致、无旧流程资产残留：
+  1. 版本：contracts/meta.json = manifest.yaml = kit-policy.json = package.json = 4.0.0，templateVersion = v4.0
+  2. 技能：manifest 列出 16 个 sdlc-* 技能，SKILL.md < 6144B，frontmatter name/description/version 正确
+  3. kit 模板：21 份模板 + README.md，模板 template_version = v4.0
+  4. kit 规范：17 份规范 + AGENTS.md（共 18 个 .md）
+  5. kit 脚本：仅 sdlc-gate.cjs（无旧 .ps1 包装/sdlc-context.cjs）
+  6. 旧流程文件（governance-seeds/ownership-matrix/ssot-rules/error-codes/review-prompt 等）不存在
+  7. kit/contracts 与仓库 contracts 镜像一致（sync-kit-contracts.mjs --check）
+  8. Codegen 零漂移与 types/section-specs 逐节对应
 
 .EXAMPLE
-pwsh sdlc-skills/scripts/verify-kit.ps1
+  pwsh -NoProfile -File scripts/verify-kit.ps1
 #>
 [CmdletBinding()]
 param()
 
 $ErrorActionPreference = 'Stop'
+try {
+    [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+} catch { }
+
 $PackRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$RepoRoot = (Resolve-Path -LiteralPath (Join-Path $PackRoot '..')).Path
 $KitRoot = Join-Path $PackRoot 'sdlc-install/assets/kit'
 $PolicyPath = Join-Path $PackRoot 'sdlc-install/assets/kit-policy.json'
 $ManifestPath = Join-Path $PackRoot 'manifest.yaml'
+$MetaPath = Join-Path $PackRoot 'contracts/meta.json'
+$TypesPath = Join-Path $PackRoot 'contracts/docs/types.json'
+$SpecsPath = Join-Path $PackRoot 'contracts/docs/section-specs.json'
+$PkgPath = Join-Path $PackRoot 'tools/gate/package.json'
 
-$fail = New-Object System.Collections.Generic.List[string]
-function Fail { param([string]$m) $fail.Add($m); Write-Output "[FAIL] $m" }
+$fail = [System.Collections.Generic.List[string]]::new()
+function Fail { param([string]$m) $fail.Add($m) | Out-Null; Write-Output "[FAIL] $m" }
 function Pass { param([string]$m) Write-Output "[OK] $m" }
+function Read-Json { param([string]$p) return (Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable) }
+function Get-Text { param([string]$p) return [System.IO.File]::ReadAllText($p, [System.Text.UTF8Encoding]::new($false)) }
+function Rel-Kit { param([string]$p) return ($p.Substring($KitRoot.TrimEnd('\', '/').Length + 1) -replace '\\', '/') }
 
-function Get-Sha256 {
-    param([string]$Path)
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    try { return (([System.BitConverter]::ToString($sha.ComputeHash([System.IO.File]::ReadAllBytes($Path))) -replace '-', '').ToLowerInvariant()) }
-    finally { $sha.Dispose() }
-}
+# ---------- 1. 版本一致性 ----------
+$meta = Read-Json $MetaPath
+$policy = Read-Json $PolicyPath
+$pkg = Read-Json $PkgPath
+$manifestText = Get-Text $ManifestPath
+$mVer = if ($manifestText -match '(?m)^version:\s*"([^"]+)"') { $Matches[1] } else { '' }
+$mKitVer = if ($manifestText -match '(?m)^kitVersion:\s*"([^"]+)"') { $Matches[1] } else { '' }
+if ([string]$meta.packVersion -ne '4.0.0' -or [string]$meta.kitVersion -ne '4.0.0' -or [string]$meta.templateVersion -ne 'v4.0') {
+    Fail "contracts/meta.json 版本异常：pack=$($meta.packVersion) kit=$($meta.kitVersion) template=$($meta.templateVersion)（期望 4.0.0 / 4.0.0 / v4.0）"
+} else { Pass "contracts/meta.json 版本：pack 4.0.0 / kit 4.0.0 / template v4.0" }
+if ($mVer -ne [string]$meta.packVersion -or $mKitVer -ne [string]$meta.kitVersion) {
+    Fail "manifest.yaml 版本不一致：version=$mVer kitVersion=$mKitVer"
+} else { Pass "manifest.yaml 版本与 meta.json 一致" }
+if ([string]$policy.packVersion -ne [string]$meta.packVersion -or [string]$policy.kitVersion -ne [string]$meta.kitVersion -or [string]$policy.templateVersion -ne [string]$meta.templateVersion) {
+    Fail "kit-policy.json 版本不一致：$($policy.packVersion)/$($policy.kitVersion)/$($policy.templateVersion)"
+} else { Pass "kit-policy.json 版本与 meta.json 一致（templateVersion=$($policy.templateVersion)）" }
+if ([string]$pkg.version -ne [string]$meta.packVersion) { Fail "tools/gate/package.json version=$($pkg.version) 与 packVersion 不一致" } else { Pass "tools/gate/package.json version 与 packVersion 一致" }
 
-# manifest
-$manifestText = Get-Content -LiteralPath $ManifestPath -Raw -Encoding UTF8
-$ver = if ($manifestText -match '(?m)^version:\s*"?([^"\r\n]+)"?') { $Matches[1].Trim() } else { '' }
-$kitVer = if ($manifestText -match '(?m)^kitVersion:\s*"?([^"\r\n]+)"?') { $Matches[1].Trim() } else { '' }
+# ---------- 2. 16 个技能 ----------
 $skillsBlock = [regex]::Match($manifestText, '(?ms)^skills:\s*\r?\n((?:\s*-\s*.+\r?\n?)+)').Groups[1].Value
-$skills = @([regex]::Matches($skillsBlock, '(?m)^\s*-\s*([^\r\n#]+)') | ForEach-Object { $_.Groups[1].Value.Trim() })
-
-$policy = Get-Content -LiteralPath $PolicyPath -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
-if ($ver -ne [string]$policy['packVersion']) { Fail "manifest version=$ver 与 kit-policy packVersion=$($policy['packVersion']) 不一致" } else { Pass "版本一致：pack $ver" }
-if ($kitVer -ne [string]$policy['kitVersion']) { Fail "manifest kitVersion=$kitVer 与 kit-policy kitVersion=$($policy['kitVersion']) 不一致" } else { Pass "kit 版本一致：$kitVer" }
-
-# skills
-if ($skills.Count -eq 0) { Fail 'manifest.yaml 未列出 skills' }
+$skills = @([regex]::Matches($skillsBlock, '(?m)^\s*-\s*([a-z0-9-]+)\s*$') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+if ($skills.Count -ne 16) { Fail "manifest.yaml 应声明 16 个技能，实际 $($skills.Count)" } else { Pass "manifest.yaml 声明 16 个技能（全部 sdlc- 前缀）" }
 foreach ($s in $skills) {
-    $dir = Join-Path $PackRoot $s
-    $skillMd = Join-Path $dir 'SKILL.md'
-    if (-not (Test-Path -LiteralPath $skillMd -PathType Leaf)) { Fail "技能缺少 SKILL.md：$s"; continue }
-    $headLines = @(Get-Content -LiteralPath $skillMd -Encoding UTF8 -TotalCount 12)
-    if ($headLines.Count -lt 4 -or $headLines[0].Trim() -ne '---') {
-        Fail "技能 $s 的 SKILL.md frontmatter 格式不合法：首行必须为 ---"
-        continue
-    }
-    $endIdx = -1
-    for ($i = 1; $i -lt $headLines.Count; $i++) { if ($headLines[$i].Trim() -eq '---') { $endIdx = $i; break } }
-    if ($endIdx -lt 0) { Fail "技能 $s 的 SKILL.md frontmatter 缺少结束分隔符 ---"; continue }
-    $head = ($headLines[1..($endIdx - 1)]) -join "`n"
-    if ($head -notmatch "(?m)^name:\s*$([regex]::Escape($s))\s*$") { Fail "技能 $s 的 frontmatter name 与目录名不一致" }
-    if ($head -notmatch '(?m)^description:\s*\S') { Fail "技能 $s 缺少 frontmatter description" }
+    if ($s -notmatch '^sdlc-[a-z0-9-]+$') { Fail "技能名缺少 sdlc- 前缀：$s"; continue }
+    $skillPath = Join-Path $PackRoot "$s/SKILL.md"
+    if (-not (Test-Path -LiteralPath $skillPath -PathType Leaf)) { Fail "缺少技能文件：$s/SKILL.md"; continue }
+    $bytes = (Get-Item -LiteralPath $skillPath).Length
+    if ($bytes -ge 6144) { Fail "$s/SKILL.md 体积 $bytes 字节，必须 < 6144" }
+    $txt = Get-Text $skillPath
+    if (-not $txt.StartsWith('---')) { Fail "$s/SKILL.md frontmatter 首行必须为 ---"; continue }
+    $end = $txt.IndexOf("`n---", 3)
+    if ($end -lt 0) { Fail "$s/SKILL.md frontmatter 缺少结束 ---"; continue }
+    $head = $txt.Substring(0, $end)
+    if ($head -notmatch "(?m)^name:\s*$([regex]::Escape($s))\s*$") { Fail "$s/SKILL.md frontmatter name 与目录名不一致" }
+    if ($head -notmatch '(?m)^description:\s*\S') { Fail "$s/SKILL.md frontmatter 缺少 description" }
+    if ($head -notmatch "(?m)^version:\s*`"?$([regex]::Escape([string]$meta.packVersion))`"?\s*$") { Fail "$s/SKILL.md frontmatter version 必须为 $($meta.packVersion)" }
 }
-$actualSkillDirs = @(Get-ChildItem -LiteralPath $PackRoot -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf } | ForEach-Object { $_.Name })
-foreach ($d in $actualSkillDirs) { if ($skills -notcontains $d) { Fail "技能目录未在 manifest.yaml 登记：$d" } }
-foreach ($s in $skills) {
-    if ($s -notmatch '^sdlc-[a-z0-9-]+$') { Fail "技能名必须带 sdlc- 前缀（防同名冲突）：$s" }
+$actualSkillDirs = @(Get-ChildItem -LiteralPath $PackRoot -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf } | ForEach-Object { $_.Name } | Sort-Object -Unique)
+$unregistered = @($actualSkillDirs | Where-Object { $skills -notcontains $_ })
+$missingDirs = @($skills | Where-Object { $actualSkillDirs -notcontains $_ })
+if ($unregistered.Count -gt 0) { Fail "存在未在 manifest 登记的 SKILL.md 目录：$($unregistered -join ', ')" }
+if ($missingDirs.Count -gt 0) { Fail "manifest 技能目录缺失：$($missingDirs -join ', ')" }
+if ($unregistered.Count -eq 0 -and $missingDirs.Count -eq 0 -and $skills.Count -eq 16) { Pass "技能目录与 manifest 一一对应（16 个），SKILL.md 均 < 6144B 且 frontmatter version=$($meta.packVersion)" }
+foreach ($legacy in @('grilling', 'test-driven-development')) {
+    if (Test-Path -LiteralPath (Join-Path $PackRoot $legacy)) { Fail "仓库根不应存在未加前缀的旧技能目录：$legacy" }
 }
-foreach ($req in @('sdlc-grilling', 'sdlc-test-driven-development')) {
-    if ($skills -notcontains $req) { Fail "manifest 缺少内置技能：$req" }
-}
-if (-not (Test-Path -LiteralPath (Join-Path $PackRoot 'sdlc-test-driven-development/writing-good-tests.md') -PathType Leaf)) { Fail 'sdlc-test-driven-development 缺少 writing-good-tests.md' }
-foreach ($legacyDir in @('grilling', 'test-driven-development')) {
-    if (Test-Path -LiteralPath (Join-Path $PackRoot $legacyDir)) { Fail "仓库根目录不应再存在未加前缀的旧技能目录：$legacyDir" }
-}
-if ($skills.Count -gt 0) { Pass "技能目录与 manifest 对应：$($skills.Count) 个（全部 sdlc- 前缀，含内置 sdlc-grilling、sdlc-test-driven-development）" }
 
-# kit counts
-$stdCount = @(Get-ChildItem -LiteralPath (Join-Path $KitRoot 'docs/standards') -File -Filter '*.md' -ErrorAction SilentlyContinue).Count
-$tplCount = @(Get-ChildItem -LiteralPath (Join-Path $KitRoot 'docs/00-governance/templates') -File -Filter '*template.md' -ErrorAction SilentlyContinue).Count
-$scriptCount = @(Get-ChildItem -LiteralPath (Join-Path $KitRoot 'docs/00-governance/scripts') -File -Filter '*.ps1' -ErrorAction SilentlyContinue).Count
-if ($stdCount -ne 18) { Fail "kit 规范库 .md 数量应为 18（17 份规范 + AGENTS.md 索引），实际 $stdCount" } else { Pass 'kit 规范库 .md 18 个（17 份规范 + AGENTS.md 索引）' }
-if ($tplCount -ne 21) { Fail "kit 模板数量应为 21，实际 $tplCount" } else { Pass 'kit 模板 21 份' }
-if ($scriptCount -ne 7) { Fail "kit 脚本数量应为 7，实际 $scriptCount" } else { Pass 'kit 脚本 7 个' }
-
-# kit vs repo（开发仓库模式：kit 快照须与上级仓库 docs/ 及 AGENTS.md 镜像一致；独立仓库模式跳过）
-$HasExternalRepo = (Test-Path -LiteralPath (Join-Path $RepoRoot 'AGENTS.md') -PathType Leaf) -and
-    (Test-Path -LiteralPath (Join-Path $RepoRoot 'docs\00-governance\templates') -PathType Container)
-$kitPrefixLen = $KitRoot.TrimEnd('\', '/').Length + 1
-if ($HasExternalRepo) {
-    $diff = 0; $checked = 0
-    foreach ($f in Get-ChildItem -LiteralPath $KitRoot -Recurse -File -Force) {
-        $rel = ($f.FullName.Substring($kitPrefixLen) -replace '\\', '/')
-        if ($rel -eq 'README.md') { continue }  # kit 种子文件，允许与仓库根 README 不同
-        $repoFile = Join-Path $RepoRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-        if (-not (Test-Path -LiteralPath $repoFile -PathType Leaf)) { Fail "kit 文件在仓库中不存在：$rel"; $diff++; continue }
-        $checked++
-        if ((Get-Sha256 $f.FullName) -ne (Get-Sha256 $repoFile)) { Fail "kit 快照与仓库不一致：$rel"; $diff++ }
-    }
-    if ($diff -eq 0) { Pass "kit 快照与仓库 docs/ 及 AGENTS.md 一致（比对 $checked 个文件）" }
-
-    # repo -> kit 反向覆盖检查：仓库受管文件不得遗漏同步
-    $managedRepoFiles = [System.Collections.Generic.List[string]]::new()
-    foreach ($rel in @('AGENTS.md', 'docs/README.md', 'docs/00-governance/design-decisions.md', 'docs/00-governance/ownership-matrix.md', 'docs/00-governance/ssot-rules.md', 'docs/00-governance/traceability-matrix.md')) {
-        $full = Join-Path $RepoRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-        if (Test-Path -LiteralPath $full -PathType Leaf) { $managedRepoFiles.Add($full) }
-        else { Fail "仓库缺少受管文件：$rel" }
-    }
-    foreach ($relDir in @('docs/00-governance/templates', 'docs/00-governance/scripts', 'docs/standards', 'docs/examples')) {
-        $dir = Join-Path $RepoRoot ($relDir -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-        if (Test-Path -LiteralPath $dir -PathType Container) {
-            foreach ($f in Get-ChildItem -LiteralPath $dir -Recurse -File -Force) { $managedRepoFiles.Add($f.FullName) }
-        }
-        else { Fail "仓库缺少受管目录：$relDir" }
-    }
-    $reverseMissing = 0; $reverseChecked = 0
-    foreach ($rf in $managedRepoFiles) {
-        $rel = ([System.IO.Path]::GetRelativePath($RepoRoot, $rf) -replace '\\', '/')
-        $kitFile = Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-        $reverseChecked++
-        if (-not (Test-Path -LiteralPath $kitFile -PathType Leaf)) {
-            Fail "仓库受管文件未同步进 kit：$rel"
-            $reverseMissing++
-        }
-    }
-    if ($reverseMissing -eq 0) { Pass "仓库受管文件均已纳入 kit 反向校验（检查 $reverseChecked 个文件）" }
+# ---------- 3. kit 模板 21 + README ----------
+$types = Read-Json $TypesPath
+$typeKeys = @($types.types.Keys)
+if ($typeKeys.Count -ne 21) { Fail "contracts/docs/types.json 文档类型应为 21，实际 $($typeKeys.Count)" }
+$expectedTemplates = @($typeKeys | ForEach-Object { [string]$types.types[$_].template } | Sort-Object -Unique)
+$kitTplDir = Join-Path $KitRoot 'docs/00-governance/templates'
+$actualTplMd = @(Get-ChildItem -LiteralPath $kitTplDir -File -Filter '*.md' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Sort-Object)
+$expectedTplAll = @(($expectedTemplates + @('README.md')) | Sort-Object -Unique)
+if ($expectedTemplates.Count -ne 21) { Fail "types.json 模板数应为 21，实际 $($expectedTemplates.Count)" }
+$tplMissing = @($expectedTplAll | Where-Object { $actualTplMd -notcontains $_ })
+$tplExtra = @($actualTplMd | Where-Object { $expectedTplAll -notcontains $_ })
+if ($tplMissing.Count -gt 0) { Fail "kit 模板缺失：$($tplMissing -join ', ')" }
+if ($tplExtra.Count -gt 0) { Fail "kit 模板目录存在多余 .md：$($tplExtra -join ', ')" }
+if ($tplMissing.Count -eq 0 -and $tplExtra.Count -eq 0) { Pass "kit 模板 21 份 + README.md（无多余/缺失）" }
+$badVer = @()
+foreach ($t in $expectedTemplates) {
+    $tp = Join-Path $kitTplDir $t
+    if (-not (Test-Path -LiteralPath $tp -PathType Leaf)) { continue }
+    $raw = Get-Text $tp
+    if ($raw -notmatch "(?m)^template_version:\s*$([regex]::Escape([string]$meta.templateVersion))\s*$") { $badVer += $t }
 }
-else {
-    Pass '独立仓库模式：kit 快照即唯一事实源（跳过与外部开发仓库的镜像比对）'
-}
-if (-not (Test-Path -LiteralPath (Join-Path $KitRoot 'README.md') -PathType Leaf)) { Fail 'kit 缺少 README.md 种子' }
-foreach ($rel in @('AGENTS.md', 'docs/README.md', 'docs/00-governance/ownership-matrix.md', 'docs/00-governance/ssot-rules.md', 'docs/00-governance/templates/README.md', 'docs/00-governance/scripts/doc-lint.ps1')) {
+if ($badVer.Count -gt 0) { Fail "以下模板 template_version 不是 $($meta.templateVersion)：$($badVer -join ', ')" } else { Pass "21 份模板 template_version 均为 $($meta.templateVersion)" }
+
+# ---------- 4. kit 规范 17 + AGENTS.md ----------
+$stdDir = Join-Path $KitRoot 'docs/standards'
+$stdFiles = @(Get-ChildItem -LiteralPath $stdDir -File -Filter '*.md' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Sort-Object)
+if ($stdFiles.Count -ne 18) { Fail "kit 规范库 .md 应为 18（17 份规范 + AGENTS.md），实际 $($stdFiles.Count)" }
+elseif ($stdFiles -notcontains 'AGENTS.md') { Fail 'kit 规范库缺少 AGENTS.md' }
+else { Pass 'kit 规范库 18 个 .md（17 份规范 + AGENTS.md）' }
+
+# ---------- 5. kit 脚本仅 sdlc-gate.cjs ----------
+$scriptDir = Join-Path $KitRoot 'docs/00-governance/scripts'
+$scriptFiles = @(Get-ChildItem -LiteralPath $scriptDir -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Sort-Object)
+if (($scriptFiles -join ',') -ne 'sdlc-gate.cjs') { Fail "kit scripts 目录必须仅含 sdlc-gate.cjs，实际：$($scriptFiles -join ', ')" }
+else { Pass 'kit scripts 仅含 sdlc-gate.cjs（无旧包装脚本/sdlc-context.cjs）' }
+
+# ---------- 6. kit 核心文件与旧流程文件 ----------
+$mustExist = @(
+    'AGENTS.md', 'README.md', 'docs/README.md', 'docs/00-governance/traceability-matrix.md',
+    'docs/00-governance/templates/README.md', 'docs/00-governance/scripts/sdlc-gate.cjs'
+)
+foreach ($rel in $mustExist) {
     if (-not (Test-Path -LiteralPath (Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)) -PathType Leaf)) { Fail "kit 缺少核心文件：$rel" }
 }
+if ($fail.Count -eq 0) { Pass 'kit 核心文件齐全（AGENTS/README/docs README/矩阵/模板索引/门禁）' }
+$legacyRel = @(
+    'docs/00-governance/governance-seeds',
+    'docs/00-governance/ownership-matrix.md',
+    'docs/00-governance/ssot-rules.md',
+    'docs/00-governance/design-decisions.md',
+    'docs/00-governance/error-codes.yaml',
+    'docs/00-governance/templates/review-prompt.md',
+    'docs/00-governance/scripts/sdlc-context.cjs',
+    'docs/00-governance/scripts/doc-lint.ps1',
+    'docs/00-governance/scripts/doc-inventory.ps1',
+    'docs/00-governance/scripts/check-traceability.ps1',
+    'docs/00-governance/scripts/check-req-layering.ps1',
+    'docs/00-governance/scripts/docpack.ps1',
+    'docs/00-governance/scripts/build-dependency-index.ps1',
+    'docs/00-governance/scripts/sync-standards.ps1',
+    'docs/examples',
+    'contracts/roles',
+    'contracts/cards',
+    'contracts/cards.generated.json',
+    'contracts/context-baselines.json',
+    'contracts/conventions/status-machines.json'
+)
+$legacyFound = @()
+foreach ($rel in $legacyRel) {
+    if (Test-Path -LiteralPath (Join-Path $KitRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar))) { $legacyFound += $rel }
+}
+if ($legacyFound.Count -gt 0) { Fail "kit 残留旧流程文件：$($legacyFound -join ', ')" } else { Pass 'kit 无旧流程资产残留（governance-seeds/ownership-matrix/ssot-rules/error-codes/review-prompt/旧包装脚本等）' }
 
-# policy coverage
-foreach ($prefix in @('contracts/', 'docs/00-governance/templates/', 'docs/00-governance/scripts/', 'docs/standards/')) {
-    if (@($policy['replacePrefixes']) -notcontains $prefix) { Fail "kit-policy 缺少 replacePrefixes：$prefix" }
-}
-foreach ($lf in @($policy['livingFiles'])) {
-    if (-not (Test-Path -LiteralPath (Join-Path $KitRoot ($lf -replace '/', [System.IO.Path]::DirectorySeparatorChar)) -PathType Leaf)) { Fail "kit 缺少活文档种子：$lf" }
-}
-# 只读契约副本随 kit 分发（policy_sha256 / 受保护路径 / 评审角色矩阵在安装项目内可执行）
-$KitContracts = Join-Path $KitRoot 'contracts'
-$RepoContracts = Join-Path $PackRoot 'contracts'
-if (-not (Test-Path -LiteralPath $KitContracts -PathType Container)) { Fail 'kit 缺少 contracts/ 只读副本（kit-policy replacePrefixes 含 contracts/）' }
-elseif (Test-Path -LiteralPath $RepoContracts -PathType Container) {
-    $contractDiff = 0; $contractCount = 0
-    $kitCPrefix = $KitContracts.TrimEnd('\', '/').Length + 1
-    foreach ($f in Get-ChildItem -LiteralPath $KitContracts -Recurse -File -Force) {
-        $rel = $f.FullName.Substring($kitCPrefix) -replace '\\', '/'
-        $repoFile = Join-Path $RepoContracts ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-        $contractCount++
-        if (-not (Test-Path -LiteralPath $repoFile -PathType Leaf)) { Fail "kit/contracts 文件在仓库 contracts/ 不存在：$rel"; $contractDiff++; continue }
-        if ((Get-Sha256 $f.FullName) -ne (Get-Sha256 $repoFile)) { Fail "kit/contracts 与仓库 contracts 不一致：$rel"; $contractDiff++ }
+# ---------- 7. kit/contracts 镜像 ----------
+$syncOut = (& node (Join-Path $PackRoot 'scripts/sync-kit-contracts.mjs') --check 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0) { Fail "kit/contracts 与仓库 contracts 不一致：$($syncOut.Trim())" }
+else { Pass "kit/contracts 与仓库 contracts 镜像一致（$((($syncOut -split "`n") | Select-Object -First 1).Trim())）" }
+
+# ---------- 8. types / section-specs 对应 ----------
+$specs = Read-Json $SpecsPath
+$specKeys = @($specs.types.Keys)
+$missingSpec = @($typeKeys | Where-Object { $specKeys -notcontains $_ })
+$extraSpec = @($specKeys | Where-Object { $typeKeys -notcontains $_ })
+if ($missingSpec.Count -gt 0 -or $extraSpec.Count -gt 0) { Fail "section-specs 与 types 类型集合不一致：缺少=$($missingSpec -join ',') 多余=$($extraSpec -join ',')" }
+else {
+    $secBad = @()
+    foreach ($k in $typeKeys) {
+        $spec = $specs.types[$k]
+        if (-not $spec.ContainsKey('sections') -or $null -eq $spec.sections -or $spec.sections.Count -eq 0) { $secBad += $k; continue }
+        foreach ($h2 in @($types.types[$k].h2)) {
+            if (-not $spec.sections.ContainsKey($h2)) { $secBad += "$k#missing:$h2"; break }
+        }
     }
-    foreach ($rf in Get-ChildItem -LiteralPath $RepoContracts -Recurse -File -Force) {
-        $rel = [System.IO.Path]::GetRelativePath($RepoContracts, $rf.FullName) -replace '\\', '/'
-        if (-not (Test-Path -LiteralPath (Join-Path $KitContracts ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)) -PathType Leaf)) { Fail "仓库 contracts 文件未同步进 kit/contracts：$rel"; $contractDiff++ }
-    }
-    if ($contractDiff -eq 0) { Pass "kit/contracts 只读副本与仓库 contracts/ 完全一致（$contractCount 个文件）" }
+    if ($secBad.Count -gt 0) { Fail "section-specs 章节不完整：$($secBad -join ', ')" }
+    else { Pass 'types.json 21 类与 section-specs.json 逐节规范一一对应' }
 }
 
-# v2.1: dist↔src stamp、dist↔kit bundle、codegen 零漂移、模板 section-spec 完整性
-$DistGate = Join-Path $PackRoot 'tools/gate/dist/sdlc-gate.cjs'
-$DistCtx = Join-Path $PackRoot 'tools/gate/dist/sdlc-context.cjs'
-$KitGate = Join-Path $KitRoot 'docs/00-governance/scripts/sdlc-gate.cjs'
-$KitCtx = Join-Path $KitRoot 'docs/00-governance/scripts/sdlc-context.cjs'
-foreach ($rel in @('tools/gate/dist/sdlc-gate.cjs', 'tools/gate/dist/sdlc-context.cjs', 'tools/gate/dist/src.sha256')) {
-    if (-not (Test-Path -LiteralPath (Join-Path $PackRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)) -PathType Leaf)) { Fail "缺少构建产物：$rel（请运行 node tools/gate/scripts/build.mjs）" }
-}
-if ((Test-Path -LiteralPath $DistGate -PathType Leaf) -and (Test-Path -LiteralPath $KitGate -PathType Leaf)) {
-    if ((Get-Sha256 $DistGate) -ne (Get-Sha256 $KitGate)) { Fail 'kit sdlc-gate.cjs 与 dist 不一致（dist↔kit 漂移，请重新 build）' }
-    else { Pass 'kit sdlc-gate.cjs 与 dist 哈希一致' }
-}
-if ((Test-Path -LiteralPath $DistCtx -PathType Leaf) -and (Test-Path -LiteralPath $KitCtx -PathType Leaf)) {
-    if ((Get-Sha256 $DistCtx) -ne (Get-Sha256 $KitCtx)) { Fail 'kit sdlc-context.cjs 与 dist 不一致（dist↔kit 漂移，请重新 build）' }
-    else { Pass 'kit sdlc-context.cjs 与 dist 哈希一致' }
-}
-$srcStamp = Join-Path $PackRoot 'tools/gate/dist/src.sha256'
-if (Test-Path -LiteralPath $srcStamp -PathType Leaf) {
-    $stampOut = (& node (Join-Path $PackRoot 'scripts/verify-dist-src.mjs') 2>&1 | Out-String)
-    if ($LASTEXITCODE -ne 0) { Fail "dist 与 src 不一致：$($stampOut.Trim())" }
-    else { Pass 'dist 与 src 内容戳一致（src.sha256 匹配）' }
-}
-else { Fail '缺少 tools/gate/dist/src.sha256（请运行 node tools/gate/scripts/build.mjs）' }
-$tplDir = Join-Path $KitRoot 'docs/00-governance/templates'
-$tplFiles = @(Get-ChildItem -LiteralPath $tplDir -File -Filter '*template.md' -ErrorAction SilentlyContinue)
-$badTplVer = @($tplFiles | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8) -notmatch '(?m)^template_version:\s*v2\.1\s*$' })
-if ($badTplVer.Count -gt 0) { Fail "以下模板缺少 template_version: v2.1：$((@($badTplVer | ForEach-Object Name)) -join ', ')" } else { Pass "21 份模板均标注 template_version: v2.1" }
-$specCheck = (& node -e "const fs=require('fs'),path=require('path');const root=process.argv[1];const t=JSON.parse(fs.readFileSync(path.join(root,'contracts/docs/types.json'),'utf8'));const s=JSON.parse(fs.readFileSync(path.join(root,'contracts/docs/section-specs.json'),'utf8'));const a=Object.keys(t.types).sort();const b=Object.keys(s.types).sort();const miss=a.filter(k=>!b.includes(k));const empty=a.filter(k=>!(s.types[k]&&s.types[k].sections&&Object.keys(s.types[k].sections).length));if(miss.length||empty.length||a.length!==21){console.error('types='+a.length+' missingSpec='+miss.join(',')+' emptySpec='+empty.join(','));process.exit(1)};process.stdout.write('ok');" $PackRoot 2>&1)
-if ($LASTEXITCODE -ne 0) { Fail "section-specs 与 types 不完整：$specCheck" } else { Pass 'types.json 21 类文档与 section-specs.json 逐节规范一一对应' }
-foreach ($rel in @('contracts/docs/types.json', 'contracts/conventions/status-machines.json')) {
-    $j = Get-Content -LiteralPath (Join-Path $PackRoot ($rel -replace '/', [System.IO.Path]::DirectorySeparatorChar)) -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
-    if ($rel -like '*types.json') {
-        $missing = @($j['types'].Keys | Where-Object { -not $j['types'][$_].ContainsKey('authorRoles') -or -not $j['types'][$_].ContainsKey('signerRoles') -or -not $j['types'][$_].ContainsKey('requiredUpstream') -or -not $j['types'][$_].ContainsKey('requiredSections') -or -not $j['types'][$_].ContainsKey('readabilityRubric') -or -not $j['types'][$_].ContainsKey('allowSkipRule') })
-        if ($missing.Count -gt 0) { Fail "types.json 缺少 v2.1 权限/上游/可读性字段：$($missing -join ', ')" } else { Pass 'types.json 21 类均含 authorRoles/signerRoles/requiredUpstream/requiredSections/readabilityRubric/allowSkipRule' }
-    } else {
-        $missing = @('tc', 'actor', 'runLease', 'handoff', 'exception', 'bugClosure' | Where-Object { -not $j.ContainsKey($_) })
-        if ($missing.Count -gt 0) { Fail "status-machines.json 缺少 v2.1 状态：$($missing -join ', ')" } else { Pass 'status-machines.json 含 TC reviewed/actor/runLease/handoff/exception/bugClosure' }
-    }
-}
-$genCheck = (& node (Join-Path $PackRoot 'tools/codegen/generate.mjs') --check 2>&1 | Select-Object -Last 1)
-if ($LASTEXITCODE -ne 0) { Fail "codegen --check 失败：$genCheck" } else { Pass 'codegen 生成物与 contracts 零漂移' }
-$consCheck = (& node (Join-Path $PackRoot 'tools/codegen/check-consistency.mjs') 2>&1 | Out-String)
-if ($LASTEXITCODE -ne 0 -or $consCheck -notmatch '"ok":\s*true') { Fail 'check-consistency 未通过' } else { Pass '契约/模板/技能引用一致性通过（check-consistency ok=true）' }
-$legacyPattern = 'doc-lint\.ps1|feature/TASK-|contracts/roles/roles\.json'
-$legacyHits = @(Get-ChildItem -Path (Join-Path $PackRoot 'sdlc-*') -Recurse -File -Include '*.md' -ErrorAction SilentlyContinue | Select-String -Pattern $legacyPattern -List)
-if ($legacyHits.Count -gt 0) { Fail "发现旧引用（$legacyPattern）：$((@($legacyHits | ForEach-Object Path) | Select-Object -First 5) -join ', ')" } else { Pass '技能与 references 未发现已废弃旧引用（doc-lint.ps1/feature\/TASK-/旧 roles.json）' }
-if (-not (Test-Path -LiteralPath (Join-Path $tplDir 'review-prompt.md') -PathType Leaf)) { Fail '缺少独立评审固定模板 templates/review-prompt.md' } else { Pass '独立评审固定模板 templates/review-prompt.md 存在' }
+# ---------- 9. Codegen 零漂移 ----------
+$genOut = (& node (Join-Path $PackRoot 'tools/codegen/generate.mjs') --check 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0) { Fail "codegen --check 失败：$($genOut.Trim())" } else { Pass 'Codegen 生成物与 contracts 零漂移（模板/模板索引/SKILL/版本元数据）' }
 
-if ($fail.Count -gt 0) { Write-Output "校验失败：$($fail.Count) 项"; exit 1 }
+if ($fail.Count -gt 0) {
+    Write-Output "校验失败：$($fail.Count) 项"
+    exit 1
+}
 Write-Output '校验通过'
 exit 0

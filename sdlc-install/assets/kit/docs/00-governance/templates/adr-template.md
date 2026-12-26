@@ -1,25 +1,12 @@
 ---
 code: ADR-0001
-status: draft
-version: v0.1
-template_version: v2.1
-author: 李聪
+template_version: v4.0
 title: 账户模块单体边界决策
 所属模块: MOD-AUTH
 关联技术方案: TD-AUTH-001
-决策人: 王芳
 ---
 
 # ADR-0001 账户模块单体边界决策
-
-**编号**：ADR-0001
-**状态**：草稿
-**版本**：v0.1
-**评审/确认**：待评审
-**评审模式**：unreviewed
-**模板版本**：v2.1
-
-**决策摘要**：结论=待评审；范围=按本文档第 2 节；状态=draft；最大风险/未决项=见开放问题表；建议=待独立评审。
 
 ## 1. 背景
 
