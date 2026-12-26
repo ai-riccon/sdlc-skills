@@ -17,7 +17,7 @@ const SKILLS = {
     ],
     rulesTitle: '访谈约束',
     commands: [],
-    gateNote: '访谈本身不走文档门禁；结论写入受管文档后由对应技能执行 lint 与正确性校验。',
+    gateNote: '访谈本身不走文档门禁；本技能无受管交付物时不执行 review，结论写入受管文档后由对应技能执行 lint 与 review pack/submit 留证。',
   },
 
   'sdlc-test-driven-development': {
@@ -39,6 +39,7 @@ const SKILLS = {
       '{gate} docpack verify --task <TASK编号>',
       '{gate} trace --junit .sdlc/evidence/junit.xml',
     ],
+    gateNote: '本技能不直接产出受管文档；代码与测试证据随 sdlc-implement 的 DELIVERY 走 lint 与 review pack/submit 留证。',
   },
 
   'sdlc-install': {
@@ -54,6 +55,7 @@ const SKILLS = {
       '技能安装：`pwsh ./install.ps1 -Target <技能目录> [-Check]`；省略 `-Check` 才写入，覆盖前由脚本按策略备份。',
       'kit 初始化/升级：`pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action init|upgrade|check -ProjectRoot <项目根>`；升级保留项目活文档与自定义区，冲突按脚本备份策略处理。',
       '版本事实源：`contracts/meta.json`、`manifest.yaml`、`sdlc-install/assets/kit-policy.json` 与 kit 契约副本保持一致（4.0.0 / v4.0）；升级后运行版本与 lint 校验。',
+      '初始化后尚无受管文档时 `lint --repo-root .` 返回 exit 2 `GATE-ENV-NO-DOCS` 属预期，待首个受管文档后生效。',
     ],
     rulesTitle: '安装与升级约束',
     commands: [
@@ -62,6 +64,7 @@ const SKILLS = {
       '{gate} version',
       '{gate} lint --repo-root <项目根>',
     ],
+    gateNote: '本技能不直接产出受管文档；无受管交付物时 review 命令不适用。',
   },
 
   'sdlc-governance': {
@@ -206,11 +209,13 @@ const SKILLS = {
     owned: ['TASK'],
     rules: [
       'H2 标题与顺序匹配模板；禁止手改 `SDLC:GENERATED` 生成区；`write_scope` 双声明一致且非空。',
-      '§2 引用区声明上游文档、版本、需读章节（选择器如 `§7`、`§4, §6`、`全文`）与校验值；`docpack build` 写入切片快照，`docpack verify` 确认切片新鲜一致。',
+      '§2 引用区声明上游文档、版本、需读章节与校验值；需读章节必须填具体章节号（如 `§4, §7`）或最小必要范围，只引用本任务真正需要的上游章节，禁止对长文档填 `全文` 或大范围切片。',
+      '`docpack build`/`refresh` 生成并检查切片，文档体积异常（如数百 KB）须及时收窄需读章节；`docpack verify` 确认切片新鲜一致。',
       '`blocked_by` 列出必须先完成的 TASK 编号（空数组可立即开工）；任务拆成可独立验证的垂直切片。',
       '验收标准、自测要求与完成判据可核对；未决事项写入开放问题，不伪造校验值或引用。',
     ],
     rulesTitle: '任务包硬约束',
+    trace: true,
     commands: [
       '{gate} docpack build --path <TASK 路径>',
       '{gate} docpack verify --path <TASK 路径>',
@@ -351,6 +356,14 @@ const SKILLS = {
   },
 };
 
+const REVIEW_COMMANDS = [
+  '{gate} review pack --file <交付物路径> --json',
+  '{gate} review submit --file <交付物路径> --report <critic-report.json>',
+];
+
+const TRACE_NOTE = '- trace 指引：维护 `docs/00-governance/traceability-matrix.md`（17 项结论为「是/不适用」并有依据、主表/证据行完整；可委派 sdlc-governance），按阶段解释：G1–G4 尚无 JUnit（或早期无 TC）时 `TRACE-COVERAGE-JUNIT` 覆盖项 exit 1 属预期，如实报告不阻断；G5 起 TC↔AC↔JUnit 映射必须清零。';
+const TRACE_NOTE_GOV = '- trace 指引：维护追溯矩阵 17 项结论为「是/不适用」并有依据、主表/证据行完整，按阶段解释：G1–G4 尚无 JUnit（或早期无 TC）时 `TRACE-COVERAGE-JUNIT` 覆盖项 exit 1 属预期，如实报告不阻断；G5 起 TC↔AC↔JUnit 映射必须清零。';
+
 function escCell(s) {
   return String(s ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
 }
@@ -433,27 +446,31 @@ export function renderSkillMarkdown(skillName, contracts) {
 
   // 3
   L.push('## 3. 工作方式', '');
-  L.push('1. 人类只负责触发本 skill、提供业务信息与确认决策；本 skill 直接使用 `node` / `pwsh` 执行脚本与门禁，自动化完成检查与修复循环。');
-  L.push('2. 编写或修改前先核对上游文档、模板与契约；禁止编造编号、引用、测试结果或证据；不明确处向用户确认或记入开放问题。');
-  if (m.commands.length) {
-    L.push('3. 产出或修改后运行正确性门禁（按需选择命令，均记录真实退出码）：');
-    L.push('');
-    L.push('```bash');
-    for (const c of m.commands) L.push(fillGate(c));
-    L.push('```');
-    L.push('');
-  } else {
-    L.push('3. 产出或修改后由对应技能运行正确性门禁（lint / docpack / trace / stage-check）；本 skill 记录实际执行情况。');
-  }
+  L.push('1. 人类负责触发本 skill、提供业务信息与确认决策；本 skill 直接用 `node` / `pwsh` 执行脚本、门禁与修复循环。');
+  L.push('2. 编写或修改前核对上游、模板与契约；禁止编造编号、引用、测试结果或证据；不明确处向用户确认或记入开放问题。');
+  L.push('3. 产出或修改后运行正确性门禁与独立 Critic 命令（按需选择，均记录真实退出码）：');
+  L.push('');
+  L.push('```bash');
+  for (const c of m.commands) L.push(fillGate(c));
+  for (const c of REVIEW_COMMANDS) L.push(fillGate(c));
+  L.push('```');
+  L.push('');
   if (m.gateNote) L.push(`- 门禁说明：${m.gateNote}`);
-  L.push('- 自动独立 Critic：对交付物或代码变更派生只读、全新上下文的 Critic 子会话，只审查正确性（内容、一致性、可测性、可追溯、安全、测试证据与代码缺陷）；按 findings 修复全部阻断问题并复检。Critic 不修改文件，由本 skill 自动触发并直接读取结论，无需用户额外操作。');
-  L.push('- 质量优先：门禁或 Critic 报错必须定位修复；不得通过修改门禁、契约、模板生成物、删除失败测试或伪造证据使检查通过。');
+  L.push('- 自动独立 Critic（单轮）：用 `review pack --file <交付物路径> --json` 取 target_hash/6 维度/内容，交只读、新上下文 Critic 子会话按 `contracts/review/review.json` 输出 `critic-report/v1` JSON（findings 含 severity/summary/evidence/suggestion），只报正确性问题，不逐字挑剔；再 `review submit --file <交付物路径> --report <critic-report.json>` 校验并记录 `.sdlc/reviews/<hash16>.json`。');
+  L.push('- 阻断（blocker/major）必须修复，修复后重新 pack+submit 验证（可对原 findings 做 1 次针对性复检）；无阻断直接通过；每个交付物最多 1 轮独立 Critic（+至多 1 次复检），禁止无上限新开轮次；G5 `stage-check` 需 DELIVERY 的 `.sdlc/reviews` 通过记录，文档类交付物同样走该流程留证。');
+  if (m.owned.length) {
+    L.push('- 文档简洁聚焦：只写本层决策/契约/可验证内容，不复述上游全文与重复表格，不添加无消费者章节（保留模板必需章节与全部交付物要求）。');
+  }
+  if (m.trace === true || m.commands.some((c) => c.includes('trace'))) {
+    L.push(skillName === 'sdlc-governance' ? TRACE_NOTE_GOV : TRACE_NOTE);
+  }
+  L.push('- 质量优先：门禁或 Critic 报错必须修复；不得修改门禁、契约、模板生成物、删除失败测试或伪造证据。');
   L.push('');
 
   // 4
   L.push('## 4. 交付与自检', '');
-  L.push('- 交付内容：改动文件与摘要、执行过的命令及退出码、证据路径与证据等级（实测 / 静态核验 / 未验证）、遗留问题与下一步。');
-  L.push('- 未实际执行的检查不得写为通过；不得宣称流程性签发或流程已完成；模板与契约的生成物不得手改。');
+  L.push('- 交付内容：改动与摘要、已执行命令及退出码、证据路径与证据等级（实测 / 静态核验 / 未验证）、遗留问题与下一步。');
+  L.push('- 未实际执行的检查不得写为通过；不得宣称流程性签发或流程已完成；模板与契约生成物不得手改。');
   L.push('- 全部阻断问题修复并复检通过后再结束；无法完成时如实报告阻断原因、未覆盖范围与所需信息。');
   return L.join('\n').replace(/\r?\n/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }

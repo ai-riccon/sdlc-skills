@@ -7,7 +7,7 @@
 
 - 套件版本：pack 4.0.0 / kit 4.0.0 / 模板 v4.0
 - 交付物：21 类文档模板位于 `docs/00-governance/templates/`（由 Codegen 生成，禁止手改）；文档默认存放在 `docs/` 内，与代码同版本管理。
-- 工作顺序：先读模板、规范与契约 → 产出或修改文档与代码 → 运行正确性门禁 → 自动独立 Critic 只读审查 → 修复全部阻断问题并复检 → 交付。
+- 工作顺序：先读模板、规范与契约 → 产出或修改文档与代码 → 运行正确性门禁 → 自动独立 Critic 单轮只读审查（review pack → Critic → review submit）→ 修复全部阻断问题并复检 → 交付。
 - 任务起点：开发类任务以 TASK 任务包（`docs/tasks/` 下）为入口；编码前运行 `docpack verify`，严格按 `write_scope` 改动。
 - 正确性门禁（在项目根执行；所有脚本由 Agent / skill 自动执行，人类只需触发 skill 并提供业务信息）：
 
@@ -17,11 +17,13 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path <文档路径>
 node docs/00-governance/scripts/sdlc-gate.cjs docpack build|refresh|verify --task <TASK编号>
 node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root . [--junit <xml>]
 node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G0..G8 [--task <TASK编号>]
-node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档>
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档> --json
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --report <critic-report.json>
 ```
 
-- 自动独立 Critic：每个技能对交付物或代码变更派生只读、全新上下文的 Critic 子会话，只审查正确性（内容、一致性、可测性、可追溯、安全、测试证据与代码缺陷），输出可操作 findings；阻断问题修复后复检。Critic 不修改文件。
+- 自动独立 Critic（单轮）：每个交付物用 `review pack --file <文档> --json` 取 target_hash/6 维度/内容，交只读、全新上下文 Critic 子会话按 `contracts/review/review.json` 输出 `critic-report/v1` JSON（findings 含 severity/summary/evidence/suggestion，只报正确性问题，不逐字挑剔），再 `review submit --file <文档> --report <critic-report.json>` 校验并记录 `.sdlc/reviews/<hash16>.json`；阻断（blocker/major）必须修复后重新 pack+submit（可对原 findings 做 1 次针对性复检），无阻断直接通过；每个交付物最多 1 轮独立 Critic（+至多 1 次复检），禁止无上限新开轮次。Critic 不修改文件；G5 `stage-check` 需 DELIVERY 的 `.sdlc/reviews` 通过记录。
+- trace/lint 预期：`trace` 要求 `docs/00-governance/traceability-matrix.md` 17 项结论为「是/不适用」、主表/证据行完整，TC↔AC↔JUnit 映射在 G1–G4 尚无 JUnit（或早期无 TC）时 `TRACE-COVERAGE-JUNIT` exit 1 属预期，G5 起必须清零；初装空仓 `lint --repo-root .` 返回 exit 2 `GATE-ENV-NO-DOCS` 属预期，待首个受管文档后生效。
+- Windows 中文编码：读取中文文件优先 UTF-8（`Get-Content -Encoding UTF8` 或专用读文件工具），写文件用 UTF-8 无 BOM；`install.ps1`/`install-kit.ps1` 输出已强制 UTF-8。
 - 原则：结果正确性优先；门禁或 Critic 报错必须修复，不得修改门禁、契约或模板生成物，不得跳过测试、伪造证据或删除失败用例。
 - 禁止手改：`docs/00-governance/templates/`、`docs/00-governance/scripts/sdlc-gate.cjs`、`contracts/` 与 TASK §3 生成区（由 `docpack build` 写入）。
 - 项目原则与安全红线登记在 `.sdlc/constitution.yaml`；禁止明文凭据与敏感数据入库。
