@@ -31,8 +31,8 @@ version: "4.0.0"
 
 **上游/上下文门禁**：开始前核对「用户原始诉求/草稿/上游文档与待澄清事项（无需上游 stage-check）」齐备、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；遇未关闭须停下向用户提问澄清回填，不得带未关闭问题继续或交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后提示已解锁：澄清结论落盘 `.sdlc/grilling/` 后解锁 sdlc-to-requirements 与设计类技能（sdlc-to-tech-design/api/database/uiux）；未决项继续澄清。
 
-1. 人类触发与决策；本 skill 用 `node`/`pwsh` 执行脚本、门禁与修复循环。
-2. 禁编造编号、引用、测试结果或证据；不明确处向用户确认并回填开放问题，未关闭不得交付。
+1. 人类触发；本 skill 用 `node`/`pwsh` 执行脚本、门禁与修复循环。
+2. 禁编造编号、引用、测试结果或证据；不明确处向用户确认并回填开放问题，未关闭不交付。
 3. 产出或修改后运行门禁与独立 Critic（记录真实退出码）：
 
 ```bash
@@ -42,11 +42,11 @@ node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <交付物路
 
 - 门禁说明：访谈本身不走文档门禁；本技能无受管交付物时不执行 review，结论写入受管文档后由对应技能执行 lint 与 review pack/submit 留证。
 - 自动独立 Critic（单轮）：`review pack --file <交付物> --json` 取 target_hash/6 维度/内容，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1` JSON（findings 四字段齐全），`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`。
-- 阻断（blocker/major）修复后重 pack+submit（可 1 次复检）；每个交付物最多 1 轮 Critic（+1 次复检）；G5 `stage-check` 需 DELIVERY 的 `.sdlc/reviews` 通过记录。
+- 阻断（blocker/major）修复后重 pack+submit（可 1 次复检）；每个交付物最多 1 轮 Critic（+1 次复检）；G5 需 DELIVERY 的 `.sdlc/reviews` 通过记录。
 - 质量优先：门禁或 Critic 报错须修复；不得改门禁、契约、模板生成物、删失败测试或伪造证据。
 
 ## 4. 交付与自检
 
-- 交付：改动摘要、已执行命令与退出码、证据路径与等级（实测/静态核验/未验证）、遗留问题与下一步。
+- 交付：改动摘要、已执行命令与退出码、证据与等级（实测/静态核验/未验证）、遗留问题与下一步。
 - 未执行的检查不得写为通过；不得宣称流程已完成；模板与契约生成物不得手改。
 - 全部阻断问题修复复检通过后再结束；无法完成时如实报告阻断原因、未覆盖范围与所需信息。

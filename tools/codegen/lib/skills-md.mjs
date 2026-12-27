@@ -406,7 +406,7 @@ const SKILLS = {
       '{gate} trace --repo-root .',
     ],
     upstream: '目标文档现行版本、变更依据与下游清单（上游已通过）',
-    unlock: '处置并重跑门禁后解锁对应阶段（需求→sdlc-to-requirements；代码修复→sdlc-implement 并按 TDD 执行）',
+    unlock: '处置并重跑门禁后解锁对应阶段（需求→sdlc-to-requirements；代码修复→sdlc-implement+TDD）',
   },
 };
 
@@ -415,8 +415,8 @@ const REVIEW_COMMANDS = [
   '{gate} review submit --file <交付物路径> --report <critic-report.json>',
 ];
 
-const TRACE_NOTE = '- trace 指引：维护 `docs/00-governance/traceability-matrix.md`（17 项为「是/不适用」有依据、主表/证据行完整；可委派 sdlc-governance）；G1–G4 无 JUnit/TC 时 `TRACE-COVERAGE-JUNIT` exit 1 属预期，G5 起 TC↔AC↔JUnit 必须清零。';
-const TRACE_NOTE_GOV = '- trace 指引：维护追溯矩阵 17 项为「是/不适用」有依据、主表/证据行完整；G1–G4 无 JUnit/TC 时 `TRACE-COVERAGE-JUNIT` exit 1 属预期，G5 起 TC↔AC↔JUnit 必须清零。';
+const TRACE_NOTE = '- trace 指引：维护 `docs/00-governance/traceability-matrix.md`：17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余 trace 清零；G5 起 TC↔AC↔JUnit 清零。';
+const TRACE_NOTE_GOV = '- trace 指引：维护追溯矩阵 17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据）、主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。';
 
 function escCell(s) {
   return String(s ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
@@ -507,8 +507,8 @@ export function renderSkillMarkdown(skillName, contracts) {
     L.push('**强制澄清前置（grilling）**：先调用 skill 工具加载并真实执行 `sdlc-grilling`，向用户提问并记录答复，落盘 `.sdlc/grilling/`，回填开放问题结论/状态（已关闭/已解决/已确认/不适用）后方可写文档；未答复前禁写文档，未关闭开放问题不得交付或进入下一阶段。');
     L.push('');
   }
-  L.push('1. 人类触发与决策；本 skill 用 `node`/`pwsh` 执行脚本、门禁与修复循环。');
-  L.push('2. 禁编造编号、引用、测试结果或证据；不明确处向用户确认并回填开放问题，未关闭不得交付。');
+  L.push('1. 人类触发；本 skill 用 `node`/`pwsh` 执行脚本、门禁与修复循环。');
+  L.push('2. 禁编造编号、引用、测试结果或证据；不明确处向用户确认并回填开放问题，未关闭不交付。');
   L.push('3. 产出或修改后运行门禁与独立 Critic（记录真实退出码）：');
   L.push('');
   L.push('```bash');
@@ -518,7 +518,7 @@ export function renderSkillMarkdown(skillName, contracts) {
   L.push('');
   if (m.gateNote) L.push(`- 门禁说明：${m.gateNote}`);
   L.push('- 自动独立 Critic（单轮）：`review pack --file <交付物> --json` 取 target_hash/6 维度/内容，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1` JSON（findings 四字段齐全），`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`。');
-  L.push('- 阻断（blocker/major）修复后重 pack+submit（可 1 次复检）；每个交付物最多 1 轮 Critic（+1 次复检）；G5 `stage-check` 需 DELIVERY 的 `.sdlc/reviews` 通过记录。');
+  L.push('- 阻断（blocker/major）修复后重 pack+submit（可 1 次复检）；每个交付物最多 1 轮 Critic（+1 次复检）；G5 需 DELIVERY 的 `.sdlc/reviews` 通过记录。');
   if (m.owned.length) {
     L.push('- 文档简洁：只写本层决策/契约/可验证内容，不复述上游全文与重复表格，不加无消费者章节。');
   }
@@ -530,7 +530,7 @@ export function renderSkillMarkdown(skillName, contracts) {
 
   // 4
   L.push('## 4. 交付与自检', '');
-  L.push('- 交付：改动摘要、已执行命令与退出码、证据路径与等级（实测/静态核验/未验证）、遗留问题与下一步。');
+  L.push('- 交付：改动摘要、已执行命令与退出码、证据与等级（实测/静态核验/未验证）、遗留问题与下一步。');
   L.push('- 未执行的检查不得写为通过；不得宣称流程已完成；模板与契约生成物不得手改。');
   L.push('- 全部阻断问题修复复检通过后再结束；无法完成时如实报告阻断原因、未覆盖范围与所需信息。');
   return L.join('\n').replace(/\r?\n/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';

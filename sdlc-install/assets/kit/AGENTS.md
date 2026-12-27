@@ -29,7 +29,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --re
 ```
 
 - 自动独立 Critic（单轮）：每个交付物用 `review pack --file <文档> --json` 取 target_hash/6 维度/内容，交只读、全新上下文 Critic 子会话按 `contracts/review/review.json` 输出 `critic-report/v1` JSON（findings 含 severity/summary/evidence/suggestion，只报正确性问题，不逐字挑剔），再 `review submit --file <文档> --report <critic-report.json>` 校验并记录 `.sdlc/reviews/<hash16>.json`；阻断（blocker/major）必须修复后重新 pack+submit（可对原 findings 做 1 次针对性复检），无阻断直接通过；每个交付物最多 1 轮独立 Critic（+至多 1 次复检），禁止无上限新开轮次。Critic 不修改文件；G5 `stage-check` 需 DELIVERY 的 `.sdlc/reviews` 通过记录。
-- trace/lint 预期：`trace` 要求 `docs/00-governance/traceability-matrix.md` 17 项结论为「是/不适用」、主表/证据行完整，TC↔AC↔JUnit 映射在 G1–G4 尚无 JUnit（或早期无 TC）时 `TRACE-COVERAGE-JUNIT` exit 1 属预期，G5 起必须清零；初装空仓 `lint --repo-root .` 返回 exit 2 `GATE-ENV-NO-DOCS` 属预期，待首个受管文档后生效。
+- trace/lint 预期：`trace` 要求 `docs/00-governance/traceability-matrix.md` 17 项结论按阶段填写「是/不适用」并附证据（未到阶段填不适用+当前阶段依据）、主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` exit 1 可预期，`TRACE-COVERAGE-ALL-ITEMS` 等待填核对项/孤立特性/引用错误必须清零；G5 起 TC↔AC↔JUnit 必须清零；初装空仓 `lint --repo-root .` 返回 exit 2 `GATE-ENV-NO-DOCS` 属预期，待首个受管文档后生效。
 - Windows 中文编码：读取中文文件优先 UTF-8（`Get-Content -Encoding UTF8` 或专用读文件工具），写文件用 UTF-8 无 BOM；`install.ps1`/`install-kit.ps1` 输出已强制 UTF-8。
 - 原则：结果正确性优先；门禁或 Critic 报错必须修复，不得修改门禁、契约或模板生成物，不得跳过测试、伪造证据或删除失败用例。
 - 禁止手改：`docs/00-governance/templates/`、`docs/00-governance/scripts/sdlc-gate.cjs`、`contracts/` 与 TASK §3 生成区（由 `docpack build` 写入）。
