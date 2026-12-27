@@ -1,5 +1,6 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   DEFAULT_TASK, cleanupTemp, cloneProject, createCleanProject, findingsOf, readText, removeFile,
   renderDoc, replaceOnce, ruleIds, runGate, writeText,
@@ -50,8 +51,8 @@ function insertTableRow(raw, anchor, cells) {
   return lines.join('\n');
 }
 
-function setImpactRows(root, rows) {
-  const lines = readText(root, CR_REL).replace(/\r\n/g, '\n').split('\n');
+function setImpactRowsAt(root, rel, rows) {
+  const lines = readText(root, rel).replace(/\r\n/g, '\n').split('\n');
   const idx = lines.findIndex((l) => l.trim() === '<!-- table:change-impact -->');
   if (idx < 0) throw new Error('缺少 table:change-impact 锚点');
   let sep = -1;
@@ -62,7 +63,11 @@ function setImpactRows(root, rows) {
   let end = sep + 1;
   while (end < lines.length && lines[end].trim().startsWith('|')) end++;
   lines.splice(sep + 1, end - (sep + 1), ...rows.map((r) => `| ${r.join(' | ')} |`));
-  writeText(root, CR_REL, lines.join('\n'));
+  writeText(root, rel, lines.join('\n'));
+}
+
+function setImpactRows(root, rows) {
+  setImpactRowsAt(root, CR_REL, rows);
 }
 
 function makeImpactRows(changedIds, extraIds = [], overrides = {}) {
@@ -262,6 +267,49 @@ test('CR-IMPACT-SYNC：变更传递链（FEAT v2 + TD v2 同 CR）仍要求 API 
   const r = runGate(p.root, ['lint', '--path', CR_REL]);
   assert.equal(r.code, 1, r.out);
   assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /遗漏受影响依赖方 API-AUTH-001/.test(f.message)), r.out);
+});
+
+test('CR-IMPACT-SYNC：Git 仓库中 CR 之后新增的依赖文档不追溯旧 CR；既有依赖仍需覆盖', () => {
+  const p = cloneProject(base, 'sdlc-impact-git-');
+  const newCrRel = 'docs/00-governance/changes/cr-20261227-001-git-skip.md';
+  const newCrCode = 'CR-20261227-001';
+  const git = (args) => {
+    const r = spawnSync('git', ['-C', p.root, ...args], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')} 失败：${r.stderr || r.stdout}`);
+  };
+  git(['init']);
+  git(['config', 'user.email', 'test@example.com']);
+  git(['config', 'user.name', 'Tester']);
+  git(['add', '-A']);
+  git(['commit', '-m', 'baseline']);
+
+  // 新建 CR 文档并替代 FEAT（同一提交形成 CR 基线）
+  const newCrRaw = renderDoc('CR', { placementOverrides: { code: newCrCode, title: 'Git 时序测试变更' } });
+  writeText(p.root, newCrRel, newCrRaw);
+  setImpactRowsAt(p.root, newCrRel, makeImpactRows(['FEAT-AUTH-01'], []));
+  const featRel = 'docs/requirements/auth/auth-feat-01-login.md';
+  const featRaw = readText(p.root, featRel);
+  const archiveRel = `docs/.archive/${ARCHIVE_DATE}/${featRel}`;
+  writeText(p.root, archiveRel, featRaw);
+  removeFile(p.root, featRel);
+  const revised = upsertFrontmatter(featRaw, {
+    version: 'v2.0', 原文档版本: 'v1.0', 变更来源: newCrCode, 替代文档: archiveRel,
+  });
+  writeText(p.root, 'docs/requirements/auth/auth-feat-01-login-revised.md', revised);
+  git(['add', '-A']);
+  git(['commit', '-m', 'CR change']);
+
+  // CR 提交之后新增的 TC 文档引用被变更 FEAT 的 AC，不要求回填旧 CR 影响表
+  const newTc = renderDoc('TC', { placementOverrides: { title: 'CR 后新增用例集' } });
+  writeText(p.root, 'docs/testing/auth/auth-feat-02-test-cases.md', newTc);
+  let r = runGate(p.root, ['lint', '--path', newCrRel]);
+  assert.equal(findingsOf(r, 'CR-IMPACT-SYNC').length, 0, r.out);
+
+  // 既有依赖（TD-AUTH-001 在 CR 提交前已存在）遗漏仍必须报错
+  setImpactRowsAt(p.root, newCrRel, makeImpactRows(['FEAT-AUTH-01'], []).filter((row) => row[0] !== 'TD-AUTH-001'));
+  r = runGate(p.root, ['lint', '--path', newCrRel]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /遗漏受影响依赖方 TD-AUTH-001/.test(f.message)), r.out);
 });
 
 // ---------------------------------------------------------------- TRACE-DIRECTION

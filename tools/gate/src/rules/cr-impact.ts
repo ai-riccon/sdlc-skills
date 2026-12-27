@@ -1,8 +1,48 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { colIndex } from '../contracts';
 import { Doc, RepoContext } from '../doc-model';
 import { finding } from '../finding';
 import type { DocTable, Finding } from '../types';
 import { getReferenceGraph, refLabel } from './references';
+
+const GIT_UNTRACKED = 'UNTRACKED';
+
+function gitFirstCommit(repoRoot: string, relPath: string, cache: Map<string, string | null>): string | null {
+  if (!fs.existsSync(path.join(repoRoot, '.git'))) return null;
+  const key = String(relPath || '').replace(/\\/g, '/');
+  if (cache.has(key)) return cache.get(key)!;
+  const git = (args: string[]) => spawnSync('git', ['-C', repoRoot, ...args], { encoding: 'utf8', timeout: 5000 });
+  const tracked = git(['ls-files', '--error-unmatch', '--', key]);
+  if (tracked.error) { cache.set(key, null); return null; }
+  if (tracked.status !== 0) {
+    cache.set(key, GIT_UNTRACKED);
+    return GIT_UNTRACKED;
+  }
+  const log = git(['log', '--format=%H', '--', key]);
+  if (log.error || log.status !== 0) { cache.set(key, null); return null; }
+  const hashes = String(log.stdout || '').split(/\r?\n/).map((s) => s.trim()).filter((s) => /^[0-9a-f]{7,40}$/i.test(s));
+  const first = hashes.length > 0 ? hashes[hashes.length - 1] : GIT_UNTRACKED;
+  cache.set(key, first);
+  return first;
+}
+
+function gitIsAncestor(repoRoot: string, ancestor: string, descendant: string): boolean {
+  const r = spawnSync('git', ['-C', repoRoot, 'merge-base', '--is-ancestor', ancestor, descendant], { encoding: 'utf8', timeout: 5000 });
+  return !r.error && r.status === 0;
+}
+
+function docIntroducedAfterCr(repoRoot: string, crRel: string, depRel: string, cache: Map<string, string | null>): boolean {
+  const crFirst = gitFirstCommit(repoRoot, crRel, cache);
+  if (crFirst === null) return false;
+  const depFirst = gitFirstCommit(repoRoot, depRel, cache);
+  if (depFirst === null) return false;
+  if (crFirst === GIT_UNTRACKED) return depFirst === GIT_UNTRACKED;
+  if (depFirst === GIT_UNTRACKED) return true;
+  if (depFirst === crFirst) return true;
+  return gitIsAncestor(repoRoot, crFirst, depFirst);
+}
 
 const IMPACT_COLS = ['受影响文档', '关系', '处置', '依据与验证证据'];
 const IMPACT_RELATIONS = ['下游', '同级', '新增', '本CR修订'];
@@ -67,6 +107,7 @@ export function runCrImpactRules(ctx: RepoContext): Finding[] {
   const graph = getReferenceGraph(ctx);
   const activeSet = new Set(graph.activeDocs);
   const out: Finding[] = [];
+  const gitCommits = new Map<string, string | null>();
   const crDocs = graph.activeDocs.filter((d) => d.type === 'CR' && d.code);
 
   for (const cr of crDocs) {
@@ -185,6 +226,8 @@ export function runCrImpactRules(ctx: RepoContext): Finding[] {
     for (const dep of deps) {
       const key = docKey(dep);
       const docRows = rowsByKey.get(key) || [];
+      // 旧 CR 只约束其生效时已存在的依赖方；CR 之后（或同提交）新增的文档基于当前活动版本，不追溯旧 CR 影响表
+      if (docIntroducedAfterCr(ctx.repoRoot, cr.relPath, dep.relPath, gitCommits)) continue;
       if (docRows.length === 0) {
         const hint = dep.type === 'TASKLIST'
           ? `活文档更新（仅 TASKLIST，须写更新证据）或 核对无需修改/不适用（须写依据）`
