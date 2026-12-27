@@ -223,7 +223,7 @@ try {
 
   // ---------------------------------------------------------------- 6. 旧流程残留与资产删除
   const residueFails = [];
-  const legacyRe = /\bactors\.yaml\b|\bowners\.yaml\b|\broles\.yaml\b|\bpermissions\.json\b|governance-seeds|sdlc-context|review-card|review_card|review-prepare|review-promot|\bapprove\b|\bapproval\b|\bhandoff\b|run[\s_-]?lease|\bROLE-UNAUTHORIZED|\bAPPROVAL-|exception-payload|audit_anchor|prompt_only|review-card|人工派发|终审卡|签批/i;
+  const legacyRe = /\bactors\.yaml\b|\bowners\.yaml\b|\broles\.yaml\b|\bpermissions\.json\b|governance-seeds|sdlc-context|review-card|review_card|review-prepare|review-promot|\bapprove\b|\bapproval\b|\bhandoff\b|run[\s_-]?lease|\bROLE-UNAUTHORIZED|\bAPPROVAL-|exception-payload|audit_anchor|prompt_only|review-card|人工派发|终审卡|签批|决策人|人工评审|人工决策|人工确认|人工复核|人工结论|人工触发|由人执行|审批|批准|评审人|评审参与人|终审|负责人/i;
   const scanFiles = [];
   const walk = (rel, filter, out = []) => {
     const abs = path.join(ROOT, rel);
