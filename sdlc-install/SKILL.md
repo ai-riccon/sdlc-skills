@@ -25,8 +25,9 @@ version: "4.0.0"
 - 本 skill 直接使用 node / pwsh 执行安装与升级脚本，不要求用户手动复制文件或逐步执行中间命令。
 - 技能安装：`pwsh ./install.ps1 -Target <技能目录> [-Check]`；省略 `-Check` 才写入，覆盖前由脚本按策略备份。
 - kit 初始化/升级：`pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action init|upgrade|check -ProjectRoot <项目根>`；升级保留项目活文档与自定义区，冲突按脚本备份策略处理。
-- 版本事实源：`contracts/meta.json`、`manifest.yaml`、`sdlc-install/assets/kit-policy.json` 与 kit 契约副本保持一致（4.0.0 / v4.0）；升级后运行版本与 lint 校验。
+- 版本事实源：`contracts/meta.json`、`manifest.yaml`、`sdlc-install/assets/kit-policy.json` 与 kit 契约副本保持一致（4.0.0 / v4.0）；init/升级后运行版本、kit 一致性与 G0 阶段门禁校验。
 - 初始化后尚无受管文档时 `lint --repo-root .` 返回 exit 2 `GATE-ENV-NO-DOCS` 属预期，待首个受管文档后生效。
+- init/升级完成后的必做门禁：`stage-check --phase G0` 必须真实执行并交付退出码与证据（G0 退出技能为本 skill）；升级后还须运行受影响文档的 lint 校验。
 
 ## 3. 工作方式
 
@@ -39,6 +40,7 @@ pwsh ./install.ps1 -Target <目标技能目录> -Check
 pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action check -ProjectRoot <项目根>
 node docs/00-governance/scripts/sdlc-gate.cjs version
 node docs/00-governance/scripts/sdlc-gate.cjs lint --repo-root <项目根>
+node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G0
 node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <交付物路径> --json
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <交付物路径> --report <critic-report.json>
 ```
