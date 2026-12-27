@@ -2,7 +2,7 @@
 
 本文件记录 `sdlc-skills` 技能包的版本变更。v4.0.0 为不兼容重构版本；v3 及更早版本历史已移除，请查看 Git 历史（`git log` / `git show`）。
 
-## v4.0.0（2026-12-26）
+## v4.0.0（2026-12-28）
 
 结果正确性门禁最小核心版本（不兼容重构）。
 
@@ -31,7 +31,7 @@
 ### 验证结果
 
 - `node tools/codegen/generate.mjs --check`：41 个生成产物（22 份模板 + README + 16 份 SKILL + 版本元数据）零漂移；`node tools/codegen/check-consistency.mjs`：0 违规。
-- `node tools/gate/scripts/build.mjs`：自包含 bundle 生成（`sdlc-gate.cjs` 1,029,677 字节）；`verify-dist-src`、`verify-supply-chain`（10/10）与 `verify-kit.ps1` 通过。
+- `node tools/gate/scripts/build.mjs`：自包含 bundle 生成（`sdlc-gate.cjs` 1,032,400 字节）；`verify-dist-src`、`verify-supply-chain`（10/10）与 `verify-kit.ps1` 通过。
 - `cd tools/gate && npx tsc --noEmit` exit 0；`node --test --test-concurrency=1 test/*.test.mjs`：82/82 通过（约 111s，新增 `lineage-tasklist.test.mjs`、`sharding.test.mjs` 与 `direction-impact.test.mjs` 并扩充 `source-health`/`lint-rules`）。
 - `node scripts/verify-all.mjs --full`：11/11 步通过，含 typecheck、82 项测试与 0→1 demo 22 项断言全通过。
 - `pwsh -NoProfile -File scripts/test-pack.ps1`：12/12 通过；`node examples/0to1-demo/run-demo.mjs`：22 项断言通过（约 5s）。
