@@ -140,13 +140,13 @@
         "docs/requirements/"
       ],
       "pathMatchers": [
-        "^docs/requirements/.+/[^/]+-mod\\.md$",
+        "^docs/requirements/.+/[^/]+-mod(?:-[a-z0-9-]+)?\\.md$",
         "^docs/requirements/.+/[^/]+-mod"
       ],
       "dirOwned": false,
-      "filePattern": "^[a-z0-9-]+-mod\\.md$",
+      "filePattern": "^[a-z0-9][a-z0-9-]*-mod(?:-[a-z0-9-]+)?\\.md$",
       "idFromFile": {
-        "regex": "^([a-z0-9]+)-mod\\.md$",
+        "regex": "^([a-z0-9]+)-mod(?:-[a-z0-9-]+)?\\.md$",
         "template": "MOD-{1U}"
       },
       "requiredFields": {

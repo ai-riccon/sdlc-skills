@@ -88,7 +88,7 @@
 ## 第 3 章 命名与编号
 
 ### 3.1 文件命名
-- **规则描述**：文件名使用小写英文与连字符，匹配 `contracts/docs/types.json` 的文件名规则；文件名推导的编号须与文档 `code` 一致；版本号写在 `version` 字段或变更记录，不写入文件名（被测版本标识除外）。替代/修订版本必须使用新文件名并保留原编号段（使文件名编号推导与 `code` 仍一致），不得覆盖原路径，例如原 `todo-feat-02-list-query.md` 的替代版本使用 `todo-feat-02-list-query-revised.md`；原文件原样归档到 `docs/.archive/YYYYMMDD/原相对路径`。任务清单根入口固定为 `docs/tasks/task-list.md`，大项目明细分片可用 `task-list.md` 或 `task-list-<scope>.md`（TASKLIST 无编号）。
+- **规则描述**：文件名使用小写英文与连字符，匹配 `contracts/docs/types.json` 的文件名规则；文件名推导的编号须与文档 `code` 一致；版本号写在 `version` 字段或变更记录，不写入文件名（被测版本标识除外）。替代/修订版本必须使用新文件名并保留原编号段（使文件名编号推导与 `code` 仍一致），不得覆盖原路径，例如原 `todo-feat-02-list-query.md` 的替代版本使用 `todo-feat-02-list-query-revised.md`，原 `todo-mod.md` 的替代版本使用 `todo-mod-revised.md`（文件名编号推导仍为 `MOD-TODO`）；原文件原样归档到 `docs/.archive/YYYYMMDD/原相对路径`。任务清单根入口固定为 `docs/tasks/task-list.md`，大项目明细分片可用 `task-list.md` 或 `task-list-<scope>.md`（TASKLIST 无编号）。
 - **适用范围**：全部受管文档。
 - **强制级别**：必须
 - **检查要点**：

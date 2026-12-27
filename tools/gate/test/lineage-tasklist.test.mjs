@@ -206,7 +206,7 @@ test('归档解析：原上游归档并出现新版本后，旧 TASK docpack ver
   const archiveRel = archiveRelOf(MOD_REL);
   writeText(p.root, archiveRel, raw);
   removeFile(p.root, MOD_REL);
-  const newRel = 'docs/requirements/auth/auth-mod-revised-mod.md';
+  const newRel = 'docs/requirements/auth/auth-mod-revised.md';
   let revised = withFrontmatter(raw, {
     version: 'v2.0', '原文档版本': 'v1.0', '变更来源': 'CR-20261223-001', '替代文档': archiveRel,
   });
