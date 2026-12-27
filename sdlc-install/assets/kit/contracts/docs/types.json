@@ -726,6 +726,95 @@
         "变更记录"
       ]
     },
+    "TASKLIST": {
+      "template": "task-list-template.md",
+      "codePatternKey": null,
+      "codeLabel": null,
+      "noCode": true,
+      "fixedCode": null,
+      "codeUsesField": null,
+      "roots": [
+        "docs/tasks/"
+      ],
+      "pathMatchers": [
+        "^docs/tasks/task-list\\.md$"
+      ],
+      "dirOwned": false,
+      "filePattern": "^task-list\\.md$",
+      "idFromFile": null,
+      "requiredFields": {},
+      "requireWriteScope": false,
+      "h2": [
+        "1. 使用说明",
+        "2. 进度总览",
+        "3. 需求开发与测试清单",
+        "4. 任务执行索引（自下而上）",
+        "5. 遗漏与差异",
+        "变更记录"
+      ],
+      "tables": [
+        {
+          "section": "2. 进度总览",
+          "anchor": "task-progress",
+          "columns": [
+            "模块",
+            "特性",
+            "FR 数",
+            "AC 总数",
+            "开发完成 AC 数",
+            "测试通过 AC 数",
+            "特性状态",
+            "最近更新"
+          ],
+          "minRows": 0,
+          "keyColumn": "特性",
+          "kind": "task-progress"
+        },
+        {
+          "section": "3. 需求开发与测试清单",
+          "anchor": "task-checklist",
+          "columns": [
+            "模块",
+            "特性",
+            "功能需求",
+            "验收标准",
+            "开发任务",
+            "开发状态",
+            "测试用例",
+            "测试状态",
+            "证据"
+          ],
+          "minRows": 0,
+          "keyColumn": "验收标准",
+          "kind": "task-checklist"
+        },
+        {
+          "section": "4. 任务执行索引（自下而上）",
+          "anchor": "task-index",
+          "columns": [
+            "任务包",
+            "交付说明/提交",
+            "覆盖 AC",
+            "对应 FR",
+            "对应特性",
+            "对应模块",
+            "证据"
+          ],
+          "minRows": 0,
+          "keyColumn": "任务包",
+          "kind": "task-index"
+        }
+      ],
+      "requiredUpstream": [],
+      "requiredSections": [
+        "1. 使用说明",
+        "2. 进度总览",
+        "3. 需求开发与测试清单",
+        "4. 任务执行索引（自下而上）",
+        "5. 遗漏与差异",
+        "变更记录"
+      ]
+    },
     "TASK": {
       "template": "task-pack-template.md",
       "codePatternKey": "TASK",

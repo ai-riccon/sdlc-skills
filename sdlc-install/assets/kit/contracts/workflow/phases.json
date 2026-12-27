@@ -48,7 +48,8 @@
       "requiredOutputs": [
         "TP",
         "TC",
-        "TASK"
+        "TASK",
+        "TASKLIST"
       ],
       "conditionalOutputs": [],
       "optionalOutputs": []

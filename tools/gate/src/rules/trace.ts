@@ -457,7 +457,7 @@ export function runTraceRules(ctx: RepoContext, opts: TraceOptions = {}): Findin
     pushFinding(out, ruleId, d, line, msg, extra);
   };
 
-  const fieldSpecs: Array<{ field: string; kinds: string[]; docCode: boolean; rowKind?: string }> = [
+  const fieldSpecs: Array<{ field: string; kinds: string[]; docCode: boolean; rowKind?: string; allowArchived?: boolean }> = [
     { field: '所属总纲', kinds: ['PRD'], docCode: true },
     { field: '所属模块', kinds: ['MOD'], docCode: true },
     { field: '所属特性', kinds: ['FEAT'], docCode: true },
@@ -468,7 +468,7 @@ export function runTraceRules(ctx: RepoContext, opts: TraceOptions = {}): Findin
     { field: '关联接口项', kinds: ['IF'], docCode: false, rowKind: 'IF' },
     { field: '特性', kinds: ['FEAT'], docCode: true },
     { field: '任务包', kinds: ['TASK'], docCode: true },
-    { field: '目标文档', kinds: ['PRD', 'MOD', 'FEAT', 'TD', 'ADR', 'API', 'DB', 'UIUX', 'TASK', 'TP', 'TC', 'TR', 'BUG', 'ITER', 'RELEASE', 'RUNBOOK', 'INCIDENT', 'SECURITY', 'DELIVERY'], docCode: true }
+    { field: '目标文档', kinds: ['PRD', 'MOD', 'FEAT', 'TD', 'ADR', 'API', 'DB', 'UIUX', 'TASK', 'TP', 'TC', 'TR', 'BUG', 'ITER', 'RELEASE', 'RUNBOOK', 'INCIDENT', 'SECURITY', 'DELIVERY'], docCode: true, allowArchived: true }
   ];
 
   for (const d of targetDocs) {
@@ -479,8 +479,10 @@ export function runTraceRules(ctx: RepoContext, opts: TraceOptions = {}): Findin
       const str = Array.isArray(val) ? val.join(' ') : String(val || '');
       const ids = extractIds(str, ['PRD', 'MOD', 'FEAT', 'TD', 'ADR', 'API', 'DB', 'UIUX', 'TASK', 'TP', 'TC', 'TR', 'RELEASE', 'ITER']);
       for (const id of ids) {
-        if (!ctx.docsByCode.has(id)) {
-          pushOn('TRACE-GRAPH-FIELDS-ONLY', d, d.lineOfKey('目标文档'), `CR 目标文档引用的编号 ${id} 在仓库中不存在`);
+        const inActive = (ctx.docsByCode.get(id) || []).length > 0;
+        const inArchive = (ctx.archivedByCode.get(id) || []).length > 0;
+        if (!inActive && !inArchive) {
+          pushOn('TRACE-GRAPH-FIELDS-ONLY', d, d.lineOfKey('目标文档'), `CR 目标文档引用的编号 ${id} 在仓库中不存在（活动文档与归档文档均未找到）`);
         }
       }
     }
@@ -500,7 +502,8 @@ export function runTraceRules(ctx: RepoContext, opts: TraceOptions = {}): Findin
       for (const id of uniq) {
         let exists = false;
         if (fsSpec.docCode) {
-          exists = (ctx.docsByCode.get(id) || []).length > 0;
+          exists = (ctx.docsByCode.get(id) || []).length > 0
+            || (Boolean(fsSpec.allowArchived) && (ctx.archivedByCode.get(id) || []).length > 0);
         } else {
           exists = (ctx.rowDefs.get(id) || []).some(o => !fsSpec.rowKind || o.kind === fsSpec.rowKind) || ctx.validIds.has(id);
         }

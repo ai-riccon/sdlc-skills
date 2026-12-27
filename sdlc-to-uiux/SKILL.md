@@ -19,22 +19,23 @@ version: "4.0.0"
 - 输入：FEAT（`对应需求`、`对应特性`）与 API 字段/错误码契约。
 - 交付物：UIUX 界面交互规范（含结构、标注、文案与状态表）。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
-  - UIUX：`docs/00-governance/templates/uiux-spec-template.md`（`docs/design/`；`^[a-z0-9]+-uiux-\d{3}-[a-z0-9-]+\.md$`；编号 `UIUX-[A-Z][A-Z0-9]{1,15}-\d{3}`；必填：对应需求、对应特性）
-- 契约与规范入口：`contracts/`（docs/types.json、docs/section-specs.json、conventions/、api/、db/、uiux/、security/、grilling/、review/）与 `docs/standards/`（按领域）。
+  - UIUX：`docs/00-governance/templates/uiux-spec-template.md`（`docs/design/`；编号 `UIUX-[A-Z][A-Z0-9]{1,15}-\d{3}`；必填：对应需求、对应特性）
+- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
 
 **UI/UX 硬约束**：
 - 强制 10 状态列：初始加载、加载中、空数据、部分数据、加载失败、无权限、只读、禁用、长文本、超长列表；不适用时写明具体原因，不得删列或改列名。
 - 交互、文案与上游 FEAT、API 字段及错误码语义一致；显示字段与 camelCase 契约有明确映射。
 - 异常文案不暴露堆栈或 SQL；卡号、手机号等敏感展示写明掩码规则。
 - 可访问性标注、设计令牌变更与切图资源可核对。
+- 已定稿并提交的 UIUX 文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。
 
 ## 3. 工作方式
 
-**上游/上下文门禁**：开始前核对「G1 FEAT 与 G2 TD/API 字段及错误码（G2 前置 `stage-check` 通过）、开放问题关闭、sdlc-grilling 澄清完成」齐备、上游 stage-check（适用时）通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；遇未关闭须停下向用户提问澄清并回填，不得带未关闭问题继续或交付）、模板/契约/规范齐备；不满足即立即停止，不写/不改任何交付物，列出缺失项与需补充信息；上游补齐后提示已解锁：UIUX 完成并 `stage-check --phase G2` 通过，解锁 sdlc-to-testing（界面用例）与 sdlc-to-tasks。
+**上游/上下文门禁**：开始前核对「G1 FEAT 与 G2 TD/API 字段及错误码（G2 前置 `stage-check` 通过）、开放问题关闭、sdlc-grilling 澄清完成」齐备、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；遇未关闭须停下向用户提问澄清回填，不得带未关闭问题继续或交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后提示已解锁：UIUX 完成并 `stage-check --phase G2` 通过，解锁 sdlc-to-testing（界面用例）与 sdlc-to-tasks。
 
-**强制澄清前置（grilling）**：开始必须先调用 skill 工具加载并真实执行 `sdlc-grilling`（非只读参考），以交互提问或停下直接问用户；记录答复、落盘 `.sdlc/grilling/<date>-*.md|json` 并回填开放问题结论/状态（已关闭/已解决/已确认/不适用）后才能写/改正式文档；未答复前禁写文档，未关闭开放问题不得交付或进入下一阶段。可复用既有记录，仍有未决须重问。
+**强制澄清前置（grilling）**：先调用 skill 工具加载并真实执行 `sdlc-grilling`，向用户提问并记录答复，落盘 `.sdlc/grilling/`，回填开放问题结论/状态（已关闭/已解决/已确认/不适用）后方可写文档；未答复前禁写文档，未关闭开放问题不得交付或进入下一阶段。
 
-1. 人类负责触发与业务决策；本 skill 用 `node`/`pwsh` 执行脚本、门禁与修复循环。
+1. 人类触发与决策；本 skill 用 `node`/`pwsh` 执行脚本、门禁与修复循环。
 2. 禁编造编号、引用、测试结果或证据；不明确处向用户确认并回填开放问题，未关闭不得交付。
 3. 产出或修改后运行门禁与独立 Critic（记录真实退出码）：
 
@@ -46,9 +47,9 @@ node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <交付物路�
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <交付物路径> --report <critic-report.json>
 ```
 
-- 自动独立 Critic（单轮）：`review pack --file <交付物> --json` 取 target_hash/6 维度/内容，交只读新上下文 Critic 子会话按 `contracts/review/review.json` 输出 `critic-report/v1` JSON（findings 含 severity/summary/evidence/suggestion，只报正确性），再 `review submit --file <交付物> --report <critic-report.json>` 校验并记录 `.sdlc/reviews/<hash16>.json`。
-- 阻断（blocker/major）须修复后重新 pack+submit（可做 1 次针对性复检）；无阻断直接通过；每个交付物最多 1 轮独立 Critic（+至多 1 次复检）；G5 `stage-check` 需 DELIVERY 的 `.sdlc/reviews` 通过记录，文档类交付物同流程留证。
-- 文档简洁：只写本层决策/契约/可验证内容，不复述上游全文与重复表格，不加无消费者章节（保留模板必需章节与交付物）。
+- 自动独立 Critic（单轮）：`review pack --file <交付物> --json` 取 target_hash/6 维度/内容，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1` JSON（findings 四字段齐全），`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`。
+- 阻断（blocker/major）修复后重 pack+submit（可 1 次复检）；每个交付物最多 1 轮 Critic（+1 次复检）；G5 `stage-check` 需 DELIVERY 的 `.sdlc/reviews` 通过记录。
+- 文档简洁：只写本层决策/契约/可验证内容，不复述上游全文与重复表格，不加无消费者章节。
 - trace 指引：维护 `docs/00-governance/traceability-matrix.md`（17 项为「是/不适用」有依据、主表/证据行完整；可委派 sdlc-governance）；G1–G4 无 JUnit/TC 时 `TRACE-COVERAGE-JUNIT` exit 1 属预期，G5 起 TC↔AC↔JUnit 必须清零。
 - 质量优先：门禁或 Critic 报错须修复；不得改门禁、契约、模板生成物、删失败测试或伪造证据。
 

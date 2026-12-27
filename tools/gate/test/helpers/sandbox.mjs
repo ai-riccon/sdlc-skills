@@ -304,9 +304,35 @@ export function submitPass(root, rel, opts = {}) {
   return { pack, ...submitReport(root, rel, report, opts.name || 'critic-pass.json') };
 }
 
+export const TASKLIST_PROGRESS_DEFAULT = '| MOD-AUTH | FEAT-AUTH-01 | 1 | 1 | 0 | 0 | 未开始 | 2026-12-23 |';
+export const TASKLIST_CHECKLIST_DEFAULT = '| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | TASK-AUTH-02-01 | 未开始 | TC-AUTH-01-001 | 未测试 | — |';
+export const TASKLIST_INDEX_DEFAULT = '| TASK-AUTH-02-01 | docs/tasks/auth-delivery.md | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | — |';
+
+export function markTaskListDeveloped(root, rel = 'docs/tasks/task-list.md') {
+  replaceOnce(root, rel, TASKLIST_CHECKLIST_DEFAULT,
+    '| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | TASK-AUTH-02-01 | 开发完成 | TC-AUTH-01-001 | 未测试 | docs/tasks/auth-delivery.md；.sdlc/evidence/junit.xml |');
+  replaceOnce(root, rel, TASKLIST_PROGRESS_DEFAULT,
+    '| MOD-AUTH | FEAT-AUTH-01 | 1 | 1 | 1 | 0 | 待测试 | 2026-12-23 |');
+  replaceOnce(root, rel, TASKLIST_INDEX_DEFAULT,
+    '| TASK-AUTH-02-01 | docs/tasks/auth-delivery.md | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | .sdlc/evidence/junit.xml |');
+}
+
+export function markTaskListTested(root, rel = 'docs/tasks/task-list.md', tcRel = 'docs/testing/auth/auth-test-cases.md') {
+  const devChecklist = '| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | TASK-AUTH-02-01 | 开发完成 | TC-AUTH-01-001 | 未测试 | docs/tasks/auth-delivery.md；.sdlc/evidence/junit.xml |';
+  replaceOnce(root, rel, devChecklist,
+    '| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | TASK-AUTH-02-01 | 开发完成 | TC-AUTH-01-001 | 测试通过 | docs/tasks/auth-delivery.md；.sdlc/evidence/junit.xml |');
+  replaceOnce(root, rel, '| MOD-AUTH | FEAT-AUTH-01 | 1 | 1 | 1 | 0 | 待测试 | 2026-12-23 |',
+    '| MOD-AUTH | FEAT-AUTH-01 | 1 | 1 | 1 | 1 | 已完成 | 2026-12-23 |');
+  replaceOnce(root, tcRel,
+    '| TC-AUTH-01-001 | 卡片挂失冻结后消费被拒绝 | 正向 | P0 | AC-AUTH-01-01 | 未执行 | com.riccon.auth.CardFreezeServiceTest#freezeRejectsConsumption | — |',
+    '| TC-AUTH-01-001 | 卡片挂失冻结后消费被拒绝 | 正向 | P0 | AC-AUTH-01-01 | 通过 | com.riccon.auth.CardFreezeServiceTest#freezeRejectsConsumption | .sdlc/evidence/junit.xml |');
+}
+
 /**
  * Build a complete, staged v4 project in a temp dir:
- * real install-kit init -> 21 clean docs -> OpenAPI -> matrix -> JUnit -> docpack build -> DELIVERY review pass.
+ * real install-kit init -> 22 clean docs (原 21 类 + TASKLIST 活清单) -> OpenAPI -> matrix -> JUnit ->
+ * docpack build -> DELIVERY review pass. TASKLIST/TC are marked completed/passed so the clean fixture
+ * satisfies G3/G5/G6 and TASKLIST-CONSISTENCY; the shipped templates keep 未开始/未测试 defaults.
  */
 export function createCleanProject({ prefix = 'sdlc-v4-project-' } = {}) {
   const root = makeTempDir(prefix);
@@ -318,6 +344,8 @@ export function createCleanProject({ prefix = 'sdlc-v4-project-' } = {}) {
   writeText(root, OPENAPI_REL, MINIMAL_OPENAPI);
   populateMatrix(root);
   writeJunit(root);
+  markTaskListDeveloped(root, docs.TASKLIST);
+  markTaskListTested(root, docs.TASKLIST, docs.TC);
   const build = runGate(root, ['docpack', 'build', '--path', docs.TASK]);
   if (build.code !== 0) throw new Error(`createCleanProject docpack build 失败：${build.out}`);
   const review = submitPass(root, docs.DELIVERY, { name: 'delivery-pass.json' });

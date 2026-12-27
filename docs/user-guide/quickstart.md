@@ -36,21 +36,22 @@ Pop-Location
 | 需求澄清（可选） | `sdlc-grilling` | 模糊想法、边界问题 | 澄清结论与问题清单 |
 | G1 需求 | `sdlc-to-requirements` | 业务目标与场景 | PRD、MOD、FEAT |
 | G2 设计 | `sdlc-to-tech-design` / `sdlc-to-api` / `sdlc-to-database` / `sdlc-to-uiux` | 上游需求 | TD、ADR、API+OpenAPI、DB、UIUX |
-| G3 任务与测试设计 | `sdlc-to-tasks` / `sdlc-to-testing` | 上游设计 | TASK、TP、TC |
-| G4–G5 实现 | `sdlc-implement`（内联 TDD，或 `sdlc-test-driven-development`） | TASK、AC、契约 | 代码、测试、DELIVERY、JUnit |
-| G6 测试执行 | `sdlc-test-execution` | 可测构建、TP/TC | TR、BUG、回归记录 |
+| G3 任务与测试设计 | `sdlc-to-tasks` / `sdlc-to-testing` | 上游设计 | TASK、TASKLIST（`docs/tasks/task-list.md` 活清单）、TP、TC |
+| G4–G5 实现 | `sdlc-implement`（内联 TDD，或 `sdlc-test-driven-development`） | TASK、AC、契约 | 代码、测试、DELIVERY、JUnit、任务清单开发状态更新 |
+| G6 测试执行 | `sdlc-test-execution` | 可测构建、TP/TC | TR、BUG、回归记录、任务清单测试状态更新 |
 | G7 发布与运维 | `sdlc-to-release` / `sdlc-to-operations` | TR、部署架构 | RELEASE、ITER、RUNBOOK、INCIDENT、SECURITY |
 | G8 复盘与改进 | `sdlc-governance` | 上线结果与证据 | 追溯核对、复盘与改进项 |
 | 全程变更 | `sdlc-change-request` | 上游矛盾或变更诉求 | CR 与修订跟踪 |
 
 说明：没有 TASK 任务包不得开始编码；纯后端/批处理不建 UIUX，不改表不建 DB，无接口变更不建 API，无架构取舍不写 ADR。
 
-## 3. 产出 21 类文档
+## 3. 产出 22 类文档
 
-- 模板位于 `docs/00-governance/templates/`（21 份，由 Codegen 生成，禁止手改）；索引见 `templates/README.md`。
-- 落位目录与文件名规则见项目内 `docs/README.md` 的「21 类交付物入口」。
-- TASK 任务包声明上游引用后，由 `sdlc-to-tasks` 自动执行 `docpack build` 生成 §3 切片；禁止手改生成区。
-- 评估缺口或依赖变更时，用 `sdlc-change-request` 自上而下修订，不反向修改上游迁就下游。
+- 模板位于 `docs/00-governance/templates/`（22 份：原 21 类交付物不删减 + 新增 TASKLIST 活清单，由 Codegen 生成，禁止手改）；索引见 `templates/README.md`。
+- 落位目录与文件名规则见项目内 `docs/README.md` 的「22 类交付物入口（原 21 类不删减 + 新增 TASKLIST 活清单）」。
+- TASK 任务包声明上游引用后，由 `sdlc-to-tasks` 自动执行 `docpack build` 生成 §3 切片；禁止手改生成区。`sdlc-to-tasks` 同时初始化 `docs/tasks/task-list.md`（列出全部有效 AC 的开发/测试状态、进度总览与自下而上任务索引）。
+- 定稿变更：已通过阶段门禁并提交的受管文档/任务包不得原地改写；无冲突新增只建新文档/新编号（旧 PRD/MOD 清单为基线快照，无需回写，新文档写 `变更来源: CR-...` 并通过 CR、追溯矩阵与任务清单纳入追溯）；冲突或已实现变更用 `sdlc-change-request` 新建替代版本（新文件名保留编号段、原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`、新文档标注 `version`/`原文档版本`/`变更来源`/`替代文档` 与 `change-map` 变更标注表），不反向修改上游迁就下游。
+- 拆分粒度：中大型/多微服务项目可按业务域拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档；PRD 按业务域/产品线、MOD 按业务能力/限界上下文且只归一个 PRD、FEAT 只属一个 MOD（建议 ≤15–20 条 AC）、TASK 是垂直切片且通常只覆盖一个微服务/部署单元/模块的 `write_scope`；编号全库唯一，由追溯矩阵与任务清单统一覆盖。
 
 ## 4. 结果正确性门禁与自动独立 Critic
 
@@ -61,10 +62,10 @@ Pop-Location
 | G0 | `stage-check --phase G0` | kit 基座与 `.sdlc/constitution.yaml` 完整 |
 | G1 | `lint --path <PRD/MOD/FEAT>`、`stage-check --phase G1` | 0 error，需求无技术细节，AC 可测 |
 | G2 | `lint --path <TD/ADR/API/DB/UIUX>`、`stage-check --phase G2` | 模板/契约一致，API 与 OpenAPI 匹配 |
-| G3 | `docpack build/verify --task <TASK>`、`lint`、`trace`、`stage-check --phase G3` | 切片新鲜、引用与编号一致 |
+| G3 | `docpack build/verify --task <TASK>`、`lint --path docs/tasks/task-list.md`、`trace`、`stage-check --phase G3` | 切片新鲜、引用与编号一致；`docs/tasks/task-list.md` 存在且 `TASKLIST-CONSISTENCY` 清零 |
 | G4 | `docpack verify --task <TASK>` | TASK 就绪可开工 |
-| G5 | `lint --path <DELIVERY> --junit .sdlc/evidence/*.xml`、`trace --junit`、`stage-check --phase G5 --task <TASK>` | 代码/测试/DELIVERY/JUnit/Critic 齐全 |
-| G6 | `trace --junit <xml>`、`stage-check --phase G6` | TR、BUG（如有缺陷）、全量 JUnit、回归记录齐全 |
+| G5 | `lint --path <DELIVERY> --junit .sdlc/evidence/*.xml`、`trace --junit`、`stage-check --phase G5 --task <TASK>` | 代码/测试/DELIVERY/JUnit/Critic 齐全；任务清单更新任务索引与已交付 AC 状态，`--task` 校验 |
+| G6 | `trace --junit <xml>`、`stage-check --phase G6` | TR、BUG（如有缺陷）、全量 JUnit、回归记录齐全；全部有效 AC 开发完成且测试通过/不适用；`TASKLIST-CONSISTENCY` 清零 |
 | G7 | `lint`、`trace`、`stage-check --phase G7` | RELEASE/ITER/RUNBOOK 齐全 |
 | G8 | `trace`、`stage-check --phase G8` | REVIEW 复盘/审查记录、上线验证与改进项齐全 |
 
@@ -80,5 +81,6 @@ Pop-Location
 ## 5. 常见问题与下一步
 
 - 安装 kit 报 replace 冲突（exit 2）：确认后加 `-BackupConflicts` 重新执行，旧文件备份到 `.sdlc-backup/`。
-- 升级 kit：先 `pwsh -NoProfile -File install.ps1 -Force` 更新技能包，再 `install-kit.ps1 -Action upgrade -ProjectRoot <项目>`。
+- 升级 kit：先 `pwsh -NoProfile -File install.ps1 -Force` 更新技能包，再 `install-kit.ps1 -Action upgrade -ProjectRoot <项目>`；升级保留项目活文档 `docs/00-governance/traceability-matrix.md`、`docs/tasks/task-list.md` 与 `docs/.archive/`。
+- 定稿文档需变更：触发 `sdlc-change-request`，按新增（不冲突）或替代版本（新文件名+归档原文档到 `docs/.archive/YYYYMMDD/原相对路径`+`change-map` 变更标注表）处理，并重跑受影响阶段与 `LINEAGE-ARCHIVE-TRACE`/`TASKLIST-CONSISTENCY`。
 - 需要理解内部结构或扩展规则/模板/技能：见 [architecture.md](../architecture.md) 与 [maintainers.md](../maintainers.md)。

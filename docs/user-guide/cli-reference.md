@@ -44,7 +44,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
 ```
 
 - 参数：`--path <文件或目录>`（可重复或逗号分隔；省略时扫描全仓受管文档）、`--all`、`--openapi <yaml>`、`--junit <xml>`、`--repo-root <dir>`、`--json`。
-- 行为：只读；检查模板版本、H2 章节、表格列、占位符、编号唯一与一致性、AC 模糊词、可读性填充句、安全凭据扫描、需求侧技术泄漏、API/OpenAPI 契约匹配、DB 逻辑删除索引、TASK 切片一致性等。
+- 行为：只读；检查模板版本、H2 章节、表格列、占位符、编号唯一与一致性、AC 模糊词、可读性填充句、安全凭据扫描、需求侧技术泄漏、API/OpenAPI 契约匹配、DB 逻辑删除索引、TASK 切片一致性、定稿变更/归档链（`LINEAGE-ARCHIVE-TRACE`）与任务清单一致性（`TASKLIST-CONSISTENCY`）等。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`checkedCount`、`findings`（每项含 `rule_id`、`severity`、`file`、`line`、`message`）等。
 - 退出码：`0` 无 error；`1` 存在 error 级 finding；`2` 参数/环境错误（如 `GATE-ENV-NO-DOCS`）。
 - 常见 `rule_id`：
@@ -55,10 +55,11 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
   - 领域契约：`REQ-LAYERING-AST`、`API-OPENAPI-PARSE`、`API-CONTRACT-MATCH`、`API-IF-IN-TD`、`DB-LOGIC-DELETE`
   - 安全：`SEC-CRED-SCAN`、`SEC-MCP-ISOLATION`
   - 任务切片：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`
+  - 定稿变更与清单：`LINEAGE-ARCHIVE-TRACE`（替代版本/归档/CR 来源/`change-map` 标注与新旧结构化定义覆盖）、`TASKLIST-CONSISTENCY`（`docs/tasks/task-list.md` 覆盖/状态/计数/双向索引）
   - 追溯：`TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - 追溯（续）：`TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
   - 阶段与审查：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-SCHEMA-INVALID`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`
-  - 规则全集与严重级别以 `contracts/rules.json` 为准。
+  - 规则全集与严重级别以 `contracts/rules.json` 为准（共 38 条）。
 
 ## 4. docpack
 
@@ -80,6 +81,8 @@ node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task TASK-AUTH-02
   - 通用：`--repo-root <dir>`、`--json`。
 - 约束：TASK §2 引用的上游必须存在；禁止手改 §3 生成区与 §2 校验值。
   - `verify` 的过滤参数须与上次 build/refresh 持久化的 `slice_filter` 一致。
+  - 归档解析：`docs/.archive/**/*.md` 单独加载为 `archivedDocs`（不参与活动文档 lint/矩阵），按去掉 `docs/.archive/YYYYMMDD/` 后的原相对路径分类；活动文档未命中时按原相对路径（或后缀）回退匹配归档文档。旧 TASK §2 仍写原路径定位时解析到归档旧版本切片，切片哈希保持有效（旧 TASK 无需修改/归档）；新替代文档通过新路径引用。
+  - 编号引用与路径定位同时存在且路径命中归档旧版本（同 `code`）时优先路径定位的归档文档；仅按编号引用时优先活动文档。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`writeMode`、`tasks`、`findings`。
   - `tasks` 每项含 `file`、`ok`、`written`/`changed`/`sliceCount` 或 `error`。
 - 退出码：`0` 成功/一致；`1` 切片不一致或上游缺失/手改；`2` 未找到目标 TASK（`GATE-ENV-NO-DOCS`）或参数错误。
@@ -96,12 +99,13 @@ node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root . --junit .sdlc/
 
 - 参数：`--repo-root <dir>`、`--path <文件或目录>`（限定检查范围）、`--junit <xml>`、`--json`。
   - `--junit <xml>`：校验 JUnit 良构、存在实际 testcase、全部通过、与 TC/AC 映射。
-- 行为：只从结构化字段、关系表、矩阵抽取追溯边，散文提及不产生合法追溯边；矩阵引用的特性/模块/事件必须真实存在。
+- 行为：只从结构化字段、关系表、矩阵抽取追溯边，散文提及不产生合法追溯边；矩阵引用的特性/模块/事件必须真实存在；CR `目标文档` 编号可存在于活动文档或归档文档；同时执行目标范围内文档的 `LINEAGE-ARCHIVE-TRACE` 与 `TASKLIST-CONSISTENCY`（`trace --repo-root .` 会覆盖全仓活动文档）。
 - 输出（`--json`）：与 `lint` 相同的 GateResult 结构（`ok`、`exitCode`、`checkedCount`、`findings`）。
 - 退出码：`0` 无 error；`1` 追溯缺口或 JUnit 证据无效；`2` 环境/参数错误。
 - 常见 `rule_id`：
   - `TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - `TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
+  - `LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`
 
 ## 6. stage-check
 
@@ -118,9 +122,9 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
   - G0：kit 基座与 `.sdlc/constitution.yaml`；基座含 `contracts/meta.json`、`contracts/docs/types.json`、模板、规范、`sdlc-gate.cjs`。
   - G0 Constitution：结构可解析、`project` / `principles` 非占位。
   - G1：PRD、MOD、FEAT；G2：TD、ADR（API/DB/UIUX 条件性不阻断）。
-  - G3：TP、TC、TASK；G4：TASK 就绪（引用切片/生成区哈希、`write_scope`、lint）。
-  - G5：DELIVERY（按 `--task` 匹配 `任务包` 字段）、通过校验的 JUnit 证据、已存储且无阻断的 Critic 审查结果（由 `review submit` 写入 `.sdlc/reviews/`）。
-  - G6：TR、JUnit 证据；BUG 零缺陷时不强制建档。
+  - G3：TP、TC、TASK 与 TASKLIST（`docs/tasks/task-list.md` 必须存在并通过 `TASKLIST-CONSISTENCY`）；G4：TASK 就绪（引用切片/生成区哈希、`write_scope`、lint）。
+  - G5：TASKLIST 存在并 lint；DELIVERY（按 `--task` 匹配 `任务包` 字段）、通过校验的 JUnit 证据、已存储且无阻断的 Critic 审查结果（由 `review submit` 写入 `.sdlc/reviews/`）。指定 `--task` 时还校验该 TASK 出现在 `task-index`（`覆盖 AC` 非空、FR/FEAT/MOD 映射正确、`交付说明/提交` 非占位）、被至少一条 checklist 行引用、存在活动 DELIVERY；共享 AC 多任务场景下由 `TASKLIST-CONSISTENCY` 按已交付事实要求 `开发完成/开发中`，不额外要求共享 AC 全部任务完成。
+  - G6：TR、TASKLIST（全部活动 FEAT 的全部有效 AC 在 checklist 中存在且 `开发状态` ∈ 开发完成/不适用、`测试状态` ∈ 测试通过/不适用，否则 `STAGE-CHECK-GATE` 列出未完成 AC）、JUnit 证据；BUG 零缺陷时不强制建档。
   - G7：RELEASE、ITER、RUNBOOK（SECURITY 条件性）。
   - G8：REVIEW 质量复盘/审查记录（INCIDENT、CR 条件性）。
   - 阶段内命中的文档类型同时运行 `lint` 规则。
@@ -128,7 +132,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`phase`、`phaseName`、`evidence`、`notChecked`、`findings` 等。
 - 退出码：`0` 阶段交付物齐全且无 error；`1` 缺失或存在阻断问题；`2` 参数/环境错误。
 - 常见 `rule_id`：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`。
-  - 另含 `REVIEW-SCHEMA-INVALID`、`TRACE-COVERAGE-JUNIT` 与对应文档的 `lint` 规则。
+  - 另含 `REVIEW-SCHEMA-INVALID`、`TRACE-COVERAGE-JUNIT`、`TASKLIST-CONSISTENCY`、`LINEAGE-ARCHIVE-TRACE` 与对应文档的 `lint` 规则。
 
 ## 7. review pack / review submit
 
@@ -144,7 +148,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs review submit --file docs/requirem
   - `--json` 字段：`ok`、`exitCode`、`command`、`target`、`target_hash`、`doc_type`、`title`。
   - 另含：`instructions`、`dimensions`、`severities`、`blocking_severities`。
   - 另含：`report_schema`、`report_template`、`target_content`、`findings`。
-  - 退出码：`0` 成功；`2` 文档不存在（`GATE-ENV-NO-DOCS`）或不在 21 类受管文档内（`GATE-ENV-UNRECOGNIZED`）。
+  - 退出码：`0` 成功；`2` 文档不存在（`GATE-ENV-NO-DOCS`）或不在 22 类受管文档内（`GATE-ENV-UNRECOGNIZED`）。
 - `review submit --file <文档> --report <critic-report.json> [--json]`：校验 Critic 报告并写入审查记录。
   - 记录路径：`.sdlc/reviews/<sha256(目标相对路径)前16位>.json`（`critic-result/v1`）。
   - 报告 Schema：`schema_version` 为 `critic-report/v1`。
@@ -189,3 +193,10 @@ pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action init|check|up
   - `review-card`、`review-card-payload`、`review-card-sign`、`review-pack`、`review-status`、`obligations`
 - 例外/审计/度量：`exception`、`exception-payload`、`audit`、`metrics`、`rework`、`rework-baseline`、`reflow`、`converge`、`retry`
 - 其他旧门禁：`check`、`matrix`、`pre-release`、`check-diff`、`inventory`、`dependency-index`、`sync-standards`、`migrate`、`gate`
+
+## 10. 定稿变更、归档与 TASKLIST 约定
+
+- 基线：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；活文档仅 `docs/00-governance/traceability-matrix.md` 与 `docs/tasks/task-list.md` 可随进度更新。已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照：新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 时无需回写旧 PRD/MOD 清单，新文档以 frontmatter `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯（新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）。
+- 新增（不冲突）：只新建新文档/新编号，原文档不动。替代/修订（与既有范围、全局规则、模块归属或已实现行为冲突）：基于原文档新建新文件名（保留原编号段与 `code`、不覆盖原路径），原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`（归档目录被门禁跳过活动文档校验但保留原文），新文档 frontmatter 必须含 `version`（不同于原文档版本）、`原文档版本`、`变更来源`（至少 1 个存在活动 CR 编号）、`替代文档`（归档路径），并在变更记录章节放 `<!-- table:change-map -->` 变更标注表（列：`编号/对象`、`原归属版本`、`变更类型`、`原编号/对象`、`说明`）；`变更类型` ∈ 沿用/新增/修改/废止；新旧结构化定义（AC/FR/BR/GBR/IF/API_ITEM/DB 表名）均须覆盖，旧编号不得标新增。PRD、MOD、FEAT 同等适用。无结构化定义项的文档（UIUX/ADR/TASK 等）也须至少 1 行可读对象（章节/页面/模块等）并校验类型与非占位。`LINEAGE-ARCHIVE-TRACE` 校验上述全部约束。
+- 拆分粒度：大型/多微服务项目可按业务域/产品线拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文件，以追溯矩阵与 `docs/tasks/task-list.md` 作为全项目活索引；每个 PRD/MOD/FEAT/TASK 编号全库唯一且归属单一。PRD 按业务域拆分（不按技术层/每微服务接口拆）；MOD 按业务能力/限界上下文拆且只归一个 PRD（`所属总纲`）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，不按 Controller/Service/DAO 拆 MOD，每个可独立部署服务可有独立 TD/API/DB/ADR（每服务数据主权、不共享表）；FEAT 是可独立验收切片、只属一个 MOD（建议约 ≤15–20 条 AC，不跨多端/多服务，规则只写一次：PRD GBR/MOD BR/FEAT FR/AC）；TASK 是垂直切片，通常只覆盖一个微服务/部署单元/模块的 `write_scope`，跨服务拆多个 TASK 用 `blocked_by` 与集成验证任务衔接。
+- TASKLIST：`docs/tasks/task-list.md` 按 TASKLIST 模板维护（`1. 使用说明`、`2. 进度总览`、`3. 需求开发与测试清单`、`4. 任务执行索引（自下而上）`、`5. 遗漏与差异`、`变更记录`）；开发状态枚举 `未开始/开发中/开发完成/阻塞/不适用`，测试状态枚举 `未测试/测试中/测试通过/测试失败/阻塞/不适用`。`TASKLIST-CONSISTENCY` 校验：清单覆盖全部活动 FEAT/AC 且无幽灵编号；开发状态与活动 DELIVERY 事实一致（列出的 TASK 全部已交付则须 `开发完成` 且证据非占位；部分已交付则 `开发中` 或 `阻塞`；均未交付不得写 `开发完成`）；测试状态与 TC 结果/证据/TR 事实一致（全部 TC 通过且证据完整并有活动 TR 须 `测试通过`；`测试通过` 缺 TC/未通过/证据占位/无 TR 必报错；`测试失败` 至少关联一个非全部通过的 TC）；进度总览计数与状态严格一致（`开发完成 AC 数` 只统计 `开发完成` 行、`测试通过 AC 数` 只统计 `测试通过` 行，`已完成` 要求全部 AC 开发完成/不适用且测试通过/不适用，`未开始` 要求两计数为 0 且无开发中/已完成/测试中行）；task-index 与 checklist 双向一致且 FR/FEAT/MOD 集合由覆盖 AC 推导一致。

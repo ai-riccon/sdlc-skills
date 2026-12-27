@@ -1,14 +1,16 @@
 # SDLC v4.0 文档模板索引
 
-> 本目录 21 份 Markdown 模板与模板索引由 tools/codegen/generate.mjs 依据 contracts/ 自动生成，模板版本 v4.0，包版本 4.0.0。禁止手工修改生成物；调整契约请改 contracts/ 后重新运行 Codegen。
+> 本目录 22 份 Markdown 模板与模板索引由 tools/codegen/generate.mjs 依据 contracts/ 自动生成，模板版本 v4.0，包版本 4.0.0；原 21 类交付物不删减，新增 TASKLIST 活清单模板。禁止手工修改生成物；调整契约请改 contracts/ 后重新运行 Codegen。
 
 ## 使用规则
 
 1. 按示例落位路径列所示的规范目录与文件名复制模板，替换示例编号、业务内容与 `code`，保持文件名与编号一致。
-2. 保持 H2 章节标题与顺序与模板一致；frontmatter 保留 `code`（适用类型）、`title`、`template_version` 与领域关联字段，不添加流程性字段。
+2. 保持 H2 章节标题与顺序与模板一致；frontmatter 保留 `code`（适用类型）、`version`、`title`、`template_version` 与领域关联字段，不添加流程性字段。
 3. 示例表格行已满足正确性静态检查；填写正文时不得保留模糊词（如“正常、正确、符合预期、无异常、运行良好、友好提示”作为 AC 预期结果）或尖括号占位符。
 4. TASK 任务包在声明上游引用后必须执行 `sdlc-gate docpack build` 生成切片快照，再运行 `lint` 校验。
 5. 文档与代码的正确性由 `lint`、`docpack`、`trace`、`stage-check` 与独立 Critic 审查校验；模板只定义交付物结构、领域字段与示例数据。
+6. 已定稿并提交的受管文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更须新建新文件名（保留编号段使 code 与文件名编号一致，不覆盖原路径），将原文档原样归档到 docs/.archive/ 下 YYYYMMDD 日期目录的原相对路径，并在新文档 frontmatter 标注 `version`、`原文档版本`、`变更来源`、`替代文档`，在变更记录章节的 change-map 表逐项标注沿用/新增/修改/废止与原归属版本（由 LINEAGE-ARCHIVE-TRACE 校验）。
+7. `docs/tasks/task-list.md` 为 TASKLIST 活文档：列出全部有效 AC 的开发/测试状态与任务执行索引，开发与测试完成后及时更新；`TASKLIST-CONSISTENCY` 校验一致性，G3/G5/G6 阶段门禁要求存在且一致。
 
 ## 模板索引
 
@@ -22,6 +24,7 @@
 | API | api-doc-template.md | v4.0 | docs/design/auth/auth-api-001-card.md | 关联接口项、所属技术方案 |
 | DB | db-design-template.md | v4.0 | docs/design/auth/auth-db-001-card.md | 所属技术方案 |
 | UIUX | uiux-spec-template.md | v4.0 | docs/design/auth/auth-uiux-001-login.md | 对应需求、对应特性 |
+| TASKLIST | task-list-template.md | v4.0 | docs/tasks/task-list.md | （无额外必填字段） |
 | TASK | task-pack-template.md | v4.0 | docs/tasks/auth-task-02-01-freeze.md | 所属特性、所属模块 |
 | DELIVERY | delivery-note-template.md | v4.0 | docs/tasks/auth-delivery.md | 任务包、提交范围 |
 | TP | test-plan-template.md | v4.0 | docs/testing/auth/auth-tp-001-plan.md | 对应需求、被测版本 |

@@ -31,9 +31,10 @@
 
 ## 事实源约定
 
-- 契约与模板单一事实源是 `contracts/`；生成物（21 份模板、16 份 `SKILL.md`、版本元数据）由 `tools/codegen/` 生成，禁止手改。
+- 契约与模板单一事实源是 `contracts/`；生成物（22 份模板：原 21 类交付物不删减 + 新增 TASKLIST 活清单、16 份 `SKILL.md`、版本元数据）由 `tools/codegen/` 生成，禁止手改。
 - 门禁唯一实现是 `tools/gate/src/`，构建为单文件 `docs/00-governance/scripts/sdlc-gate.cjs` 并同步进 kit。
 - 项目 kit 的唯一事实源是 `sdlc-install/assets/kit/`，策略清单是 `sdlc-install/assets/kit-policy.json`。
+- 拆分与定稿变更口径：大型/多微服务项目按业务域拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK（编号全库唯一，由追溯矩阵与 `docs/tasks/task-list.md` 统一覆盖）；已定稿文档的清单为基线快照，新增模式无需回写旧 PRD/MOD，冲突变更按替代版本新文件名+归档原文档到 `docs/.archive/YYYYMMDD/原相对路径`+`change-map` 变更标注表处理。
 - 命令参数与退出码只写在 `cli-reference.md`；其它文档只写最短示例并链接本页。
 
 ## 术语
@@ -43,7 +44,7 @@
 | kit | 安装到业务项目的交付基座：模板、规范、契约副本、门禁脚本与追溯矩阵 |
 | 门禁（`sdlc-gate`） | 确定性 CLI：检查文档与交付结果正确性 |
 | 自动独立 Critic | 技能自动派生的只读、全新上下文审查子会话，只审查正确性 |
-| 受管文档 | 按 `contracts/docs/types.json` 纳管的 21 类文档 |
+| 受管文档 | 按 `contracts/docs/types.json` 纳管的 22 类文档（原 21 类交付物 + TASKLIST 活清单）；已定稿文档被替代时原样归档到 `docs/.archive/YYYYMMDD/原相对路径`，新替代版本用 `change-map` 变更标注表 |
 | G0–G8 | 阶段编号：初始化、需求、设计、任务、实现、测试、发布、运维、复盘 |
 | docpack | 任务包上游切片生成与校验机制 |
 | JUnit 证据 | 归档到 `.sdlc/evidence/*.xml` 的真实测试结果 |

@@ -16,9 +16,9 @@ node examples/0to1-demo/run-demo.mjs
 ## 它证明什么
 
 1. 真实执行 `sdlc-install/scripts/install-kit.ps1 -Action init` 初始化项目 kit，生成 `.sdlc/constitution.yaml` 与 kit 基座。
-2. 按 v4 模板契约生成 21 类干净文档（PRD/MOD/FEAT/TD/ADR/API/DB/UIUX/TP/TC/TASK/DELIVERY/TR/BUG/ITER/RELEASE/RUNBOOK/INCIDENT/SECURITY/CR/REVIEW）及 API 绑定的 OpenAPI 3.1 契约。
+2. 按 v4 模板契约生成 22 类干净文档（原 21 类不删减：PRD/MOD/FEAT/TD/ADR/API/DB/UIUX/TP/TC/TASK/DELIVERY/TR/BUG/ITER/RELEASE/RUNBOOK/INCIDENT/SECURITY/CR/REVIEW + 新增 TASKLIST `docs/tasks/task-list.md` 活清单）及 API 绑定的 OpenAPI 3.1 契约。
 3. 跑通 `docpack build/verify`、`lint`、`trace --junit`、`review pack` → `review submit` 与 `stage-check --phase G0..G8`。
-4. 验证 21 类文档 frontmatter 不含 `status`/`review`/`approval`/`signature` 等流程字段，项目不存在 `actors/owners/roles` 等角色配置。
+4. 验证 22 类文档 frontmatter 不含 `status`/`review`/`approval`/`signature` 等流程字段，项目不存在 `actors/owners/roles` 等角色配置。
 5. 用负向样例证明结果正确性门禁有效：AC 预期写成模糊词命中 `LINT-AC-TESTABLE`；缺少 G8 交付物命中 `STAGE-CHECK-GATE`。
 
 同一项目产物与门禁流程对「一名人类完成」和「人类 + 多个 Agent 分工」完全一致：人类只触发 skill、提供业务信息与决策；脚本、门禁、测试与自动独立 Critic 由技能 / Agent 执行。

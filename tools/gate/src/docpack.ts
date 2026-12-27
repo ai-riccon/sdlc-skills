@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { colIndex } from './contracts';
-import { Doc, RepoContext, normalizeAbs, renderDocWithFrontmatter } from './doc-model';
+import { Doc, RepoContext, normalizeAbs, originalRelPathOfArchived, renderDocWithFrontmatter } from './doc-model';
 import { extractSectionBySelector, parseAst } from './markdown';
 import { normalizeLfOnly, normalizeText, sha256Hex, splitFrontmatter } from './normalize';
 import { finding } from './finding';
@@ -355,6 +355,9 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
           const doc = resolved.doc;
           absPath = doc.absPath;
           relPath = doc.relPath;
+          if (isArchivedDoc(ctx, doc) && !/^docs\/\.archive\//i.test((resolved.loc || '').replace(/\\/g, '/'))) {
+            relPath = originalRelPathOfArchived(doc.relPath);
+          }
           docCode = doc.code || d.docRefClean;
           contentRaw = ctx.readFile(doc.absPath) || '';
           sourceType = doc.type || 'DOC';
@@ -713,13 +716,39 @@ function normalizeUpstreamLoc(raw: string): string {
   return s;
 }
 
+function isArchivedDoc(ctx: RepoContext, doc: Doc): boolean {
+  const target = normalizeAbs(doc.absPath);
+  return ctx.archivedDocs.some((ad) => normalizeAbs(ad.absPath) === target);
+}
+
+function normRelForMatch(p: string): string {
+  return String(p || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '').toLowerCase();
+}
+
 function docMatchesAbsOrRel(ctx: RepoContext, abs: string, relHint?: string): Doc | undefined {
   const normAbs = normalizeAbs(abs);
-  const relLower = relHint ? relHint.replace(/\\/g, '/').replace(/^\.\//, '').toLowerCase() : '';
+  const relLower = relHint ? normRelForMatch(relHint) : '';
   const hits = ctx.docs.filter((d) => normalizeAbs(d.absPath) === normAbs
-    || (relLower && d.relPath.toLowerCase() === relLower));
-  if (hits.length === 0) return undefined;
-  return hits.sort((a, b) => a.relPath.localeCompare(b.relPath, 'en'))[0];
+    || (relLower && normRelForMatch(d.relPath) === relLower));
+  if (hits.length > 0) return hits.sort((a, b) => a.relPath.localeCompare(b.relPath, 'en'))[0];
+  const relCands = new Set<string>();
+  if (relLower) relCands.add(relLower);
+  try {
+    const absRel = normRelForMatch(path.relative(path.resolve(ctx.repoRoot), path.resolve(abs)));
+    if (absRel && !absRel.startsWith('..')) relCands.add(absRel);
+  } catch { /* ignore */ }
+  if (relCands.size === 0) return undefined;
+  const archivedHits = ctx.archivedDocs.filter((d) => {
+    const orig = normRelForMatch(originalRelPathOfArchived(d.relPath));
+    for (const c of relCands) {
+      if (!c) continue;
+      if (orig === c) return true;
+      if (orig.endsWith('/' + c) || c.endsWith('/' + orig)) return true;
+    }
+    return false;
+  });
+  if (archivedHits.length === 0) return undefined;
+  return archivedHits.sort((a, b) => a.relPath.localeCompare(b.relPath, 'en'))[0];
 }
 
 function isGovernedDoc(d: Doc | undefined): d is Doc {
@@ -733,7 +762,11 @@ function tcDocMatchesId(d: Doc | undefined, cleanRef: string): d is Doc {
 function findCodeDoc(ctx: RepoContext, cleanRef: string): Doc | undefined {
   const hits = (ctx.docsByCode.get(cleanRef) || []).filter(isGovernedDoc);
   if (hits.length > 0) return hits[0];
-  return ctx.docs.find((d) => isGovernedDoc(d) && d.code && d.code.toLowerCase() === cleanRef.toLowerCase());
+  const activeCi = ctx.docs.find((d) => isGovernedDoc(d) && d.code && d.code.toLowerCase() === cleanRef.toLowerCase());
+  if (activeCi) return activeCi;
+  const archivedHits = (ctx.archivedByCode.get(cleanRef) || []).filter(isGovernedDoc);
+  if (archivedHits.length > 0) return archivedHits.slice().sort((a, b) => a.relPath.localeCompare(b.relPath, 'en'))[0];
+  return ctx.archivedDocs.find((d) => isGovernedDoc(d) && d.code && d.code.toLowerCase() === cleanRef.toLowerCase());
 }
 
 function resolveGovernedPathDoc(ctx: RepoContext, taskDoc: Doc, rawLocation: string): Doc | undefined {
@@ -812,31 +845,44 @@ function resolveUpstreamTarget(ctx: RepoContext, taskDoc: Doc, rawRef: string, l
   }
   const isPathRef = /\.md$/i.test(cleanRef) || /[\\/]/.test(cleanRef);
   const codeLike = /^[A-Z][A-Z0-9]{1,15}(?:-[A-Z0-9]+)+$/.test(cleanRef) && !isPathRef;
-  const sources: Doc[] = [];
+  const codeSources: Doc[] = [];
+  const pathRefSources: Doc[] = [];
   if (cleanRef) {
     if (isPathRef) {
       const refDoc = resolveGovernedPathDoc(ctx, taskDoc, cleanRef);
       if (!refDoc) return { cleanRef, loc, error: `路径型引用 ${cleanRef} 未解析到受治理上游文档` };
-      sources.push(refDoc);
+      pathRefSources.push(refDoc);
     } else {
       const codeDoc = findCodeDoc(ctx, cleanRef);
-      if (codeDoc) sources.push(codeDoc);
+      if (codeDoc) codeSources.push(codeDoc);
       else if (codeLike) return { cleanRef, loc, error: `编号型引用 ${cleanRef} 在受治理文档中不存在` };
       else {
         const refDoc = resolveGovernedPathDoc(ctx, taskDoc, cleanRef);
-        if (refDoc) sources.push(refDoc);
+        if (refDoc) pathRefSources.push(refDoc);
       }
     }
   }
+  const locSources: Doc[] = [];
   for (const lc of locCandidates) {
     const locDoc = resolveGovernedPathDoc(ctx, taskDoc, lc);
     if (!locDoc) return { cleanRef, loc: lc, error: `上游引用定位 ${lc} 未解析到受治理文档` };
-    sources.push(locDoc);
+    locSources.push(locDoc);
   }
+  const sources = [...codeSources, ...pathRefSources, ...locSources];
   if (sources.length === 0) return { cleanRef, loc, error: `无法定位上游文档 ${rawRef}` };
   const first = sources[0];
   const conflict = sources.find((d) => normalizeAbs(d.absPath) !== normalizeAbs(first.absPath));
   if (conflict) {
+    if (codeSources.length > 0 && locSources.length > 0 && pathRefSources.length === 0) {
+      const codeDoc = codeSources[0];
+      const locFirst = locSources[0];
+      const locAllSame = locSources.every((d) => normalizeAbs(d.absPath) === normalizeAbs(locFirst.absPath));
+      const codeMatches = Boolean(locFirst.code && codeDoc.code && locFirst.code === codeDoc.code)
+        || Boolean(locFirst.code && cleanRef && locFirst.code.toLowerCase() === cleanRef.toLowerCase());
+      if (locAllSame && isArchivedDoc(ctx, locFirst) && codeMatches) {
+        return { doc: locFirst, cleanRef, loc };
+      }
+    }
     return { cleanRef, loc, error: `引用的文档与定位指向不同上游文档（${Array.from(new Set(sources.map((d) => d.relPath))).join(' / ')}），拒绝解析` };
   }
   return { doc: first, cleanRef, loc };

@@ -7,6 +7,8 @@ import { finding } from './finding';
 import type { Finding, GateResult } from './types';
 import { resolveJunitFiles, validateJunitSource } from './rules/trace';
 import { runOpenQuestionsRule } from './rules/open-questions';
+import { runLineageRules } from './rules/lineage';
+import { checkStageG5Tasklist, checkStageG6Tasklist } from './rules/tasklist';
 import { inspectStoredReview } from './review';
 
 export interface StageCheckOptions {
@@ -176,6 +178,7 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
     addType('TP', true);
     addType('TC', true);
     addType('TASK', true);
+    addType('TASKLIST', true);
   } else if (phaseId === 'G4') {
     let tasks = ctx.docs.filter(d => d.type === 'TASK');
     if (opts.task) tasks = tasks.filter(d => d.code === opts.task);
@@ -186,6 +189,7 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
       evidence.push(`TASK 就绪核对（引用切片/生成区哈希 + write_scope + lint）：${tasks.map(d => d.code || d.relPath).join(', ')}`);
     }
   } else if (phaseId === 'G5') {
+    const taskListDocs = addType('TASKLIST', true);
     let deliveries = ctx.docs.filter(d => d.type === 'DELIVERY');
     if (opts.task) deliveries = deliveries.filter(d => String(d.fields?.['任务包'] || '').trim() === opts.task);
     if (deliveries.length === 0) {
@@ -193,6 +197,11 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
     } else {
       addLintDocs(deliveries);
       evidence.push(`DELIVERY: ${deliveries.map(d => d.relPath).join(', ')}`);
+    }
+    if (opts.task && taskListDocs.length > 0) {
+      for (const msg of checkStageG5Tasklist(ctx, opts.task)) {
+        findings.push(finding('STAGE-CHECK-GATE', taskListDocs[0], 1, msg));
+      }
     }
     checkJunitEvidence('G5', true);
     for (const d of deliveries) {
@@ -209,6 +218,12 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
     notChecked.push('迁移脚本（可选输出，不强制存在）');
   } else if (phaseId === 'G6') {
     addType('TR', true);
+    const taskListDocs = addType('TASKLIST', true);
+    if (taskListDocs.length > 0) {
+      for (const msg of checkStageG6Tasklist(ctx)) {
+        findings.push(finding('STAGE-CHECK-GATE', taskListDocs[0], 1, msg));
+      }
+    }
     const bugDocs = ctx.docs.filter(d => d.type === 'BUG');
     if (bugDocs.length > 0) {
       addLintDocs(bugDocs);
@@ -236,6 +251,8 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
     notChecked.push('上线验证结果与改进项（语义正确性由独立 Critic 审查；机器检查 REVIEW/INCIDENT/CR 的结构、编号与引用格式）');
   }
 
+  const lineageDocs = ctx.docs.filter(d => !d.unrecognized && d.type && d.spec);
+  findings.push(...runLineageRules(ctx, lineageDocs));
   if (lintTargets.size > 0) {
     findings.push(...lintDocs(ctx, Array.from(lintTargets.values()), {
       scanDesignDir: phaseId === 'G2',

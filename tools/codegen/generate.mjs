@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SDLC v4.0 contract code generator.
-// Generates: 21 document templates + templates README (kit) and 16 SKILL.md files.
+// Generates: 22 document templates (原 21 类交付物 + TASKLIST) + templates README (kit) and 16 SKILL.md files.
 // Also synchronizes kit/version metadata (manifest.yaml, kit-policy.json) from contracts/meta.json.
 // Usage:
 //   node tools/codegen/generate.mjs            # write generated artifacts to repo
@@ -52,7 +52,7 @@ export function buildArtifacts(rootDir = REPO_ROOT) {
   const tplRel = 'docs/00-governance/templates';
   const out = new Map();
 
-  // 1. 21 document templates + templates README inside kit
+  // 1. 22 document templates + templates README inside kit
   const seenTemplates = new Set();
   for (const [typeKey, spec] of Object.entries(types)) {
     const fname = spec.template;

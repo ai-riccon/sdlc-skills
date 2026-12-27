@@ -11,6 +11,8 @@ import { runDbRules } from './rules/db';
 import { runMcpIsolationRules, runSecretScanRules } from './rules/sec';
 import { runReqLayeringRules } from './rules/req-layering';
 import { runReadabilityRules } from './rules/readability';
+import { runLineageRules } from './rules/lineage';
+import { runTasklistRules } from './rules/tasklist';
 import { runTaskSliceRule, runTaskWriteScopeRule } from './docpack';
 
 export interface EngineOptions {
@@ -82,7 +84,7 @@ export function lintDocs(ctx: RepoContext, docs: Doc[], opts: LintDocsOptions = 
   const findings: Finding[] = [];
   for (const d of docs) {
     if (d.unrecognized && isGovernedRelPath(d.relPath) && !d.spec) {
-      findings.push(finding('LINT-TYPE-UNRECOGNIZED', d, 1, `受治理目录内文档无法归类到 21 类文档契约：${d.relPath}（请按契约命名/落位并补齐 frontmatter）`));
+      findings.push(finding('LINT-TYPE-UNRECOGNIZED', d, 1, `受治理目录内文档无法归类到 22 类文档契约：${d.relPath}（请按契约命名/落位并补齐 frontmatter）`));
     }
   }
   const recognized = docs.filter(d => !d.unrecognized && d.type && d.spec);
@@ -105,6 +107,8 @@ export function lintDocs(ctx: RepoContext, docs: Doc[], opts: LintDocsOptions = 
   findings.push(...runMcpIsolationRules(ctx, { docs: recognized }));
   findings.push(...runReqLayeringRules(ctx, { docs: recognized }));
   findings.push(...runReadabilityRules(ctx, recognized));
+  findings.push(...runLineageRules(ctx, recognized));
+  findings.push(...runTasklistRules(ctx, recognized));
   if (opts.junit) {
     findings.push(...validateJunitSource(ctx, opts.junit, recognized[0] || 'docs').findings);
   }
@@ -138,18 +142,24 @@ export function runGate(opts: EngineOptions): GateResult {
   }
   if (ctx.explicitPathsGiven && ctx.targetDocs.every(d => d.unrecognized)) {
     return buildGateResult(command, repoRoot, [
-      finding('GATE-ENV-UNRECOGNIZED', ctx.targetDocs[0].relPath, 1, `显式指定的 ${ctx.targetDocs.length} 篇文档全部无法识别文档类型（不在 21 类模板契约内）`),
+      finding('GATE-ENV-UNRECOGNIZED', ctx.targetDocs[0].relPath, 1, `显式指定的 ${ctx.targetDocs.length} 篇文档全部无法识别文档类型（不在 22 类模板契约内）`),
     ], [], startMs);
   }
 
-  const findings: Finding[] = command === 'trace'
-    ? runTraceRules(ctx, { junit: opts.junit, docs: ctx.targetDocs, explicitPathsGiven: ctx.explicitPathsGiven })
-    : lintDocs(ctx, ctx.targetDocs, {
-        openapi: opts.openapi,
-        junit: opts.junit,
-        explicitPaths: opts.paths,
-        scanDesignDir: !ctx.explicitPathsGiven,
-        scanSqlDirs: !ctx.explicitPathsGiven,
-      });
+  let findings: Finding[];
+  if (command === 'trace') {
+    findings = runTraceRules(ctx, { junit: opts.junit, docs: ctx.targetDocs, explicitPathsGiven: ctx.explicitPathsGiven });
+    const recognized = ctx.targetDocs.filter(d => !d.unrecognized && d.type && d.spec);
+    findings.push(...runLineageRules(ctx, recognized));
+    findings.push(...runTasklistRules(ctx, recognized));
+  } else {
+    findings = lintDocs(ctx, ctx.targetDocs, {
+      openapi: opts.openapi,
+      junit: opts.junit,
+      explicitPaths: opts.paths,
+      scanDesignDir: !ctx.explicitPathsGiven,
+      scanSqlDirs: !ctx.explicitPathsGiven,
+    });
+  }
   return buildGateResult(command, repoRoot, findings, ctx.targetDocs.map(d => d.relPath), startMs);
 }

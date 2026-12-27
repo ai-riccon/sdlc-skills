@@ -16,12 +16,12 @@ function lintOnClone(rel, mutate) {
   return { p, res };
 }
 
-test('干净项目：21 类文档全部通过 lint（0 error）', () => {
+test('干净项目：22 类文档（原 21 类 + TASKLIST）全部通过 lint（0 error）', () => {
   const res = runGate(base.root, ['lint']);
   assert.equal(res.code, 0, res.out);
   assert.equal(res.json.ok, true);
   assert.equal(res.json.findings.length, 0);
-  assert.equal(res.json.checkedCount, 21);
+  assert.equal(res.json.checkedCount, 22);
 });
 
 test('DOC-FILLER-ZERO：拦截模板填写指引与未替换 fill 指令', () => {

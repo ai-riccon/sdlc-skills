@@ -6,7 +6,10 @@
 ## SDLC 门禁托管区（由 sdlc-kit 自动维护，禁止手改）
 
 - 套件版本：pack 4.0.0 / kit 4.0.0 / 模板 v4.0
-- 交付物：21 类文档模板位于 `docs/00-governance/templates/`（由 Codegen 生成，禁止手改）；文档默认存放在 `docs/` 内，与代码同版本管理。
+- 交付物：22 类文档模板位于 `docs/00-governance/templates/`（原 21 类交付物不删减 + 新增 TASKLIST 活清单；由 Codegen 生成，禁止手改）；文档默认存放在 `docs/` 内，与代码同版本管理。
+- 多文档与微服务拆分：中大型/多微服务项目可按业务域/产品线拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档（PRD 按业务域、MOD 按业务能力/限界上下文、FEAT 可独立验收且约 ≤15–20 条 AC；一个 TASK 是垂直切片，通常只覆盖一个微服务/部署单元/模块的 write_scope），编号全库唯一，由追溯矩阵与 `docs/tasks/task-list.md` 统一覆盖；拆分粒度见 `docs/standards/requirements-design-standard.md` 2.4 与 `technical-design-standard.md` 4.6。
+- 定稿基线禁止原地改写：已通过阶段门禁并提交的受管文档/任务包不得原地改写；无冲突新增只建新文档/新编号且原文档不变（已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照，新增 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD，新文档以 `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯，新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）；冲突或已实现变更经 `sdlc-change-request` 新建替代文件（保留原编号段与 `code`，不覆盖原路径），原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`，新文档 frontmatter 标 `version`/`原文档版本`/`变更来源`/`替代文档`，并在变更记录章节 `change-map` 变更标注表逐项标注 沿用/新增/修改/废止 与原归属版本（`LINEAGE-ARCHIVE-TRACE` 校验）；活文档仅 `docs/00-governance/traceability-matrix.md` 与 `docs/tasks/task-list.md` 可随进度更新（PRD、MOD、FEAT 同等适用）。
+- 任务清单 `docs/tasks/task-list.md`（TASKLIST 模板）：列出全部有效 AC 的开发状态（未开始/开发中/开发完成/阻塞/不适用）与测试状态（未测试/测试中/测试通过/测试失败/阻塞/不适用）、进度总览计数与自下而上任务索引 TASK→AC→FR→FEAT→MOD；由 `sdlc-to-tasks` 初始化、`sdlc-implement` 在 G5 后更新开发状态与交付证据、`sdlc-test-execution` 更新测试状态与证据、`sdlc-governance` 审计；`TASKLIST-CONSISTENCY` 防漂移，G3/G5/G6 `stage-check` 要求存在且一致。
 - 工作顺序：先读模板、规范与契约 → 产出或修改文档与代码 → 运行正确性门禁 → 自动独立 Critic 单轮只读审查（review pack → Critic → review submit）→ 修复全部阻断问题并复检 → 交付。
 - 任务起点：开发类任务以 TASK 任务包（`docs/tasks/` 下）为入口；编码前运行 `docpack verify`，严格按 `write_scope` 改动。
 - 开放问题门禁：任一阶段存在未关闭开放问题（状态非已关闭/已解决/已确认/不适用等明确关闭值，或结论为空/待确认/待定/待讨论/占位）不得算完成、不得进入下一阶段；`stage-check` 以 `STAGE-OPEN-QUESTIONS` exit 1 机器阻断，须先经 `sdlc-grilling` 向用户澄清并回填结论/关闭状态后重跑。
@@ -31,7 +34,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --re
 - 原则：结果正确性优先；门禁或 Critic 报错必须修复，不得修改门禁、契约或模板生成物，不得跳过测试、伪造证据或删除失败用例。
 - 禁止手改：`docs/00-governance/templates/`、`docs/00-governance/scripts/sdlc-gate.cjs`、`contracts/` 与 TASK §3 生成区（由 `docpack build` 写入）。
 - 项目原则与安全红线登记在 `.sdlc/constitution.yaml`；禁止明文凭据与敏感数据入库。
-- 文档头保留 `code`（适用类型）、`title`、`template_version` 与领域关联字段，不添加流程字段；未执行的检查不得写成通过。
+- 文档头保留 `code`（适用类型）、`version`、`title`、`template_version` 与领域关联字段，不添加流程字段；未执行的检查不得写成通过。
 <!-- SDLC-KIT:MANAGED:END -->
 
 <!-- PROJECT:CUSTOM:BEGIN -->

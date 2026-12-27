@@ -45,9 +45,11 @@ export interface RepoContext {
   cwd: string;
   docs: Doc[];
   targetDocs: Doc[];
+  archivedDocs: Doc[];
   explicitPathsGiven: boolean;
   missingPaths: string[];
   docsByCode: Map<string, Doc[]>;
+  archivedByCode: Map<string, Doc[]>;
   rowDefs: Map<string, RowDefOccurrence[]>;
   validIds: Set<string>;
   errorCodes: Map<number, any>;
@@ -63,7 +65,7 @@ const GOVERNED_ROOTS = [
 const SKIP_SEGMENTS = new Set(['.git', 'node_modules', '.sdlc', '.sdlc-backup', '.mcp-cache', '.archive']);
 
 const TYPE_ORDER = [
-  'PRD', 'MOD', 'FEAT', 'TD', 'ADR', 'API', 'DB', 'UIUX', 'DELIVERY', 'TASK',
+  'PRD', 'MOD', 'FEAT', 'TD', 'ADR', 'API', 'DB', 'UIUX', 'DELIVERY', 'TASKLIST', 'TASK',
   'TP', 'TC', 'TR', 'BUG', 'ITER', 'RELEASE', 'RUNBOOK', 'INCIDENT', 'SECURITY', 'CR', 'REVIEW'
 ];
 
@@ -102,6 +104,84 @@ const CODE_PREFIX_TO_TYPE: Array<[string, string]> = [
   ['API-', 'API'], ['DB-', 'DB'], ['UIUX-', 'UIUX'], ['TASK-', 'TASK'], ['TP-', 'TP'],
   ['TR-', 'TR'], ['INC-', 'INCIDENT'], ['SEC-', 'SECURITY'], ['CR-', 'CR'], ['REVIEW-', 'REVIEW']
 ];
+
+export function isArchivedRelPath(relPath: string): boolean {
+  return /^docs\/\.archive\//i.test(toPosix(String(relPath || '')));
+}
+
+export function originalRelPathOfArchived(relPath: string): string {
+  const rel = toPosix(String(relPath || ''));
+  const m = rel.match(/^docs\/\.archive\/\d{8}\/(.+)$/i);
+  return m ? m[1] : rel;
+}
+
+export interface StructuredDef {
+  id: string;
+  kind: string;
+  line: number;
+}
+
+export function extractStructuredDefs(doc: Doc): StructuredDef[] {
+  const out: StructuredDef[] = [];
+  const seen = new Set<string>();
+  const push = (id: string, kind: string, line: number) => {
+    const key = `${kind}::${id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ id, kind, line });
+  };
+  const idTokensInCell = (cell: string, kind: string): string[] => {
+    const list: string[] = [];
+    for (const tok of expandRangeTokens(String(cell || ''), kind)) {
+      if (matchesIdKind(tok, kind)) list.push(tok);
+    }
+    return list;
+  };
+  const type = doc.type;
+  if (!type) return out;
+  for (const t of doc.tables) {
+    const headers = t.headers || [];
+    const ni = colIndex(headers, '编号');
+    const hasCond = colIndex(headers, '条件') >= 0;
+    const hasResult = colIndex(headers, '结果') >= 0;
+    if (type === 'PRD' && ni >= 0 && hasCond && hasResult) {
+      for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ni] || '', 'GBR')) push(tok, 'GBR', r.line);
+    } else if (type === 'MOD' && ni >= 0 && hasCond && hasResult) {
+      for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ni] || '', 'BR')) push(tok, 'BR', r.line);
+    } else if (type === 'FEAT') {
+      if ((colIndex(headers, '功能需求') >= 0 || colIndex(headers, '功能需求名称') >= 0) && ni >= 0 && colIndex(headers, '特性编号') < 0) {
+        for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ni] || '', 'FR')) push(tok, 'FR', r.line);
+      }
+      if (ni >= 0 && colIndex(headers, '预期结果') >= 0 && colIndex(headers, '对应 FR') >= 0) {
+        for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ni] || '', 'AC')) push(tok, 'AC', r.line);
+      }
+    } else if (type === 'TD') {
+      if (colIndex(headers, '接口项编号') >= 0 && colIndex(headers, '提供方') >= 0 && colIndex(headers, '路径') < 0) {
+        const ci = colIndex(headers, '接口项编号');
+        for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ci] || '', 'IF')) push(tok, 'IF', r.line);
+      }
+    } else if (type === 'API') {
+      if (colIndex(headers, '接口编号') >= 0 && colIndex(headers, '方法') >= 0 && colIndex(headers, '路径') >= 0) {
+        const ci = colIndex(headers, '接口编号');
+        for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ci] || '', 'API_ITEM')) push(tok, 'API_ITEM', r.line);
+      }
+    } else if (type === 'DB') {
+      const inTableList = (t.section || '').includes('表清单') || t.anchor === 'db-tables' || colIndex(headers, '表名') >= 0;
+      if (inTableList) {
+        const ti = colIndex(headers, '表名');
+        const col = ti >= 0 ? ti : 0;
+        for (const r of t.rows) {
+          const raw = String(r.cells[col] ?? '').replace(/`/g, '').trim();
+          if (!raw || raw === '—' || raw === '-' || raw === '无') continue;
+          for (const part of raw.split(/[\s,，、]+/).map(s => s.trim()).filter(Boolean)) {
+            if (part && part !== '—' && part !== '-') push(part, 'DB_TABLE', r.line);
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
 
 export function classifyType(relPath: string, frontmatter: Record<string, any>, absPath: string): string | null {
   const rel = toPosix(relPath).toLowerCase();
@@ -148,14 +228,14 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-export function parseDocFromRaw(absPath: string, rawInput: string, repoRoot: string): Doc {
+export function parseDocFromRaw(absPath: string, rawInput: string, repoRoot: string, relPathForClassify?: string): Doc {
   const raw = normalizeLfOnly(rawInput);
   const sp = splitFrontmatter(raw);
   const ownBodyForAst = sp.body.replace(/<!--\s*SDLC:GENERATED:BEGIN\s*-->[\s\S]*?<!--\s*SDLC:GENERATED:END\s*-->/g, (m) => m.replace(/[^\n]/g, ''));
   const parsed = analyzeBody(ownBodyForAst, sp.bodyOffsetLine);
   const relPath = toPosix(path.relative(repoRoot, absPath));
 
-  const type = classifyType(relPath, sp.frontmatter, absPath);
+  const type = classifyType(relPathForClassify ?? relPath, sp.frontmatter, absPath);
   const spec = type ? DOC_TYPES[type] : null;
 
   const fields: Record<string, any> = { ...sp.frontmatter };
@@ -295,11 +375,30 @@ export function buildRepoContext(options: {
     ? docs.filter(d => explicitSet.has(path.resolve(d.absPath)))
     : docs;
 
+  const archivedDocs: Doc[] = [];
+  const archiveRoot = path.join(repoRoot, 'docs', '.archive');
+  const archivedFiles: string[] = [];
+  walkMd(archiveRoot, archivedFiles, false);
+  for (const abs of archivedFiles.sort((a, b) => a.localeCompare(b, 'en'))) {
+    const raw = readFile(abs);
+    if (raw == null) continue;
+    const rel = toPosix(path.relative(repoRoot, abs));
+    const originalRel = originalRelPathOfArchived(rel);
+    archivedDocs.push(parseDocFromRaw(abs, raw, repoRoot, originalRel));
+  }
+  const archivedByCode = new Map<string, Doc[]>();
+  for (const d of archivedDocs) {
+    if (!d.code) continue;
+    if (!archivedByCode.has(d.code)) archivedByCode.set(d.code, []);
+    archivedByCode.get(d.code)!.push(d);
+  }
+
   const ctx: RepoContext = {
-    repoRoot, cwd, docs, targetDocs,
+    repoRoot, cwd, docs, targetDocs, archivedDocs,
     explicitPathsGiven: pathsGiven,
     missingPaths,
     docsByCode: new Map(),
+    archivedByCode,
     rowDefs: new Map(),
     validIds: new Set(),
     errorCodes: new Map(),
@@ -334,6 +433,10 @@ export function buildIndices(ctx: RepoContext): void {
 
   for (const d of ctx.docs) {
     if (d.type === 'CR' || d.type === 'REVIEW') continue;
+    for (const def of extractStructuredDefs(d)) {
+      if (def.kind === 'DB_TABLE') continue;
+      addRowDef(def.id, def.kind, d, def.line, true);
+    }
     for (const t of d.tables) {
       const headers = t.headers;
       for (const r of t.rows) {
@@ -341,24 +444,6 @@ export function buildIndices(ctx: RepoContext): void {
           const idx = colIndex(headers, colName);
           return idx >= 0 ? (r.cells[idx] || '').trim() : '';
         };
-        if (colIndex(headers, '预期结果') >= 0 && colIndex(headers, '编号') >= 0) {
-          for (const tok of expandRangeTokens(cellOf('编号'), 'AC')) if (matchesIdKind(tok, 'AC')) addRowDef(tok, 'AC', d, r.line, true);
-        }
-        if (d.type === 'FEAT' && (colIndex(headers, '功能需求') >= 0 || colIndex(headers, '功能需求名称') >= 0) && colIndex(headers, '编号') >= 0 && colIndex(headers, '特性编号') < 0) {
-          for (const tok of expandRangeTokens(cellOf('编号'), 'FR')) if (matchesIdKind(tok, 'FR')) addRowDef(tok, 'FR', d, r.line, true);
-        }
-        if (colIndex(headers, '条件') >= 0 && colIndex(headers, '结果') >= 0 && colIndex(headers, '编号') >= 0) {
-          for (const tok of expandRangeTokens(cellOf('编号'))) {
-            if (matchesIdKind(tok, 'BR')) addRowDef(tok, 'BR', d, r.line, true);
-            if (matchesIdKind(tok, 'GBR')) addRowDef(tok, 'GBR', d, r.line, true);
-          }
-        }
-        if (colIndex(headers, '接口项编号') >= 0 && colIndex(headers, '提供方') >= 0 && colIndex(headers, '路径') < 0) {
-          for (const tok of expandRangeTokens(cellOf('接口项编号'), 'IF')) if (matchesIdKind(tok, 'IF')) addRowDef(tok, 'IF', d, r.line, true);
-        }
-        if (colIndex(headers, '接口编号') >= 0 && colIndex(headers, '方法') >= 0 && colIndex(headers, '路径') >= 0) {
-          for (const tok of expandRangeTokens(cellOf('接口编号'))) if (matchesIdKind(tok, 'API_ITEM')) addRowDef(tok, 'API_ITEM', d, r.line, true);
-        }
         if (colIndex(headers, '用例编号') >= 0) {
           for (const tok of expandRangeTokens(cellOf('用例编号'), 'TC')) if (matchesIdKind(tok, 'TC')) addRowDef(tok, 'TC', d, r.line, true);
         }

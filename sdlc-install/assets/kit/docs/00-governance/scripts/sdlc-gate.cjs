@@ -7812,7 +7812,8 @@ var phases_default = {
       requiredOutputs: [
         "TP",
         "TC",
-        "TASK"
+        "TASK",
+        "TASKLIST"
       ],
       conditionalOutputs: [],
       optionalOutputs: []
@@ -8032,7 +8033,7 @@ var rules_default = {
       severity: "error",
       tier: "P1",
       exitCode: 2,
-      title: "显式指定的文档全部无法归类到 21 类受治理文档契约"
+      title: "显式指定的文档全部无法归类到 22 类受治理文档契约"
     },
     {
       id: "GATE-ARGS-UNKNOWN",
@@ -8271,6 +8272,20 @@ var rules_default = {
       tier: "P0",
       exitCode: 1,
       title: "记录的 Critic 结果与当前文档内容哈希不一致（目标已变更，须重新审查）"
+    },
+    {
+      id: "LINEAGE-ARCHIVE-TRACE",
+      severity: "error",
+      tier: "P0",
+      exitCode: 1,
+      title: "定稿文档替代/归档链完整：变更来源 CR 存在、归档路径可解析、版本递增、change-map 覆盖新旧结构化定义"
+    },
+    {
+      id: "TASKLIST-CONSISTENCY",
+      severity: "error",
+      tier: "P0",
+      exitCode: 1,
+      title: "TASKLIST 活清单与活动 FEAT/AC/TASK/TC/DELIVERY/TR 一致且状态、计数、双向索引无漂移"
     }
   ]
 };
@@ -9001,6 +9016,95 @@ var types_default = {
         "7. 可访问性标注",
         "8. 切图与资源",
         "9. 走查记录",
+        "变更记录"
+      ]
+    },
+    TASKLIST: {
+      template: "task-list-template.md",
+      codePatternKey: null,
+      codeLabel: null,
+      noCode: true,
+      fixedCode: null,
+      codeUsesField: null,
+      roots: [
+        "docs/tasks/"
+      ],
+      pathMatchers: [
+        "^docs/tasks/task-list\\.md$"
+      ],
+      dirOwned: false,
+      filePattern: "^task-list\\.md$",
+      idFromFile: null,
+      requiredFields: {},
+      requireWriteScope: false,
+      h2: [
+        "1. 使用说明",
+        "2. 进度总览",
+        "3. 需求开发与测试清单",
+        "4. 任务执行索引（自下而上）",
+        "5. 遗漏与差异",
+        "变更记录"
+      ],
+      tables: [
+        {
+          section: "2. 进度总览",
+          anchor: "task-progress",
+          columns: [
+            "模块",
+            "特性",
+            "FR 数",
+            "AC 总数",
+            "开发完成 AC 数",
+            "测试通过 AC 数",
+            "特性状态",
+            "最近更新"
+          ],
+          minRows: 0,
+          keyColumn: "特性",
+          kind: "task-progress"
+        },
+        {
+          section: "3. 需求开发与测试清单",
+          anchor: "task-checklist",
+          columns: [
+            "模块",
+            "特性",
+            "功能需求",
+            "验收标准",
+            "开发任务",
+            "开发状态",
+            "测试用例",
+            "测试状态",
+            "证据"
+          ],
+          minRows: 0,
+          keyColumn: "验收标准",
+          kind: "task-checklist"
+        },
+        {
+          section: "4. 任务执行索引（自下而上）",
+          anchor: "task-index",
+          columns: [
+            "任务包",
+            "交付说明/提交",
+            "覆盖 AC",
+            "对应 FR",
+            "对应特性",
+            "对应模块",
+            "证据"
+          ],
+          minRows: 0,
+          keyColumn: "任务包",
+          kind: "task-index"
+        }
+      ],
+      requiredUpstream: [],
+      requiredSections: [
+        "1. 使用说明",
+        "2. 进度总览",
+        "3. 需求开发与测试清单",
+        "4. 任务执行索引（自下而上）",
+        "5. 遗漏与差异",
         "变更记录"
       ]
     },
@@ -22451,6 +22555,7 @@ var TYPE_ORDER = [
   "DB",
   "UIUX",
   "DELIVERY",
+  "TASKLIST",
   "TASK",
   "TP",
   "TC",
@@ -22506,6 +22611,75 @@ var CODE_PREFIX_TO_TYPE = [
   ["CR-", "CR"],
   ["REVIEW-", "REVIEW"]
 ];
+function isArchivedRelPath(relPath) {
+  return /^docs\/\.archive\//i.test(toPosix(String(relPath || "")));
+}
+function originalRelPathOfArchived(relPath) {
+  const rel = toPosix(String(relPath || ""));
+  const m = rel.match(/^docs\/\.archive\/\d{8}\/(.+)$/i);
+  return m ? m[1] : rel;
+}
+function extractStructuredDefs(doc) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const push2 = (id, kind, line) => {
+    const key = `${kind}::${id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ id, kind, line });
+  };
+  const idTokensInCell = (cell, kind) => {
+    const list3 = [];
+    for (const tok of expandRangeTokens(String(cell || ""), kind)) {
+      if (matchesIdKind(tok, kind)) list3.push(tok);
+    }
+    return list3;
+  };
+  const type = doc.type;
+  if (!type) return out;
+  for (const t of doc.tables) {
+    const headers = t.headers || [];
+    const ni = colIndex(headers, "编号");
+    const hasCond = colIndex(headers, "条件") >= 0;
+    const hasResult = colIndex(headers, "结果") >= 0;
+    if (type === "PRD" && ni >= 0 && hasCond && hasResult) {
+      for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ni] || "", "GBR")) push2(tok, "GBR", r.line);
+    } else if (type === "MOD" && ni >= 0 && hasCond && hasResult) {
+      for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ni] || "", "BR")) push2(tok, "BR", r.line);
+    } else if (type === "FEAT") {
+      if ((colIndex(headers, "功能需求") >= 0 || colIndex(headers, "功能需求名称") >= 0) && ni >= 0 && colIndex(headers, "特性编号") < 0) {
+        for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ni] || "", "FR")) push2(tok, "FR", r.line);
+      }
+      if (ni >= 0 && colIndex(headers, "预期结果") >= 0 && colIndex(headers, "对应 FR") >= 0) {
+        for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ni] || "", "AC")) push2(tok, "AC", r.line);
+      }
+    } else if (type === "TD") {
+      if (colIndex(headers, "接口项编号") >= 0 && colIndex(headers, "提供方") >= 0 && colIndex(headers, "路径") < 0) {
+        const ci = colIndex(headers, "接口项编号");
+        for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ci] || "", "IF")) push2(tok, "IF", r.line);
+      }
+    } else if (type === "API") {
+      if (colIndex(headers, "接口编号") >= 0 && colIndex(headers, "方法") >= 0 && colIndex(headers, "路径") >= 0) {
+        const ci = colIndex(headers, "接口编号");
+        for (const r of t.rows) for (const tok of idTokensInCell(r.cells[ci] || "", "API_ITEM")) push2(tok, "API_ITEM", r.line);
+      }
+    } else if (type === "DB") {
+      const inTableList = (t.section || "").includes("表清单") || t.anchor === "db-tables" || colIndex(headers, "表名") >= 0;
+      if (inTableList) {
+        const ti = colIndex(headers, "表名");
+        const col = ti >= 0 ? ti : 0;
+        for (const r of t.rows) {
+          const raw = String(r.cells[col] ?? "").replace(/`/g, "").trim();
+          if (!raw || raw === "—" || raw === "-" || raw === "无") continue;
+          for (const part of raw.split(/[\s,，、]+/).map((s) => s.trim()).filter(Boolean)) {
+            if (part && part !== "—" && part !== "-") push2(part, "DB_TABLE", r.line);
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
 function classifyType(relPath, frontmatter, absPath) {
   const rel = toPosix(relPath).toLowerCase();
   const base = import_node_path2.default.basename(absPath).toLowerCase();
@@ -22546,13 +22720,13 @@ function cleanCodeCandidate(rawVal, codePatternKey) {
 function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
-function parseDocFromRaw(absPath, rawInput, repoRoot) {
+function parseDocFromRaw(absPath, rawInput, repoRoot, relPathForClassify) {
   const raw = normalizeLfOnly(rawInput);
   const sp = splitFrontmatter(raw);
   const ownBodyForAst = sp.body.replace(/<!--\s*SDLC:GENERATED:BEGIN\s*-->[\s\S]*?<!--\s*SDLC:GENERATED:END\s*-->/g, (m) => m.replace(/[^\n]/g, ""));
   const parsed = analyzeBody(ownBodyForAst, sp.bodyOffsetLine);
   const relPath = toPosix(import_node_path2.default.relative(repoRoot, absPath));
-  const type = classifyType(relPath, sp.frontmatter, absPath);
+  const type = classifyType(relPathForClassify ?? relPath, sp.frontmatter, absPath);
   const spec = type ? DOC_TYPES[type] : null;
   const fields = { ...sp.frontmatter };
   const kv = kvFromTables(parsed.tables);
@@ -22693,14 +22867,33 @@ function buildRepoContext(options) {
     docs.push(parseDocFromRaw(abs, raw, repoRoot));
   }
   const targetDocs = pathsGiven ? docs.filter((d) => explicitSet.has(import_node_path2.default.resolve(d.absPath))) : docs;
+  const archivedDocs = [];
+  const archiveRoot = import_node_path2.default.join(repoRoot, "docs", ".archive");
+  const archivedFiles = [];
+  walkMd(archiveRoot, archivedFiles, false);
+  for (const abs of archivedFiles.sort((a, b) => a.localeCompare(b, "en"))) {
+    const raw = readFile(abs);
+    if (raw == null) continue;
+    const rel = toPosix(import_node_path2.default.relative(repoRoot, abs));
+    const originalRel = originalRelPathOfArchived(rel);
+    archivedDocs.push(parseDocFromRaw(abs, raw, repoRoot, originalRel));
+  }
+  const archivedByCode = /* @__PURE__ */ new Map();
+  for (const d of archivedDocs) {
+    if (!d.code) continue;
+    if (!archivedByCode.has(d.code)) archivedByCode.set(d.code, []);
+    archivedByCode.get(d.code).push(d);
+  }
   const ctx = {
     repoRoot,
     cwd,
     docs,
     targetDocs,
+    archivedDocs,
     explicitPathsGiven: pathsGiven,
     missingPaths,
     docsByCode: /* @__PURE__ */ new Map(),
+    archivedByCode,
     rowDefs: /* @__PURE__ */ new Map(),
     validIds: /* @__PURE__ */ new Set(),
     errorCodes: /* @__PURE__ */ new Map(),
@@ -22730,6 +22923,10 @@ function buildIndices(ctx) {
   }
   for (const d of ctx.docs) {
     if (d.type === "CR" || d.type === "REVIEW") continue;
+    for (const def of extractStructuredDefs(d)) {
+      if (def.kind === "DB_TABLE") continue;
+      addRowDef(def.id, def.kind, d, def.line, true);
+    }
     for (const t of d.tables) {
       const headers = t.headers;
       for (const r of t.rows) {
@@ -22737,24 +22934,6 @@ function buildIndices(ctx) {
           const idx = colIndex(headers, colName);
           return idx >= 0 ? (r.cells[idx] || "").trim() : "";
         };
-        if (colIndex(headers, "预期结果") >= 0 && colIndex(headers, "编号") >= 0) {
-          for (const tok of expandRangeTokens(cellOf("编号"), "AC")) if (matchesIdKind(tok, "AC")) addRowDef(tok, "AC", d, r.line, true);
-        }
-        if (d.type === "FEAT" && (colIndex(headers, "功能需求") >= 0 || colIndex(headers, "功能需求名称") >= 0) && colIndex(headers, "编号") >= 0 && colIndex(headers, "特性编号") < 0) {
-          for (const tok of expandRangeTokens(cellOf("编号"), "FR")) if (matchesIdKind(tok, "FR")) addRowDef(tok, "FR", d, r.line, true);
-        }
-        if (colIndex(headers, "条件") >= 0 && colIndex(headers, "结果") >= 0 && colIndex(headers, "编号") >= 0) {
-          for (const tok of expandRangeTokens(cellOf("编号"))) {
-            if (matchesIdKind(tok, "BR")) addRowDef(tok, "BR", d, r.line, true);
-            if (matchesIdKind(tok, "GBR")) addRowDef(tok, "GBR", d, r.line, true);
-          }
-        }
-        if (colIndex(headers, "接口项编号") >= 0 && colIndex(headers, "提供方") >= 0 && colIndex(headers, "路径") < 0) {
-          for (const tok of expandRangeTokens(cellOf("接口项编号"), "IF")) if (matchesIdKind(tok, "IF")) addRowDef(tok, "IF", d, r.line, true);
-        }
-        if (colIndex(headers, "接口编号") >= 0 && colIndex(headers, "方法") >= 0 && colIndex(headers, "路径") >= 0) {
-          for (const tok of expandRangeTokens(cellOf("接口编号"))) if (matchesIdKind(tok, "API_ITEM")) addRowDef(tok, "API_ITEM", d, r.line, true);
-        }
         if (colIndex(headers, "用例编号") >= 0) {
           for (const tok of expandRangeTokens(cellOf("用例编号"), "TC")) if (matchesIdKind(tok, "TC")) addRowDef(tok, "TC", d, r.line, true);
         }
@@ -23710,7 +23889,7 @@ function runTraceRules(ctx, opts = {}) {
     { field: "关联接口项", kinds: ["IF"], docCode: false, rowKind: "IF" },
     { field: "特性", kinds: ["FEAT"], docCode: true },
     { field: "任务包", kinds: ["TASK"], docCode: true },
-    { field: "目标文档", kinds: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK", "TP", "TC", "TR", "BUG", "ITER", "RELEASE", "RUNBOOK", "INCIDENT", "SECURITY", "DELIVERY"], docCode: true }
+    { field: "目标文档", kinds: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK", "TP", "TC", "TR", "BUG", "ITER", "RELEASE", "RUNBOOK", "INCIDENT", "SECURITY", "DELIVERY"], docCode: true, allowArchived: true }
   ];
   for (const d of targetDocs) {
     if (d.unrecognized || !d.type) continue;
@@ -23719,8 +23898,10 @@ function runTraceRules(ctx, opts = {}) {
       const str = Array.isArray(val) ? val.join(" ") : String(val || "");
       const ids = extractIds(str, ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK", "TP", "TC", "TR", "RELEASE", "ITER"]);
       for (const id of ids) {
-        if (!ctx.docsByCode.has(id)) {
-          pushOn("TRACE-GRAPH-FIELDS-ONLY", d, d.lineOfKey("目标文档"), `CR 目标文档引用的编号 ${id} 在仓库中不存在`);
+        const inActive = (ctx.docsByCode.get(id) || []).length > 0;
+        const inArchive = (ctx.archivedByCode.get(id) || []).length > 0;
+        if (!inActive && !inArchive) {
+          pushOn("TRACE-GRAPH-FIELDS-ONLY", d, d.lineOfKey("目标文档"), `CR 目标文档引用的编号 ${id} 在仓库中不存在（活动文档与归档文档均未找到）`);
         }
       }
     }
@@ -23739,7 +23920,7 @@ function runTraceRules(ctx, opts = {}) {
       for (const id of uniq) {
         let exists = false;
         if (fsSpec.docCode) {
-          exists = (ctx.docsByCode.get(id) || []).length > 0;
+          exists = (ctx.docsByCode.get(id) || []).length > 0 || Boolean(fsSpec.allowArchived) && (ctx.archivedByCode.get(id) || []).length > 0;
         } else {
           exists = (ctx.rowDefs.get(id) || []).some((o) => !fsSpec.rowKind || o.kind === fsSpec.rowKind) || ctx.validIds.has(id);
         }
@@ -25221,6 +25402,983 @@ function runReadabilityRules(_ctx, docsToCheck) {
   return out;
 }
 
+// tools/gate/src/rules/lineage.ts
+var CHANGE_TYPES = ["沿用", "新增", "修改", "废止"];
+var ID_LIKE_RE = /(?<![A-Za-z0-9_-])((?:AC|FR|BR|GBR|IF|API)-[A-Za-z0-9-]+)(?![A-Za-z0-9_-])/g;
+function cellText2(v) {
+  return String(v ?? "").replace(/`/g, "").trim();
+}
+function isPlaceholderish(v) {
+  const s = cellText2(v);
+  if (!s) return true;
+  if (/^[-—–/]+$/.test(s)) return true;
+  if (/^(?:无|待补充|待填写|待填|待定|TBD|TODO|FIXME|N\/A|NA|占位|占位符)$/i.test(s)) return true;
+  if (/<[^<>]*>/.test(s)) return true;
+  if (/_{2,}/.test(s)) return true;
+  if (/^待(?:补充|填写|填|定)/.test(s)) return true;
+  return false;
+}
+function normPath(v) {
+  return cellText2(v).replace(/\\/g, "/").replace(/^\.\//, "").trim();
+}
+function fieldString(v) {
+  if (Array.isArray(v)) return v.map((x) => String(x ?? "")).join(" ");
+  if (v === null || v === void 0) return "";
+  return String(v);
+}
+function escapeRegExp2(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function mentionedIds(cell, ids) {
+  const s = cellText2(cell);
+  const out = /* @__PURE__ */ new Set();
+  if (!s) return out;
+  for (const id of ids) {
+    if (!id) continue;
+    const re = new RegExp(`(?<![A-Za-z0-9_-])${escapeRegExp2(id)}(?![A-Za-z0-9_-])`, "i");
+    if (re.test(s)) out.add(id);
+  }
+  return out;
+}
+function extractLooseIdTokens(cell) {
+  const s = cellText2(cell);
+  const out = /* @__PURE__ */ new Set();
+  for (const m of s.matchAll(ID_LIKE_RE)) {
+    out.add(m[1].replace(/[-,.;；、，)\]]+$/, ""));
+  }
+  return Array.from(out);
+}
+function extractCrTokens(raw) {
+  const s = String(raw || "").replace(/`/g, "");
+  const tokens = Array.from(new Set((s.match(/CR-[A-Za-z0-9-]+/g) || []).map((x) => x.replace(/[.,;；、，)\]]+$/, ""))));
+  const valid = [];
+  const invalid = [];
+  for (const t of tokens) {
+    if (matchesIdKind(t, "CR")) valid.push(t);
+    else invalid.push(t);
+  }
+  return { valid, invalid };
+}
+function crExists(ctx, crId) {
+  return (ctx.docsByCode.get(crId) || []).some((x) => x.type === "CR" && !x.unrecognized);
+}
+function findChangeMapTable(doc) {
+  return doc.tables.find((t) => t.anchor === "change-map") || doc.tables.find((t) => ["编号/对象", "原归属版本", "变更类型", "说明"].every((c) => colIndex(t.headers, c) >= 0)) || null;
+}
+function isMeaningfulRow(cells) {
+  return cells.some((c) => {
+    const s = cellText2(c);
+    return Boolean(s) && !/^[-—–/]+$/.test(s);
+  });
+}
+function validateChangeSourceField(d, ctx, out) {
+  if (d.type === "CR") return;
+  if (!Object.prototype.hasOwnProperty.call(d.frontmatter, "变更来源")) return;
+  const line = d.lineOfKey("变更来源");
+  const raw = fieldString(d.frontmatter["变更来源"]).trim();
+  if (!raw || isPlaceholderish(raw)) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, "frontmatter 变更来源 为空或占位：必须至少包含 1 个合法且存在的活动 CR 文档编号（如 CR-20261223-001）"));
+    return;
+  }
+  const { valid, invalid } = extractCrTokens(raw);
+  if (invalid.length > 0) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, `frontmatter 变更来源 含非法 CR 编号格式：${invalid.join(", ")}（应为 CR-YYYYMMDD-NNN）`));
+  }
+  if (valid.length === 0) {
+    if (invalid.length === 0) {
+      out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, `frontmatter 变更来源 未包含合法 CR 编号（实际=${raw}）；须填写至少 1 个存在活动 CR 文档编号`));
+    }
+    return;
+  }
+  for (const id of valid) {
+    if (!crExists(ctx, id)) {
+      out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, `frontmatter 变更来源 引用的 ${id} 在活动 CR 文档中不存在（须先在 docs/00-governance/changes/ 建立对应 CR）`));
+    }
+  }
+}
+function validateChangeMap(d, ctx, archivedDoc, out) {
+  const table = findChangeMapTable(d);
+  const fallbackLine = d.lineOfKey("替代文档");
+  if (!table) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, fallbackLine, "替代版本缺少版本归属标注表 change-map：须在变更记录章节放置 <!-- table:change-map -->，列为 编号/对象、原归属版本、变更类型、原编号/对象、说明，并逐项标注新旧结构化定义（沿用/新增/修改/废止）"));
+    return;
+  }
+  const requiredCols = ["编号/对象", "原归属版本", "变更类型", "说明"];
+  const missingCols = requiredCols.filter((c) => colIndex(table.headers, c) < 0);
+  if (missingCols.length > 0) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, table.startLine, `change-map 表缺少必需列：${missingCols.join("、")}（需含 编号/对象、原归属版本、变更类型、原编号/对象、说明）`));
+    return;
+  }
+  const oi = colIndex(table.headers, "编号/对象");
+  const vi = colIndex(table.headers, "原归属版本");
+  const ti = colIndex(table.headers, "变更类型");
+  const ri = colIndex(table.headers, "原编号/对象");
+  const ni = colIndex(table.headers, "说明");
+  const newDefs = extractStructuredDefs(d);
+  const oldDefs = extractStructuredDefs(archivedDoc);
+  const newIds = new Set(newDefs.map((x) => x.id));
+  const oldIds = new Set(oldDefs.map((x) => x.id));
+  const allIds = /* @__PURE__ */ new Set([...newIds, ...oldIds]);
+  const structuredMode = newDefs.length > 0 || oldDefs.length > 0;
+  const meaningfulRows = table.rows.filter((r) => isMeaningfulRow(r.cells));
+  if (!structuredMode && meaningfulRows.length === 0) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, table.startLine, "change-map 变更标注表为空：无结构化定义项的文档类型（如 UIUX/ADR/TASK）也必须至少填写 1 行，对象可为章节/页面/模块等可读标识并写明原归属版本、变更类型与说明"));
+    return;
+  }
+  const rowInfos = [];
+  for (const r of meaningfulRows) {
+    const objRaw = oi >= 0 ? cellText2(r.cells[oi]) : "";
+    const verRaw = vi >= 0 ? cellText2(r.cells[vi]) : "";
+    const typeRaw = ti >= 0 ? cellText2(r.cells[ti]) : "";
+    const oldRaw = ri >= 0 ? cellText2(r.cells[ri]) : "";
+    const noteRaw = ni >= 0 ? cellText2(r.cells[ni]) : "";
+    let ok3 = true;
+    const rowErr = (msg) => {
+      ok3 = false;
+      out.push(finding("LINEAGE-ARCHIVE-TRACE", d, r.line, msg));
+    };
+    if (isPlaceholderish(objRaw)) rowErr("change-map 行缺少 编号/对象（不得为空、横线或占位）");
+    if (!CHANGE_TYPES.includes(typeRaw)) rowErr(`change-map 行 变更类型 非法：实际=${typeRaw || "(空)"}，仅允许 沿用/新增/修改/废止`);
+    if (isPlaceholderish(verRaw)) rowErr(`change-map 行 原归属版本 不得为占位：须写明旧版本/旧文档归属，实际=${verRaw || "(空)"}`);
+    if (isPlaceholderish(noteRaw)) rowErr("change-map 行 说明 不得为空或占位，须说明沿用/新增/修改/废止的具体内容");
+    if (typeRaw === "修改" && isPlaceholderish(oldRaw)) rowErr("change-map 修改 行必须在 原编号/对象 写明旧文档中的编号/对象");
+    const objMentionedNew = mentionedIds(objRaw, newIds);
+    const objMentionedOld = mentionedIds(objRaw, oldIds);
+    const oldRefMentionedOld = mentionedIds(oldRaw, oldIds);
+    const objLoose = extractLooseIdTokens(objRaw);
+    const oldLoose = extractLooseIdTokens(oldRaw);
+    const knownTokens = (tokens) => tokens.filter((t) => !Array.from(allIds).some((id) => id.toLowerCase() === t.toLowerCase()));
+    if (structuredMode) {
+      const unknownObj = knownTokens(objLoose);
+      const unknownOld = knownTokens(oldLoose);
+      if (unknownObj.length > 0) rowErr(`change-map 编号/对象 引用了未在文档中定义的结构化编号：${unknownObj.join(", ")}`);
+      if (unknownOld.length > 0) rowErr(`change-map 原编号/对象 引用了未在旧归档文档中定义的结构化编号：${unknownOld.join(", ")}`);
+      if (typeRaw === "沿用") {
+        if (objMentionedNew.size === 0) rowErr("change-map 沿用 行须指向新文档已定义的结构化编号");
+        for (const id of objMentionedNew) {
+          if (!oldIds.has(id)) rowErr(`change-map 沿用 行 ${id} 在旧归档文档中不存在（沿用 要求旧文档也存在同编号，新增项应标 新增）`);
+        }
+        for (const id of objMentionedOld) {
+          if (!newIds.has(id)) rowErr(`change-map 沿用 行 ${id} 未在新文档中定义（旧项被移除须标 废止/修改）`);
+        }
+      } else if (typeRaw === "新增") {
+        for (const id of [...objMentionedOld, ...oldRefMentionedOld]) {
+          rowErr(`旧编号 ${id} 不能标 新增（旧归档文档已存在，应标 沿用/修改/废止）`);
+        }
+        if (objMentionedNew.size === 0) rowErr("change-map 新增 行须指向新文档已定义的结构化编号");
+      } else if (typeRaw === "修改") {
+        if (oldRefMentionedOld.size === 0) rowErr("change-map 修改 行须在 原编号/对象 写明旧归档文档已存在的编号");
+        if (objMentionedNew.size === 0) rowErr("change-map 修改 行须在 编号/对象 指向新文档已定义的结构化编号");
+      } else if (typeRaw === "废止") {
+        const oldCandidates = /* @__PURE__ */ new Set([...oldRefMentionedOld, ...objMentionedOld]);
+        if (oldCandidates.size === 0) rowErr("change-map 废止 行须在 编号/对象 或 原编号/对象 指向旧归档文档已存在的编号");
+        for (const id of oldCandidates) {
+          if (newIds.has(id)) rowErr(`废止编号 ${id} 仍在新文档定义（废止项不得再定义，请删除新文档定义或改为 沿用/修改）`);
+        }
+      }
+    }
+    rowInfos.push({ line: r.line, type: typeRaw, rowOk: ok3, objMentionedNew, objMentionedOld, oldRefMentionedOld });
+  }
+  if (!structuredMode) return;
+  for (const def of newDefs) {
+    const covered = rowInfos.some((r) => r.rowOk && (r.type === "沿用" && r.objMentionedNew.has(def.id) && oldIds.has(def.id) || r.type === "新增" && r.objMentionedNew.has(def.id) && !oldIds.has(def.id) || r.type === "修改" && r.objMentionedNew.has(def.id)));
+    if (!covered) {
+      out.push(finding("LINEAGE-ARCHIVE-TRACE", d, table.startLine, `新文档结构化定义 ${def.kind} ${def.id} 未在 change-map 标注：须增加一行并写 编号/对象=${def.id}、原归属版本、变更类型=沿用|新增|修改 与说明`));
+    }
+  }
+  for (const def of oldDefs) {
+    const covered = rowInfos.some((r) => r.rowOk && (r.type === "沿用" && r.objMentionedNew.has(def.id) && newIds.has(def.id) && r.objMentionedOld.has(def.id) || r.type === "修改" && r.oldRefMentionedOld.has(def.id) || r.type === "废止" && (r.oldRefMentionedOld.has(def.id) || r.objMentionedOld.has(def.id))));
+    if (!covered) {
+      out.push(finding("LINEAGE-ARCHIVE-TRACE", d, table.startLine, `旧归档文档结构化定义 ${def.kind} ${def.id} 未在 change-map 说明：须增加一行标 沿用/修改（原编号/对象=${def.id}）或 废止，不允许旧项无说明消失`));
+    }
+  }
+}
+function validateSubstitution(d, ctx, out) {
+  if (!Object.prototype.hasOwnProperty.call(d.frontmatter, "替代文档")) return;
+  const line = d.lineOfKey("替代文档");
+  const rawSub = d.frontmatter["替代文档"];
+  let subPath = "";
+  if (Array.isArray(rawSub)) {
+    if (rawSub.length !== 1) {
+      out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, `frontmatter 替代文档 仅支持 1 个归档路径（字符串或单元素数组），实际=${rawSub.length} 个`));
+      return;
+    }
+    subPath = normPath(rawSub[0]);
+  } else if (typeof rawSub === "string") {
+    subPath = normPath(rawSub);
+  } else {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, "frontmatter 替代文档 必须为字符串（归档文档相对路径）或单元素数组"));
+    return;
+  }
+  if (!subPath) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, "frontmatter 替代文档 不得为空，须填写 docs/.archive/YYYYMMDD/<原相对路径>"));
+    return;
+  }
+  if (!/^docs\/\.archive\//i.test(subPath)) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, `frontmatter 替代文档 必须位于 docs/.archive/ 下（实际=${subPath}）；原文档须原样归档到 docs/.archive/YYYYMMDD/<原相对路径>`));
+    return;
+  }
+  if (!/^docs\/\.archive\/\d{8}\/.+\.md$/i.test(subPath)) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, `frontmatter 替代文档 路径格式应为 docs/.archive/YYYYMMDD/<原相对路径>.md（实际=${subPath}）`));
+  }
+  const archivedDoc = ctx.archivedDocs.find((a) => a.relPath.replace(/\\/g, "/").toLowerCase() === subPath.toLowerCase());
+  const versionRaw = String(d.frontmatter.version ?? d.version ?? "").trim();
+  const origVersionRaw = fieldString(d.frontmatter["原文档版本"]).trim();
+  if (!versionRaw) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, d.lineOfKey("version"), "替代版本 frontmatter 必须包含非空 version（如 v2.0）且不同于原文档版本"));
+  }
+  if (isPlaceholderish(origVersionRaw)) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, d.lineOfKey("原文档版本"), "替代版本 frontmatter 必须包含非空的 原文档版本（如 v1.0）"));
+  } else if (versionRaw && versionRaw === origVersionRaw) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, d.lineOfKey("version"), `替代版本 version 必须不同于 原文档版本（当前同为 ${versionRaw}），请递增版本号`));
+  }
+  if (!Object.prototype.hasOwnProperty.call(d.frontmatter, "变更来源") || isPlaceholderish(fieldString(d.frontmatter["变更来源"]))) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, d.lineOfKey("变更来源"), "替代版本 frontmatter 必须包含 变更来源 且引用至少 1 个存在活动 CR 文档编号（CR-YYYYMMDD-NNN）"));
+  }
+  if (!archivedDoc) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, `替代文档 指向的归档文件不存在或未被解析：${subPath}（请确认已把原文档原样移动到该路径）`));
+    return;
+  }
+  if (archivedDoc.frontmatterError) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, `归档文档 ${subPath} frontmatter YAML 解析失败：${archivedDoc.frontmatterError}`));
+  }
+  if (archivedDoc.unrecognized || !archivedDoc.type) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, `归档文档 ${subPath} 无法识别受管文档类型（须按去掉 docs/.archive/YYYYMMDD/ 后的原相对路径可归类）`));
+    return;
+  }
+  if (archivedDoc.type !== d.type) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, `归档文档类型 ${archivedDoc.type} 与当前文档类型 ${d.type} 不一致：只能替代同类型文档`));
+  }
+  if (d.code && archivedDoc.code && d.code !== archivedDoc.code) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, `归档文档编号 ${archivedDoc.code} 与当前文档编号 ${d.code} 不一致：替代版本须保留原 code 不变`));
+  }
+  if (versionRaw && archivedDoc.version && versionRaw === archivedDoc.version.trim()) {
+    out.push(finding("LINEAGE-ARCHIVE-TRACE", d, d.lineOfKey("version"), `替代版本 version=${versionRaw} 必须不同于归档旧文档的 version=${archivedDoc.version.trim()}`));
+  }
+  validateChangeMap(d, ctx, archivedDoc, out);
+}
+function runLineageRules(ctx, docsToCheck) {
+  const out = [];
+  for (const d of docsToCheck) {
+    if (!d || d.unrecognized || !d.type || !d.spec) continue;
+    if (isArchivedRelPath(d.relPath)) continue;
+    validateChangeSourceField(d, ctx, out);
+    validateSubstitution(d, ctx, out);
+  }
+  return out;
+}
+
+// tools/gate/src/rules/tasklist.ts
+var DEV_STATUSES = ["未开始", "开发中", "开发完成", "阻塞", "不适用"];
+var TEST_STATUSES = ["未测试", "测试中", "测试通过", "测试失败", "阻塞", "不适用"];
+var FEAT_STATUSES = ["未开始", "开发中", "待测试", "测试中", "已完成", "阻塞"];
+var PROGRESS_COLS = ["模块", "特性", "FR 数", "AC 总数", "开发完成 AC 数", "测试通过 AC 数", "特性状态", "最近更新"];
+var CHECKLIST_COLS = ["模块", "特性", "功能需求", "验收标准", "开发任务", "开发状态", "测试用例", "测试状态", "证据"];
+var INDEX_COLS = ["任务包", "交付说明/提交", "覆盖 AC", "对应 FR", "对应特性", "对应模块", "证据"];
+function cleanCell(raw) {
+  return String(raw ?? "").replace(/`/g, "").trim();
+}
+function isTasklistPlaceholder(raw) {
+  const s = cleanCell(raw);
+  if (!s) return true;
+  if (/^[-—–/]+$/.test(s)) return true;
+  if (/^(?:无|待补充|待填写|待填|待定|TBD|TODO|FIXME|N\/A|NA)$/i.test(s)) return true;
+  if (/<[^<>]*>/.test(s)) return true;
+  if (/_{2,}/.test(s)) return true;
+  if (/^待(?:补充|填写|填|定)/.test(s)) return true;
+  return false;
+}
+function looseKindTokens(raw, kind) {
+  const s = String(raw ?? "").replace(/`/g, "");
+  const re = new RegExp(`(?<![A-Za-z0-9_-])(${kind}-[A-Za-z0-9-]+)`, "g");
+  const valid = /* @__PURE__ */ new Set();
+  const invalid = /* @__PURE__ */ new Set();
+  for (const m of s.matchAll(re)) {
+    const tok = m[1].replace(/[-~.]+$/, "");
+    if (!tok) continue;
+    if (matchesIdKind(tok, kind)) valid.add(tok);
+    else invalid.add(tok);
+  }
+  for (const tok of expandRangeTokens(s, kind)) {
+    if (matchesIdKind(tok, kind)) valid.add(tok);
+  }
+  for (const tok of valid) invalid.delete(tok);
+  return { valid: Array.from(valid), invalid: Array.from(invalid) };
+}
+function isMeaningfulCells(cells) {
+  return cells.some((c) => cleanCell(c) !== "" && !/^[-—–/]+$/.test(cleanCell(c)));
+}
+function fieldText(v) {
+  if (Array.isArray(v)) return v.map((x) => String(x ?? "")).join(" ");
+  if (v === null || v === void 0) return "";
+  return String(v);
+}
+function buildModel(ctx) {
+  const model = {
+    feats: /* @__PURE__ */ new Map(),
+    frs: /* @__PURE__ */ new Map(),
+    acs: /* @__PURE__ */ new Map(),
+    modCodes: /* @__PURE__ */ new Set(),
+    taskCodes: /* @__PURE__ */ new Set(),
+    deliveryTasks: /* @__PURE__ */ new Map(),
+    tcMap: /* @__PURE__ */ new Map(),
+    hasTr: false,
+    tasklists: []
+  };
+  for (const d of ctx.docs) {
+    if (!d || d.unrecognized) continue;
+    if (d.type === "MOD" && d.code) model.modCodes.add(d.code);
+    if (d.type === "TASK" && d.code) model.taskCodes.add(d.code);
+    if (d.type === "TR") model.hasTr = true;
+    if (d.type === "TASKLIST") model.tasklists.push(d);
+    if (d.type === "DELIVERY") {
+      const raw = fieldText(d.frontmatter?.["任务包"] ?? d.fields?.["任务包"]);
+      const { valid } = looseKindTokens(raw, "TASK");
+      for (const id of valid) {
+        if (!model.deliveryTasks.has(id)) model.deliveryTasks.set(id, []);
+        model.deliveryTasks.get(id).push(d);
+      }
+    }
+  }
+  for (const d of ctx.docs) {
+    if (!d || d.unrecognized || d.type !== "FEAT" || !d.code) continue;
+    const module2 = extractIds(String(d.frontmatter?.["所属模块"] ?? d.fields?.["所属模块"] ?? ""), "MOD")[0] || "";
+    const feat = { code: d.code, module: module2, doc: d, frIds: /* @__PURE__ */ new Set(), acIds: /* @__PURE__ */ new Set() };
+    model.feats.set(d.code, feat);
+    for (const t of d.tables) {
+      const headers = t.headers;
+      const ni = colIndex(headers, "编号");
+      if (ni < 0) continue;
+      const isFrTable = (colIndex(headers, "功能需求") >= 0 || colIndex(headers, "功能需求名称") >= 0) && colIndex(headers, "特性编号") < 0;
+      if (isFrTable) {
+        for (const r of t.rows) {
+          if (!isMeaningfulCells(r.cells)) continue;
+          for (const tok of looseKindTokens(r.cells[ni], "FR").valid) {
+            feat.frIds.add(tok);
+            if (!model.frs.has(tok)) model.frs.set(tok, { id: tok, featCode: d.code, module: module2, line: r.line, doc: d });
+          }
+        }
+      }
+      const isAcTable = colIndex(headers, "预期结果") >= 0 && colIndex(headers, "对应 FR") >= 0;
+      if (isAcTable) {
+        const fi = colIndex(headers, "对应 FR");
+        for (const r of t.rows) {
+          if (!isMeaningfulCells(r.cells)) continue;
+          const acIds = looseKindTokens(r.cells[ni], "AC").valid;
+          const frIds = new Set(fi >= 0 ? looseKindTokens(r.cells[fi], "FR").valid : []);
+          for (const acId of acIds) {
+            feat.acIds.add(acId);
+            if (!model.acs.has(acId)) {
+              model.acs.set(acId, { id: acId, featCode: d.code, module: module2, frIds, line: r.line, doc: d });
+            }
+          }
+        }
+      }
+    }
+  }
+  for (const d of ctx.docs) {
+    if (!d || d.unrecognized || d.type !== "TC") continue;
+    for (const t of d.tables) {
+      const ti = colIndex(t.headers, "用例编号");
+      if (ti < 0) continue;
+      const resi = colIndex(t.headers, "结果");
+      const evi = colIndex(t.headers, "证据");
+      for (const r of t.rows) {
+        if (!isMeaningfulCells(r.cells)) continue;
+        const ids = looseKindTokens(r.cells[ti], "TC").valid;
+        for (const id of ids) {
+          if (!model.tcMap.has(id)) {
+            model.tcMap.set(id, {
+              result: resi >= 0 ? cleanCell(r.cells[resi]) : "",
+              evidence: evi >= 0 ? cleanCell(r.cells[evi]) : "",
+              line: r.line,
+              doc: d
+            });
+          }
+        }
+      }
+    }
+  }
+  return model;
+}
+function findTable(doc, anchor, requiredCols) {
+  return doc.tables.find((t) => t.anchor === anchor) || doc.tables.find((t) => requiredCols.every((c) => colIndex(t.headers, c) >= 0)) || null;
+}
+function missingTableCols(table, requiredCols) {
+  return requiredCols.filter((c) => colIndex(table.headers, c) < 0);
+}
+function parseChecklistRows(table) {
+  const c = (r, name) => {
+    const i = colIndex(table.headers, name);
+    return i >= 0 ? cleanCell(r.cells[i]) : "";
+  };
+  return table.rows.filter((r) => isMeaningfulCells(r.cells)).map((r) => {
+    const devTasksCell = c(r, "开发任务");
+    const tcCell = c(r, "测试用例");
+    return {
+      line: r.line,
+      modCell: c(r, "模块"),
+      featCell: c(r, "特性"),
+      frCell: c(r, "功能需求"),
+      acCell: c(r, "验收标准"),
+      devTasksCell,
+      devStatus: c(r, "开发状态"),
+      tcCell,
+      testStatus: c(r, "测试状态"),
+      evidence: c(r, "证据"),
+      modTokens: looseKindTokens(c(r, "模块"), "MOD"),
+      featTokens: looseKindTokens(c(r, "特性"), "FEAT"),
+      frTokens: looseKindTokens(c(r, "功能需求"), "FR"),
+      acTokens: looseKindTokens(c(r, "验收标准"), "AC"),
+      devTokens: looseKindTokens(devTasksCell, "TASK"),
+      tcTokens: looseKindTokens(tcCell, "TC")
+    };
+  });
+}
+function parseIndexRows(table) {
+  const c = (r, name) => {
+    const i = colIndex(table.headers, name);
+    return i >= 0 ? cleanCell(r.cells[i]) : "";
+  };
+  return table.rows.filter((r) => isMeaningfulCells(r.cells)).map((r) => {
+    const taskCell = c(r, "任务包");
+    const coveredAcCell = c(r, "覆盖 AC");
+    const frCell = c(r, "对应 FR");
+    const featCell = c(r, "对应特性");
+    const modCell = c(r, "对应模块");
+    return {
+      line: r.line,
+      taskCell,
+      taskTokens: looseKindTokens(taskCell, "TASK"),
+      coveredAcCell,
+      coveredAcTokens: looseKindTokens(coveredAcCell, "AC"),
+      frCell,
+      frTokens: looseKindTokens(frCell, "FR"),
+      featCell,
+      featTokens: looseKindTokens(featCell, "FEAT"),
+      modCell,
+      modTokens: looseKindTokens(modCell, "MOD"),
+      deliveryCell: c(r, "交付说明/提交"),
+      evidenceCell: c(r, "证据")
+    };
+  });
+}
+function parseProgressRows(table) {
+  const c = (r, name) => {
+    const i = colIndex(table.headers, name);
+    return i >= 0 ? cleanCell(r.cells[i]) : "";
+  };
+  return table.rows.filter((r) => isMeaningfulCells(r.cells)).map((r) => {
+    const featCell = c(r, "特性");
+    return {
+      line: r.line,
+      moduleCell: c(r, "模块"),
+      featCell,
+      featTokens: looseKindTokens(featCell, "FEAT"),
+      frCountCell: c(r, "FR 数"),
+      acTotalCell: c(r, "AC 总数"),
+      devDoneCell: c(r, "开发完成 AC 数"),
+      testPassedCell: c(r, "测试通过 AC 数"),
+      statusCell: c(r, "特性状态"),
+      updatedCell: c(r, "最近更新")
+    };
+  });
+}
+function tcResultPassed(result) {
+  const s = cleanCell(result).toLowerCase();
+  return s === "通过" || s === "passed";
+}
+function parseNonNegInt(raw) {
+  const s = cleanCell(raw);
+  if (!/^\d+$/.test(s)) return null;
+  return Number(s);
+}
+function setEq(a, b) {
+  if (a.size !== b.size) return false;
+  for (const x of a) if (!b.has(x)) return false;
+  return true;
+}
+function setList(s) {
+  return Array.from(s).sort().join("、") || "（空）";
+}
+function validateTasklistDoc(doc, model, out) {
+  const push2 = (line, msg) => out.push(finding("TASKLIST-CONSISTENCY", doc, line, msg));
+  const state = {
+    checklistEntries: [],
+    checklistByAc: /* @__PURE__ */ new Map(),
+    taskCoverage: /* @__PURE__ */ new Map(),
+    taskAcLine: /* @__PURE__ */ new Map(),
+    indexEntries: [],
+    indexByTask: /* @__PURE__ */ new Map(),
+    progressByFeat: /* @__PURE__ */ new Map()
+  };
+  const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
+  const progressTable = findTable(doc, "task-progress", PROGRESS_COLS);
+  const indexTable = findTable(doc, "task-index", INDEX_COLS);
+  if (!checklistTable) {
+    push2(1, "缺少 task-checklist 表（第 3 节 需求开发与测试清单）：须包含列 " + CHECKLIST_COLS.join("、"));
+  }
+  if (!progressTable) {
+    push2(1, "缺少 task-progress 表（第 2 节 进度总览）：须包含列 " + PROGRESS_COLS.join("、"));
+  }
+  if (!indexTable) {
+    push2(1, "缺少 task-index 表（第 4 节 任务执行索引（自下而上））：须包含列 " + INDEX_COLS.join("、"));
+  }
+  if (checklistTable) {
+    const missCols = missingTableCols(checklistTable, CHECKLIST_COLS);
+    if (missCols.length > 0) {
+      push2(checklistTable.startLine, `task-checklist 表缺少必需列：${missCols.join("、")}`);
+    }
+    const seenAcLines = /* @__PURE__ */ new Map();
+    for (const row of parseChecklistRows(checklistTable)) {
+      const single = (tokens, kind) => {
+        for (const bad of tokens.invalid) push2(row.line, `task-checklist 行【${kind}】列含非法 ${kind} 编号：${bad}（须符合 id-patterns 契约）`);
+        if (tokens.valid.length !== 1) {
+          push2(row.line, `task-checklist 行必须恰好包含 1 个 ${kind} 编号，实际=${tokens.valid.join("、") || "(空)"}`);
+          return tokens.valid[0] || "";
+        }
+        return tokens.valid[0];
+      };
+      const modId = single(row.modTokens, "MOD");
+      const featId = single(row.featTokens, "FEAT");
+      const frId = single(row.frTokens, "FR");
+      const acId = single(row.acTokens, "AC");
+      if (modId && !model.modCodes.has(modId)) push2(row.line, `task-checklist 模块编号 ${modId} 不存在于活动 MOD 文档`);
+      const featInfo = featId ? model.feats.get(featId) : void 0;
+      if (featId && !featInfo) push2(row.line, `task-checklist 特性编号 ${featId} 不存在于活动 FEAT 文档`);
+      const frInfo = frId ? model.frs.get(frId) : void 0;
+      if (frId && !frInfo) push2(row.line, `task-checklist 功能需求编号 ${frId} 不存在于活动 FEAT 的 FR 表`);
+      const acInfo = acId ? model.acs.get(acId) : void 0;
+      if (acId && !acInfo) push2(row.line, `task-checklist 验收标准编号 ${acId} 不存在于活动 FEAT 的 AC 表`);
+      if (featInfo && frInfo && frInfo.featCode !== featInfo.code) {
+        push2(row.line, `task-checklist FR ${frId} 不属于特性 ${featId}（实际属于 ${frInfo.featCode}）`);
+      }
+      if (featInfo && acInfo && acInfo.featCode !== featInfo.code) {
+        push2(row.line, `task-checklist AC ${acId} 不属于特性 ${featId}（实际属于 ${acInfo.featCode}）`);
+      }
+      if (acInfo && frId && !acInfo.frIds.has(frId)) {
+        push2(row.line, `task-checklist AC ${acId} 的“对应 FR”不包含 ${frId}（实际=${Array.from(acInfo.frIds).join("、") || "空"}）`);
+      }
+      if (featInfo && modId && featInfo.module !== modId) {
+        push2(row.line, `task-checklist 模块 ${modId} 与特性 ${featId} 的 所属模块 ${featInfo.module || "(空)"} 不一致`);
+      }
+      if (acId) {
+        if (seenAcLines.has(acId)) {
+          push2(row.line, `task-checklist 验收标准 ${acId} 重复出现（前一行在第 ${seenAcLines.get(acId)} 行）；每条 AC 只能有一行`);
+        } else {
+          seenAcLines.set(acId, row.line);
+        }
+      }
+      if (!DEV_STATUSES.includes(row.devStatus)) {
+        push2(row.line, `task-checklist 开发状态 非法：实际=${row.devStatus || "(空)"}，仅允许 ${DEV_STATUSES.join("/")}`);
+      }
+      if (!TEST_STATUSES.includes(row.testStatus)) {
+        push2(row.line, `task-checklist 测试状态 非法：实际=${row.testStatus || "(空)"}，仅允许 ${TEST_STATUSES.join("/")}`);
+      }
+      const listedTasks = Array.from(new Set(row.devTokens.valid));
+      const existingDevTasks = listedTasks.filter((t) => model.taskCodes.has(t));
+      for (const bad of row.devTokens.invalid) {
+        push2(row.line, `task-checklist 开发任务列含非法 TASK 编号：${bad}（须符合 TASK 编号契约）`);
+      }
+      for (const t of listedTasks) {
+        if (!model.taskCodes.has(t)) push2(row.line, `task-checklist 开发任务列引用的 TASK ${t} 不存在于活动 TASK 文档`);
+      }
+      const listedTcs = Array.from(new Set(row.tcTokens.valid));
+      const knownTcs = listedTcs.filter((t) => model.tcMap.has(t));
+      for (const bad of row.tcTokens.invalid) {
+        push2(row.line, `task-checklist 测试用例列含非法 TC 编号：${bad}（须符合 TC 编号契约）`);
+      }
+      for (const tc of listedTcs) {
+        if (!model.tcMap.has(tc)) push2(row.line, `task-checklist 测试用例列引用的 TC ${tc} 不存在于活动 TC 表的用例行`);
+      }
+      const invalidDevCell = row.devTokens.invalid.length > 0;
+      const allExistAndDelivered = listedTasks.length > 0 && !invalidDevCell && existingDevTasks.length === listedTasks.length && listedTasks.every((t) => model.deliveryTasks.has(t));
+      const someDelivered = existingDevTasks.some((t) => model.deliveryTasks.has(t));
+      if (DEV_STATUSES.includes(row.devStatus)) {
+        if (allExistAndDelivered) {
+          if (row.devStatus !== "开发完成") {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 列出的 TASK 均已存在活动 DELIVERY，开发状态必须为 开发完成（实际=${row.devStatus}）`);
+          }
+        } else if (someDelivered) {
+          if (!["开发中", "阻塞"].includes(row.devStatus)) {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 部分关联 TASK 已交付但未全部交付，开发状态必须为 开发中（允许 阻塞），实际=${row.devStatus}`);
+          }
+        } else {
+          if (row.devStatus === "开发中") {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 尚无已交付 TASK，开发状态不得为 开发中（可为 未开始/阻塞/不适用）`);
+          } else if (!["未开始", "阻塞", "不适用", "开发完成"].includes(row.devStatus)) {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 开发状态非法：${row.devStatus}`);
+          }
+        }
+      }
+      if (row.devStatus === "开发完成") {
+        if (listedTasks.length === 0) {
+          push2(row.line, `task-checklist AC ${acId || "(空)"} 开发状态=开发完成 要求至少列出 1 个 TASK`);
+        }
+        for (const t of listedTasks) {
+          if (!model.taskCodes.has(t) || !model.deliveryTasks.has(t)) {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 开发状态=开发完成 但 TASK ${t} 缺失/不存在或无活动 DELIVERY（frontmatter 任务包匹配）`);
+          }
+        }
+        if (invalidDevCell) {
+          push2(row.line, `task-checklist AC ${acId || "(空)"} 开发状态=开发完成 但 开发任务 列含非法 TASK 编号：${row.devTokens.invalid.join("、")}`);
+        }
+        if (isTasklistPlaceholder(row.evidence)) {
+          push2(row.line, `task-checklist AC ${acId || "(空)"} 开发状态=开发完成 但 证据 为空或占位（须填真实交付说明/提交/测试证据）`);
+        }
+      }
+      const tcInfoOf = (tc) => model.tcMap.get(tc);
+      const listedTcsAllPassed = listedTcs.length > 0 && !row.tcTokens.invalid.length && listedTcs.length === knownTcs.length && listedTcs.every((tc) => {
+        const info = tcInfoOf(tc);
+        if (!info) return false;
+        return tcResultPassed(info.result) && !isTasklistPlaceholder(info.evidence);
+      });
+      const allTcFactsPass = listedTcsAllPassed && !isTasklistPlaceholder(row.evidence) && model.hasTr;
+      if (TEST_STATUSES.includes(row.testStatus)) {
+        if (allTcFactsPass && row.testStatus !== "测试通过") {
+          push2(row.line, `task-checklist AC ${acId || "(空)"} 列出的 TC 均已通过且证据完整并存在活动 TR，测试状态必须为 测试通过（实际=${row.testStatus}）`);
+        }
+        if (row.testStatus === "测试通过") {
+          if (listedTcs.length === 0) {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 测试状态=测试通过 要求至少列出 1 个 TC`);
+          }
+          for (const tc of listedTcs) {
+            const info = tcInfoOf(tc);
+            if (!info) continue;
+            if (!tcResultPassed(info.result)) {
+              push2(row.line, `task-checklist AC ${acId || "(空)"} 测试状态=测试通过 但 TC ${tc} 结果为 ${info.result || "空"}（须为 通过/passed）`);
+            }
+            if (isTasklistPlaceholder(info.evidence)) {
+              push2(row.line, `task-checklist AC ${acId || "(空)"} 测试状态=测试通过 但 TC ${tc} 证据为空或占位`);
+            }
+          }
+          if (row.tcTokens.invalid.length > 0) {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 测试状态=测试通过 但 测试用例 列含非法 TC 编号：${row.tcTokens.invalid.join("、")}`);
+          }
+          if (isTasklistPlaceholder(row.evidence)) {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 测试状态=测试通过 但清单行 证据 为空或占位`);
+          }
+          if (!model.hasTr) {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 测试状态=测试通过 但仓库缺少活动 TR 测试报告文档`);
+          }
+        }
+        if (row.testStatus === "测试失败") {
+          if (listedTcs.length === 0) {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 测试状态=测试失败 要求至少列出 1 个关联 TC`);
+          } else if (knownTcs.length === 0) {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 测试状态=测试失败 但列出的 TC 均不存在，无法关联真实失败结果`);
+          } else if (listedTcs.every((tc) => {
+            const info = tcInfoOf(tc);
+            if (!info) return false;
+            return tcResultPassed(info.result);
+          })) {
+            push2(row.line, `task-checklist AC ${acId || "(空)"} 测试状态=测试失败 但列出的 TC 结果均为通过（不得保留测试失败）`);
+          }
+        }
+        if (row.testStatus === "不适用" && isTasklistPlaceholder(row.evidence)) {
+          push2(row.line, `task-checklist AC ${acId || "(空)"} 测试状态=不适用 但 证据/说明 为空或占位，须写明不适用原因与依据`);
+        }
+      }
+      const entry = { row, acId, acInfo, existingDevTasks };
+      state.checklistEntries.push(entry);
+      if (acInfo) {
+        if (!state.checklistByAc.has(acId)) state.checklistByAc.set(acId, []);
+        state.checklistByAc.get(acId).push(entry);
+        for (const t of existingDevTasks) {
+          if (!state.taskCoverage.has(t)) state.taskCoverage.set(t, /* @__PURE__ */ new Set());
+          state.taskCoverage.get(t).add(acId);
+          const key = `${t}::${acId}`;
+          if (!state.taskAcLine.has(key)) state.taskAcLine.set(key, row.line);
+        }
+      }
+    }
+    const missingAcs = [];
+    for (const feat of model.feats.values()) {
+      for (const ac of feat.acIds) {
+        if (!state.checklistByAc.has(ac)) missingAcs.push(ac);
+      }
+    }
+    if (missingAcs.length > 0) {
+      push2(checklistTable.startLine, `task-checklist 遗漏活动验收标准（须每条有效 AC 一行）：${Array.from(new Set(missingAcs)).join("、")}`);
+    }
+  }
+  if (progressTable) {
+    const missCols = missingTableCols(progressTable, PROGRESS_COLS);
+    if (missCols.length > 0) {
+      push2(progressTable.startLine, `task-progress 表缺少必需列：${missCols.join("、")}`);
+    }
+    const seenFeat = /* @__PURE__ */ new Map();
+    for (const row of parseProgressRows(progressTable)) {
+      for (const bad of row.featTokens.invalid) push2(row.line, `task-progress 特性列含非法 FEAT 编号：${bad}`);
+      if (row.featTokens.valid.length !== 1) {
+        push2(row.line, `task-progress 行必须恰好包含 1 个 FEAT 编号，实际=${row.featTokens.valid.join("、") || "(空)"}`);
+      }
+      const featId = row.featTokens.valid[0] || "";
+      const feat = featId ? model.feats.get(featId) : void 0;
+      if (featId && !feat) push2(row.line, `task-progress 特性 ${featId} 不存在于活动 FEAT 文档（禁止幽灵特性）`);
+      if (featId && feat) {
+        if (seenFeat.has(featId)) {
+          push2(row.line, `task-progress 特性 ${featId} 重复出现（前一行在第 ${seenFeat.get(featId)} 行）`);
+        } else {
+          seenFeat.set(featId, row.line);
+          if (!state.progressByFeat.has(featId)) state.progressByFeat.set(featId, []);
+          state.progressByFeat.get(featId).push(row);
+        }
+        const featEntries = state.checklistEntries.filter((e) => e.acInfo?.featCode === featId);
+        const devDone = featEntries.filter((e) => e.row.devStatus === "开发完成").length;
+        const testPassed = featEntries.filter((e) => e.row.testStatus === "测试通过").length;
+        const checkCount = (cell, label, expected) => {
+          const n = parseNonNegInt(cell);
+          if (n === null) {
+            push2(row.line, `task-progress 特性 ${featId} 的 ${label} 必须为非负整数，实际=${cell || "(空)"}`);
+          } else if (n !== expected) {
+            push2(row.line, `task-progress 特性 ${featId} 的 ${label} 不符：实际=${n}，应为 ${expected}`);
+          }
+        };
+        checkCount(row.frCountCell, "FR 数", feat.frIds.size);
+        checkCount(row.acTotalCell, "AC 总数", feat.acIds.size);
+        checkCount(row.devDoneCell, "开发完成 AC 数", devDone);
+        checkCount(row.testPassedCell, "测试通过 AC 数", testPassed);
+        if (!FEAT_STATUSES.includes(row.statusCell)) {
+          push2(row.line, `task-progress 特性 ${featId} 的 特性状态 非法：实际=${row.statusCell || "(空)"}，仅允许 ${FEAT_STATUSES.join("/")}`);
+        } else if (row.statusCell === "已完成") {
+          const incomplete = [];
+          for (const ac of feat.acIds) {
+            const entries = state.checklistByAc.get(ac) || [];
+            if (entries.length === 0) {
+              incomplete.push(ac);
+              continue;
+            }
+            if (!entries.every((e) => ["开发完成", "不适用"].includes(e.row.devStatus) && ["测试通过", "不适用"].includes(e.row.testStatus))) {
+              incomplete.push(ac);
+            }
+          }
+          if (incomplete.length > 0) {
+            push2(row.line, `task-progress 特性 ${featId} 状态=已完成 但存在未完成 AC（开发状态须为 开发完成/不适用 且测试状态须为 测试通过/不适用）：${incomplete.join("、")}`);
+          }
+        } else if (row.statusCell === "未开始") {
+          const activeEntries = featEntries.filter((e) => e.row.devStatus === "开发中" || e.row.devStatus === "开发完成" || e.row.testStatus === "测试中");
+          if (devDone !== 0 || testPassed !== 0 || activeEntries.length > 0) {
+            push2(row.line, `task-progress 特性 ${featId} 状态=未开始 但存在开发中/已完成/测试中行（devDone=${devDone}，testPassed=${testPassed}）`);
+          }
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(row.updatedCell)) {
+          push2(row.line, `task-progress 特性 ${featId} 的 最近更新 必须为 YYYY-MM-DD 日期，实际=${row.updatedCell || "(空)"}`);
+        }
+      }
+    }
+    const missingFeats = Array.from(model.feats.keys()).filter((f) => !state.progressByFeat.has(f));
+    if (missingFeats.length > 0) {
+      push2(progressTable.startLine, `task-progress 缺少活动特性行：${missingFeats.join("、")}`);
+    }
+  }
+  if (indexTable) {
+    const missCols = missingTableCols(indexTable, INDEX_COLS);
+    if (missCols.length > 0) {
+      push2(indexTable.startLine, `task-index 表缺少必需列：${missCols.join("、")}`);
+    }
+    for (const row of parseIndexRows(indexTable)) {
+      for (const kind of ["task", "coveredAc", "fr", "feat", "mod"]) {
+        const tokens = kind === "task" ? row.taskTokens : kind === "coveredAc" ? row.coveredAcTokens : kind === "fr" ? row.frTokens : kind === "feat" ? row.featTokens : row.modTokens;
+        const label = kind === "task" ? "TASK" : kind === "coveredAc" ? "AC" : kind === "fr" ? "FR" : kind === "feat" ? "FEAT" : "MOD";
+        for (const bad of tokens.invalid) push2(row.line, `task-index 行含非法 ${label} 编号：${bad}`);
+      }
+      if (row.taskTokens.valid.length !== 1) {
+        push2(row.line, `task-index 行 任务包 列必须恰好包含 1 个 TASK 编号，实际=${row.taskTokens.valid.join("、") || "(空)"}`);
+      }
+      const taskId = row.taskTokens.valid[0] || "";
+      if (taskId && !model.taskCodes.has(taskId)) {
+        push2(row.line, `task-index 任务包 ${taskId} 不存在于活动 TASK 文档（禁止幽灵任务）`);
+      }
+      const coveredAll = new Set(row.coveredAcTokens.valid);
+      for (const ac of coveredAll) {
+        if (!model.acs.has(ac)) push2(row.line, `task-index 任务包 ${taskId || "(空)"} 的 覆盖 AC ${ac} 不存在于活动 FEAT 的 AC 表`);
+      }
+      if (coveredAll.size === 0) {
+        push2(row.line, `task-index 任务包 ${taskId || "(空)"} 的 覆盖 AC 至少填写 1 个真实 AC 编号`);
+      }
+      const coveredExisting = new Set(Array.from(coveredAll).filter((ac) => model.acs.has(ac)));
+      const expectedFr = /* @__PURE__ */ new Set();
+      const expectedFeat = /* @__PURE__ */ new Set();
+      const expectedMod = /* @__PURE__ */ new Set();
+      for (const ac of coveredExisting) {
+        const info = model.acs.get(ac);
+        for (const fr of info.frIds) expectedFr.add(fr);
+        expectedFeat.add(info.featCode);
+        if (info.module) expectedMod.add(info.module);
+      }
+      const frSet = new Set(row.frTokens.valid);
+      const featSet = new Set(row.featTokens.valid);
+      const modSet = new Set(row.modTokens.valid);
+      if (!setEq(frSet, expectedFr)) {
+        push2(row.line, `task-index 任务包 ${taskId || "(空)"} 的 对应 FR 集合与覆盖 AC 推导不一致：实际=${setList(frSet)}，应为=${setList(expectedFr)}`);
+      }
+      if (!setEq(featSet, expectedFeat)) {
+        push2(row.line, `task-index 任务包 ${taskId || "(空)"} 的 对应特性 集合与覆盖 AC 推导不一致：实际=${setList(featSet)}，应为=${setList(expectedFeat)}`);
+      }
+      if (!setEq(modSet, expectedMod)) {
+        push2(row.line, `task-index 任务包 ${taskId || "(空)"} 的 对应模块 集合与覆盖 AC 推导不一致：实际=${setList(modSet)}，应为=${setList(expectedMod)}`);
+      }
+      const entry = { row, taskId, coveredAll, coveredExisting, frSet, featSet, modSet };
+      state.indexEntries.push(entry);
+      if (taskId && model.taskCodes.has(taskId)) {
+        if (state.indexByTask.has(taskId)) {
+          push2(row.line, `task-index 任务包 ${taskId} 重复出现（前一行在第 ${state.indexByTask.get(taskId).row.line} 行）`);
+        } else {
+          state.indexByTask.set(taskId, entry);
+        }
+      }
+      const anyCoveredDevDone = Array.from(coveredExisting).some((ac) => (state.checklistByAc.get(ac) || []).some((e) => e.row.devStatus === "开发完成"));
+      if (anyCoveredDevDone) {
+        if (isTasklistPlaceholder(row.deliveryCell)) {
+          push2(row.line, `task-index 任务包 ${taskId || "(空)"} 覆盖的 AC 已标记开发完成，交付说明/提交 不得为空或占位`);
+        }
+        if (taskId && model.taskCodes.has(taskId) && !model.deliveryTasks.has(taskId)) {
+          push2(row.line, `task-index 任务包 ${taskId} 覆盖的 AC 已标记开发完成，但缺少 frontmatter 任务包匹配的活动 DELIVERY`);
+        }
+        if (isTasklistPlaceholder(row.evidenceCell)) {
+          push2(row.line, `task-index 任务包 ${taskId || "(空)"} 覆盖的 AC 已标记开发完成，证据 不得为空或占位`);
+        }
+      }
+    }
+    for (const task of Array.from(model.taskCodes).sort()) {
+      const idx = state.indexByTask.get(task);
+      if (!idx) {
+        push2(indexTable.startLine, `task-index 缺少活动 TASK 行：${task}`);
+        continue;
+      }
+      const chkSet = state.taskCoverage.get(task) || /* @__PURE__ */ new Set();
+      if (chkSet.size === 0) {
+        push2(idx.row.line, `活动 TASK ${task} 未被任何 task-checklist 行的 开发任务 引用`);
+      }
+      const idxSet = idx.coveredExisting;
+      for (const ac of idxSet) {
+        if (!chkSet.has(ac)) {
+          push2(idx.row.line, `task-index 任务包 ${task} 的 覆盖 AC ${ac} 未在 task-checklist 对应行的 开发任务 列出该 TASK（双向不一致）`);
+        }
+      }
+      for (const ac of chkSet) {
+        if (!idxSet.has(ac)) {
+          const line = state.taskAcLine.get(`${task}::${ac}`) || idx.row.line;
+          push2(line, `task-checklist AC ${ac} 的 开发任务 列出 ${task}，但 task-index 的 覆盖 AC 未包含该 AC（双向不一致）`);
+        }
+      }
+    }
+    for (const entry of state.indexEntries) {
+      if (entry.taskId && model.taskCodes.has(entry.taskId)) continue;
+      for (const ac of entry.coveredExisting) {
+        if (!(state.checklistByAc.get(ac) || []).some((e) => e.existingDevTasks.includes(entry.taskId))) {
+          push2(entry.row.line, `task-index 覆盖 AC ${ac} 未在 task-checklist 对应行的 开发任务 引用（任务包=${entry.taskId || "(空)"}）`);
+        }
+      }
+    }
+  }
+}
+function runTasklistRules(ctx, docsToCheck) {
+  const tasklistDocs = docsToCheck.filter((d) => d && d.type === "TASKLIST" && !d.unrecognized);
+  if (tasklistDocs.length === 0) return [];
+  const model = buildModel(ctx);
+  const out = [];
+  for (const doc of tasklistDocs) validateTasklistDoc(doc, model, out);
+  return out;
+}
+function checkStageG5Tasklist(ctx, taskCode) {
+  const model = buildModel(ctx);
+  const doc = model.tasklists[0];
+  if (!doc) return [];
+  const errors = [];
+  const indexTable = findTable(doc, "task-index", INDEX_COLS);
+  const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
+  if (!indexTable) {
+    errors.push(`G5 校验 TASK ${taskCode}：任务清单缺少 task-index 表`);
+  } else {
+    const rows = parseIndexRows(indexTable);
+    const targetRows = rows.filter((r) => r.taskTokens.valid.includes(taskCode));
+    if (targetRows.length === 0) {
+      errors.push(`G5 要求 TASK ${taskCode} 出现在任务清单 task-index 表中`);
+    } else {
+      const row = targetRows[0];
+      if (row.coveredAcTokens.valid.length === 0) {
+        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 覆盖 AC 非空`);
+      }
+      const coveredExisting = new Set(row.coveredAcTokens.valid.filter((ac) => model.acs.has(ac)));
+      const expectedFr = /* @__PURE__ */ new Set();
+      const expectedFeat = /* @__PURE__ */ new Set();
+      const expectedMod = /* @__PURE__ */ new Set();
+      for (const ac of coveredExisting) {
+        const info = model.acs.get(ac);
+        for (const fr of info.frIds) expectedFr.add(fr);
+        expectedFeat.add(info.featCode);
+        if (info.module) expectedMod.add(info.module);
+      }
+      const actualFr = new Set(row.frTokens.valid);
+      const actualFeat = new Set(row.featTokens.valid);
+      const actualMod = new Set(row.modTokens.valid);
+      if (!setEq(actualFr, expectedFr)) {
+        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应 FR 映射正确（实际=${setList(actualFr)}，应为=${setList(expectedFr)}）`);
+      }
+      if (!setEq(actualFeat, expectedFeat)) {
+        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应特性映射正确（实际=${setList(actualFeat)}，应为=${setList(expectedFeat)}）`);
+      }
+      if (!setEq(actualMod, expectedMod)) {
+        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应模块映射正确（实际=${setList(actualMod)}，应为=${setList(expectedMod)}）`);
+      }
+      if (isTasklistPlaceholder(row.deliveryCell)) {
+        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 交付说明/提交 非占位`);
+      }
+    }
+  }
+  if (!checklistTable) {
+    errors.push(`G5 校验 TASK ${taskCode}：任务清单缺少 task-checklist 表`);
+  } else {
+    const rows = parseChecklistRows(checklistTable);
+    const referenced = rows.some((r) => r.devTokens.valid.includes(taskCode));
+    if (!referenced) {
+      errors.push(`G5 要求 TASK ${taskCode} 被至少一条 task-checklist 行的 开发任务 引用`);
+    }
+  }
+  if (!model.taskCodes.has(taskCode)) {
+    errors.push(`G5 指定的 ${taskCode} 不是活动 TASK 任务包`);
+  }
+  if (!model.deliveryTasks.has(taskCode)) {
+    errors.push(`G5 要求 TASK ${taskCode} 存在 frontmatter 任务包匹配的活动 DELIVERY`);
+  }
+  return errors;
+}
+function checkStageG6Tasklist(ctx) {
+  const model = buildModel(ctx);
+  const doc = model.tasklists[0];
+  if (!doc) return [];
+  const errors = [];
+  const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
+  if (!checklistTable) {
+    return ["G6 校验全部有效 AC：任务清单缺少 task-checklist 表"];
+  }
+  const byAc = /* @__PURE__ */ new Map();
+  for (const row of parseChecklistRows(checklistTable)) {
+    for (const ac of row.acTokens.valid) {
+      if (!byAc.has(ac)) byAc.set(ac, []);
+      byAc.get(ac).push(row);
+    }
+  }
+  const expectedAcs = /* @__PURE__ */ new Set();
+  for (const feat of model.feats.values()) {
+    for (const ac of feat.acIds) expectedAcs.add(ac);
+  }
+  for (const ac of Array.from(expectedAcs).sort()) {
+    const rows = byAc.get(ac) || [];
+    if (rows.length === 0) {
+      errors.push(`G6 要求全部有效 AC 完成开发与测试：${ac} 在 task-checklist 中缺失`);
+      continue;
+    }
+    const bad = rows.find((r) => !["开发完成", "不适用"].includes(r.devStatus) || !["测试通过", "不适用"].includes(r.testStatus));
+    if (bad) {
+      errors.push(`G6 要求全部有效 AC 开发状态为 开发完成/不适用 且测试状态为 测试通过/不适用：${ac} 当前开发状态=${bad.devStatus || "空"}，测试状态=${bad.testStatus || "空"}`);
+    }
+  }
+  return errors;
+}
+
 // tools/gate/src/docpack.ts
 var import_node_fs5 = __toESM(require("node:fs"));
 var import_node_path8 = __toESM(require("node:path"));
@@ -25525,6 +26683,9 @@ function computeTaskDocpack(t, ctx, opts) {
           const doc = resolved.doc;
           absPath = doc.absPath;
           relPath = doc.relPath;
+          if (isArchivedDoc(ctx, doc) && !/^docs\/\.archive\//i.test((resolved.loc || "").replace(/\\/g, "/"))) {
+            relPath = originalRelPathOfArchived(doc.relPath);
+          }
           docCode = doc.code || d.docRefClean;
           contentRaw = ctx.readFile(doc.absPath) || "";
           sourceType = doc.type || "DOC";
@@ -25858,12 +27019,37 @@ function normalizeUpstreamLoc(raw) {
   }
   return s;
 }
+function isArchivedDoc(ctx, doc) {
+  const target = normalizeAbs(doc.absPath);
+  return ctx.archivedDocs.some((ad) => normalizeAbs(ad.absPath) === target);
+}
+function normRelForMatch(p) {
+  return String(p || "").replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\/+/, "").toLowerCase();
+}
 function docMatchesAbsOrRel(ctx, abs, relHint) {
   const normAbs = normalizeAbs(abs);
-  const relLower = relHint ? relHint.replace(/\\/g, "/").replace(/^\.\//, "").toLowerCase() : "";
-  const hits = ctx.docs.filter((d) => normalizeAbs(d.absPath) === normAbs || relLower && d.relPath.toLowerCase() === relLower);
-  if (hits.length === 0) return void 0;
-  return hits.sort((a, b) => a.relPath.localeCompare(b.relPath, "en"))[0];
+  const relLower = relHint ? normRelForMatch(relHint) : "";
+  const hits = ctx.docs.filter((d) => normalizeAbs(d.absPath) === normAbs || relLower && normRelForMatch(d.relPath) === relLower);
+  if (hits.length > 0) return hits.sort((a, b) => a.relPath.localeCompare(b.relPath, "en"))[0];
+  const relCands = /* @__PURE__ */ new Set();
+  if (relLower) relCands.add(relLower);
+  try {
+    const absRel = normRelForMatch(import_node_path8.default.relative(import_node_path8.default.resolve(ctx.repoRoot), import_node_path8.default.resolve(abs)));
+    if (absRel && !absRel.startsWith("..")) relCands.add(absRel);
+  } catch {
+  }
+  if (relCands.size === 0) return void 0;
+  const archivedHits = ctx.archivedDocs.filter((d) => {
+    const orig = normRelForMatch(originalRelPathOfArchived(d.relPath));
+    for (const c of relCands) {
+      if (!c) continue;
+      if (orig === c) return true;
+      if (orig.endsWith("/" + c) || c.endsWith("/" + orig)) return true;
+    }
+    return false;
+  });
+  if (archivedHits.length === 0) return void 0;
+  return archivedHits.sort((a, b) => a.relPath.localeCompare(b.relPath, "en"))[0];
 }
 function isGovernedDoc(d) {
   return Boolean(d && d.type && !d.unrecognized);
@@ -25874,7 +27060,11 @@ function tcDocMatchesId(d, cleanRef) {
 function findCodeDoc(ctx, cleanRef) {
   const hits = (ctx.docsByCode.get(cleanRef) || []).filter(isGovernedDoc);
   if (hits.length > 0) return hits[0];
-  return ctx.docs.find((d) => isGovernedDoc(d) && d.code && d.code.toLowerCase() === cleanRef.toLowerCase());
+  const activeCi = ctx.docs.find((d) => isGovernedDoc(d) && d.code && d.code.toLowerCase() === cleanRef.toLowerCase());
+  if (activeCi) return activeCi;
+  const archivedHits = (ctx.archivedByCode.get(cleanRef) || []).filter(isGovernedDoc);
+  if (archivedHits.length > 0) return archivedHits.slice().sort((a, b) => a.relPath.localeCompare(b.relPath, "en"))[0];
+  return ctx.archivedDocs.find((d) => isGovernedDoc(d) && d.code && d.code.toLowerCase() === cleanRef.toLowerCase());
 }
 function resolveGovernedPathDoc(ctx, taskDoc, rawLocation) {
   const loc = normalizeUpstreamLoc(rawLocation);
@@ -25950,31 +27140,43 @@ function resolveUpstreamTarget(ctx, taskDoc, rawRef, locRaw) {
   }
   const isPathRef = /\.md$/i.test(cleanRef) || /[\\/]/.test(cleanRef);
   const codeLike = /^[A-Z][A-Z0-9]{1,15}(?:-[A-Z0-9]+)+$/.test(cleanRef) && !isPathRef;
-  const sources = [];
+  const codeSources = [];
+  const pathRefSources = [];
   if (cleanRef) {
     if (isPathRef) {
       const refDoc = resolveGovernedPathDoc(ctx, taskDoc, cleanRef);
       if (!refDoc) return { cleanRef, loc, error: `路径型引用 ${cleanRef} 未解析到受治理上游文档` };
-      sources.push(refDoc);
+      pathRefSources.push(refDoc);
     } else {
       const codeDoc = findCodeDoc(ctx, cleanRef);
-      if (codeDoc) sources.push(codeDoc);
+      if (codeDoc) codeSources.push(codeDoc);
       else if (codeLike) return { cleanRef, loc, error: `编号型引用 ${cleanRef} 在受治理文档中不存在` };
       else {
         const refDoc = resolveGovernedPathDoc(ctx, taskDoc, cleanRef);
-        if (refDoc) sources.push(refDoc);
+        if (refDoc) pathRefSources.push(refDoc);
       }
     }
   }
+  const locSources = [];
   for (const lc of locCandidates) {
     const locDoc = resolveGovernedPathDoc(ctx, taskDoc, lc);
     if (!locDoc) return { cleanRef, loc: lc, error: `上游引用定位 ${lc} 未解析到受治理文档` };
-    sources.push(locDoc);
+    locSources.push(locDoc);
   }
+  const sources = [...codeSources, ...pathRefSources, ...locSources];
   if (sources.length === 0) return { cleanRef, loc, error: `无法定位上游文档 ${rawRef}` };
   const first = sources[0];
   const conflict = sources.find((d) => normalizeAbs(d.absPath) !== normalizeAbs(first.absPath));
   if (conflict) {
+    if (codeSources.length > 0 && locSources.length > 0 && pathRefSources.length === 0) {
+      const codeDoc = codeSources[0];
+      const locFirst = locSources[0];
+      const locAllSame = locSources.every((d) => normalizeAbs(d.absPath) === normalizeAbs(locFirst.absPath));
+      const codeMatches = Boolean(locFirst.code && codeDoc.code && locFirst.code === codeDoc.code) || Boolean(locFirst.code && cleanRef && locFirst.code.toLowerCase() === cleanRef.toLowerCase());
+      if (locAllSame && isArchivedDoc(ctx, locFirst) && codeMatches) {
+        return { doc: locFirst, cleanRef, loc };
+      }
+    }
     return { cleanRef, loc, error: `引用的文档与定位指向不同上游文档（${Array.from(new Set(sources.map((d) => d.relPath))).join(" / ")}），拒绝解析` };
   }
   return { doc: first, cleanRef, loc };
@@ -26035,7 +27237,7 @@ function lintDocs(ctx, docs, opts = {}) {
   const findings = [];
   for (const d of docs) {
     if (d.unrecognized && isGovernedRelPath(d.relPath) && !d.spec) {
-      findings.push(finding("LINT-TYPE-UNRECOGNIZED", d, 1, `受治理目录内文档无法归类到 21 类文档契约：${d.relPath}（请按契约命名/落位并补齐 frontmatter）`));
+      findings.push(finding("LINT-TYPE-UNRECOGNIZED", d, 1, `受治理目录内文档无法归类到 22 类文档契约：${d.relPath}（请按契约命名/落位并补齐 frontmatter）`));
     }
   }
   const recognized = docs.filter((d) => !d.unrecognized && d.type && d.spec);
@@ -26058,6 +27260,8 @@ function lintDocs(ctx, docs, opts = {}) {
   findings.push(...runMcpIsolationRules(ctx, { docs: recognized }));
   findings.push(...runReqLayeringRules(ctx, { docs: recognized }));
   findings.push(...runReadabilityRules(ctx, recognized));
+  findings.push(...runLineageRules(ctx, recognized));
+  findings.push(...runTasklistRules(ctx, recognized));
   if (opts.junit) {
     findings.push(...validateJunitSource(ctx, opts.junit, recognized[0] || "docs").findings);
   }
@@ -26090,16 +27294,24 @@ function runGate(opts) {
   }
   if (ctx.explicitPathsGiven && ctx.targetDocs.every((d) => d.unrecognized)) {
     return buildGateResult(command, repoRoot, [
-      finding("GATE-ENV-UNRECOGNIZED", ctx.targetDocs[0].relPath, 1, `显式指定的 ${ctx.targetDocs.length} 篇文档全部无法识别文档类型（不在 21 类模板契约内）`)
+      finding("GATE-ENV-UNRECOGNIZED", ctx.targetDocs[0].relPath, 1, `显式指定的 ${ctx.targetDocs.length} 篇文档全部无法识别文档类型（不在 22 类模板契约内）`)
     ], [], startMs);
   }
-  const findings = command === "trace" ? runTraceRules(ctx, { junit: opts.junit, docs: ctx.targetDocs, explicitPathsGiven: ctx.explicitPathsGiven }) : lintDocs(ctx, ctx.targetDocs, {
-    openapi: opts.openapi,
-    junit: opts.junit,
-    explicitPaths: opts.paths,
-    scanDesignDir: !ctx.explicitPathsGiven,
-    scanSqlDirs: !ctx.explicitPathsGiven
-  });
+  let findings;
+  if (command === "trace") {
+    findings = runTraceRules(ctx, { junit: opts.junit, docs: ctx.targetDocs, explicitPathsGiven: ctx.explicitPathsGiven });
+    const recognized = ctx.targetDocs.filter((d) => !d.unrecognized && d.type && d.spec);
+    findings.push(...runLineageRules(ctx, recognized));
+    findings.push(...runTasklistRules(ctx, recognized));
+  } else {
+    findings = lintDocs(ctx, ctx.targetDocs, {
+      openapi: opts.openapi,
+      junit: opts.junit,
+      explicitPaths: opts.paths,
+      scanDesignDir: !ctx.explicitPathsGiven,
+      scanSqlDirs: !ctx.explicitPathsGiven
+    });
+  }
   return buildGateResult(command, repoRoot, findings, ctx.targetDocs.map((d) => d.relPath), startMs);
 }
 
@@ -26219,7 +27431,7 @@ function loadTargetDoc(repoRoot, fileArg, cwd) {
     doc = parseDocFromRaw(abs, raw, repoRoot);
   }
   if (doc.unrecognized || !doc.type) {
-    const message = `目标文档无法识别文档类型：${fileArg}（不在 21 类受治理文档契约内）`;
+    const message = `目标文档无法识别文档类型：${fileArg}（不在 22 类受治理文档契约内）`;
     return { ctx, error: { exitCode: 2, rule_id: "GATE-ENV-UNRECOGNIZED", message, findings: [finding("GATE-ENV-UNRECOGNIZED", doc.relPath, 1, message)] } };
   }
   return { ctx, doc };
@@ -26652,6 +27864,7 @@ function stageCheck(opts) {
     addType("TP", true);
     addType("TC", true);
     addType("TASK", true);
+    addType("TASKLIST", true);
   } else if (phaseId === "G4") {
     let tasks = ctx.docs.filter((d) => d.type === "TASK");
     if (opts.task) tasks = tasks.filter((d) => d.code === opts.task);
@@ -26662,6 +27875,7 @@ function stageCheck(opts) {
       evidence.push(`TASK 就绪核对（引用切片/生成区哈希 + write_scope + lint）：${tasks.map((d) => d.code || d.relPath).join(", ")}`);
     }
   } else if (phaseId === "G5") {
+    const taskListDocs = addType("TASKLIST", true);
     let deliveries = ctx.docs.filter((d) => d.type === "DELIVERY");
     if (opts.task) deliveries = deliveries.filter((d) => String(d.fields?.["任务包"] || "").trim() === opts.task);
     if (deliveries.length === 0) {
@@ -26669,6 +27883,11 @@ function stageCheck(opts) {
     } else {
       addLintDocs(deliveries);
       evidence.push(`DELIVERY: ${deliveries.map((d) => d.relPath).join(", ")}`);
+    }
+    if (opts.task && taskListDocs.length > 0) {
+      for (const msg of checkStageG5Tasklist(ctx, opts.task)) {
+        findings.push(finding("STAGE-CHECK-GATE", taskListDocs[0], 1, msg));
+      }
     }
     checkJunitEvidence("G5", true);
     for (const d of deliveries) {
@@ -26685,6 +27904,12 @@ function stageCheck(opts) {
     notChecked.push("迁移脚本（可选输出，不强制存在）");
   } else if (phaseId === "G6") {
     addType("TR", true);
+    const taskListDocs = addType("TASKLIST", true);
+    if (taskListDocs.length > 0) {
+      for (const msg of checkStageG6Tasklist(ctx)) {
+        findings.push(finding("STAGE-CHECK-GATE", taskListDocs[0], 1, msg));
+      }
+    }
     const bugDocs = ctx.docs.filter((d) => d.type === "BUG");
     if (bugDocs.length > 0) {
       addLintDocs(bugDocs);
@@ -26711,6 +27936,8 @@ function stageCheck(opts) {
     addType("CR", false);
     notChecked.push("上线验证结果与改进项（语义正确性由独立 Critic 审查；机器检查 REVIEW/INCIDENT/CR 的结构、编号与引用格式）");
   }
+  const lineageDocs = ctx.docs.filter((d) => !d.unrecognized && d.type && d.spec);
+  findings.push(...runLineageRules(ctx, lineageDocs));
   if (lintTargets.size > 0) {
     findings.push(...lintDocs(ctx, Array.from(lintTargets.values()), {
       scanDesignDir: phaseId === "G2",

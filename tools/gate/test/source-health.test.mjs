@@ -81,7 +81,13 @@ test('kit 卫生：仅交付 v4 最小资产，旧流程文件与旧脚本不存
 
   const templates = fs.readdirSync(path.join(KIT_DOCS, '00-governance', 'templates')).filter((f) => f.endsWith('.md'));
   const expectedTemplates = Object.values(contracts().types).map((s) => s.template).concat('README.md');
-  assert.deepEqual(templates.sort(), expectedTemplates.sort(), 'kit 模板应为 21 份模板 + README.md');
+  assert.deepEqual(templates.sort(), expectedTemplates.sort(), 'kit 模板应为 22 份模板（原 21 类不删减 + TASKLIST）+ README.md');
+  assert.ok(templates.includes('task-list-template.md'), 'kit 模板必须包含 TASKLIST 的 task-list-template.md');
+  const typeKeys = Object.keys(contracts().types);
+  assert.equal(typeKeys.length, 22, '文档类型必须为 22（原 21 类交付物 + TASKLIST 活清单）');
+  for (const k of ['PRD', 'MOD', 'FEAT', 'TASK', 'TASKLIST']) {
+    assert.ok(typeKeys.includes(k), `缺少文档类型 ${k}`);
+  }
 });
 
 test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示、体积约束', () => {
@@ -137,8 +143,82 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
   assert.ok(grilling.includes('不直接写业务受管文档'), 'grilling 未限制不写业务受管文档');
 
   const agents = fs.readFileSync(path.join(KIT_ROOT, 'AGENTS.md'), 'utf8');
-  for (const needle of ['STAGE-OPEN-QUESTIONS', '强制澄清前置', 'sdlc-grilling', '强制 TDD', 'sdlc-test-driven-development', '上游/上下文门禁', '解锁']) {
+  for (const needle of [
+    'STAGE-OPEN-QUESTIONS', '强制澄清前置', 'sdlc-grilling', '强制 TDD', 'sdlc-test-driven-development',
+    '上游/上下文门禁', '解锁', '22 类文档模板', 'TASKLIST', 'docs/tasks/task-list.md', 'TASKLIST-CONSISTENCY',
+    '定稿基线禁止原地改写', 'LINEAGE-ARCHIVE-TRACE', 'docs/.archive/YYYYMMDD/原相对路径', 'change-map',
+    '基线快照',
+  ]) {
     assert.ok(agents.includes(needle), `kit AGENTS.md 缺少原则：${needle}`);
+  }
+
+  // 新规则登记与模板/技能约束
+  const rules = readJson('contracts/rules.json').rules;
+  for (const rid of ['LINEAGE-ARCHIVE-TRACE', 'TASKLIST-CONSISTENCY']) {
+    const rule = rules.find((r) => r.id === rid);
+    assert.ok(rule, `rules.json 必须登记 ${rid}`);
+    assert.equal(rule.severity, 'error', `${rid} 必须为 error`);
+    assert.equal(rule.exitCode, 1, `${rid} exitCode 必须为 1`);
+  }
+  assert.equal(rules.length, 38, 'rules.json 应登记 38 条规则');
+
+  for (const skill of [
+    'sdlc-to-requirements', 'sdlc-to-tech-design', 'sdlc-to-api', 'sdlc-to-database', 'sdlc-to-uiux',
+  ]) {
+    const raw = texts.get(skill);
+    for (const needle of ['不得原地改写', '归档', '变更标注', 'LINEAGE-ARCHIVE-TRACE']) {
+      assert.ok(raw.includes(needle), `${skill} 缺少定稿变更/归档约束关键词：${needle}`);
+    }
+  }
+
+  const req = texts.get('sdlc-to-requirements');
+  for (const needle of ['PRD/MOD/FEAT', '基线快照', '无需回写', '变更来源', '所属总纲', '限界上下文', '业务域', '微服务', '≤15–20 条 AC']) {
+    assert.ok(req.includes(needle), `sdlc-to-requirements 缺少拆分或基线口径：${needle}`);
+  }
+  const tech = texts.get('sdlc-to-tech-design');
+  for (const needle of ['微服务', '部署单元', '数据主权', 'TD/API/DB/ADR', '限界上下文']) {
+    assert.ok(tech.includes(needle), `sdlc-to-tech-design 缺少拆分/微服务口径：${needle}`);
+  }
+  const tasks = texts.get('sdlc-to-tasks');
+  for (const needle of ['task-list.md', 'TASKLIST-CONSISTENCY', '垂直切片', '微服务', '部署单元', 'blocked_by']) {
+    assert.ok(tasks.includes(needle), `sdlc-to-tasks 缺少 TASKLIST 或拆分口径：${needle}`);
+  }
+  const implText = texts.get('sdlc-implement');
+  for (const needle of ['task-list.md', '开发完成', '开发中', 'TASKLIST-CONSISTENCY', 'stage-check --phase G5 --task']) {
+    assert.ok(implText.includes(needle), `sdlc-implement 缺少任务清单更新口径：${needle}`);
+  }
+  const testExec = texts.get('sdlc-test-execution');
+  for (const needle of ['task-list.md', '测试通过', '测试失败', 'TASKLIST-CONSISTENCY']) {
+    assert.ok(testExec.includes(needle), `sdlc-test-execution 缺少任务清单更新口径：${needle}`);
+  }
+  const gov = texts.get('sdlc-governance');
+  for (const needle of ['task-list.md', 'TASKLIST-CONSISTENCY', 'LINEAGE-ARCHIVE-TRACE', '任务清单一致性核对']) {
+    assert.ok(gov.includes(needle), `sdlc-governance 缺少任务清单审计口径：${needle}`);
+  }
+  const cr = texts.get('sdlc-change-request');
+  for (const needle of ['docs/.archive/', 'change-map', '变更标注', '新增', '替代', '变更来源', '原文档版本', 'PRD/MOD/FEAT', '基线快照']) {
+    assert.ok(cr.includes(needle), `sdlc-change-request 缺少定稿变更口径：${needle}`);
+  }
+
+  const docStd = fs.readFileSync(path.join(KIT_DOCS, 'standards', 'document-knowledge-management-standard.md'), 'utf8');
+  for (const needle of ['TASKLIST', 'docs/.archive/YYYYMMDD/原相对路径', 'change-map', '基线快照', '无需回写']) {
+    assert.ok(docStd.includes(needle), `文档管理规范缺少口径：${needle}`);
+  }
+  const reqStd = fs.readFileSync(path.join(KIT_DOCS, 'standards', 'requirements-design-standard.md'), 'utf8');
+  for (const needle of ['拆分粒度', '微服务', '限界上下文', '基线快照', '无需回写', 'Controller/Service/DAO']) {
+    assert.ok(reqStd.includes(needle), `需求设计规范缺少拆分口径：${needle}`);
+  }
+  const techStd = fs.readFileSync(path.join(KIT_DOCS, 'standards', 'technical-design-standard.md'), 'utf8');
+  for (const needle of ['部署单元', '数据主权', 'TD、API、DB、ADR', '分布式事务']) {
+    assert.ok(techStd.includes(needle), `技术设计规范缺少多服务口径：${needle}`);
+  }
+  const tpl = fs.readFileSync(path.join(KIT_DOCS, '00-governance', 'templates', 'task-list-template.md'), 'utf8');
+  for (const needle of ['1. 使用说明', '2. 进度总览', '3. 需求开发与测试清单', '4. 任务执行索引（自下而上）', '5. 遗漏与差异', 'change-map', 'version: v1.0']) {
+    assert.ok(tpl.includes(needle), `TASKLIST 模板缺少内容：${needle}`);
+  }
+  const prdTpl = fs.readFileSync(path.join(KIT_DOCS, '00-governance', 'templates', 'requirement-outline-template.md'), 'utf8');
+  for (const needle of ['version: v1.0', 'table:change-map', '原归属版本']) {
+    assert.ok(prdTpl.includes(needle), `PRD 模板缺少版本/变更标注内容：${needle}`);
   }
 });
 

@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   DEFAULT_TASK, JUNIT_PASS_XML, MINIMAL_OPENAPI, OPENAPI_REL, cleanupTemp, cloneProject, createCleanProject,
-  findingsOf, frontmatterKeys, initKit, makeTempDir, mutateDoc, populateMatrix, readText, removeFile,
-  replaceOnce, ruleIds, runGate, submitPass, submitReport, writeDoc, writeJunit, writeText,
+  findingsOf, frontmatterKeys, initKit, makeTempDir, markTaskListDeveloped, markTaskListTested, mutateDoc,
+  populateMatrix, readText, removeFile, replaceOnce, ruleIds, runGate, submitPass, submitReport, writeDoc,
+  writeJunit, writeText,
 } from './helpers/sandbox.mjs';
 
 let base;
@@ -45,8 +46,8 @@ test('单人 + 多 Agent 全流程 G0–G8：无角色、无签批、无签批�
   r = gate(['stage-check', '--phase', 'G2']);
   assert.equal(r.code, 0, r.out);
 
-  // G3：TP / TC / TASK；未 build 切片前必须拒绝，build 后通过
-  for (const t of ['TP', 'TC', 'TASK']) docs[t] = writeDoc(root, t).rel;
+  // G3：TP / TC / TASK / TASKLIST；未 build 切片前必须拒绝，build 后通过
+  for (const t of ['TP', 'TC', 'TASK', 'TASKLIST']) docs[t] = writeDoc(root, t).rel;
   const preDocpack = gate(['stage-check', '--phase', 'G3']);
   assert.equal(preDocpack.code, 1, preDocpack.out);
   assert.ok(ruleIds(preDocpack).includes('TASK-SLICE-SET-MATCH'), preDocpack.out);
@@ -63,6 +64,7 @@ test('单人 + 多 Agent 全流程 G0–G8：无角色、无签批、无签批�
   // G5：DELIVERY + 真实 JUnit 证据 + 独立 Critic 通过结果（无签名/签卡）
   docs.DELIVERY = writeDoc(root, 'DELIVERY').rel;
   writeJunit(root, JUNIT_PASS_XML);
+  markTaskListDeveloped(root, docs.TASKLIST);
   const review = submitPass(root, docs.DELIVERY, { name: 'e2e-delivery-pass.json' });
   assert.equal(review.code, 0, review.out);
   assert.equal(review.json.verdict, 'pass');
@@ -71,8 +73,9 @@ test('单人 + 多 Agent 全流程 G0–G8：无角色、无签批、无签批�
   assert.ok(r.json.evidence.some((x) => x.includes('JUnit 证据')));
   assert.ok(r.json.evidence.some((x) => x.includes('Critic 审查结果通过')));
 
-  // G6：TR / BUG / JUnit
+  // G6：TR / BUG / JUnit + 任务清单全部 AC 测试通过
   for (const t of ['TR', 'BUG']) docs[t] = writeDoc(root, t).rel;
+  markTaskListTested(root, docs.TASKLIST, docs.TC);
   r = gate(['stage-check', '--phase', 'G6']);
   assert.equal(r.code, 0, r.out);
 
@@ -86,12 +89,12 @@ test('单人 + 多 Agent 全流程 G0–G8：无角色、无签批、无签批�
   r = gate(['stage-check', '--phase', 'G8']);
   assert.equal(r.code, 0, r.out);
 
-  // 全量 21 类文档齐全：lint / docpack / trace / 全部阶段复核
+  // 全量 22 类文档齐全：lint / docpack / trace / 全部阶段复核
   populateMatrix(root);
-  assert.equal(Object.keys(docs).length, 21);
+  assert.equal(Object.keys(docs).length, 22);
   const lint = gate(['lint']);
   assert.equal(lint.code, 0, lint.out);
-  assert.equal(lint.json.checkedCount, 21);
+  assert.equal(lint.json.checkedCount, 22);
   const trace = gate(['trace', '--junit', '.sdlc/evidence/junit.xml']);
   assert.equal(trace.code, 0, trace.out);
   for (const phase of ['G0', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8']) {
@@ -160,14 +163,20 @@ test('G1/G2 负例：缺必需交付物与文档错误被拦截；G2 条件性�
   assert.ok(findingsOf(r, 'STAGE-CHECK-GATE').some((f) => /要求产出 TD/.test(f.message)), r.out);
 });
 
-test('G3/G4 负例：缺 TP/TC/TASK 与 TASK 写域非法被拦截', () => {
+test('G3/G4 负例：缺 TP/TC/TASK/TASKLIST、TASK 写域非法与 TASKLIST 缺失被拦截', () => {
   const missing = cloneProject(base);
-  for (const rel of [missing.docs.TP, missing.docs.TC, missing.docs.TASK]) removeFile(missing.root, rel);
+  for (const rel of [missing.docs.TP, missing.docs.TC, missing.docs.TASK, missing.docs.TASKLIST]) removeFile(missing.root, rel);
   let r = runGate(missing.root, ['stage-check', '--phase', 'G3']);
   assert.equal(r.code, 1, r.out);
-  for (const t of ['TP', 'TC', 'TASK']) {
+  for (const t of ['TP', 'TC', 'TASK', 'TASKLIST']) {
     assert.ok(findingsOf(r, 'STAGE-CHECK-GATE').some((f) => f.message.includes(`要求产出 ${t}`)), r.out);
   }
+
+  const noTaskList = cloneProject(base);
+  removeFile(noTaskList.root, noTaskList.docs.TASKLIST);
+  r = runGate(noTaskList.root, ['stage-check', '--phase', 'G3']);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'STAGE-CHECK-GATE').some((f) => /要求产出 TASKLIST/.test(f.message)), r.out);
 
   const noTask = cloneProject(base);
   removeFile(noTask.root, noTask.docs.TASK);
@@ -221,6 +230,14 @@ test('G5 负例：缺 DELIVERY、缺/坏 JUnit、缺 Critic 结果与阻断 Crit
   r = runGate(blocking.root, ['stage-check', '--phase', 'G5']);
   assert.equal(r.code, 1, r.out);
   assert.ok(findingsOf(r, 'REVIEW-BLOCKING-FINDINGS').length >= 1, r.out);
+
+  const taskNotDone = cloneProject(base);
+  replaceOnce(taskNotDone.root, taskNotDone.docs.TASKLIST,
+    '| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | TASK-AUTH-02-01 | 开发完成 | TC-AUTH-01-001 | 测试通过 | docs/tasks/auth-delivery.md；.sdlc/evidence/junit.xml |',
+    '| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | TASK-AUTH-02-01 | 未开始 | TC-AUTH-01-001 | 测试通过 | docs/tasks/auth-delivery.md；.sdlc/evidence/junit.xml |');
+  r = runGate(taskNotDone.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'TASKLIST-CONSISTENCY').some((f) => /开发状态必须为 开发完成/.test(f.message)), r.out);
 });
 
 test('G6/G7/G8 负例：缺 TR、缺 RELEASE/ITER/RUNBOOK、缺 REVIEW 均被拦截', () => {
@@ -243,4 +260,12 @@ test('G6/G7/G8 负例：缺 TR、缺 RELEASE/ITER/RUNBOOK、缺 REVIEW 均被拦
   r = runGate(noReview.root, ['stage-check', '--phase', 'G8']);
   assert.equal(r.code, 1, r.out);
   assert.ok(findingsOf(r, 'STAGE-CHECK-GATE').some((f) => /G8 要求质量复盘\/审查记录/.test(f.message)), r.out);
+
+  const g6NotTested = cloneProject(base);
+  replaceOnce(g6NotTested.root, g6NotTested.docs.TASKLIST,
+    '| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | TASK-AUTH-02-01 | 开发完成 | TC-AUTH-01-001 | 测试通过 | docs/tasks/auth-delivery.md；.sdlc/evidence/junit.xml |',
+    '| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | TASK-AUTH-02-01 | 开发完成 | TC-AUTH-01-001 | 未测试 | docs/tasks/auth-delivery.md；.sdlc/evidence/junit.xml |');
+  r = runGate(g6NotTested.root, ['stage-check', '--phase', 'G6']);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'STAGE-CHECK-GATE').some((f) => /G6.*AC-AUTH-01-01/.test(f.message)), r.out);
 });

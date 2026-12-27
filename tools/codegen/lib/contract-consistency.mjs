@@ -98,7 +98,7 @@ export function collectContractConsistencyViolations(rootDir, contracts, artifac
   if (typesDoc.escapeAttribution !== undefined) push('contracts/docs/types.json', 'CONTRACT-FLOW-FIELD', 'types.json 不得保留 escapeAttribution');
 
   const typeKeys = Object.keys(types || {});
-  if (typeKeys.length !== 21) push('contracts/docs/types.json', 'CONTRACT-TYPE-COUNT', `文档类型必须为 21 个，实际 ${typeKeys.length}`);
+  if (typeKeys.length !== 22) push('contracts/docs/types.json', 'CONTRACT-TYPE-COUNT', `文档类型必须为 22 个（原 21 类交付物不删减 + 新增 TASKLIST 活清单），实际 ${typeKeys.length}`);
   const specKeys = Object.keys(sectionSpecs?.types || {});
   if (specKeys.length !== typeKeys.length || typeKeys.some(k => !specKeys.includes(k))) {
     push('contracts/docs/section-specs.json', 'CONTRACT-SPEC-TYPES', `section-specs 类型必须与 types.json 一一对应（missing=${typeKeys.filter(k => !specKeys.includes(k)).join(',')}）`);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // v4 0→1 端到端示例：单人 + 多 Agent 同模式，无角色、无签批、无流程配置。
-// 在系统临时目录用真实 install-kit.ps1 init 建立项目，渲染 21 类 v4 模板样例，
+// 在系统临时目录用真实 install-kit.ps1 init 建立项目，渲染 22 类 v4 模板样例（原 21 类 + TASKLIST），
 // 走通 lint / docpack / trace / review / stage-check G0–G8，并验证错误结果会被拦截。
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -29,14 +29,14 @@ try {
   project = createCleanProject({ prefix: 'sdlc-demo-' });
   const { root, docs } = project;
 
-  check(Object.keys(docs).length === 21, 'install-kit init 后按 v4 模板生成 21 类文档');
+  check(Object.keys(docs).length === 22, 'install-kit init 后按 v4 模板生成 22 类文档（原 21 类不删减 + 新增 TASKLIST）');
   check(fs.existsSync(path.join(root, OPENAPI_REL)), 'API 文档绑定同目录 OpenAPI 3.1 契约');
   check(fs.existsSync(path.join(root, '.sdlc', 'constitution.yaml')), 'G0 基线 .sdlc/constitution.yaml 已生成');
   check(!fs.existsSync(path.join(root, '.sdlc', 'actors.yaml')) && !fs.existsSync(path.join(root, '.sdlc', 'owners.yaml')),
     '项目不存在 actors/owners/roles 等角色配置文件');
 
   const lint = runGate(root, ['lint']);
-  check(lint.code === 0 && lint.json.checkedCount === 21 && lint.json.findings.length === 0, 'lint 检查全部 21 类文档通过（0 error）');
+  check(lint.code === 0 && lint.json.checkedCount === 22 && lint.json.findings.length === 0, 'lint 检查全部 22 类文档通过（0 error）');
 
   const dpVerify = runGate(root, ['docpack', 'verify', '--task', 'TASK-AUTH-02-01']);
   check(dpVerify.code === 0 && dpVerify.json.findings.length === 0, 'docpack verify：TASK §2 引用与 §3 生成区切片一致');
@@ -62,7 +62,7 @@ try {
       if (FORBIDDEN_FM_KEYS.has(k)) banned.push(`${rel}:${k}`);
     }
   }
-  check(banned.length === 0, '21 类文档 frontmatter 无 status/review/approval/signature 等流程字段');
+  check(banned.length === 0, '22 类文档 frontmatter 无 status/review/approval/signature 等流程字段');
 
   // 负向证明：错误结果必须被对应规则拦截
   negative = cloneProject(project, 'sdlc-demo-neg-');

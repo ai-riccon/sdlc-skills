@@ -5,7 +5,7 @@
 ## 1. 目标与原则
 
 - **单一模式**：不分档、无最小团队与角色配置；一个人或多人搭配任意数量 Agent 均可完成 0→1 交付。
-- **交付物不删减**：保留 21 类文档模板与 G0–G8 阶段产出要求。
+- **交付物不删减**：保留 22 类文档模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）与 G0–G8 阶段产出要求；大型/多微服务项目可按业务域拆多个需求/设计/任务文档，编号全库唯一并由追溯矩阵与任务清单统一覆盖。
 - **结果正确性门禁**：只检查内容、结构、一致性、可测性、可追溯性、API/DB/UIUX 规范、安全与测试证据，不检查流程合规。
 - **轻量自动独立 Critic**：技能自动派生只读新上下文审查正确性；无签名、终审卡、轮次限制或人工派发。
 - **人类只触发 skill**：人类提供业务信息与决策；所有脚本、门禁、修复循环由 skill / Agent 执行。
@@ -17,7 +17,7 @@
 contracts/  (single source of truth: docs types, section specs, matrix, id patterns,
              api/db/uiux/security, workflow phases, rules, review schema, meta)
    │
-   ├── tools/codegen/generate.mjs ──► kit docs/00-governance/templates/*.md (21)
+   ├── tools/codegen/generate.mjs ──► kit docs/00-governance/templates/*.md (22)
    │                                  kit docs/00-governance/templates/README.md
    │                                  sdlc-*/SKILL.md (16)
    │                                  manifest.yaml / kit-policy.json version sync
@@ -35,7 +35,7 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► gate commands (lint/doc
 
 | 来源 | 生成物/用途 | 生成器 |
 |---|---|---|
-| `contracts/docs/types.json`、`section-specs.json` | 21 份文档模板、模板索引、SKILL 模板入口 | `tools/codegen/generate.mjs` |
+| `contracts/docs/types.json`、`section-specs.json` | 22 份文档模板（原 21 类 + TASKLIST）、模板索引、SKILL 模板入口 | `tools/codegen/generate.mjs` |
 | `tools/codegen/lib/skills-md.mjs` | 16 份 `SKILL.md` | `tools/codegen/generate.mjs` |
 | `contracts/meta.json` | `manifest.yaml` 与 `kit-policy.json` 版本号、`templateVersion` | `tools/codegen/generate.mjs` |
 | `tools/gate/src/**` | 自包含 `sdlc-gate.cjs`（dist 与 kit 同步） | `tools/gate/scripts/build.mjs` |
@@ -49,10 +49,10 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► gate commands (lint/doc
 | 模块 | 命令 | 职责 |
 |---|---|---|
 | 版本 | `version [--json]` | 输出 pack / kit / 模板版本 |
-| 内容规则 | `lint` | 模板结构、编号唯一、占位零容忍、AC 可测、需求分层、API/DB 契约、安全扫描、上游新鲜度 |
-| 切片 | `docpack build\|refresh\|verify` | TASK §2 引用与 §3 生成区切片一致性 |
-| 追溯 | `trace` | 矩阵、覆盖检查、引用有效性与 JUnit 证据 |
-| 阶段 | `stage-check --phase G0..G8` | 阶段产出完整性与正确性核对；`STAGE-OPEN-QUESTIONS` 阻断任何阶段的未关闭开放问题 |
+| 内容规则 | `lint` | 模板结构、编号唯一、占位零容忍、AC 可测、需求分层、API/DB 契约、安全扫描、上游新鲜度；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/`change-map` 标注，`TASKLIST-CONSISTENCY` 校验 `docs/tasks/task-list.md` |
+| 切片 | `docpack build\|refresh\|verify` | TASK §2 引用与 §3 生成区切片一致性；活动文档未命中时回退归档文档原相对路径（旧 TASK §2 原定位解析归档旧版本切片） |
+| 追溯 | `trace` | 矩阵、覆盖检查、引用有效性（CR 目标文档允许活动或归档编号）与 JUnit 证据；同时暴露 `LINEAGE-ARCHIVE-TRACE` 与 `TASKLIST-CONSISTENCY` |
+| 阶段 | `stage-check --phase G0..G8` | 阶段产出完整性与正确性核对；`STAGE-OPEN-QUESTIONS` 阻断所有阶段未关闭开放问题；G3/G5/G6 要求 TASKLIST 存在并 lint，G5 `--task` 校验该任务交付与任务索引/清单引用，G6 校验全部有效 AC 开发完成且测试通过/不适用 |
 | 审查 | `review pack` / `review submit` | 自动独立 Critic 的只读评审材料与结果校验 |
 
 - Gate 按领域拆分为内容规则、docpack、trace、review、阶段检查与 CLI。
@@ -60,6 +60,8 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► gate commands (lint/doc
 - 退出码：`0` 通过；`1` 规则/审查阻断；`2` 环境、参数或版本锁错误。
 - 阶段产出定义在 `contracts/workflow/phases.json`；文档结构与领域约束在 `contracts/docs/*.json` 与领域契约。
 - 阶段门禁统一执行 `STAGE-OPEN-QUESTIONS`：任一受治理文档的开放问题表存在未关闭行（状态非明确关闭值或结论为空/待定/占位）即 error exit 1，G0（有文档时）至 G8 均阻断；须先经 `sdlc-grilling` 向用户澄清并回填结论/状态。
+- 定稿变更与归档：`docs/.archive/**/*.md` 在 `doc-model` 中单独加载为 `archivedDocs`（不进入活动 `docs`/行定义/编号索引/矩阵/评审），按去掉归档日期前缀后的原相对路径分类；已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照，新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD（新文档以 `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯，新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）；与既有范围/规则/归属/已实现行为冲突时对受影响 PRD/MOD/FEAT 同等按替代版本处理，新替代文档 frontmatter 含 `version`/`原文档版本`/`变更来源`/`替代文档` 并在变更记录章节放 `change-map` 表；活文档仅 `docs/00-governance/traceability-matrix.md` 与 `docs/tasks/task-list.md`。
+- 拆分粒度：PRD 按业务域/产品线拆分；MOD 按业务能力/限界上下文且只归一个 PRD（`所属总纲`）；FEAT 是可独立验收切片且只属一个 MOD（建议约 ≤15–20 条 AC、不跨多端/多服务）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，不按技术层拆 MOD；每个可独立部署服务可有独立 TD/API/DB/ADR，每服务数据主权不共享表；TASK 是可独立实现/测试/验证的垂直切片，通常只覆盖一个微服务/部署单元/模块的 `write_scope`，跨服务拆多个 TASK 用 `blocked_by` 与集成验证任务衔接。
 - 技能默认前置：需求/设计类技能强制加载并真实执行 `sdlc-grilling` 后才写正式文档；`sdlc-implement` 编码前强制调用 skill 工具加载并真实执行 `sdlc-test-driven-development`；所有技能执行上游/上下文门禁，上游不足即停止并提示需补充项，上游补齐后提示已解锁本技能及下游操作。
 
 ## 5. 技能与自动独立 Critic
@@ -89,15 +91,15 @@ Critic 最小契约：
 
 ## 6. 交付物与阶段产出
 
-- 21 类文档：
-  - PRD、MOD、FEAT、TD、ADR、API、DB、UIUX、TASK、DELIVERY、TP、TC。
-  - TR、BUG、ITER、RELEASE、RUNBOOK、INCIDENT、SECURITY、CR、REVIEW（合计 21 类）。
-- 模板与索引在 kit `docs/00-governance/templates/`（21 份）。
-- 文档正面字段只保留 `code`（适用类型）、`title`、`template_version` 与领域关联字段；不含状态机、作者/评审/签发块。
+- 22 类文档（原 21 类交付物不删减 + 新增 TASKLIST 活清单）：
+  - PRD、MOD、FEAT、TD、ADR、API、DB、UIUX、TASKLIST、TASK、DELIVERY、TP、TC。
+  - TR、BUG、ITER、RELEASE、RUNBOOK、INCIDENT、SECURITY、CR、REVIEW（合计 22 类）。
+- 模板与索引在 kit `docs/00-governance/templates/`（22 份）；`docs/tasks/task-list.md` 为 TASKLIST 活文档，按 TASKLIST 模板列出全部有效 AC 的开发/测试状态、进度总览与自下而上任务索引（TASK→AC→FR→FEAT→MOD）。
+- 文档正面字段只保留 `code`（适用类型）、`version`、`title`、`template_version` 与领域关联字段；不含状态机、作者/评审/签发块；替代版本另含 `原文档版本`/`变更来源`/`替代文档` 并在变更记录章节使用 `change-map` 表。
 - G0–G8 产出与 `contracts/workflow/phases.json` 一致：
   - G0：kit 与 `.sdlc/constitution.yaml`；G1：PRD/MOD/FEAT；G2：TD/ADR（按需 API/DB/UIUX）。
-  - G3：TP/TC/TASK；G4：TASK 就绪；G5：代码/测试/DELIVERY/JUnit/Critic 结果。
-  - G6：TR/BUG/全量 JUnit/回归记录；G7：RELEASE/ITER/RUNBOOK（按需 SECURITY）。
+  - G3：TP/TC/TASK/TASKLIST；G4：TASK 就绪；G5：代码/测试/DELIVERY/JUnit/Critic 结果（TASKLIST 存在且 `--task` 校验交付）。
+  - G6：TR/BUG/全量 JUnit/回归记录（TASKLIST 全部有效 AC 开发完成且测试通过/不适用）；G7：RELEASE/ITER/RUNBOOK（按需 SECURITY）。
   - G8：REVIEW 复盘记录/上线验证/改进项（按需 INCIDENT/CR）。
 - 研发规范：kit `docs/standards/` 保留 17 份工程规范与 `AGENTS.md` 选读索引，聚焦工程质量与交付要求，去除角色、审批、例外与流程强制表述。
 
@@ -126,7 +128,7 @@ v4 彻底删除（不留可选开关）：
 
 ### 8.2 新增/修改规则
 
-1. 在 `tools/gate/src/rules/*.ts` 实现或修改规则逻辑，并在 `contracts/rules.json` 登记规则 ID、严重级别、说明。
+1. 在 `tools/gate/src/rules/*.ts` 实现或修改规则逻辑（如 `lineage.ts`、`tasklist.ts`），并在 `contracts/rules.json` 登记规则 ID、严重级别、说明（当前 38 条）。
    - `scripts/check-rule-registry.mjs` 校验规则注册与引擎发射一致。
 2. 补充行为测试（正例不误报、反例命中目标 `rule_id`）；避免恢复仅检查流程合规的规则。
 3. 重新构建：`node tools/gate/scripts/build.mjs`（同步更新 kit 内 `sdlc-gate.cjs`）。

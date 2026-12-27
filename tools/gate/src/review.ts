@@ -37,7 +37,7 @@ function loadTargetDoc(repoRoot: string, fileArg: string, cwd: string): { ctx: R
     doc = parseDocFromRaw(abs, raw, repoRoot);
   }
   if (doc.unrecognized || !doc.type) {
-    const message = `目标文档无法识别文档类型：${fileArg}（不在 21 类受治理文档契约内）`;
+    const message = `目标文档无法识别文档类型：${fileArg}（不在 22 类受治理文档契约内）`;
     return { ctx, error: { exitCode: 2, rule_id: 'GATE-ENV-UNRECOGNIZED', message, findings: [finding('GATE-ENV-UNRECOGNIZED', doc.relPath, 1, message)] } };
   }
   return { ctx, doc };

@@ -1,4 +1,4 @@
-// Contract-driven generator for the 21 v4.0 document templates.
+// Contract-driven generator for the 22 v4.0 document templates (原 21 类交付物 + TASKLIST 活清单).
 // Every heading, table anchor, column, required field, enum value and sample ID is derived from contracts/.
 // Templates use result-correctness fields only, no angle-bracket placeholders, no old branch prefixes,
 // and every shipped example row is designed to pass correctness lint without manual patching.
@@ -55,6 +55,7 @@ export const SAMPLE_PLACEMENT = {
   API: { relPath: 'docs/design/auth/auth-api-001-card.md', code: 'API-AUTH-001', title: '卡片冻结接口文档' },
   DB: { relPath: 'docs/design/auth/auth-db-001-card.md', code: 'DB-AUTH-001', title: '卡片与账户表结构设计' },
   UIUX: { relPath: 'docs/design/auth/auth-uiux-001-login.md', code: 'UIUX-AUTH-001', title: '账户登录界面交互规范' },
+  TASKLIST: { relPath: 'docs/tasks/task-list.md', title: '任务开发与测试清单' },
   TASK: { relPath: 'docs/tasks/auth-task-02-01-freeze.md', code: 'TASK-AUTH-02-01', title: '卡片冻结接口实现任务包' },
   DELIVERY: { relPath: 'docs/tasks/auth-delivery.md', title: '账户模块交付说明' },
   TP: { relPath: 'docs/testing/auth/auth-tp-001-plan.md', code: 'TP-AUTH-001', title: '账户模块测试计划' },
@@ -95,6 +96,15 @@ const REQUIRED_FIELD_VALUES = {
 
 const CHANGE_TABLE = '| 版本 | 日期 | 修改人 | 变更说明 |\n| --- | --- | --- | --- |\n| v0.1 | 2026-12-23 | 李聪 | 初始起草 |';
 
+const CHANGE_MAP_NOTE = [
+  '仅替代/修订版本（frontmatter 含 `替代文档`）必填；初始版本保留空表。变更类型取 沿用/新增/修改/废止，每行填写 编号/对象、原归属版本、原编号/对象、说明。',
+  '',
+  '<!-- table:change-map -->',
+  '',
+  '| 编号/对象 | 原归属版本 | 变更类型 | 原编号/对象 | 说明 |',
+  '| --- | --- | --- | --- | --- |',
+].join('\n');
+
 const SECTION_PROSE = {
   PRD: {
     '1. 项目背景与目标': '企业福利卡账户需要统一的挂失冻结能力，目标是阻断异常卡片继续消费并保留完整审计记录。',
@@ -124,11 +134,20 @@ const SECTION_PROSE = {
     '附录：设计核对清单': '设计核对：接口项均在 §7 登记、每个数据表有唯一业务键与逻辑删除方案、开放问题如实列出。',
     变更记录: CHANGE_TABLE,
   },
+  TASKLIST: {
+    '1. 使用说明': '本文件是项目任务开发与测试状态的唯一活文档，随开发与测试进度更新，不替代已定稿的设计文档或任务包。开发状态取值为 未开始、开发中、开发完成、阻塞、不适用；测试状态取值为 未测试、测试中、测试通过、测试失败、阻塞、不适用。状态更新必须基于真实交付物、测试用例结果与测试证据；追溯链固定为 TASK→AC→FR→FEAT→MOD，由第 4 节任务执行索引自下而上反查。',
+    '2. 进度总览': '按活动特性汇总需求与测试进度：FR 数与 AC 总数等于该特性当前有效数量，开发完成 AC 数只统计开发状态为开发完成的清单行，测试通过 AC 数只统计测试状态为测试通过的清单行；特性状态取值为 未开始、开发中、待测试、测试中、已完成、阻塞；最近更新填写 YYYY-MM-DD 日期。',
+    '3. 需求开发与测试清单': '逐条列出全部活动特性的全部有效验收标准，不得遗漏或重复；开发任务列填写覆盖该 AC 的全部 TASK 编号，测试用例列填写关联的 TC 编号，开发状态与测试状态须与真实交付说明、测试用例结果及证据一致，已完成或通过的行必须填写非占位证据。',
+    '4. 任务执行索引（自下而上）': '按任务包反查其覆盖的 AC、FR、特性与模块；覆盖 AC 与第 3 节开发任务列双向一致，对应 FR、对应特性、对应模块集合必须由覆盖 AC 推导得出；交付说明/提交与证据在已开发完成时填写真实路径或标识。',
+    '5. 遗漏与差异': '记录当前清单与活动需求、任务包、交付说明或测试证据之间的遗漏与差异；无遗漏时写「无」，存在差异时逐项列出编号、原因、影响与处理结论。',
+    变更记录: CHANGE_TABLE,
+  },
   TASK: {
-    '1. 任务说明': '本任务包交付卡片冻结能力的实现与自测，按第 2 节声明的上游切片与 frontmatter 中的 write_scope/doc_scope/allowed_commands/denied_actions/environment 执行；超出范围须记录偏差并更新任务包引用。',
+    '1. 任务说明': '本任务包交付卡片冻结能力的实现与自测，按第 2 节声明的上游切片与 frontmatter 中的 write_scope/doc_scope/allowed_commands/denied_actions/environment 执行；一个 TASK 是可独立实现、测试与验证的垂直切片，通常只覆盖一个微服务/部署单元/模块的 write_scope，跨微服务变更拆为每服务一个 TASK 并用 blocked_by 与集成验证任务衔接；超出范围须记录偏差并更新任务包引用。',
     '2. 引用区（上游引用与章节声明）': '引用区声明上游文档与需读章节；提交实现前须确认上游切片已由 docpack build 刷新且校验值一致。',
     '3. 生成区（工具写入，禁止手改）': '生成区由 `docpack build` 写入上游切片快照与校验值，禁止手工修改；上游变更后重新执行 docpack refresh。',
     '4. 开发任务清单': '1. 阅读生成区上游切片并核对验收标准。\n2. 在 write_scope 允许路径内实现冻结校验与状态迁移。\n3. 补充正向、越权与重复提交自测用例并保留执行证据。',
+    '5. 实现约束': 'write_scope 声明本任务允许写入的路径 glob，并与实现约束表逐项一致；一个任务通常只覆盖一个微服务、部署单元或模块的写入边界，同仓库多模块且同交付边界时在本节写明边界；不得越界修改其他服务、生成区（§3）、门禁脚本或契约。',
     '6. 自测要求': '覆盖合法持卡人冻结、无权限冻结、重复冻结三种场景；每条断言给出具体状态值或结果码，禁止仅断言不抛错。\n- 模块依赖规则自动化测试（ArchUnit / Spring Modulith 等）须实际执行并在本节记录执行命令、退出码与报告路径，未执行不得写通过。',
     '7. 依赖与风险': '依赖上游规则切片校验值保持一致；上游切片更新后必须先执行 docpack refresh 再继续开发。',
     '8. 完成判据（只读）': '写域内编译与自测通过、全部 AC 有用例映射、sdlc-gate 门禁零 error，由正确性门禁与独立 Critic 判定是否达标（本节不手写通过结论）。',
@@ -158,7 +177,7 @@ const SECTION_PROSE = {
     '1. 问题': '说明目标文档/章节中存在的具体问题、触发场景与可核对依据。',
     '2. 影响': '列出受影响的需求、设计、任务、测试与发布文档及其章节，说明不同步的影响。',
     '3. 建议': '给出建议修改内容、替代方案及取舍理由。',
-    '4. 处置': '| 项 | 内容 |\n| --- | --- |\n| 处置方案 | 记录目标文档需修改的具体条款与同步范围 |\n| 验证证据 | 记录修改后通过的门禁命令、退出码与证据路径 |\n| 处理结论 | 记录已实施或已拒绝及依据 |',
+    '4. 处置': '| 项 | 内容 |\n| --- | --- |\n| 变更类型 | 填 新增（不冲突）/ 替代（已实现变更）/ 修正 / 缺陷修复 |\n| 处置方案 | 新增（不冲突）只新建新文档/新编号且原文档不动；替代或修正须新建新文件名并保留编号段，将原文档原样归档到 docs/.archive/ 下 YYYYMMDD 日期目录的原相对路径，在新文档 frontmatter 标注 version、原文档版本、变更来源、替代文档 并填写 change-map 版本归属标注表（沿用/新增/修改/废止） |\n| 新增文档 | 记录新增或替代文档的路径与编号 |\n| 归档文档 | 记录原文档相对路径与 docs/.archive/ 下归档路径；无归档写无 |\n| 验证证据 | 记录变更后通过的 lint/trace/stage-check 命令、退出码与证据路径 |\n| 处理结论 | 记录已实施或已拒绝及依据 |',
     变更记录: CHANGE_TABLE,
   },
   REVIEW: {
@@ -237,6 +256,15 @@ function buildDefaultRowsByAnchor(ctx) {
       ['uk_card_freeze_record_card', 'card_freeze_record', 'card_no, delete_token', '唯一索引'],
     ],
     'uiux-states': [uiuxRow],
+    'task-progress': [
+      ['MOD-AUTH', 'FEAT-AUTH-01', '1', '1', '0', '0', '未开始', '2026-12-23'],
+    ],
+    'task-checklist': [
+      ['MOD-AUTH', 'FEAT-AUTH-01', 'FR-AUTH-01-01', 'AC-AUTH-01-01', 'TASK-AUTH-02-01', '未开始', 'TC-AUTH-01-001', '未测试', '—'],
+    ],
+    'task-index': [
+      ['TASK-AUTH-02-01', 'docs/tasks/auth-delivery.md', 'AC-AUTH-01-01', 'FR-AUTH-01-01', 'FEAT-AUTH-01', 'MOD-AUTH', '—'],
+    ],
     'task-refs': [
       ['MOD-AUTH', '上游模块需求文档', 'docs/requirements/auth/auth-mod.md', 'v1.0', '§7', '—'],
     ],
@@ -280,6 +308,7 @@ function buildFrontmatter(typeKey, spec, placement, ctx, fmOverrides) {
     fm.code = placement.code;
   }
   fm.template_version = ctx.meta.templateVersion;
+  fm.version = 'v1.0';
   fm.title = placement.title;
   for (const k of Object.keys(spec.requiredFields || {})) {
     if (!(k in REQUIRED_FIELD_VALUES)) throw new Error(`模板必填字段缺少示例值：${typeKey}.${k}`);
@@ -337,6 +366,9 @@ export function renderTemplateMarkdown(typeKey, contractsBundle, opts = {}) {
         : /开放问题/.test(sec) ? DEFAULT_PROSE.open
           : inferred);
     lines.push(prose, '');
+    if (/变更记录|修订记录/.test(sec)) {
+      lines.push(CHANGE_MAP_NOTE, '');
+    }
 
     for (const ts of secTables) {
       let columns = [...ts.columns];
@@ -398,15 +430,17 @@ export function renderTemplatesReadme(contractsBundle) {
   return [
     `# SDLC ${meta.templateVersion} 文档模板索引`,
     '',
-    `> 本目录 21 份 Markdown 模板与模板索引由 tools/codegen/generate.mjs 依据 contracts/ 自动生成，模板版本 ${meta.templateVersion}，包版本 ${meta.packVersion}。禁止手工修改生成物；调整契约请改 contracts/ 后重新运行 Codegen。`,
+    `> 本目录 22 份 Markdown 模板与模板索引由 tools/codegen/generate.mjs 依据 contracts/ 自动生成，模板版本 ${meta.templateVersion}，包版本 ${meta.packVersion}；原 21 类交付物不删减，新增 TASKLIST 活清单模板。禁止手工修改生成物；调整契约请改 contracts/ 后重新运行 Codegen。`,
     '',
     '## 使用规则',
     '',
     '1. 按示例落位路径列所示的规范目录与文件名复制模板，替换示例编号、业务内容与 `code`，保持文件名与编号一致。',
-    '2. 保持 H2 章节标题与顺序与模板一致；frontmatter 保留 `code`（适用类型）、`title`、`template_version` 与领域关联字段，不添加流程性字段。',
+    '2. 保持 H2 章节标题与顺序与模板一致；frontmatter 保留 `code`（适用类型）、`version`、`title`、`template_version` 与领域关联字段，不添加流程性字段。',
     '3. 示例表格行已满足正确性静态检查；填写正文时不得保留模糊词（如“正常、正确、符合预期、无异常、运行良好、友好提示”作为 AC 预期结果）或尖括号占位符。',
     '4. TASK 任务包在声明上游引用后必须执行 `sdlc-gate docpack build` 生成切片快照，再运行 `lint` 校验。',
     '5. 文档与代码的正确性由 `lint`、`docpack`、`trace`、`stage-check` 与独立 Critic 审查校验；模板只定义交付物结构、领域字段与示例数据。',
+    '6. 已定稿并提交的受管文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更须新建新文件名（保留编号段使 code 与文件名编号一致，不覆盖原路径），将原文档原样归档到 docs/.archive/ 下 YYYYMMDD 日期目录的原相对路径，并在新文档 frontmatter 标注 `version`、`原文档版本`、`变更来源`、`替代文档`，在变更记录章节的 change-map 表逐项标注沿用/新增/修改/废止与原归属版本（由 LINEAGE-ARCHIVE-TRACE 校验）。',
+    '7. `docs/tasks/task-list.md` 为 TASKLIST 活文档：列出全部有效 AC 的开发/测试状态与任务执行索引，开发与测试完成后及时更新；`TASKLIST-CONSISTENCY` 校验一致性，G3/G5/G6 阶段门禁要求存在且一致。',
     '',
     '## 模板索引',
     '',

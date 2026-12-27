@@ -1785,6 +1785,150 @@
         }
       }
     },
+    "TASKLIST": {
+      "purpose": "以活文档集中呈现全部有效验收标准的开发与测试状态、进度总览与任务执行索引，支持 TASK→AC→FR→FEAT→MOD 自下而上追溯。",
+      "sections": {
+        "1. 使用说明": {
+          "purpose": "说明任务清单的活文档定位、状态枚举与自下而上追溯方式。",
+          "required_fields": [
+            "活文档定位",
+            "开发状态枚举",
+            "测试状态枚举",
+            "追溯链说明"
+          ],
+          "must_include": [
+            "说明本文件随开发与测试进度更新且不替代已定稿设计或任务包",
+            "列出开发状态与测试状态枚举",
+            "说明 TASK→AC→FR→FEAT→MOD 追溯链"
+          ],
+          "good_example": "本文件随开发与测试进度持续更新；开发状态取 未开始/开发中/开发完成/阻塞/不适用，测试状态取 未测试/测试中/测试通过/测试失败/阻塞/不适用；追溯链固定为 TASK→AC→FR→FEAT→MOD。",
+          "bad_example": "只写“见清单”而未说明状态枚举与更新方式，或把本文件当作需求规格改写。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO"
+          ]
+        },
+        "2. 进度总览": {
+          "purpose": "按活动特性汇总 FR 数、AC 总数、开发完成与测试通过计数及特性状态。",
+          "required_fields": [
+            "模块",
+            "特性",
+            "FR 数",
+            "AC 总数",
+            "开发完成 AC 数",
+            "测试通过 AC 数",
+            "特性状态",
+            "最近更新"
+          ],
+          "must_include": [
+            "每个活动特性一行且不重复",
+            "FR 数与 AC 总数等于该特性当前有效数量",
+            "开发完成与测试通过计数与清单逐行统计一致",
+            "最近更新为 YYYY-MM-DD 日期"
+          ],
+          "good_example": "FEAT-AUTH-01 有 1 条 FR、1 条 AC，全部开发完成且测试通过时同一行计数为 1、1、1、1，特性状态为 已完成，最近更新为 2026-12-27。",
+          "bad_example": "特性行缺失或重复，FR 数/AC 数/完成计数与特性文档和清单不符，或日期写成“最近”。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "TASKLIST-CONSISTENCY"
+          ]
+        },
+        "3. 需求开发与测试清单": {
+          "purpose": "逐条列出全部有效验收标准的开发状态与测试状态，支持遗漏核对与状态更新。",
+          "required_fields": [
+            "模块",
+            "特性",
+            "功能需求",
+            "验收标准",
+            "开发任务",
+            "开发状态",
+            "测试用例",
+            "测试状态",
+            "证据"
+          ],
+          "must_include": [
+            "覆盖全部活动特性的全部有效验收标准且不重复",
+            "开发任务与测试用例列出的编号均为真实活动文档",
+            "开发状态与已交付任务一致且测试状态与真实测试证据一致",
+            "状态为完成或通过时证据非占位"
+          ],
+          "good_example": "AC-AUTH-01-01 关联任务包 TASK-AUTH-02-01 已交付且对应交付说明存在时开发状态为 开发完成，关联用例结果通过且存在测试报告时测试状态为 测试通过，并填写真实证据路径。",
+          "bad_example": "遗漏某条 AC、写不存在的任务包或用例、未交付却标开发完成、用例未通过却标测试通过或证据写“待补充”。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "TASKLIST-CONSISTENCY"
+          ]
+        },
+        "4. 任务执行索引（自下而上）": {
+          "purpose": "按任务包列出交付说明、覆盖 AC 与对应 FR/特性/模块，支持自下而上反查。",
+          "required_fields": [
+            "任务包",
+            "交付说明/提交",
+            "覆盖 AC",
+            "对应 FR",
+            "对应特性",
+            "对应模块",
+            "证据"
+          ],
+          "must_include": [
+            "每个活动任务包一行且不重复",
+            "覆盖 AC 与清单开发任务列双向一致",
+            "对应 FR、对应特性、对应模块集合由覆盖 AC 推导一致",
+            "已开发完成时交付说明/提交与证据非占位"
+          ],
+          "good_example": "TASK-AUTH-02-01 覆盖 AC-AUTH-01-01，对应 FR-AUTH-01-01、FEAT-AUTH-01 与 MOD-AUTH 的推导集合一致，交付说明填写 docs/tasks/auth-delivery.md，证据填写真实测试或交付证据路径。",
+          "bad_example": "任务包行缺失或重复、覆盖 AC 与清单开发任务列不一致、对应 FR/特性/模块漏填或错填、交付完成后交付说明仍为横线。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO",
+            "TASKLIST-CONSISTENCY"
+          ]
+        },
+        "5. 遗漏与差异": {
+          "purpose": "记录清单与活动需求、任务包、交付说明或测试证据之间的遗漏与差异。",
+          "required_fields": [
+            "遗漏或差异说明"
+          ],
+          "must_include": [
+            "无遗漏时明确写无",
+            "存在差异时列出编号、影响与处理结论"
+          ],
+          "good_example": "无遗漏时写“无”；存在差异时写明差异编号、影响范围与处理结论并追踪关闭。",
+          "bad_example": "留空、写“基本相同”或只写待补充而无具体差异编号与处理结论。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO"
+          ]
+        },
+        "变更记录": {
+          "purpose": "记录任务清单的版本、日期、修改人与变更说明。",
+          "required_fields": [
+            "版本",
+            "日期",
+            "修改人",
+            "变更说明"
+          ],
+          "must_include": [
+            "至少一条可核对变更记录",
+            "版本与当前清单更新一致"
+          ],
+          "good_example": "每次更新以 v1.0、v1.1 或 v2.0 递增记录日期、修改人与具体状态或结构变化说明。",
+          "bad_example": "删除历史变更记录或只写“更新”而无具体变更说明。",
+          "validation_rules": [
+            "LINT-SECTIONS-EXACT",
+            "LINT-PLACEHOLDER-ZERO",
+            "DOC-FILLER-ZERO"
+          ]
+        }
+      }
+    },
     "TASK": {
       "purpose": "把上游需求/设计拆成可交付的垂直切片，声明 write_scope、依赖、证据与完成判据。",
       "sections": {

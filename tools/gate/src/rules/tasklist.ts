@@ -1,0 +1,899 @@
+import { colIndex, expandRangeTokens, extractIds, matchesIdKind } from '../contracts';
+import { Doc, RepoContext } from '../doc-model';
+import { finding } from '../finding';
+import type { DocTable, Finding } from '../types';
+
+const DEV_STATUSES = ['未开始', '开发中', '开发完成', '阻塞', '不适用'];
+const TEST_STATUSES = ['未测试', '测试中', '测试通过', '测试失败', '阻塞', '不适用'];
+const FEAT_STATUSES = ['未开始', '开发中', '待测试', '测试中', '已完成', '阻塞'];
+
+const PROGRESS_COLS = ['模块', '特性', 'FR 数', 'AC 总数', '开发完成 AC 数', '测试通过 AC 数', '特性状态', '最近更新'];
+const CHECKLIST_COLS = ['模块', '特性', '功能需求', '验收标准', '开发任务', '开发状态', '测试用例', '测试状态', '证据'];
+const INDEX_COLS = ['任务包', '交付说明/提交', '覆盖 AC', '对应 FR', '对应特性', '对应模块', '证据'];
+
+interface FeatInfo {
+  code: string;
+  module: string;
+  doc: Doc;
+  frIds: Set<string>;
+  acIds: Set<string>;
+}
+
+interface AcInfo {
+  id: string;
+  featCode: string;
+  module: string;
+  frIds: Set<string>;
+  line: number;
+  doc: Doc;
+}
+
+interface FrInfo {
+  id: string;
+  featCode: string;
+  module: string;
+  line: number;
+  doc: Doc;
+}
+
+interface TcInfo {
+  result: string;
+  evidence: string;
+  line: number;
+  doc: Doc;
+}
+
+interface TasklistModel {
+  feats: Map<string, FeatInfo>;
+  frs: Map<string, FrInfo>;
+  acs: Map<string, AcInfo>;
+  modCodes: Set<string>;
+  taskCodes: Set<string>;
+  deliveryTasks: Map<string, Doc[]>;
+  tcMap: Map<string, TcInfo>;
+  hasTr: boolean;
+  tasklists: Doc[];
+}
+
+interface KindTokens {
+  valid: string[];
+  invalid: string[];
+}
+
+interface ChecklistBaseRow {
+  line: number;
+  modCell: string;
+  featCell: string;
+  frCell: string;
+  acCell: string;
+  devTasksCell: string;
+  devStatus: string;
+  tcCell: string;
+  testStatus: string;
+  evidence: string;
+  modTokens: KindTokens;
+  featTokens: KindTokens;
+  frTokens: KindTokens;
+  acTokens: KindTokens;
+  devTokens: KindTokens;
+  tcTokens: KindTokens;
+}
+
+interface IndexBaseRow {
+  line: number;
+  taskCell: string;
+  taskTokens: KindTokens;
+  coveredAcCell: string;
+  coveredAcTokens: KindTokens;
+  frCell: string;
+  frTokens: KindTokens;
+  featCell: string;
+  featTokens: KindTokens;
+  modCell: string;
+  modTokens: KindTokens;
+  deliveryCell: string;
+  evidenceCell: string;
+}
+
+interface ProgressBaseRow {
+  line: number;
+  moduleCell: string;
+  featCell: string;
+  featTokens: KindTokens;
+  frCountCell: string;
+  acTotalCell: string;
+  devDoneCell: string;
+  testPassedCell: string;
+  statusCell: string;
+  updatedCell: string;
+}
+
+function cleanCell(raw: unknown): string {
+  return String(raw ?? '').replace(/`/g, '').trim();
+}
+
+function isTasklistPlaceholder(raw: unknown): boolean {
+  const s = cleanCell(raw);
+  if (!s) return true;
+  if (/^[-—–/]+$/.test(s)) return true;
+  if (/^(?:无|待补充|待填写|待填|待定|TBD|TODO|FIXME|N\/A|NA)$/i.test(s)) return true;
+  if (/<[^<>]*>/.test(s)) return true;
+  if (/_{2,}/.test(s)) return true;
+  if (/^待(?:补充|填写|填|定)/.test(s)) return true;
+  return false;
+}
+
+function looseKindTokens(raw: unknown, kind: string): KindTokens {
+  const s = String(raw ?? '').replace(/`/g, '');
+  const re = new RegExp(`(?<![A-Za-z0-9_-])(${kind}-[A-Za-z0-9-]+)`, 'g');
+  const valid = new Set<string>();
+  const invalid = new Set<string>();
+  for (const m of s.matchAll(re)) {
+    const tok = m[1].replace(/[-~.]+$/, '');
+    if (!tok) continue;
+    if (matchesIdKind(tok, kind)) valid.add(tok);
+    else invalid.add(tok);
+  }
+  for (const tok of expandRangeTokens(s, kind)) {
+    if (matchesIdKind(tok, kind)) valid.add(tok);
+  }
+  for (const tok of valid) invalid.delete(tok);
+  return { valid: Array.from(valid), invalid: Array.from(invalid) };
+}
+
+function isMeaningfulCells(cells: string[]): boolean {
+  return cells.some((c) => cleanCell(c) !== '' && !/^[-—–/]+$/.test(cleanCell(c)));
+}
+
+function fieldText(v: unknown): string {
+  if (Array.isArray(v)) return v.map((x) => String(x ?? '')).join(' ');
+  if (v === null || v === undefined) return '';
+  return String(v);
+}
+
+function buildModel(ctx: RepoContext): TasklistModel {
+  const model: TasklistModel = {
+    feats: new Map(),
+    frs: new Map(),
+    acs: new Map(),
+    modCodes: new Set(),
+    taskCodes: new Set(),
+    deliveryTasks: new Map(),
+    tcMap: new Map(),
+    hasTr: false,
+    tasklists: [],
+  };
+  for (const d of ctx.docs) {
+    if (!d || d.unrecognized) continue;
+    if (d.type === 'MOD' && d.code) model.modCodes.add(d.code);
+    if (d.type === 'TASK' && d.code) model.taskCodes.add(d.code);
+    if (d.type === 'TR') model.hasTr = true;
+    if (d.type === 'TASKLIST') model.tasklists.push(d);
+    if (d.type === 'DELIVERY') {
+      const raw = fieldText(d.frontmatter?.['任务包'] ?? d.fields?.['任务包']);
+      const { valid } = looseKindTokens(raw, 'TASK');
+      for (const id of valid) {
+        if (!model.deliveryTasks.has(id)) model.deliveryTasks.set(id, []);
+        model.deliveryTasks.get(id)!.push(d);
+      }
+    }
+  }
+  for (const d of ctx.docs) {
+    if (!d || d.unrecognized || d.type !== 'FEAT' || !d.code) continue;
+    const module = extractIds(String(d.frontmatter?.['所属模块'] ?? d.fields?.['所属模块'] ?? ''), 'MOD')[0] || '';
+    const feat: FeatInfo = { code: d.code, module, doc: d, frIds: new Set(), acIds: new Set() };
+    model.feats.set(d.code, feat);
+    for (const t of d.tables) {
+      const headers = t.headers;
+      const ni = colIndex(headers, '编号');
+      if (ni < 0) continue;
+      const isFrTable = (colIndex(headers, '功能需求') >= 0 || colIndex(headers, '功能需求名称') >= 0)
+        && colIndex(headers, '特性编号') < 0;
+      if (isFrTable) {
+        for (const r of t.rows) {
+          if (!isMeaningfulCells(r.cells)) continue;
+          for (const tok of looseKindTokens(r.cells[ni], 'FR').valid) {
+            feat.frIds.add(tok);
+            if (!model.frs.has(tok)) model.frs.set(tok, { id: tok, featCode: d.code, module, line: r.line, doc: d });
+          }
+        }
+      }
+      const isAcTable = colIndex(headers, '预期结果') >= 0 && colIndex(headers, '对应 FR') >= 0;
+      if (isAcTable) {
+        const fi = colIndex(headers, '对应 FR');
+        for (const r of t.rows) {
+          if (!isMeaningfulCells(r.cells)) continue;
+          const acIds = looseKindTokens(r.cells[ni], 'AC').valid;
+          const frIds = new Set(fi >= 0 ? looseKindTokens(r.cells[fi], 'FR').valid : []);
+          for (const acId of acIds) {
+            feat.acIds.add(acId);
+            if (!model.acs.has(acId)) {
+              model.acs.set(acId, { id: acId, featCode: d.code, module, frIds, line: r.line, doc: d });
+            }
+          }
+        }
+      }
+    }
+  }
+  for (const d of ctx.docs) {
+    if (!d || d.unrecognized || d.type !== 'TC') continue;
+    for (const t of d.tables) {
+      const ti = colIndex(t.headers, '用例编号');
+      if (ti < 0) continue;
+      const resi = colIndex(t.headers, '结果');
+      const evi = colIndex(t.headers, '证据');
+      for (const r of t.rows) {
+        if (!isMeaningfulCells(r.cells)) continue;
+        const ids = looseKindTokens(r.cells[ti], 'TC').valid;
+        for (const id of ids) {
+          if (!model.tcMap.has(id)) {
+            model.tcMap.set(id, {
+              result: resi >= 0 ? cleanCell(r.cells[resi]) : '',
+              evidence: evi >= 0 ? cleanCell(r.cells[evi]) : '',
+              line: r.line,
+              doc: d,
+            });
+          }
+        }
+      }
+    }
+  }
+  return model;
+}
+
+function findTable(doc: Doc, anchor: string, requiredCols: string[]): DocTable | null {
+  return doc.tables.find((t) => t.anchor === anchor)
+    || doc.tables.find((t) => requiredCols.every((c) => colIndex(t.headers, c) >= 0))
+    || null;
+}
+
+function missingTableCols(table: DocTable, requiredCols: string[]): string[] {
+  return requiredCols.filter((c) => colIndex(table.headers, c) < 0);
+}
+
+function parseChecklistRows(table: DocTable): ChecklistBaseRow[] {
+  const c = (r: { cells: string[] }, name: string): string => {
+    const i = colIndex(table.headers, name);
+    return i >= 0 ? cleanCell(r.cells[i]) : '';
+  };
+  return table.rows.filter((r) => isMeaningfulCells(r.cells)).map((r) => {
+    const devTasksCell = c(r, '开发任务');
+    const tcCell = c(r, '测试用例');
+    return {
+      line: r.line,
+      modCell: c(r, '模块'),
+      featCell: c(r, '特性'),
+      frCell: c(r, '功能需求'),
+      acCell: c(r, '验收标准'),
+      devTasksCell,
+      devStatus: c(r, '开发状态'),
+      tcCell,
+      testStatus: c(r, '测试状态'),
+      evidence: c(r, '证据'),
+      modTokens: looseKindTokens(c(r, '模块'), 'MOD'),
+      featTokens: looseKindTokens(c(r, '特性'), 'FEAT'),
+      frTokens: looseKindTokens(c(r, '功能需求'), 'FR'),
+      acTokens: looseKindTokens(c(r, '验收标准'), 'AC'),
+      devTokens: looseKindTokens(devTasksCell, 'TASK'),
+      tcTokens: looseKindTokens(tcCell, 'TC'),
+    };
+  });
+}
+
+function parseIndexRows(table: DocTable): IndexBaseRow[] {
+  const c = (r: { cells: string[] }, name: string): string => {
+    const i = colIndex(table.headers, name);
+    return i >= 0 ? cleanCell(r.cells[i]) : '';
+  };
+  return table.rows.filter((r) => isMeaningfulCells(r.cells)).map((r) => {
+    const taskCell = c(r, '任务包');
+    const coveredAcCell = c(r, '覆盖 AC');
+    const frCell = c(r, '对应 FR');
+    const featCell = c(r, '对应特性');
+    const modCell = c(r, '对应模块');
+    return {
+      line: r.line,
+      taskCell,
+      taskTokens: looseKindTokens(taskCell, 'TASK'),
+      coveredAcCell,
+      coveredAcTokens: looseKindTokens(coveredAcCell, 'AC'),
+      frCell,
+      frTokens: looseKindTokens(frCell, 'FR'),
+      featCell,
+      featTokens: looseKindTokens(featCell, 'FEAT'),
+      modCell,
+      modTokens: looseKindTokens(modCell, 'MOD'),
+      deliveryCell: c(r, '交付说明/提交'),
+      evidenceCell: c(r, '证据'),
+    };
+  });
+}
+
+function parseProgressRows(table: DocTable): ProgressBaseRow[] {
+  const c = (r: { cells: string[] }, name: string): string => {
+    const i = colIndex(table.headers, name);
+    return i >= 0 ? cleanCell(r.cells[i]) : '';
+  };
+  return table.rows.filter((r) => isMeaningfulCells(r.cells)).map((r) => {
+    const featCell = c(r, '特性');
+    return {
+      line: r.line,
+      moduleCell: c(r, '模块'),
+      featCell,
+      featTokens: looseKindTokens(featCell, 'FEAT'),
+      frCountCell: c(r, 'FR 数'),
+      acTotalCell: c(r, 'AC 总数'),
+      devDoneCell: c(r, '开发完成 AC 数'),
+      testPassedCell: c(r, '测试通过 AC 数'),
+      statusCell: c(r, '特性状态'),
+      updatedCell: c(r, '最近更新'),
+    };
+  });
+}
+
+function tcResultPassed(result: string): boolean {
+  const s = cleanCell(result).toLowerCase();
+  return s === '通过' || s === 'passed';
+}
+
+function parseNonNegInt(raw: string): number | null {
+  const s = cleanCell(raw);
+  if (!/^\d+$/.test(s)) return null;
+  return Number(s);
+}
+
+function setEq(a: Set<string>, b: Set<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const x of a) if (!b.has(x)) return false;
+  return true;
+}
+
+function setList(s: Set<string>): string {
+  return Array.from(s).sort().join('、') || '（空）';
+}
+
+interface ChecklistEntry {
+  row: ChecklistBaseRow;
+  acId: string;
+  acInfo?: AcInfo;
+  existingDevTasks: string[];
+}
+
+interface IndexEntry {
+  row: IndexBaseRow;
+  taskId: string;
+  coveredAll: Set<string>;
+  coveredExisting: Set<string>;
+  frSet: Set<string>;
+  featSet: Set<string>;
+  modSet: Set<string>;
+}
+
+interface TasklistState {
+  checklistEntries: ChecklistEntry[];
+  checklistByAc: Map<string, ChecklistEntry[]>;
+  taskCoverage: Map<string, Set<string>>;
+  taskAcLine: Map<string, number>;
+  indexEntries: IndexEntry[];
+  indexByTask: Map<string, IndexEntry>;
+  progressByFeat: Map<string, ProgressBaseRow[]>;
+}
+
+function pushUnique(arr: string[], v: string): void {
+  if (!arr.includes(v)) arr.push(v);
+}
+
+function validateTasklistDoc(doc: Doc, model: TasklistModel, out: Finding[]): void {
+  const push = (line: number, msg: string) => out.push(finding('TASKLIST-CONSISTENCY', doc, line, msg));
+  const state: TasklistState = {
+    checklistEntries: [],
+    checklistByAc: new Map(),
+    taskCoverage: new Map(),
+    taskAcLine: new Map(),
+    indexEntries: [],
+    indexByTask: new Map(),
+    progressByFeat: new Map(),
+  };
+
+  const checklistTable = findTable(doc, 'task-checklist', CHECKLIST_COLS);
+  const progressTable = findTable(doc, 'task-progress', PROGRESS_COLS);
+  const indexTable = findTable(doc, 'task-index', INDEX_COLS);
+
+  if (!checklistTable) {
+    push(1, '缺少 task-checklist 表（第 3 节 需求开发与测试清单）：须包含列 ' + CHECKLIST_COLS.join('、'));
+  }
+  if (!progressTable) {
+    push(1, '缺少 task-progress 表（第 2 节 进度总览）：须包含列 ' + PROGRESS_COLS.join('、'));
+  }
+  if (!indexTable) {
+    push(1, '缺少 task-index 表（第 4 节 任务执行索引（自下而上））：须包含列 ' + INDEX_COLS.join('、'));
+  }
+
+  // ---------------- 3. task-checklist ----------------
+  if (checklistTable) {
+    const missCols = missingTableCols(checklistTable, CHECKLIST_COLS);
+    if (missCols.length > 0) {
+      push(checklistTable.startLine, `task-checklist 表缺少必需列：${missCols.join('、')}`);
+    }
+    const seenAcLines = new Map<string, number>();
+    for (const row of parseChecklistRows(checklistTable)) {
+      const single = (tokens: KindTokens, kind: string): string => {
+        for (const bad of tokens.invalid) push(row.line, `task-checklist 行【${kind}】列含非法 ${kind} 编号：${bad}（须符合 id-patterns 契约）`);
+        if (tokens.valid.length !== 1) {
+          push(row.line, `task-checklist 行必须恰好包含 1 个 ${kind} 编号，实际=${tokens.valid.join('、') || '(空)'}`);
+          return tokens.valid[0] || '';
+        }
+        return tokens.valid[0];
+      };
+      const modId = single(row.modTokens, 'MOD');
+      const featId = single(row.featTokens, 'FEAT');
+      const frId = single(row.frTokens, 'FR');
+      const acId = single(row.acTokens, 'AC');
+
+      if (modId && !model.modCodes.has(modId)) push(row.line, `task-checklist 模块编号 ${modId} 不存在于活动 MOD 文档`);
+      const featInfo = featId ? model.feats.get(featId) : undefined;
+      if (featId && !featInfo) push(row.line, `task-checklist 特性编号 ${featId} 不存在于活动 FEAT 文档`);
+      const frInfo = frId ? model.frs.get(frId) : undefined;
+      if (frId && !frInfo) push(row.line, `task-checklist 功能需求编号 ${frId} 不存在于活动 FEAT 的 FR 表`);
+      const acInfo = acId ? model.acs.get(acId) : undefined;
+      if (acId && !acInfo) push(row.line, `task-checklist 验收标准编号 ${acId} 不存在于活动 FEAT 的 AC 表`);
+
+      if (featInfo && frInfo && frInfo.featCode !== featInfo.code) {
+        push(row.line, `task-checklist FR ${frId} 不属于特性 ${featId}（实际属于 ${frInfo.featCode}）`);
+      }
+      if (featInfo && acInfo && acInfo.featCode !== featInfo.code) {
+        push(row.line, `task-checklist AC ${acId} 不属于特性 ${featId}（实际属于 ${acInfo.featCode}）`);
+      }
+      if (acInfo && frId && !acInfo.frIds.has(frId)) {
+        push(row.line, `task-checklist AC ${acId} 的“对应 FR”不包含 ${frId}（实际=${Array.from(acInfo.frIds).join('、') || '空'}）`);
+      }
+      if (featInfo && modId && featInfo.module !== modId) {
+        push(row.line, `task-checklist 模块 ${modId} 与特性 ${featId} 的 所属模块 ${featInfo.module || '(空)'} 不一致`);
+      }
+      if (acId) {
+        if (seenAcLines.has(acId)) {
+          push(row.line, `task-checklist 验收标准 ${acId} 重复出现（前一行在第 ${seenAcLines.get(acId)} 行）；每条 AC 只能有一行`);
+        } else {
+          seenAcLines.set(acId, row.line);
+        }
+      }
+
+      if (!DEV_STATUSES.includes(row.devStatus)) {
+        push(row.line, `task-checklist 开发状态 非法：实际=${row.devStatus || '(空)'}，仅允许 ${DEV_STATUSES.join('/')}`);
+      }
+      if (!TEST_STATUSES.includes(row.testStatus)) {
+        push(row.line, `task-checklist 测试状态 非法：实际=${row.testStatus || '(空)'}，仅允许 ${TEST_STATUSES.join('/')}`);
+      }
+
+      const listedTasks = Array.from(new Set(row.devTokens.valid));
+      const existingDevTasks = listedTasks.filter((t) => model.taskCodes.has(t));
+      for (const bad of row.devTokens.invalid) {
+        push(row.line, `task-checklist 开发任务列含非法 TASK 编号：${bad}（须符合 TASK 编号契约）`);
+      }
+      for (const t of listedTasks) {
+        if (!model.taskCodes.has(t)) push(row.line, `task-checklist 开发任务列引用的 TASK ${t} 不存在于活动 TASK 文档`);
+      }
+
+      const listedTcs = Array.from(new Set(row.tcTokens.valid));
+      const knownTcs = listedTcs.filter((t) => model.tcMap.has(t));
+      for (const bad of row.tcTokens.invalid) {
+        push(row.line, `task-checklist 测试用例列含非法 TC 编号：${bad}（须符合 TC 编号契约）`);
+      }
+      for (const tc of listedTcs) {
+        if (!model.tcMap.has(tc)) push(row.line, `task-checklist 测试用例列引用的 TC ${tc} 不存在于活动 TC 表的用例行`);
+      }
+
+      const invalidDevCell = row.devTokens.invalid.length > 0;
+      const allExistAndDelivered = listedTasks.length > 0
+        && !invalidDevCell
+        && existingDevTasks.length === listedTasks.length
+        && listedTasks.every((t) => model.deliveryTasks.has(t));
+      const someDelivered = existingDevTasks.some((t) => model.deliveryTasks.has(t));
+
+      if (DEV_STATUSES.includes(row.devStatus)) {
+        if (allExistAndDelivered) {
+          if (row.devStatus !== '开发完成') {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 列出的 TASK 均已存在活动 DELIVERY，开发状态必须为 开发完成（实际=${row.devStatus}）`);
+          }
+        } else if (someDelivered) {
+          if (!['开发中', '阻塞'].includes(row.devStatus)) {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 部分关联 TASK 已交付但未全部交付，开发状态必须为 开发中（允许 阻塞），实际=${row.devStatus}`);
+          }
+        } else {
+          if (row.devStatus === '开发中') {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 尚无已交付 TASK，开发状态不得为 开发中（可为 未开始/阻塞/不适用）`);
+          } else if (!['未开始', '阻塞', '不适用', '开发完成'].includes(row.devStatus)) {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 开发状态非法：${row.devStatus}`);
+          }
+        }
+      }
+      if (row.devStatus === '开发完成') {
+        if (listedTasks.length === 0) {
+          push(row.line, `task-checklist AC ${acId || '(空)'} 开发状态=开发完成 要求至少列出 1 个 TASK`);
+        }
+        for (const t of listedTasks) {
+          if (!model.taskCodes.has(t) || !model.deliveryTasks.has(t)) {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 开发状态=开发完成 但 TASK ${t} 缺失/不存在或无活动 DELIVERY（frontmatter 任务包匹配）`);
+          }
+        }
+        if (invalidDevCell) {
+          push(row.line, `task-checklist AC ${acId || '(空)'} 开发状态=开发完成 但 开发任务 列含非法 TASK 编号：${row.devTokens.invalid.join('、')}`);
+        }
+        if (isTasklistPlaceholder(row.evidence)) {
+          push(row.line, `task-checklist AC ${acId || '(空)'} 开发状态=开发完成 但 证据 为空或占位（须填真实交付说明/提交/测试证据）`);
+        }
+      }
+
+      const tcInfoOf = (tc: string): TcInfo | undefined => model.tcMap.get(tc);
+      const listedTcsAllPassed = listedTcs.length > 0
+        && !row.tcTokens.invalid.length
+        && listedTcs.length === knownTcs.length
+        && listedTcs.every((tc) => {
+          const info = tcInfoOf(tc);
+          if (!info) return false;
+          return tcResultPassed(info.result) && !isTasklistPlaceholder(info.evidence);
+        });
+      const allTcFactsPass = listedTcsAllPassed && !isTasklistPlaceholder(row.evidence) && model.hasTr;
+
+      if (TEST_STATUSES.includes(row.testStatus)) {
+        if (allTcFactsPass && row.testStatus !== '测试通过') {
+          push(row.line, `task-checklist AC ${acId || '(空)'} 列出的 TC 均已通过且证据完整并存在活动 TR，测试状态必须为 测试通过（实际=${row.testStatus}）`);
+        }
+        if (row.testStatus === '测试通过') {
+          if (listedTcs.length === 0) {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 测试状态=测试通过 要求至少列出 1 个 TC`);
+          }
+          for (const tc of listedTcs) {
+            const info = tcInfoOf(tc);
+            if (!info) continue;
+            if (!tcResultPassed(info.result)) {
+              push(row.line, `task-checklist AC ${acId || '(空)'} 测试状态=测试通过 但 TC ${tc} 结果为 ${info.result || '空'}（须为 通过/passed）`);
+            }
+            if (isTasklistPlaceholder(info.evidence)) {
+              push(row.line, `task-checklist AC ${acId || '(空)'} 测试状态=测试通过 但 TC ${tc} 证据为空或占位`);
+            }
+          }
+          if (row.tcTokens.invalid.length > 0) {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 测试状态=测试通过 但 测试用例 列含非法 TC 编号：${row.tcTokens.invalid.join('、')}`);
+          }
+          if (isTasklistPlaceholder(row.evidence)) {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 测试状态=测试通过 但清单行 证据 为空或占位`);
+          }
+          if (!model.hasTr) {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 测试状态=测试通过 但仓库缺少活动 TR 测试报告文档`);
+          }
+        }
+        if (row.testStatus === '测试失败') {
+          if (listedTcs.length === 0) {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 测试状态=测试失败 要求至少列出 1 个关联 TC`);
+          } else if (knownTcs.length === 0) {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 测试状态=测试失败 但列出的 TC 均不存在，无法关联真实失败结果`);
+          } else if (listedTcs.every((tc) => {
+            const info = tcInfoOf(tc);
+            if (!info) return false;
+            return tcResultPassed(info.result);
+          })) {
+            push(row.line, `task-checklist AC ${acId || '(空)'} 测试状态=测试失败 但列出的 TC 结果均为通过（不得保留测试失败）`);
+          }
+        }
+        if (row.testStatus === '不适用' && isTasklistPlaceholder(row.evidence)) {
+          push(row.line, `task-checklist AC ${acId || '(空)'} 测试状态=不适用 但 证据/说明 为空或占位，须写明不适用原因与依据`);
+        }
+      }
+
+      const entry: ChecklistEntry = { row, acId, acInfo, existingDevTasks };
+      state.checklistEntries.push(entry);
+      if (acInfo) {
+        if (!state.checklistByAc.has(acId)) state.checklistByAc.set(acId, []);
+        state.checklistByAc.get(acId)!.push(entry);
+        for (const t of existingDevTasks) {
+          if (!state.taskCoverage.has(t)) state.taskCoverage.set(t, new Set());
+          state.taskCoverage.get(t)!.add(acId);
+          const key = `${t}::${acId}`;
+          if (!state.taskAcLine.has(key)) state.taskAcLine.set(key, row.line);
+        }
+      }
+    }
+
+    const missingAcs: string[] = [];
+    for (const feat of model.feats.values()) {
+      for (const ac of feat.acIds) {
+        if (!state.checklistByAc.has(ac)) missingAcs.push(ac);
+      }
+    }
+    if (missingAcs.length > 0) {
+      push(checklistTable.startLine, `task-checklist 遗漏活动验收标准（须每条有效 AC 一行）：${Array.from(new Set(missingAcs)).join('、')}`);
+    }
+  }
+
+  // ---------------- 2. task-progress ----------------
+  if (progressTable) {
+    const missCols = missingTableCols(progressTable, PROGRESS_COLS);
+    if (missCols.length > 0) {
+      push(progressTable.startLine, `task-progress 表缺少必需列：${missCols.join('、')}`);
+    }
+    const seenFeat = new Map<string, number>();
+    for (const row of parseProgressRows(progressTable)) {
+      for (const bad of row.featTokens.invalid) push(row.line, `task-progress 特性列含非法 FEAT 编号：${bad}`);
+      if (row.featTokens.valid.length !== 1) {
+        push(row.line, `task-progress 行必须恰好包含 1 个 FEAT 编号，实际=${row.featTokens.valid.join('、') || '(空)'}`);
+      }
+      const featId = row.featTokens.valid[0] || '';
+      const feat = featId ? model.feats.get(featId) : undefined;
+      if (featId && !feat) push(row.line, `task-progress 特性 ${featId} 不存在于活动 FEAT 文档（禁止幽灵特性）`);
+      if (featId && feat) {
+        if (seenFeat.has(featId)) {
+          push(row.line, `task-progress 特性 ${featId} 重复出现（前一行在第 ${seenFeat.get(featId)} 行）`);
+        } else {
+          seenFeat.set(featId, row.line);
+          if (!state.progressByFeat.has(featId)) state.progressByFeat.set(featId, []);
+          state.progressByFeat.get(featId)!.push(row);
+        }
+        const featEntries = state.checklistEntries.filter((e) => e.acInfo?.featCode === featId);
+        const devDone = featEntries.filter((e) => e.row.devStatus === '开发完成').length;
+        const testPassed = featEntries.filter((e) => e.row.testStatus === '测试通过').length;
+        const checkCount = (cell: string, label: string, expected: number) => {
+          const n = parseNonNegInt(cell);
+          if (n === null) {
+            push(row.line, `task-progress 特性 ${featId} 的 ${label} 必须为非负整数，实际=${cell || '(空)'}`);
+          } else if (n !== expected) {
+            push(row.line, `task-progress 特性 ${featId} 的 ${label} 不符：实际=${n}，应为 ${expected}`);
+          }
+        };
+        checkCount(row.frCountCell, 'FR 数', feat.frIds.size);
+        checkCount(row.acTotalCell, 'AC 总数', feat.acIds.size);
+        checkCount(row.devDoneCell, '开发完成 AC 数', devDone);
+        checkCount(row.testPassedCell, '测试通过 AC 数', testPassed);
+
+        if (!FEAT_STATUSES.includes(row.statusCell)) {
+          push(row.line, `task-progress 特性 ${featId} 的 特性状态 非法：实际=${row.statusCell || '(空)'}，仅允许 ${FEAT_STATUSES.join('/')}`);
+        } else if (row.statusCell === '已完成') {
+          const incomplete: string[] = [];
+          for (const ac of feat.acIds) {
+            const entries = state.checklistByAc.get(ac) || [];
+            if (entries.length === 0) {
+              incomplete.push(ac);
+              continue;
+            }
+            if (!entries.every((e) => ['开发完成', '不适用'].includes(e.row.devStatus) && ['测试通过', '不适用'].includes(e.row.testStatus))) {
+              incomplete.push(ac);
+            }
+          }
+          if (incomplete.length > 0) {
+            push(row.line, `task-progress 特性 ${featId} 状态=已完成 但存在未完成 AC（开发状态须为 开发完成/不适用 且测试状态须为 测试通过/不适用）：${incomplete.join('、')}`);
+          }
+        } else if (row.statusCell === '未开始') {
+          const activeEntries = featEntries.filter((e) => e.row.devStatus === '开发中' || e.row.devStatus === '开发完成' || e.row.testStatus === '测试中');
+          if (devDone !== 0 || testPassed !== 0 || activeEntries.length > 0) {
+            push(row.line, `task-progress 特性 ${featId} 状态=未开始 但存在开发中/已完成/测试中行（devDone=${devDone}，testPassed=${testPassed}）`);
+          }
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(row.updatedCell)) {
+          push(row.line, `task-progress 特性 ${featId} 的 最近更新 必须为 YYYY-MM-DD 日期，实际=${row.updatedCell || '(空)'}`);
+        }
+      }
+    }
+    const missingFeats = Array.from(model.feats.keys()).filter((f) => !state.progressByFeat.has(f));
+    if (missingFeats.length > 0) {
+      push(progressTable.startLine, `task-progress 缺少活动特性行：${missingFeats.join('、')}`);
+    }
+  }
+
+  // ---------------- 4. task-index ----------------
+  if (indexTable) {
+    const missCols = missingTableCols(indexTable, INDEX_COLS);
+    if (missCols.length > 0) {
+      push(indexTable.startLine, `task-index 表缺少必需列：${missCols.join('、')}`);
+    }
+    for (const row of parseIndexRows(indexTable)) {
+      for (const kind of ['task', 'coveredAc', 'fr', 'feat', 'mod'] as const) {
+        const tokens = kind === 'task' ? row.taskTokens
+          : kind === 'coveredAc' ? row.coveredAcTokens
+            : kind === 'fr' ? row.frTokens
+              : kind === 'feat' ? row.featTokens : row.modTokens;
+        const label = kind === 'task' ? 'TASK' : kind === 'coveredAc' ? 'AC' : kind === 'fr' ? 'FR' : kind === 'feat' ? 'FEAT' : 'MOD';
+        for (const bad of tokens.invalid) push(row.line, `task-index 行含非法 ${label} 编号：${bad}`);
+      }
+      if (row.taskTokens.valid.length !== 1) {
+        push(row.line, `task-index 行 任务包 列必须恰好包含 1 个 TASK 编号，实际=${row.taskTokens.valid.join('、') || '(空)'}`);
+      }
+      const taskId = row.taskTokens.valid[0] || '';
+      if (taskId && !model.taskCodes.has(taskId)) {
+        push(row.line, `task-index 任务包 ${taskId} 不存在于活动 TASK 文档（禁止幽灵任务）`);
+      }
+      const coveredAll = new Set(row.coveredAcTokens.valid);
+      for (const ac of coveredAll) {
+        if (!model.acs.has(ac)) push(row.line, `task-index 任务包 ${taskId || '(空)'} 的 覆盖 AC ${ac} 不存在于活动 FEAT 的 AC 表`);
+      }
+      if (coveredAll.size === 0) {
+        push(row.line, `task-index 任务包 ${taskId || '(空)'} 的 覆盖 AC 至少填写 1 个真实 AC 编号`);
+      }
+      const coveredExisting = new Set(Array.from(coveredAll).filter((ac) => model.acs.has(ac)));
+      const expectedFr = new Set<string>();
+      const expectedFeat = new Set<string>();
+      const expectedMod = new Set<string>();
+      for (const ac of coveredExisting) {
+        const info = model.acs.get(ac)!;
+        for (const fr of info.frIds) expectedFr.add(fr);
+        expectedFeat.add(info.featCode);
+        if (info.module) expectedMod.add(info.module);
+      }
+      const frSet = new Set(row.frTokens.valid);
+      const featSet = new Set(row.featTokens.valid);
+      const modSet = new Set(row.modTokens.valid);
+      if (!setEq(frSet, expectedFr)) {
+        push(row.line, `task-index 任务包 ${taskId || '(空)'} 的 对应 FR 集合与覆盖 AC 推导不一致：实际=${setList(frSet)}，应为=${setList(expectedFr)}`);
+      }
+      if (!setEq(featSet, expectedFeat)) {
+        push(row.line, `task-index 任务包 ${taskId || '(空)'} 的 对应特性 集合与覆盖 AC 推导不一致：实际=${setList(featSet)}，应为=${setList(expectedFeat)}`);
+      }
+      if (!setEq(modSet, expectedMod)) {
+        push(row.line, `task-index 任务包 ${taskId || '(空)'} 的 对应模块 集合与覆盖 AC 推导不一致：实际=${setList(modSet)}，应为=${setList(expectedMod)}`);
+      }
+
+      const entry: IndexEntry = { row, taskId, coveredAll, coveredExisting, frSet, featSet, modSet };
+      state.indexEntries.push(entry);
+      if (taskId && model.taskCodes.has(taskId)) {
+        if (state.indexByTask.has(taskId)) {
+          push(row.line, `task-index 任务包 ${taskId} 重复出现（前一行在第 ${state.indexByTask.get(taskId)!.row.line} 行）`);
+        } else {
+          state.indexByTask.set(taskId, entry);
+        }
+      }
+
+      const anyCoveredDevDone = Array.from(coveredExisting).some((ac) =>
+        (state.checklistByAc.get(ac) || []).some((e) => e.row.devStatus === '开发完成'));
+      if (anyCoveredDevDone) {
+        if (isTasklistPlaceholder(row.deliveryCell)) {
+          push(row.line, `task-index 任务包 ${taskId || '(空)'} 覆盖的 AC 已标记开发完成，交付说明/提交 不得为空或占位`);
+        }
+        if (taskId && model.taskCodes.has(taskId) && !model.deliveryTasks.has(taskId)) {
+          push(row.line, `task-index 任务包 ${taskId} 覆盖的 AC 已标记开发完成，但缺少 frontmatter 任务包匹配的活动 DELIVERY`);
+        }
+        if (isTasklistPlaceholder(row.evidenceCell)) {
+          push(row.line, `task-index 任务包 ${taskId || '(空)'} 覆盖的 AC 已标记开发完成，证据 不得为空或占位`);
+        }
+      }
+    }
+
+    for (const task of Array.from(model.taskCodes).sort()) {
+      const idx = state.indexByTask.get(task);
+      if (!idx) {
+        push(indexTable.startLine, `task-index 缺少活动 TASK 行：${task}`);
+        continue;
+      }
+      const chkSet = state.taskCoverage.get(task) || new Set<string>();
+      if (chkSet.size === 0) {
+        push(idx.row.line, `活动 TASK ${task} 未被任何 task-checklist 行的 开发任务 引用`);
+      }
+      const idxSet = idx.coveredExisting;
+      for (const ac of idxSet) {
+        if (!chkSet.has(ac)) {
+          push(idx.row.line, `task-index 任务包 ${task} 的 覆盖 AC ${ac} 未在 task-checklist 对应行的 开发任务 列出该 TASK（双向不一致）`);
+        }
+      }
+      for (const ac of chkSet) {
+        if (!idxSet.has(ac)) {
+          const line = state.taskAcLine.get(`${task}::${ac}`) || idx.row.line;
+          push(line, `task-checklist AC ${ac} 的 开发任务 列出 ${task}，但 task-index 的 覆盖 AC 未包含该 AC（双向不一致）`);
+        }
+      }
+    }
+    // task-index 中不存在的 TASK 行（幽灵）已逐行报错；若存在多个 TASK 行也仅核对有效 TASK。
+    for (const entry of state.indexEntries) {
+      if (entry.taskId && model.taskCodes.has(entry.taskId)) continue;
+      for (const ac of entry.coveredExisting) {
+        if (!(state.checklistByAc.get(ac) || []).some((e) => e.existingDevTasks.includes(entry.taskId))) {
+          push(entry.row.line, `task-index 覆盖 AC ${ac} 未在 task-checklist 对应行的 开发任务 引用（任务包=${entry.taskId || '(空)'}）`);
+        }
+      }
+    }
+  }
+}
+
+export function runTasklistRules(ctx: RepoContext, docsToCheck: Doc[]): Finding[] {
+  const tasklistDocs = docsToCheck.filter((d) => d && d.type === 'TASKLIST' && !d.unrecognized);
+  if (tasklistDocs.length === 0) return [];
+  const model = buildModel(ctx);
+  const out: Finding[] = [];
+  for (const doc of tasklistDocs) validateTasklistDoc(doc, model, out);
+  return out;
+}
+
+export function checkStageG5Tasklist(ctx: RepoContext, taskCode: string): string[] {
+  const model = buildModel(ctx);
+  const doc = model.tasklists[0];
+  if (!doc) return [];
+  const errors: string[] = [];
+  const indexTable = findTable(doc, 'task-index', INDEX_COLS);
+  const checklistTable = findTable(doc, 'task-checklist', CHECKLIST_COLS);
+  if (!indexTable) {
+    errors.push(`G5 校验 TASK ${taskCode}：任务清单缺少 task-index 表`);
+  } else {
+    const rows = parseIndexRows(indexTable);
+    const targetRows = rows.filter((r) => r.taskTokens.valid.includes(taskCode));
+    if (targetRows.length === 0) {
+      errors.push(`G5 要求 TASK ${taskCode} 出现在任务清单 task-index 表中`);
+    } else {
+      const row = targetRows[0];
+      if (row.coveredAcTokens.valid.length === 0) {
+        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 覆盖 AC 非空`);
+      }
+      const coveredExisting = new Set(row.coveredAcTokens.valid.filter((ac) => model.acs.has(ac)));
+      const expectedFr = new Set<string>();
+      const expectedFeat = new Set<string>();
+      const expectedMod = new Set<string>();
+      for (const ac of coveredExisting) {
+        const info = model.acs.get(ac)!;
+        for (const fr of info.frIds) expectedFr.add(fr);
+        expectedFeat.add(info.featCode);
+        if (info.module) expectedMod.add(info.module);
+      }
+      const actualFr = new Set(row.frTokens.valid);
+      const actualFeat = new Set(row.featTokens.valid);
+      const actualMod = new Set(row.modTokens.valid);
+      if (!setEq(actualFr, expectedFr)) {
+        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应 FR 映射正确（实际=${setList(actualFr)}，应为=${setList(expectedFr)}）`);
+      }
+      if (!setEq(actualFeat, expectedFeat)) {
+        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应特性映射正确（实际=${setList(actualFeat)}，应为=${setList(expectedFeat)}）`);
+      }
+      if (!setEq(actualMod, expectedMod)) {
+        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应模块映射正确（实际=${setList(actualMod)}，应为=${setList(expectedMod)}）`);
+      }
+      if (isTasklistPlaceholder(row.deliveryCell)) {
+        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 交付说明/提交 非占位`);
+      }
+    }
+  }
+  if (!checklistTable) {
+    errors.push(`G5 校验 TASK ${taskCode}：任务清单缺少 task-checklist 表`);
+  } else {
+    const rows = parseChecklistRows(checklistTable);
+    const referenced = rows.some((r) => r.devTokens.valid.includes(taskCode));
+    if (!referenced) {
+      errors.push(`G5 要求 TASK ${taskCode} 被至少一条 task-checklist 行的 开发任务 引用`);
+    }
+  }
+  if (!model.taskCodes.has(taskCode)) {
+    errors.push(`G5 指定的 ${taskCode} 不是活动 TASK 任务包`);
+  }
+  if (!model.deliveryTasks.has(taskCode)) {
+    errors.push(`G5 要求 TASK ${taskCode} 存在 frontmatter 任务包匹配的活动 DELIVERY`);
+  }
+  return errors;
+}
+
+export function checkStageG6Tasklist(ctx: RepoContext): string[] {
+  const model = buildModel(ctx);
+  const doc = model.tasklists[0];
+  if (!doc) return [];
+  const errors: string[] = [];
+  const checklistTable = findTable(doc, 'task-checklist', CHECKLIST_COLS);
+  if (!checklistTable) {
+    return ['G6 校验全部有效 AC：任务清单缺少 task-checklist 表'];
+  }
+  const byAc = new Map<string, ChecklistBaseRow[]>();
+  for (const row of parseChecklistRows(checklistTable)) {
+    for (const ac of row.acTokens.valid) {
+      if (!byAc.has(ac)) byAc.set(ac, []);
+      byAc.get(ac)!.push(row);
+    }
+  }
+  const expectedAcs = new Set<string>();
+  for (const feat of model.feats.values()) {
+    for (const ac of feat.acIds) expectedAcs.add(ac);
+  }
+  for (const ac of Array.from(expectedAcs).sort()) {
+    const rows = byAc.get(ac) || [];
+    if (rows.length === 0) {
+      errors.push(`G6 要求全部有效 AC 完成开发与测试：${ac} 在 task-checklist 中缺失`);
+      continue;
+    }
+    const bad = rows.find((r) => !['开发完成', '不适用'].includes(r.devStatus) || !['测试通过', '不适用'].includes(r.testStatus));
+    if (bad) {
+      errors.push(`G6 要求全部有效 AC 开发状态为 开发完成/不适用 且测试状态为 测试通过/不适用：${ac} 当前开发状态=${bad.devStatus || '空'}，测试状态=${bad.testStatus || '空'}`);
+    }
+  }
+  return errors;
+}

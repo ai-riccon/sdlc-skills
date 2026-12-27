@@ -7,7 +7,7 @@
   校验单一事实源与 kit 快照一致、无旧流程资产残留：
   1. 版本：contracts/meta.json = manifest.yaml = kit-policy.json = package.json = 4.0.0，templateVersion = v4.0
   2. 技能：manifest 列出 16 个 sdlc-* 技能，SKILL.md < 6144B，frontmatter name/description/version 正确
-  3. kit 模板：21 份模板 + README.md，模板 template_version = v4.0
+  3. kit 模板：22 份模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）+ README.md，模板 template_version = v4.0
   4. kit 规范：17 份规范 + AGENTS.md（共 18 个 .md）
   5. kit 脚本：仅 sdlc-gate.cjs（无旧 .ps1 包装/sdlc-context.cjs）
   6. 旧流程文件（governance-seeds/ownership-matrix/ssot-rules/error-codes/review-prompt 等）不存在
@@ -89,20 +89,20 @@ foreach ($legacy in @('grilling', 'test-driven-development')) {
     if (Test-Path -LiteralPath (Join-Path $PackRoot $legacy)) { Fail "仓库根不应存在未加前缀的旧技能目录：$legacy" }
 }
 
-# ---------- 3. kit 模板 21 + README ----------
+# ---------- 3. kit 模板 22 + README ----------
 $types = Read-Json $TypesPath
 $typeKeys = @($types.types.Keys)
-if ($typeKeys.Count -ne 21) { Fail "contracts/docs/types.json 文档类型应为 21，实际 $($typeKeys.Count)" }
+if ($typeKeys.Count -ne 22) { Fail "contracts/docs/types.json 文档类型应为 22（原 21 类交付物不删减 + 新增 TASKLIST 活清单），实际 $($typeKeys.Count)" }
 $expectedTemplates = @($typeKeys | ForEach-Object { [string]$types.types[$_].template } | Sort-Object -Unique)
 $kitTplDir = Join-Path $KitRoot 'docs/00-governance/templates'
 $actualTplMd = @(Get-ChildItem -LiteralPath $kitTplDir -File -Filter '*.md' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Sort-Object)
 $expectedTplAll = @(($expectedTemplates + @('README.md')) | Sort-Object -Unique)
-if ($expectedTemplates.Count -ne 21) { Fail "types.json 模板数应为 21，实际 $($expectedTemplates.Count)" }
+if ($expectedTemplates.Count -ne 22) { Fail "types.json 模板数应为 22，实际 $($expectedTemplates.Count)" }
 $tplMissing = @($expectedTplAll | Where-Object { $actualTplMd -notcontains $_ })
 $tplExtra = @($actualTplMd | Where-Object { $expectedTplAll -notcontains $_ })
 if ($tplMissing.Count -gt 0) { Fail "kit 模板缺失：$($tplMissing -join ', ')" }
 if ($tplExtra.Count -gt 0) { Fail "kit 模板目录存在多余 .md：$($tplExtra -join ', ')" }
-if ($tplMissing.Count -eq 0 -and $tplExtra.Count -eq 0) { Pass "kit 模板 21 份 + README.md（无多余/缺失）" }
+if ($tplMissing.Count -eq 0 -and $tplExtra.Count -eq 0) { Pass "kit 模板 22 份（原 21 类交付物不删减 + 新增 TASKLIST 活清单）+ README.md（无多余/缺失）" }
 $badVer = @()
 foreach ($t in $expectedTemplates) {
     $tp = Join-Path $kitTplDir $t
@@ -110,7 +110,7 @@ foreach ($t in $expectedTemplates) {
     $raw = Get-Text $tp
     if ($raw -notmatch "(?m)^template_version:\s*$([regex]::Escape([string]$meta.templateVersion))\s*$") { $badVer += $t }
 }
-if ($badVer.Count -gt 0) { Fail "以下模板 template_version 不是 $($meta.templateVersion)：$($badVer -join ', ')" } else { Pass "21 份模板 template_version 均为 $($meta.templateVersion)" }
+if ($badVer.Count -gt 0) { Fail "以下模板 template_version 不是 $($meta.templateVersion)：$($badVer -join ', ')" } else { Pass "22 份模板 template_version 均为 $($meta.templateVersion)" }
 
 # ---------- 4. kit 规范 17 + AGENTS.md ----------
 $stdDir = Join-Path $KitRoot 'docs/standards'
@@ -183,7 +183,7 @@ else {
         }
     }
     if ($secBad.Count -gt 0) { Fail "section-specs 章节不完整：$($secBad -join ', ')" }
-    else { Pass 'types.json 21 类与 section-specs.json 逐节规范一一对应' }
+    else { Pass 'types.json 22 类（原 21 类交付物不删减 + 新增 TASKLIST 活清单）与 section-specs.json 逐节规范一一对应' }
 }
 
 # ---------- 9. Codegen 零漂移 ----------

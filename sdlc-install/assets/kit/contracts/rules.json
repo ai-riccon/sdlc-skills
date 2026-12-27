@@ -20,7 +20,7 @@
       "severity": "error",
       "tier": "P1",
       "exitCode": 2,
-      "title": "显式指定的文档全部无法归类到 21 类受治理文档契约"
+      "title": "显式指定的文档全部无法归类到 22 类受治理文档契约"
     },
     {
       "id": "GATE-ARGS-UNKNOWN",
@@ -259,6 +259,20 @@
       "tier": "P0",
       "exitCode": 1,
       "title": "记录的 Critic 结果与当前文档内容哈希不一致（目标已变更，须重新审查）"
+    },
+    {
+      "id": "LINEAGE-ARCHIVE-TRACE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "定稿文档替代/归档链完整：变更来源 CR 存在、归档路径可解析、版本递增、change-map 覆盖新旧结构化定义"
+    },
+    {
+      "id": "TASKLIST-CONSISTENCY",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "TASKLIST 活清单与活动 FEAT/AC/TASK/TC/DELIVERY/TR 一致且状态、计数、双向索引无漂移"
     }
   ]
 }
