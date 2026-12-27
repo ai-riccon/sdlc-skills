@@ -135,7 +135,7 @@ const SECTION_PROSE = {
     变更记录: CHANGE_TABLE,
   },
   TASKLIST: {
-    '1. 使用说明': '本文件是项目任务开发与测试状态的唯一活文档，随开发与测试进度更新，不替代已定稿的设计文档或任务包。开发状态取值为 未开始、开发中、开发完成、阻塞、不适用；测试状态取值为 未测试、测试中、测试通过、测试失败、阻塞、不适用。状态更新必须基于真实交付物、测试用例结果与测试证据；追溯链固定为 TASK→AC→FR→FEAT→MOD，由第 4 节任务执行索引自下而上反查。',
+    '1. 使用说明': '本文件是项目任务开发与测试状态的唯一活文档，随开发与测试进度更新，不替代已定稿的设计文档或任务包。开发状态取值为 未开始、开发中、开发完成、阻塞、不适用；测试状态取值为 未测试、测试中、测试通过、测试失败、阻塞、不适用。状态更新必须基于真实交付物、测试用例结果与测试证据；追溯链固定为 TASK→AC→FR→FEAT→MOD，由第 4 节任务执行索引自下而上反查。小项目使用单清单模式（根 docs/tasks/task-list.md，frontmatter 清单模式缺省或填 明细）；大项目（上千任务）使用根总览+明细分片：根清单 frontmatter 填 清单模式: 总览，第 2 节增加 task-list-index 索引表列出全部明细分片，明细分片放 docs/tasks 下域或域/服务目录，文件名 task-list.md 或 task-list-迭代或发布标识.md，frontmatter 填 清单模式: 明细，同一 FEAT 的全部 AC 必须在同一分片。',
     '2. 进度总览': '按活动特性汇总需求与测试进度：FR 数与 AC 总数等于该特性当前有效数量，开发完成 AC 数只统计开发状态为开发完成的清单行，测试通过 AC 数只统计测试状态为测试通过的清单行；特性状态取值为 未开始、开发中、待测试、测试中、已完成、阻塞；最近更新填写 YYYY-MM-DD 日期。',
     '3. 需求开发与测试清单': '逐条列出全部活动特性的全部有效验收标准，不得遗漏或重复；开发任务列填写覆盖该 AC 的全部 TASK 编号，测试用例列填写关联的 TC 编号，开发状态与测试状态须与真实交付说明、测试用例结果及证据一致，已完成或通过的行必须填写非占位证据。',
     '4. 任务执行索引（自下而上）': '按任务包反查其覆盖的 AC、FR、特性与模块；覆盖 AC 与第 3 节开发任务列双向一致，对应 FR、对应特性、对应模块集合必须由覆盖 AC 推导得出；交付说明/提交与证据在已开发完成时填写真实路径或标识。',
@@ -175,7 +175,7 @@ const SECTION_PROSE = {
   },
   CR: {
     '1. 问题': '说明目标文档/章节中存在的具体问题、触发场景与可核对依据。',
-    '2. 影响': '列出受影响的需求、设计、任务、测试与发布文档及其章节，说明不同步的影响。',
+    '2. 影响': '逐项列出受影响的下游/同级文档与处置（已同步/新增/活文档更新/核对无需修改/不适用），说明不同步的影响并填写 change-impact 表。',
     '3. 建议': '给出建议修改内容、替代方案及取舍理由。',
     '4. 处置': '| 项 | 内容 |\n| --- | --- |\n| 变更类型 | 填 新增（不冲突）/ 替代（已实现变更）/ 修正 / 缺陷修复 |\n| 处置方案 | 新增（不冲突）只新建新文档/新编号且原文档不动；替代或修正须新建新文件名并保留编号段，将原文档原样归档到 docs/.archive/ 下 YYYYMMDD 日期目录的原相对路径，在新文档 frontmatter 标注 version、原文档版本、变更来源、替代文档 并填写 change-map 版本归属标注表（沿用/新增/修改/废止） |\n| 新增文档 | 记录新增或替代文档的路径与编号 |\n| 归档文档 | 记录原文档相对路径与 docs/.archive/ 下归档路径；无归档写无 |\n| 验证证据 | 记录变更后通过的 lint/trace/stage-check 命令、退出码与证据路径 |\n| 处理结论 | 记录已实施或已拒绝及依据 |',
     变更记录: CHANGE_TABLE,
@@ -276,6 +276,10 @@ function buildDefaultRowsByAnchor(ctx) {
       ['TC-AUTH-01-001', '卡片挂失冻结后消费被拒绝', '正向', 'P0', 'AC-AUTH-01-01', '未执行', 'com.riccon.auth.CardFreezeServiceTest#freezeRejectsConsumption', '—'],
     ],
     'bug-list': [],
+    'change-impact': [
+      ['PRD-100', '本CR修订', '已同步', '新版本保留原编号段并在 frontmatter 写 变更来源: CR-20261223-001，change-map 标注齐全；lint 退出码 0'],
+      ['MOD-AUTH', '下游', '核对无需修改', '核验 MOD-AUTH 所属总纲 PRD-100 与规则编号未变更、引用一致；lint/trace 退出码 0'],
+    ],
     'release-scope': [
       ['FEAT-AUTH-01', 'MOD-AUTH', 'TR-AUTH-v1.0.0', 'TASK-AUTH-02-01'],
     ],
@@ -310,6 +314,7 @@ function buildFrontmatter(typeKey, spec, placement, ctx, fmOverrides) {
   fm.template_version = ctx.meta.templateVersion;
   fm.version = 'v1.0';
   fm.title = placement.title;
+  if (typeKey === 'TASKLIST') fm['清单模式'] = '明细';
   for (const k of Object.keys(spec.requiredFields || {})) {
     if (!(k in REQUIRED_FIELD_VALUES)) throw new Error(`模板必填字段缺少示例值：${typeKey}.${k}`);
     fm[k] = REQUIRED_FIELD_VALUES[k];
@@ -434,13 +439,14 @@ export function renderTemplatesReadme(contractsBundle) {
     '',
     '## 使用规则',
     '',
-    '1. 按示例落位路径列所示的规范目录与文件名复制模板，替换示例编号、业务内容与 `code`，保持文件名与编号一致。',
+    '1. 按示例落位路径列所示的规范目录与文件名复制模板，替换示例编号、业务内容与 `code`，保持文件名与编号一致；受管文档子文件夹划分（域/服务/模块分层、`task-list.md` 与追溯矩阵根单例、归档镜像原相对路径、单域小型兼容）以项目内 `docs/README.md` 为准。',
     '2. 保持 H2 章节标题与顺序与模板一致；frontmatter 保留 `code`（适用类型）、`version`、`title`、`template_version` 与领域关联字段，不添加流程性字段。',
     '3. 示例表格行已满足正确性静态检查；填写正文时不得保留模糊词（如“正常、正确、符合预期、无异常、运行良好、友好提示”作为 AC 预期结果）或尖括号占位符。',
     '4. TASK 任务包在声明上游引用后必须执行 `sdlc-gate docpack build` 生成切片快照，再运行 `lint` 校验。',
     '5. 文档与代码的正确性由 `lint`、`docpack`、`trace`、`stage-check` 与独立 Critic 审查校验；模板只定义交付物结构、领域字段与示例数据。',
     '6. 已定稿并提交的受管文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更须新建新文件名（保留编号段使 code 与文件名编号一致，不覆盖原路径），将原文档原样归档到 docs/.archive/ 下 YYYYMMDD 日期目录的原相对路径，并在新文档 frontmatter 标注 `version`、`原文档版本`、`变更来源`、`替代文档`，在变更记录章节的 change-map 表逐项标注沿用/新增/修改/废止与原归属版本（由 LINEAGE-ARCHIVE-TRACE 校验）。',
-    '7. `docs/tasks/task-list.md` 为 TASKLIST 活文档：列出全部有效 AC 的开发/测试状态与任务执行索引，开发与测试完成后及时更新；`TASKLIST-CONSISTENCY` 校验一致性，G3/G5/G6 阶段门禁要求存在且一致。',
+    '7. `docs/tasks/task-list.md` 为 TASKLIST 活文档：列出全部有效 AC 的开发/测试状态与任务执行索引，开发与测试完成后及时更新；`TASKLIST-CONSISTENCY` 校验一致性，G3/G5/G6 阶段门禁要求存在且一致；大规模项目（上千任务）按项目 `docs/README.md`「大规模项目分片与归档策略」使用根 `清单模式: 总览` + `task-list-index` 并列明细分片（同一 FEAT 全部 AC 同分片）。',
+    '8. CR 的 §2 影响 使用 `change-impact` 表逐项列出受影响下游/同级文档（关系 下游/同级/新增/本CR修订；处置 已同步/新增/活文档更新/核对无需修改/不适用）与依据验证证据；无变更文档的样例 CR 不触发语义校验，有变更文档时由 `CR-IMPACT-SYNC` 校验全覆盖与处置自洽。',
     '',
     '## 模板索引',
     '',

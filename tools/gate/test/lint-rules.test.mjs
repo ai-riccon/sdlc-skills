@@ -233,6 +233,49 @@ test('受治理目录内无法归类的文档命中 LINT-TYPE-UNRECOGNIZED', () 
   assert.ok(ruleIds(res).includes('LINT-TYPE-UNRECOGNIZED'), res.out);
 });
 
+test('受管文档子文件夹策略：多层嵌套目录分类正确且 lint 不误报章节/字段错配', () => {
+  const p = cloneProject(base, 'sdlc-lint-nested-');
+  const moves = [
+    ['PRD', 'docs/requirements/group/sub-product/prd-100-auth.md'],
+    ['MOD', 'docs/requirements/group/account/auth-mod.md'],
+    ['FEAT', 'docs/requirements/group/account/auth-feat-01-login.md'],
+    ['TD', 'docs/design/group/service/auth-td-001-design.md'],
+    ['ADR', 'docs/design/group/service/auth-adr-0001-monolith.md'],
+    ['API', 'docs/design/group/service/auth-api-001-card.md'],
+    ['DB', 'docs/design/group/service/auth-db-001-card.md'],
+    ['UIUX', 'docs/design/group/service/auth-uiux-001-login.md'],
+    ['TASK', 'docs/tasks/group/service/auth-task-02-01-freeze.md'],
+    ['DELIVERY', 'docs/tasks/group/service/auth-delivery.md'],
+    ['TP', 'docs/testing/group/service/auth-tp-001-plan.md'],
+    ['TC', 'docs/testing/group/service/auth-test-cases.md'],
+    ['TR', 'docs/testing/group/service/auth-tr-v1.0.0.md'],
+    ['BUG', 'docs/testing/group/service/auth-bugs.md'],
+  ];
+  for (const [type, nestedRel] of moves) {
+    const raw = readText(p.root, p.docs[type]);
+    writeText(p.root, nestedRel, raw);
+    removeFile(p.root, p.docs[type]);
+    let openapiRaw = null;
+    const openapiRel = 'docs/design/auth/auth-api-001-card.openapi.yaml';
+    const nestedOpenapiRel = 'docs/design/group/service/auth-api-001-card.openapi.yaml';
+    if (type === 'API') {
+      openapiRaw = readText(p.root, openapiRel);
+      writeText(p.root, nestedOpenapiRel, openapiRaw);
+      removeFile(p.root, openapiRel);
+    }
+    const res = runGate(p.root, ['lint', '--path', nestedRel]);
+    assert.equal(findingsOf(res, 'LINT-TYPE-UNRECOGNIZED').length, 0, `${type} 嵌套目录应可分类：${res.out}`);
+    assert.equal(findingsOf(res, 'LINT-SECTIONS-EXACT').length, 0, `${type} 嵌套目录不应章节错配：${res.out}`);
+    assert.equal(findingsOf(res, 'LINT-FRONTMATTER-SCHEMA').length, 0, `${type} 嵌套目录不应字段错配：${res.out}`);
+    writeText(p.root, p.docs[type], raw);
+    removeFile(p.root, nestedRel);
+    if (openapiRaw !== null) {
+      writeText(p.root, openapiRel, openapiRaw);
+      removeFile(p.root, nestedOpenapiRel);
+    }
+  }
+});
+
 test('人类可读文本模式输出真实 rule_id 且无运行时崩溃', () => {
   const p = cloneProject(base);
   replaceOnce(p.root, p.docs.PRD, 'template_version: v4.0', 'template_version: v2.1');

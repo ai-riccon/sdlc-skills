@@ -28,6 +28,7 @@ version: "4.0.0"
 - 异常文案不暴露堆栈或 SQL；卡号、手机号等敏感展示写明掩码规则。
 - 可访问性标注、设计令牌变更与切图资源可核对。
 - 已定稿并提交的 UIUX 文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。
+- 目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]，归档镜像原路径。
 
 ## 3. 工作方式
 

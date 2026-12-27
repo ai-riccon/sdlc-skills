@@ -43,8 +43,8 @@
         "docs/requirements/"
       ],
       "pathMatchers": [
-        "^docs/requirements/[^/]*prd-\\d+",
-        "^docs/requirements/[^/]*prd-"
+        "^docs/requirements/(?:.+/)?prd-\\d+",
+        "^docs/requirements/(?:.+/)?prd-"
       ],
       "dirOwned": false,
       "filePattern": "^prd-\\d{3}-[a-z0-9-]+\\.md$",
@@ -140,8 +140,8 @@
         "docs/requirements/"
       ],
       "pathMatchers": [
-        "^docs/requirements/[^/]+/[^/]+-mod\\.md$",
-        "^docs/requirements/[^/]+/[^/]+-mod"
+        "^docs/requirements/.+/[^/]+-mod\\.md$",
+        "^docs/requirements/.+/[^/]+-mod"
       ],
       "dirOwned": false,
       "filePattern": "^[a-z0-9-]+-mod\\.md$",
@@ -255,8 +255,8 @@
         "docs/requirements/"
       ],
       "pathMatchers": [
-        "^docs/requirements/[^/]+/[^/]+-feat-\\d{2}-",
-        "^docs/requirements/[^/]+/[^/]+-feat-"
+        "^docs/requirements/.+/[^/]+-feat-\\d{2}-",
+        "^docs/requirements/.+/[^/]+-feat-"
       ],
       "dirOwned": false,
       "filePattern": "^[a-z0-9]+-feat-\\d{2}-[a-z0-9-]+\\.md$",
@@ -362,8 +362,8 @@
         "docs/design/"
       ],
       "pathMatchers": [
-        "^docs/design/[^/]+/[^/]+-td-\\d{3}-",
-        "^docs/design/[^/]+/[^/]+-td-"
+        "^docs/design/.+/[^/]+-td-\\d{3}-",
+        "^docs/design/.+/[^/]+-td-"
       ],
       "dirOwned": false,
       "filePattern": "^[a-z0-9]+-td-\\d{3}-[a-z0-9-]+\\.md$",
@@ -469,8 +469,8 @@
         "docs/design/"
       ],
       "pathMatchers": [
-        "^docs/design/[^/]+/[^/]+-adr-\\d{4}-",
-        "^docs/design/[^/]+/[^/]+-adr-"
+        "^docs/design/.+/[^/]+-adr-\\d{4}-",
+        "^docs/design/.+/[^/]+-adr-"
       ],
       "dirOwned": false,
       "filePattern": "^[a-z0-9]+-adr-\\d{4}-[a-z0-9-]+\\.md$",
@@ -517,8 +517,8 @@
         "docs/design/"
       ],
       "pathMatchers": [
-        "^docs/design/[^/]+/[^/]+-api-\\d{3}-",
-        "^docs/design/[^/]+/[^/]+-api-"
+        "^docs/design/.+/[^/]+-api-\\d{3}-",
+        "^docs/design/.+/[^/]+-api-"
       ],
       "dirOwned": false,
       "filePattern": "^[a-z0-9]+-api-\\d{3}-[a-z0-9-]+\\.md$",
@@ -591,8 +591,8 @@
         "docs/design/"
       ],
       "pathMatchers": [
-        "^docs/design/[^/]+/[^/]+-db-\\d{3}-",
-        "^docs/design/[^/]+/[^/]+-db-"
+        "^docs/design/.+/[^/]+-db-\\d{3}-",
+        "^docs/design/.+/[^/]+-db-"
       ],
       "dirOwned": false,
       "filePattern": "^[a-z0-9]+-db-\\d{3}-[a-z0-9-]+\\.md$",
@@ -671,8 +671,8 @@
         "docs/design/"
       ],
       "pathMatchers": [
-        "^docs/design/[^/]+/[^/]+-uiux-\\d{3}-",
-        "^docs/design/[^/]+/[^/]+-uiux-"
+        "^docs/design/.+/[^/]+-uiux-\\d{3}-",
+        "^docs/design/.+/[^/]+-uiux-"
       ],
       "dirOwned": false,
       "filePattern": "^[a-z0-9]+-uiux-\\d{3}-[a-z0-9-]+\\.md$",
@@ -737,10 +737,10 @@
         "docs/tasks/"
       ],
       "pathMatchers": [
-        "^docs/tasks/task-list\\.md$"
+        "^docs/tasks/(?:.+/)?task-list(?:-[a-z0-9-]+)?\\.md$"
       ],
       "dirOwned": false,
-      "filePattern": "^task-list\\.md$",
+      "filePattern": "^task-list(?:-[a-z0-9-]+)?\\.md$",
       "idFromFile": null,
       "requiredFields": {},
       "requireWriteScope": false,
@@ -963,7 +963,7 @@
         "docs/testing/"
       ],
       "pathMatchers": [
-        "^docs/testing/[^/]+/[^/]+-tp-"
+        "^docs/testing/.+/[^/]+-tp-"
       ],
       "dirOwned": false,
       "filePattern": "^[a-z0-9]+-tp-\\d{3}-[a-z0-9-]+\\.md$",
@@ -1078,7 +1078,7 @@
         "docs/testing/"
       ],
       "pathMatchers": [
-        "^docs/testing/[^/]+/[^/]+-tr-"
+        "^docs/testing/.+/[^/]+-tr-"
       ],
       "dirOwned": false,
       "filePattern": "^[a-z0-9]+-tr-.+\\.md$",
@@ -1180,7 +1180,7 @@
         "docs/project/"
       ],
       "pathMatchers": [
-        "^docs/project/.+-iteration-plan\\.md$"
+        "^docs/project/(?:.+/)?[^/]*-iteration-plan\\.md$"
       ],
       "dirOwned": false,
       "filePattern": "^[a-z0-9.-]+-iteration-plan\\.md$",
@@ -1225,7 +1225,7 @@
         "docs/project/"
       ],
       "pathMatchers": [
-        "^docs/project/.+-release-plan\\.md$"
+        "^docs/project/(?:.+/)?[^/]*-release-plan\\.md$"
       ],
       "dirOwned": false,
       "filePattern": "^[a-z0-9.-]+-release-plan\\.md$",
@@ -1442,7 +1442,21 @@
         "4. 处置",
         "变更记录"
       ],
-      "tables": [],
+      "tables": [
+        {
+          "section": "2. 影响",
+          "anchor": "change-impact",
+          "columns": [
+            "受影响文档",
+            "关系",
+            "处置",
+            "依据与验证证据"
+          ],
+          "minRows": 1,
+          "keyColumn": "受影响文档",
+          "kind": "impact"
+        }
+      ],
       "requiredUpstream": [
         "FEAT"
       ],

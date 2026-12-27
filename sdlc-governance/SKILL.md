@@ -27,7 +27,7 @@ version: "4.0.0"
 - 追溯矩阵固定 16 列（末列「证据」）、锚点 `traceability-main`，17 项双向检查结论只能填「是 / 不适用」并写明核验依据。
 - 一致性核对：编号、章节、接口项、测试用例、测试报告、发布计划与缺陷相互引用有效，无孤立或幽灵编号；规范与契约值一致。
 - 结果审计：lint / docpack / trace / stage-check 证据必须来自真实执行与当前版本，未执行不得视为通过；发现阻断问题须修复并复检。
-- 审计并维护 docs/tasks/task-list.md：覆盖全部活动 FEAT/AC/TASK、状态与 DELIVERY/TC/TR 证据一致、自下而上索引一致；TASKLIST-CONSISTENCY 与 LINEAGE-ARCHIVE-TRACE 清零。
+- 审计并维护 docs/tasks/task-list.md：覆盖全部活动 FEAT/AC/TASK、状态与 DELIVERY/TC/TR 证据一致、自下而上索引一致；大项目按根总览+域/服务明细分片审计（同一 FEAT 全部 AC 同分片、总览索引计数一致）；追溯矩阵按根 17 项检查+根分片索引+各分片主表核查 FEAT 恰好一次覆盖；审计 CR-IMPACT-SYNC（CR change-impact 表覆盖全部下游/同级依赖并同步证据）与 TRACE-DIRECTION（禁止下游/执行/记录文档作为上游依赖；TASK §2 仅引用上游需求/设计）；TASKLIST-CONSISTENCY、LINEAGE-ARCHIVE-TRACE、CR-IMPACT-SYNC、TRACE-DIRECTION 清零。
 
 ## 3. 工作方式
 

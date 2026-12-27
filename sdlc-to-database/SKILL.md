@@ -28,6 +28,7 @@ version: "4.0.0"
 - 金额默认 `BIGINT` 存最小货币单位整数并配三位大写币种字段，禁止 FLOAT/DOUBLE；确需 DECIMAL 须在 ADR 记录精度与舍入依据。
 - 时间字段注明时区；字段类型/索引/保留期限/回滚步骤一致；不得写入真实凭据或个人敏感数据。
 - 已定稿并提交的 DB 文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。
+- 目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]（每服务独立 DB 不混放），归档镜像原路径。
 
 ## 3. 工作方式
 

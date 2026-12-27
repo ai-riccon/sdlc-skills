@@ -2,6 +2,9 @@ import { colIndex, matchesIdKind } from '../contracts';
 import { Doc, RepoContext, extractStructuredDefs, isArchivedRelPath } from '../doc-model';
 import { finding } from '../finding';
 import type { Finding } from '../types';
+import { runCrImpactRules } from './cr-impact';
+// CR-IMPACT-SYNC 与 TRACE-DIRECTION 由 runLineageRules 统一调用（lint/trace/stage 全量生效）。
+import { runTraceDirectionRules } from './direction';
 
 const CHANGE_TYPES = ['沿用', '新增', '修改', '废止'];
 const ID_LIKE_RE = /(?<![A-Za-z0-9_-])((?:AC|FR|BR|GBR|IF|API)-[A-Za-z0-9-]+)(?![A-Za-z0-9_-])/g;
@@ -313,5 +316,7 @@ export function runLineageRules(ctx: RepoContext, docsToCheck: Doc[]): Finding[]
     validateChangeSourceField(d, ctx, out);
     validateSubstitution(d, ctx, out);
   }
+  out.push(...runCrImpactRules(ctx));
+  out.push(...runTraceDirectionRules(ctx));
   return out;
 }

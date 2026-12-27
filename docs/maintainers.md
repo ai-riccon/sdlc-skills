@@ -48,12 +48,14 @@ node scripts/sync-kit-contracts.mjs --check
 | 文件 | 覆盖 |
 |---|---|
 | `tools/gate/test/cli.test.mjs` | `version`/`--version`/`--help`、保留命令、已删命令与未知/缺值参数 fail-closed（exit 2 `GATE-ARGS-UNKNOWN`）、空项目/缺路径/未识别文档环境错误 |
-| `tools/gate/test/lint-rules.test.mjs` | 干净 22 类文档正例；模板指引/占位零容忍、章节/表锚点/模板版本/必填字段、ID 一致性/格式/唯一、AC 可测与模糊词、可读性、需求分层、API/DB、安全扫描、TASK 写域、类型未识别、人类可读文本模式 |
+| `tools/gate/test/lint-rules.test.mjs` | 干净 22 类文档正例；模板指引/占位零容忍、章节/表锚点/模板版本/必填字段、ID 一致性/格式/唯一、AC 可测与模糊词、可读性、需求分层、API/DB、安全扫描、TASK 写域、类型未识别、受管文档多层嵌套目录分类、人类可读文本模式 |
 | `tools/gate/test/docpack-trace-review.test.mjs` | docpack build/verify/refresh、上游变更、手改生成区、过滤参数持久化、缺失上游；trace 矩阵 17 项/覆盖/JUnit 正负例、孤立特性/状态/图谱；review pack 与 submit 的 minor 通过、blocker/major 阻断、schema/哈希过期/verdict 自洽 |
 | `tools/gate/test/stage-e2e.test.mjs` | 单人 + 多 Agent 同模式 G0–G8 全流程（22 类文档含 TASKLIST、docpack、JUnit、Critic、无角色/签批配置/字段）；各阶段缺交付物、文档错误、缺/坏 JUnit、缺/阻断/过期 Critic 结果、G3 缺 TASKLIST、G5 任务未完成、G6 AC 未测试通过等负例 |
 | `tools/gate/test/open-questions.test.mjs` | `STAGE-OPEN-QUESTIONS`：G1/G2 未关闭开放问题 exit 1、关闭/不适用后通过、REVIEW 待确认项不误判、G0 有文档同样扫描 |
 | `tools/gate/test/lineage-tasklist.test.mjs` | `LINEAGE-ARCHIVE-TRACE`（PRD/MOD/FEAT 等替代版本正例与归档/CR/版本/change-map 负例、旧 TASK 归档切片解析）与 `TASKLIST-CONSISTENCY`（含共享 AC 多任务、开发/测试事实、进度计数与双向索引）及 G3/G5/G6 阻断 |
-| `tools/gate/test/source-health.test.mjs` | `tools/gate/src` 无旧流程模块/术语、契约 v4 最小形态、kit 卫生（仅 `sdlc-gate.cjs`、无旧模板/规范残留）、16 SKILL 新约束（grilling/TDD/定稿归档/任务清单/拆分粒度）、规则登记含 `LINEAGE-ARCHIVE-TRACE` 与 `TASKLIST-CONSISTENCY`、已删旧脚本/评测资产不存在 |
+| `tools/gate/test/sharding.test.mjs` | 大规模项目分片：TASKLIST 根总览 + 明细分片（多 FEAT/多 TASK）正例与漏列/幽灵/计数/跨分片重复/漏覆盖/缺进度/错用总览/多清单无总览根负例，G3/G5/G6 聚合；追溯矩阵根 17 项 + `traceability/` 分片索引与主表聚合正例及索引漏列/幽灵/计数/FEAT 重复/漏覆盖/检查项缺失负例 |
+| `tools/gate/test/direction-impact.test.mjs` | 自上而下门禁：`CR-IMPACT-SYNC` 无变更文档不误报、FEAT/TD 替代/新增文档与 `change-impact` 覆盖全部下游/同级依赖正例，缺表/缺列/漏依赖/假已同步/依据占位/幽灵文档/非 TASKLIST 活文档更新/新增误用/变更传递链负例；`TRACE-DIRECTION` 干净项目/TC→TP/同级 FEAT 正例与 TASK §2 引用 TC/TP/TR/BUG/DELIVERY/RELEASE/非受管路径（lint+docpack）、API/MOD/DELIVERY 下游引用、CR/REVIEW/TASKLIST 豁免用例 |
+| `tools/gate/test/source-health.test.mjs` | `tools/gate/src` 无旧流程模块/术语、契约 v4 最小形态、kit 卫生（仅 `sdlc-gate.cjs`、无旧模板/规范残留）、受管文档子文件夹 `pathMatchers` 契约（单域/多层嵌套、非分组类型不扩展、TASKLIST/task-list-scope/项目分组/BUG 周期）、kit 文档/规范/AGENTS/技能/模板分片与目录策略同步、16 SKILL 新约束（grilling/TDD/定稿归档/任务清单/拆分粒度/目录与分片策略）、规则登记含 `LINEAGE-ARCHIVE-TRACE` 与 `TASKLIST-CONSISTENCY`、已删旧脚本/评测资产不存在 |
 | `tools/gate/test/helpers/sandbox.mjs` | 共享夹具：临时目录真实 `install-kit.ps1 -Action init`、按 v4 模板渲染 22 类干净文档（含已完成状态 TASKLIST 与通过 TC 证据）、OpenAPI、追溯矩阵、JUnit、Critic 报告、克隆沙箱与清理 |
 
 测试原则：每个保留规则至少正例（不误报）+ 反例（命中精确 `rule_id` 与分支消息）；负例不得只看退出码；不得伪造 JUnit、审查结果或通过状态。夹具在系统临时目录运行并自动清理，不触碰真实 `~/.agents/skills` 或外部项目。
@@ -91,11 +93,11 @@ node scripts/verify-supply-chain.mjs
 2. 如有编号，更新 `contracts/conventions/id-patterns.json`；涉及追溯矩阵则更新 `contracts/docs/matrix.json`。
 3. 在 `tools/codegen/lib/templates.mjs` 补充示例落位/正文（不得含流程字段与术语）。
 4. 运行 `node tools/codegen/generate.mjs`、`node tools/codegen/generate.mjs --check` 与 `node tools/codegen/check-consistency.mjs`。
-5. 按需补充规则行为测试与 `docs/README.md` / kit `docs/README.md` 说明；类型数（当前 22：原 21 类交付物不删减 + 新增 TASKLIST 活清单）与技能数（当前 16）由校验脚本约束。
+5. 按需补充规则行为测试与 `docs/README.md` / kit `docs/README.md` 说明；类型数（当前 22：原 21 类交付物不删减 + 新增 TASKLIST 活清单）与技能数（当前 16）由校验脚本约束。`docs/requirements`、`docs/design`、`docs/tasks`、`docs/testing` 的 `pathMatchers` 需保持支持域/服务/模块多层嵌套（TASKLIST 根入口固定 + 明细分片、矩阵分片由 doc-model 加载、`project/` 支持年份/版本子目录、`operations/`/CR/REVIEW 支持分组、RUNBOOK 根单例），调整目录匹配或分片规则时同步 kit `docs/README.md`、规范与 `lint-rules`/`source-health`/`sharding` 测试。
 
 ### 4.2 新增或修改规则
 
-1. 在 `tools/gate/src/rules/` 对应模块（如 `lineage.ts` 的 `LINEAGE-ARCHIVE-TRACE`、`tasklist.ts` 的 `TASKLIST-CONSISTENCY`、`open-questions.ts` 的阶段级 `STAGE-OPEN-QUESTIONS`）实现规则；在 `contracts/rules.json` 注册 `id`、`severity`、`tier`、`exitCode`、`title`（当前 38 条）。
+1. 在 `tools/gate/src/rules/` 对应模块（如 `lineage.ts` 的 `LINEAGE-ARCHIVE-TRACE`、`tasklist.ts` 的 `TASKLIST-CONSISTENCY`、`cr-impact.ts` 的 `CR-IMPACT-SYNC`、`direction.ts` 的 `TRACE-DIRECTION`、`open-questions.ts` 的阶段级 `STAGE-OPEN-QUESTIONS`）实现规则；在 `contracts/rules.json` 注册 `id`、`severity`、`tier`、`exitCode`、`title`（当前 40 条）。
 2. 在 `tools/gate/test/` 添加正反例（覆盖具体分支消息与 `rule_id`）；不得加入仅检查角色/审批/流程的规则。
 3. 重新构建 bundle（`node tools/gate/scripts/build.mjs`）并同步 kit；运行 `node scripts/check-rule-registry.mjs` 与测试。
 4. 如属常用规则，更新 `docs/user-guide/cli-reference.md` 的常见 `rule_id`。

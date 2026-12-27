@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { colIndex, expandRangeTokens, extractIds, kindByPrefix, MATRIX_CONTRACT, matchesIdKind } from '../contracts';
-import { Doc, RepoContext } from '../doc-model';
+import { Doc, MatrixView, RepoContext } from '../doc-model';
 import { finding } from '../finding';
 import type { Finding } from '../types';
 import { colAny, isPlaceholderText, nonAllDashRows } from '../rule-utils';
@@ -10,6 +10,20 @@ export interface TraceOptions {
   junit?: string;
   docs?: Doc[];
   explicitPathsGiven?: boolean;
+}
+
+const MATRIX_INDEX_COLS = ['清单范围', '矩阵路径', '类型', '特性数', '状态', '最近更新'];
+const MATRIX_INDEX_STATUSES = ['未开始', '进行中', '已完成', '阻塞'];
+const MATRIX_INDEX_ANCHOR = 'traceability-index';
+
+function normalizeMatrixPathCell(v: unknown): string {
+  return String(v ?? '').replace(/`/g, '').replace(/\\/g, '/').replace(/^\.\//, '').trim();
+}
+
+function parseMatrixNonNegInt(v: unknown): number | null {
+  const s = String(v ?? '').replace(/`/g, '').trim();
+  if (!/^\d+$/.test(s)) return null;
+  return Number(s);
 }
 
 function parseXmlTagAttrs(attrRaw: string): Record<string, string> {
@@ -593,26 +607,53 @@ export function runTraceRules(ctx: RepoContext, opts: TraceOptions = {}): Findin
     if (targetDocs[0]) pushOn('TRACE-ORPHAN-MATRIX', targetDocs[0], 1, '缺少追溯矩阵文件 docs/00-governance/traceability-matrix.md');
   } else {
     const mTables = matrix.parsed.tables;
-    const mainTables = mTables.filter(t => t.anchor === MATRIX_CONTRACT.mainTableAnchor || (colIndex(t.headers, '特性') >= 0 && colIndex(t.headers, '功能需求') >= 0 && colIndex(t.headers, '状态') >= 0));
-    for (const t of mainTables) {
-      const missing = MATRIX_CONTRACT.mainColumns.filter(c => colIndex(t.headers, c) < 0);
-      if (missing.length > 0) {
-        pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, t.startLine, `追溯矩阵主表缺少必需列：${missing.join('、')}`, { expected: MATRIX_CONTRACT.mainColumns.join(' | '), actual: t.headers.join(' | ') });
+    const shards: MatrixView[] = ctx.matrixShards || [];
+    const mainRefs: Array<{ doc: MatrixView; table: any; isRoot: boolean }> = [];
+
+    const rootMainTables = mTables.filter(t => t.anchor === MATRIX_CONTRACT.mainTableAnchor || (colIndex(t.headers, '特性') >= 0 && colIndex(t.headers, '功能需求') >= 0 && colIndex(t.headers, '状态') >= 0));
+    if (rootMainTables.length === 0) {
+      pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, 1, `追溯矩阵缺少主表（锚点 <!-- table:${MATRIX_CONTRACT.mainTableAnchor} -->）`);
+    }
+    for (const t of rootMainTables) mainRefs.push({ doc: matrix, table: t, isRoot: true });
+
+    for (const shard of shards) {
+      const anchored = shard.parsed.tables.filter(t => t.anchor === MATRIX_CONTRACT.mainTableAnchor);
+      const fallback = shard.parsed.tables.filter(t => colIndex(t.headers, '特性') >= 0 && colIndex(t.headers, '功能需求') >= 0 && colIndex(t.headers, '状态') >= 0);
+      if (anchored.length === 0) {
+        if (fallback.length === 0) {
+          pushOn('TRACE-ORPHAN-MATRIX', shard.relPath, 1, `矩阵分片缺少主表（锚点 <!-- table:${MATRIX_CONTRACT.mainTableAnchor} -->）`);
+        } else {
+          pushOn('TRACE-ORPHAN-MATRIX', shard.relPath, fallback[0].startLine, `矩阵分片主表缺少锚点 <!-- table:${MATRIX_CONTRACT.mainTableAnchor} -->`);
+          for (const t of fallback) mainRefs.push({ doc: shard, table: t, isRoot: false });
+        }
+      } else {
+        for (const t of anchored) mainRefs.push({ doc: shard, table: t, isRoot: false });
       }
     }
-    if (mainTables.length === 0) {
-      pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, 1, `追溯矩阵缺少主表（锚点 <!-- table:${MATRIX_CONTRACT.mainTableAnchor} -->）`);
+
+    for (const { doc, table, isRoot } of mainRefs) {
+      const missing = MATRIX_CONTRACT.mainColumns.filter(c => colIndex(table.headers, c) < 0);
+      if (missing.length > 0) {
+        pushOn('TRACE-ORPHAN-MATRIX', doc.relPath, table.startLine, `${isRoot ? '追溯矩阵主表' : '矩阵分片主表'}缺少必需列：${missing.join('、')}`, { expected: MATRIX_CONTRACT.mainColumns.join(' | '), actual: table.headers.join(' | ') });
+      }
     }
 
     const allMainFeatTokens = new Set<string>();
-    for (const t of mainTables) {
-      const fi = colIndex(t.headers, '特性');
+    const featFirstOccurrence = new Map<string, { doc: MatrixView; line: number }>();
+    for (const { doc, table } of mainRefs) {
+      const fi = colIndex(table.headers, '特性');
       if (fi < 0) continue;
-      for (const r of nonAllDashRows(t)) {
+      for (const r of nonAllDashRows(table)) {
         const cell = r.cells[fi] || '';
         for (const f of extractIds(cell, 'FEAT')) {
           allMainFeatTokens.add(f);
-          if (!ctx.validIds.has(f)) pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, r.line, `矩阵主表“特性”列引用了不存在的特性编号 ${f}`);
+          if (!ctx.validIds.has(f)) pushOn('TRACE-ORPHAN-MATRIX', doc.relPath, r.line, `矩阵主表“特性”列引用了不存在的特性编号 ${f}`);
+          const prev = featFirstOccurrence.get(f);
+          if (prev) {
+            pushOn('TRACE-ORPHAN-MATRIX', doc.relPath, r.line, `特性 ${f} 在追溯矩阵主表重复出现（前出现于 ${prev.doc.relPath}:${prev.line}）；每个 FEAT 必须恰好出现一次`);
+          } else {
+            featFirstOccurrence.set(f, { doc, line: r.line });
+          }
         }
       }
     }
@@ -624,12 +665,94 @@ export function runTraceRules(ctx: RepoContext, opts: TraceOptions = {}): Findin
       }
     }
 
-    for (const t of mainTables) {
-      const fi = colIndex(t.headers, '特性');
-      const tri = colAny(t.headers, ['测试报告']);
-      const relI = colAny(t.headers, ['发布版本']);
-      const stI = colAny(t.headers, ['状态']);
-      for (const r of nonAllDashRows(t)) {
+    const shardMainFeatCounts = new Map<string, number>();
+    for (const shard of shards) {
+      const feats = new Set<string>();
+      for (const { doc, table } of mainRefs) {
+        if (doc !== shard) continue;
+        const fi = colIndex(table.headers, '特性');
+        if (fi < 0) continue;
+        for (const r of nonAllDashRows(table)) {
+          for (const f of extractIds(r.cells[fi] || '', 'FEAT')) feats.add(f);
+        }
+      }
+      shardMainFeatCounts.set(shard.relPath.replace(/\\/g, '/').toLowerCase(), feats.size);
+    }
+
+    if (shards.length > 0) {
+      const idxTable = mTables.find(t => t.anchor === MATRIX_INDEX_ANCHOR) || null;
+      if (!idxTable) {
+        pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, 1, `存在追溯矩阵分片时根矩阵缺少分片索引表（锚点 <!-- table:${MATRIX_INDEX_ANCHOR} -->）`);
+      } else {
+        const missingIdxCols = MATRIX_INDEX_COLS.filter(c => colIndex(idxTable.headers, c) < 0);
+        if (missingIdxCols.length > 0) {
+          pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, idxTable.startLine, `追溯矩阵分片索引缺少必需列：${missingIdxCols.join('、')}`);
+        } else {
+          const shardByPath = new Map<string, MatrixView>();
+          for (const s of shards) shardByPath.set(s.relPath.replace(/\\/g, '/').toLowerCase(), s);
+          const seenPaths = new Map<string, number>();
+          for (const r of nonAllDashRows(idxTable)) {
+            const cell = (name: string): string => {
+              const i = colIndex(idxTable.headers, name);
+              return i >= 0 ? String(r.cells[i] || '').replace(/`/g, '').trim() : '';
+            };
+            const scope = cell('清单范围');
+            const pathCell = normalizeMatrixPathCell(cell('矩阵路径'));
+            const typeCell = cell('类型');
+            const featCountCell = cell('特性数');
+            const statusCell = cell('状态');
+            const updatedCell = cell('最近更新');
+            if (!scope || isPlaceholderText(scope)) {
+              pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, r.line, 'traceability-index 清单范围 不得为空或占位');
+            }
+            if (!typeCell || isPlaceholderText(typeCell)) {
+              pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, r.line, `traceability-index 类型 不得为空或占位（路径=${pathCell || '(空)'}）`);
+            }
+            if (!pathCell) {
+              pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, r.line, 'traceability-index 矩阵路径 不得为空');
+              continue;
+            }
+            const key = pathCell.toLowerCase();
+            const shard = shardByPath.get(key);
+            if (!shard) {
+              pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, r.line, `traceability-index 矩阵路径不存在或不是活动矩阵分片：${pathCell}`);
+            } else if (seenPaths.has(key)) {
+              pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, r.line, `traceability-index 矩阵路径 ${pathCell} 重复出现（前一行在第 ${seenPaths.get(key)} 行）`);
+            } else {
+              seenPaths.set(key, r.line);
+              const n = parseMatrixNonNegInt(featCountCell);
+              if (n === null) {
+                pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, r.line, `traceability-index 分片 ${pathCell} 的 特性数 必须为非负整数，实际=${featCountCell || '(空)'}`);
+              } else {
+                const actual = shardMainFeatCounts.get(key) || 0;
+                if (n !== actual) {
+                  pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, r.line, `traceability-index 分片 ${pathCell} 的 特性数 不符：实际=${n}，应为 ${actual}`);
+                }
+              }
+            }
+            if (!MATRIX_INDEX_STATUSES.includes(statusCell)) {
+              pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, r.line, `traceability-index 分片 ${pathCell} 的状态 非法：实际=${statusCell || '(空)'}，仅允许 ${MATRIX_INDEX_STATUSES.join('/')}`);
+            }
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(updatedCell)) {
+              pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, r.line, `traceability-index 分片 ${pathCell} 的 最近更新 必须为 YYYY-MM-DD 日期，实际=${updatedCell || '(空)'}`);
+            }
+          }
+          for (const s of shards) {
+            const key = s.relPath.replace(/\\/g, '/').toLowerCase();
+            if (!seenPaths.has(key)) {
+              pushOn('TRACE-ORPHAN-MATRIX', matrix.relPath, idxTable.startLine, `traceability-index 遗漏矩阵分片：${s.relPath}`);
+            }
+          }
+        }
+      }
+    }
+
+    for (const { doc, table } of mainRefs) {
+      const fi = colIndex(table.headers, '特性');
+      const tri = colAny(table.headers, ['测试报告']);
+      const relI = colAny(table.headers, ['发布版本']);
+      const stI = colAny(table.headers, ['状态']);
+      for (const r of nonAllDashRows(table)) {
         const st = stI >= 0 ? (r.cells[stI] || '').trim() : '';
         const feats = fi >= 0 ? extractIds(r.cells[fi] || '', 'FEAT') : [];
         if (feats.length === 0) continue;
@@ -639,7 +762,7 @@ export function runTraceRules(ctx: RepoContext, opts: TraceOptions = {}): Findin
         if (needsTr) {
           const trDocs = tri >= 0 ? resolveTrDocs(r.cells[tri] || '', ctx) : [];
           if (trDocs.length === 0) {
-            pushOn('TRACE-TR-RELEASE-STATE', matrix.relPath, r.line, `矩阵行状态为“${st}”，但“测试报告”列未匹配到任何 TR 文档：实际=${tri >= 0 ? r.cells[tri] : '(缺列)'}`);
+            pushOn('TRACE-TR-RELEASE-STATE', doc.relPath, r.line, `矩阵行状态为“${st}”，但“测试报告”列未匹配到任何 TR 文档：实际=${tri >= 0 ? r.cells[tri] : '(缺列)'}`);
           }
         }
         if (needsRel) {
@@ -659,7 +782,7 @@ export function runTraceRules(ctx: RepoContext, opts: TraceOptions = {}): Findin
               return false;
             });
             if (matching.length === 0) {
-              pushOn('TRACE-TR-RELEASE-STATE', matrix.relPath, r.line, `特性 ${featId} 标记上线/发布版本 ${relVal || '—'}，但未找到发布范围表包含该特性的 RELEASE 文档`);
+              pushOn('TRACE-TR-RELEASE-STATE', doc.relPath, r.line, `特性 ${featId} 标记上线/发布版本 ${relVal || '—'}，但未找到发布范围表包含该特性的 RELEASE 文档`);
             }
           }
         }

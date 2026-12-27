@@ -1,0 +1,332 @@
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  DEFAULT_TASK, cleanupTemp, cloneProject, createCleanProject, findingsOf, readText, removeFile,
+  renderDoc, replaceOnce, ruleIds, runGate, writeText,
+} from './helpers/sandbox.mjs';
+
+let base;
+before(() => { base = createCleanProject({ prefix: 'sdlc-dirimpact-base-' }); });
+after(() => { if (base) cleanupTemp(base.root); });
+
+const CR_REL = 'docs/00-governance/changes/cr-20261223-001.md';
+const CR_CODE = 'CR-20261223-001';
+const ARCHIVE_DATE = '20261227';
+const REAL_DOC_IDS = [
+  'PRD-100', 'MOD-AUTH', 'FEAT-AUTH-01', 'TD-AUTH-001', 'ADR-0001', 'API-AUTH-001', 'DB-AUTH-001', 'UIUX-AUTH-001',
+  'TASK-AUTH-02-01', 'TP-AUTH-001', 'TR-AUTH-v1.0.0', 'ITER-2026-01', 'v1.0.0', 'INC-20261223-01', 'SEC-20261223-01',
+  'docs/tasks/auth-delivery.md', 'docs/testing/auth/auth-test-cases.md', 'docs/testing/auth/auth-bugs.md',
+  'docs/tasks/task-list.md',
+];
+
+function upsertFrontmatter(raw, fields) {
+  const norm = raw.replace(/\r\n/g, '\n');
+  const m = norm.match(/^---\n([\s\S]*?)\n---\n/);
+  if (!m) throw new Error('文档缺少 frontmatter');
+  const keys = new Set(Object.keys(fields));
+  const lines = m[1].split('\n').filter((l) => {
+    const km = l.match(/^([^:\s][^:]*):/);
+    return !(km && keys.has(km[1].trim()));
+  });
+  for (const [k, v] of Object.entries(fields)) {
+    if (v === null || v === undefined) continue;
+    lines.push(`${k}: ${v}`);
+  }
+  return `---\n${lines.join('\n')}\n---\n` + norm.slice(m[0].length);
+}
+
+function insertTableRow(raw, anchor, cells) {
+  const lines = raw.replace(/\r\n/g, '\n').split('\n');
+  const a = lines.findIndex((l) => l.trim() === `<!-- table:${anchor} -->`);
+  if (a < 0) throw new Error(`缺少 table:${anchor}`);
+  let sep = -1;
+  for (let i = a + 1; i < lines.length; i++) {
+    if (/^\|\s*---/.test(lines[i].trim())) { sep = i; break; }
+  }
+  if (sep < 0) throw new Error(`table:${anchor} 缺少分隔行`);
+  let end = sep + 1;
+  while (end < lines.length && lines[end].trim().startsWith('|')) end++;
+  lines.splice(end, 0, `| ${cells.join(' | ')} |`);
+  return lines.join('\n');
+}
+
+function setImpactRows(root, rows) {
+  const lines = readText(root, CR_REL).replace(/\r\n/g, '\n').split('\n');
+  const idx = lines.findIndex((l) => l.trim() === '<!-- table:change-impact -->');
+  if (idx < 0) throw new Error('缺少 table:change-impact 锚点');
+  let sep = -1;
+  for (let i = idx + 1; i < lines.length; i++) {
+    if (/^\|\s*---/.test(lines[i].trim())) { sep = i; break; }
+  }
+  if (sep < 0) throw new Error('change-impact 表缺少分隔行');
+  let end = sep + 1;
+  while (end < lines.length && lines[end].trim().startsWith('|')) end++;
+  lines.splice(sep + 1, end - (sep + 1), ...rows.map((r) => `| ${r.join(' | ')} |`));
+  writeText(root, CR_REL, lines.join('\n'));
+}
+
+function makeImpactRows(changedIds, extraIds = [], overrides = {}) {
+  const ids = Array.from(new Set([...REAL_DOC_IDS, ...changedIds, ...extraIds]));
+  return ids.map((id) => {
+    if (overrides[id]) return [id, ...overrides[id]];
+    if (changedIds.includes(id)) {
+      return [id, '本CR修订', '已同步', '新版本保留原编号段并在 frontmatter 写 变更来源: CR-20261223-001，change-map 标注齐全；lint 退出码 0'];
+    }
+    if (id.endsWith('task-list.md')) {
+      return [id, '下游', '活文档更新', '任务清单按原编号核对并更新对应状态与证据；lint 退出码 0'];
+    }
+    return [id, '下游', '核对无需修改', '核验引用编号、规则与路径未变更；lint/trace 退出码 0'];
+  });
+}
+
+function reviseDoc(root, rel, newRel) {
+  const raw = readText(root, rel);
+  const archiveRel = `docs/.archive/${ARCHIVE_DATE}/${rel}`;
+  writeText(root, archiveRel, raw);
+  removeFile(root, rel);
+  const revised = upsertFrontmatter(raw, {
+    version: 'v2.0',
+    原文档版本: 'v1.0',
+    变更来源: CR_CODE,
+    替代文档: archiveRel,
+  });
+  writeText(root, newRel, revised);
+  return { newRel, archiveRel };
+}
+
+function addSiblingFeat(root) {
+  let raw = renderDoc('FEAT', {
+    placementOverrides: { code: 'FEAT-AUTH-02', title: '账户冻结特性二' },
+    fmOverrides: { 所属模块: 'MOD-AUTH' },
+  });
+  raw = raw
+    .replaceAll('FR-AUTH-01-01', 'FR-AUTH-02-01')
+    .replaceAll('AC-AUTH-01-01', 'AC-AUTH-02-01')
+    .replaceAll('FEAT-AUTH-01', 'FEAT-AUTH-02');
+  raw = insertTableRow(raw, 'dependency', ['依赖', 'FEAT-AUTH-01', '账户认证前置特性', '若前置特性变更需同步本特性']);
+  writeText(root, 'docs/requirements/auth/auth-feat-02-freeze.md', raw);
+}
+
+function makeFeatRevisionProject(prefix = 'sdlc-impact-feat-', { sibling = true } = {}) {
+  const p = cloneProject(base, prefix);
+  reviseDoc(p.root, 'docs/requirements/auth/auth-feat-01-login.md', 'docs/requirements/auth/auth-feat-01-login-revised.md');
+  if (sibling) addSiblingFeat(p.root);
+  setImpactRows(p.root, makeImpactRows(['FEAT-AUTH-01'], sibling ? ['FEAT-AUTH-02'] : []));
+  return p;
+}
+
+function addFrontmatterFields(root, rel, fields) {
+  const raw = readText(root, rel);
+  writeText(root, rel, upsertFrontmatter(raw, fields));
+}
+
+// ---------------------------------------------------------------- CR-IMPACT-SYNC
+
+test('CR-IMPACT-SYNC：无变更文档的干净项目/样例 CR 不误报', () => {
+  const res = runGate(base.root, ['lint']);
+  assert.equal(res.code, 0, res.out);
+  assert.equal(findingsOf(res, 'CR-IMPACT-SYNC').length, 0, res.out);
+  assert.equal(findingsOf(res, 'TRACE-DIRECTION').length, 0, res.out);
+});
+
+test('CR-IMPACT-SYNC 正例：FEAT 替代版本 + 同级 FEAT 依赖 + 下游依赖全部在 change-impact 列明', () => {
+  const p = makeFeatRevisionProject();
+  const res = runGate(p.root, ['lint', '--path', CR_REL]);
+  assert.equal(res.code, 0, res.out);
+  assert.equal(findingsOf(res, 'CR-IMPACT-SYNC').length, 0, res.out);
+});
+
+test('CR-IMPACT-SYNC 正例：本 CR 新增文档使用 处置=新增', () => {
+  const p = cloneProject(base, 'sdlc-impact-additive-');
+  let raw = renderDoc('FEAT', {
+    placementOverrides: { code: 'FEAT-AUTH-02', title: '新增账户冻结特性' },
+    fmOverrides: { 所属模块: 'MOD-AUTH' },
+  });
+  raw = raw
+    .replaceAll('FR-AUTH-01-01', 'FR-AUTH-02-01')
+    .replaceAll('AC-AUTH-01-01', 'AC-AUTH-02-01')
+    .replaceAll('FEAT-AUTH-01', 'FEAT-AUTH-02');
+  raw = upsertFrontmatter(raw, { 变更来源: CR_CODE });
+  writeText(p.root, 'docs/requirements/auth/auth-feat-02-freeze.md', raw);
+  setImpactRows(p.root, [
+    ['FEAT-AUTH-02', '新增', '新增', '本 CR 新增 FEAT-AUTH-02，frontmatter 变更来源 含 CR-20261223-001；lint 退出码 0'],
+  ]);
+  const res = runGate(p.root, ['lint', '--path', CR_REL]);
+  assert.equal(res.code, 0, res.out);
+  assert.equal(findingsOf(res, 'CR-IMPACT-SYNC').length, 0, res.out);
+});
+
+test('CR-IMPACT-SYNC 负例：change-impact 表缺失/列缺失', () => {
+  const noTable = makeFeatRevisionProject('sdlc-impact-notable-');
+  const lines = readText(noTable.root, CR_REL).replace(/\r\n/g, '\n').split('\n');
+  const start = lines.findIndex((l) => l.trim() === '<!-- table:change-impact -->');
+  const end = lines.findIndex((l, i) => i > start && l.startsWith('## 3.'));
+  lines.splice(start, end - start);
+  writeText(noTable.root, CR_REL, lines.join('\n'));
+  let r = runGate(noTable.root, ['lint', '--path', CR_REL]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /必须在 §2 影响 提供 change-impact 表/.test(f.message)), r.out);
+
+  const noCol = makeFeatRevisionProject('sdlc-impact-nocol-');
+  const ncl = readText(noCol.root, CR_REL).replace(/\r\n/g, '\n').split('\n');
+  const anchor = ncl.findIndex((l) => l.trim() === '<!-- table:change-impact -->');
+  let hdr = anchor + 1;
+  while (hdr < ncl.length && !ncl[hdr].trim().startsWith('|')) hdr++;
+  let tableEnd = hdr;
+  while (tableEnd < ncl.length && ncl[tableEnd].trim().startsWith('|')) tableEnd++;
+  ncl.splice(hdr, tableEnd - hdr,
+    '| 受影响文档 | 处置 | 依据与验证证据 |',
+    '| --- | --- | --- |',
+    '| FEAT-AUTH-01 | 已同步 | 新版本保留原编号段并写 变更来源: CR-20261223-001；lint 退出码 0 |');
+  writeText(noCol.root, CR_REL, ncl.join('\n'));
+  r = runGate(noCol.root, ['lint', '--path', CR_REL]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /change-impact 表缺少必需列：关系/.test(f.message)), r.out);
+});
+
+test('CR-IMPACT-SYNC 负例：遗漏下游/同级依赖（TD/API/同级 FEAT/TASKLIST）', () => {
+  const p = makeFeatRevisionProject('sdlc-impact-miss-');
+  const rows = makeImpactRows(['FEAT-AUTH-01'], ['FEAT-AUTH-02'])
+    .filter((r) => !['TD-AUTH-001', 'FEAT-AUTH-02', 'docs/tasks/task-list.md'].includes(r[0]));
+  setImpactRows(p.root, rows);
+  const r = runGate(p.root, ['lint', '--path', CR_REL]);
+  assert.equal(r.code, 1, r.out);
+  const msgs = findingsOf(r, 'CR-IMPACT-SYNC').map((f) => f.message).join('\n');
+  assert.match(msgs, /遗漏受影响依赖方 TD-AUTH-001/);
+  assert.match(msgs, /遗漏受影响依赖方 FEAT-AUTH-02/);
+  assert.match(msgs, /遗漏受影响依赖方 docs\/tasks\/task-list\.md/);
+});
+
+test('CR-IMPACT-SYNC 负例：处置不实/依据占位/幽灵文档/非 TASKLIST 活文档更新/新增误用', () => {
+  const fakeSync = makeFeatRevisionProject('sdlc-impact-fakesync-');
+  setImpactRows(fakeSync.root, makeImpactRows(['FEAT-AUTH-01'], ['FEAT-AUTH-02'], {
+    'TD-AUTH-001': ['本CR修订', '已同步', '未更新 TD 文档却误标已同步；lint 退出码 0'],
+  }));
+  let r = runGate(fakeSync.root, ['lint', '--path', CR_REL]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /处置=已同步 要求 TD-AUTH-001 是活动文档且 frontmatter 变更来源 含 CR-20261223-001/.test(f.message)), r.out);
+
+  const placeholder = makeFeatRevisionProject('sdlc-impact-placeholder-');
+  setImpactRows(placeholder.root, makeImpactRows(['FEAT-AUTH-01'], ['FEAT-AUTH-02'], {
+    'TD-AUTH-001': ['下游', '核对无需修改', '—'],
+  }));
+  r = runGate(placeholder.root, ['lint', '--path', CR_REL]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /处置=核对无需修改 必须在 依据与验证证据 写明非占位依据/.test(f.message)), r.out);
+
+  const ghost = makeFeatRevisionProject('sdlc-impact-ghost-');
+  const ghostRows = makeImpactRows(['FEAT-AUTH-01'], ['FEAT-AUTH-02']);
+  ghostRows.push(['PRD-999', '下游', '核对无需修改', '不存在的文档；lint 退出码 0']);
+  setImpactRows(ghost.root, ghostRows);
+  r = runGate(ghost.root, ['lint', '--path', CR_REL]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /无法解析为活动文档 code\/路径或合法归档\/新增文档：实际=PRD-999/.test(f.message)), r.out);
+
+  const liveNonTasklist = makeFeatRevisionProject('sdlc-impact-live-');
+  setImpactRows(liveNonTasklist.root, makeImpactRows(['FEAT-AUTH-01'], ['FEAT-AUTH-02'], {
+    'TD-AUTH-001': ['下游', '活文档更新', '误用活文档更新；lint 退出码 0'],
+  }));
+  r = runGate(liveNonTasklist.root, ['lint', '--path', CR_REL]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /处置=活文档更新 仅允许活动 TASKLIST 活文档.*TD/.test(f.message)), r.out);
+
+  const newMisuse = makeFeatRevisionProject('sdlc-impact-newmisuse-');
+  setImpactRows(newMisuse.root, makeImpactRows(['FEAT-AUTH-01'], ['FEAT-AUTH-02'], {
+    'TD-AUTH-001': ['下游', '新增', '既有文档误标新增；lint 退出码 0'],
+  }));
+  r = runGate(newMisuse.root, ['lint', '--path', CR_REL]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /处置=新增 只能用于本 CR 新增文档/.test(f.message)), r.out);
+});
+
+test('CR-IMPACT-SYNC：变更传递链（FEAT v2 + TD v2 同 CR）仍要求 API 等依赖方列入', () => {
+  const p = cloneProject(base, 'sdlc-impact-chain-');
+  reviseDoc(p.root, 'docs/requirements/auth/auth-feat-01-login.md', 'docs/requirements/auth/auth-feat-01-login-revised.md');
+  reviseDoc(p.root, 'docs/design/auth/auth-td-001-design.md', 'docs/design/auth/auth-td-001-design-revised.md');
+  const rows = makeImpactRows(['FEAT-AUTH-01', 'TD-AUTH-001']).filter((r) => r[0] !== 'API-AUTH-001');
+  setImpactRows(p.root, rows);
+  const r = runGate(p.root, ['lint', '--path', CR_REL]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /遗漏受影响依赖方 API-AUTH-001/.test(f.message)), r.out);
+});
+
+// ---------------------------------------------------------------- TRACE-DIRECTION
+
+test('TRACE-DIRECTION 正例：干净项目、TC 引用 TP、同级 FEAT 依赖均不误报', () => {
+  const clean = runGate(base.root, ['lint']);
+  assert.equal(clean.code, 0, clean.out);
+  assert.equal(findingsOf(clean, 'TRACE-DIRECTION').length, 0, clean.out);
+
+  const p = cloneProject(base, 'sdlc-direction-ok-');
+  addFrontmatterFields(p.root, p.docs.TC, { 测试计划: 'TP-AUTH-001' });
+  addSiblingFeat(p.root);
+  let r = runGate(p.root, ['lint', '--path', p.docs.TC]);
+  assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+  r = runGate(p.root, ['lint', '--path', 'docs/requirements/auth/auth-feat-02-freeze.md']);
+  assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+});
+
+test('TRACE-DIRECTION 负例：TASK §2 task-refs 引用 TC/TP/TR/BUG/DELIVERY/RELEASE 被阻断（lint/docpack）', () => {
+  const p = cloneProject(base, 'sdlc-direction-task-');
+  let raw = readText(p.root, p.docs.TASK);
+  raw = insertTableRow(raw, 'task-refs', ['TC-AUTH-01-001', '测试用例', 'docs/testing/auth/auth-test-cases.md', 'v1.0', '§1', '—']);
+  raw = insertTableRow(raw, 'task-refs', ['TP-AUTH-001', '测试计划', 'docs/testing/auth/auth-tp-001-plan.md', 'v1.0', '§1', '—']);
+  raw = insertTableRow(raw, 'task-refs', ['TR-AUTH-v1.0.0', '测试报告', 'docs/testing/auth/auth-tr-v1.0.0.md', 'v1.0', '§1', '—']);
+  raw = insertTableRow(raw, 'task-refs', ['docs/testing/auth/auth-bugs.md', '缺陷登记', 'docs/testing/auth/auth-bugs.md', 'v1.0', '§1', '—']);
+  raw = insertTableRow(raw, 'task-refs', ['docs/tasks/auth-delivery.md', '交付说明', 'docs/tasks/auth-delivery.md', 'v1.0', '§1', '—']);
+  raw = insertTableRow(raw, 'task-refs', ['v1.0.0', '发布计划', 'docs/project/v1-0-0-release-plan.md', 'v1.0', '§1', '—']);
+  raw = insertTableRow(raw, 'task-refs', ['docs/misc/non-governed.md', '非受管文档', 'docs/misc/non-governed.md', 'v1.0', '§1', '—']);
+  writeText(p.root, p.docs.TASK, raw);
+
+  let r = runGate(p.root, ['lint', '--path', p.docs.TASK]);
+  assert.equal(r.code, 1, r.out);
+  const msgs = findingsOf(r, 'TRACE-DIRECTION').map((f) => f.message).join('\n');
+  assert.match(msgs, /TASK .* → TC /);
+  assert.match(msgs, /TASK .* → TP /);
+  assert.match(msgs, /TASK .* → TR /);
+  assert.match(msgs, /TASK .* → BUG /);
+  assert.match(msgs, /TASK .* → DELIVERY /);
+  assert.match(msgs, /TASK .* → RELEASE /);
+  assert.match(msgs, /非受管或无法解析的文档路径 docs\/misc\/non-governed\.md/);
+
+  const build = runGate(p.root, ['docpack', 'build', '--task', DEFAULT_TASK]);
+  assert.equal(build.code, 1, build.out);
+  assert.ok(ruleIds(build).includes('TRACE-DIRECTION'), build.out);
+  const verify = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
+  assert.equal(verify.code, 1, verify.out);
+  assert.ok(ruleIds(verify).includes('TRACE-DIRECTION'), verify.out);
+});
+
+test('TRACE-DIRECTION 负例：API 引用 TASK/TC、MOD 引用 FEAT/TD、DELIVERY 引用 RELEASE 均被阻断', () => {
+  const api = cloneProject(base, 'sdlc-direction-api-');
+  addFrontmatterFields(api.root, api.docs.API, { 关联任务: 'TASK-AUTH-02-01', 关联用例: 'TC-AUTH-01-001' });
+  let r = runGate(api.root, ['lint', '--path', api.docs.API]);
+  assert.equal(r.code, 1, r.out);
+  let msgs = findingsOf(r, 'TRACE-DIRECTION').map((f) => f.message).join('\n');
+  assert.match(msgs, /API .* → TASK /);
+  assert.match(msgs, /API .* → TC /);
+
+  const mod = cloneProject(base, 'sdlc-direction-mod-');
+  addFrontmatterFields(mod.root, mod.docs.MOD, { 下游特性: 'FEAT-AUTH-01', 下游设计: 'TD-AUTH-001' });
+  r = runGate(mod.root, ['lint', '--path', mod.docs.MOD]);
+  assert.equal(r.code, 1, r.out);
+  msgs = findingsOf(r, 'TRACE-DIRECTION').map((f) => f.message).join('\n');
+  assert.match(msgs, /MOD .* → FEAT /);
+  assert.match(msgs, /MOD .* → TD /);
+
+  const delivery = cloneProject(base, 'sdlc-direction-del-');
+  addFrontmatterFields(delivery.root, delivery.docs.DELIVERY, { 发布计划: 'v1.0.0' });
+  r = runGate(delivery.root, ['lint', '--path', delivery.docs.DELIVERY]);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'TRACE-DIRECTION').some((f) => /DELIVERY .* → RELEASE /.test(f.message)), r.out);
+});
+
+test('TRACE-DIRECTION：CR/REVIEW/TASKLIST 豁免不误报', () => {
+  const p = cloneProject(base, 'sdlc-direction-exempt-');
+  addFrontmatterFields(p.root, p.docs.REVIEW, { 目标文档: 'PRD-100, TASK-AUTH-02-01, TC-AUTH-01-001' });
+  addFrontmatterFields(p.root, p.docs.TASKLIST, { 复核引用: 'TASK-AUTH-02-01, docs/project/v1-0-0-release-plan.md' });
+  const r = runGate(p.root, ['lint', '--path', p.docs.REVIEW, '--path', p.docs.TASKLIST]);
+  assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+  const cr = runGate(p.root, ['lint', '--path', CR_REL]);
+  assert.equal(findingsOf(cr, 'TRACE-DIRECTION').length, 0, cr.out);
+});

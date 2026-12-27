@@ -160,7 +160,14 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     assert.equal(rule.severity, 'error', `${rid} 必须为 error`);
     assert.equal(rule.exitCode, 1, `${rid} exitCode 必须为 1`);
   }
-  assert.equal(rules.length, 38, 'rules.json 应登记 38 条规则');
+  assert.equal(rules.length, 40, 'rules.json 应登记 40 条规则');
+  for (const rid of ['CR-IMPACT-SYNC', 'TRACE-DIRECTION']) {
+    const rule = rules.find((r) => r.id === rid);
+    assert.ok(rule, `rules.json 必须登记 ${rid}`);
+    assert.equal(rule.severity, 'error', `${rid} 必须为 error`);
+    assert.equal(rule.tier, 'P0', `${rid} 必须为 P0`);
+    assert.equal(rule.exitCode, 1, `${rid} exitCode 必须为 1`);
+  }
 
   for (const skill of [
     'sdlc-to-requirements', 'sdlc-to-tech-design', 'sdlc-to-api', 'sdlc-to-database', 'sdlc-to-uiux',
@@ -196,8 +203,20 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     assert.ok(gov.includes(needle), `sdlc-governance 缺少任务清单审计口径：${needle}`);
   }
   const cr = texts.get('sdlc-change-request');
-  for (const needle of ['docs/.archive/', 'change-map', '变更标注', '新增', '替代', '变更来源', '原文档版本', 'PRD/MOD/FEAT', '基线快照']) {
+  for (const needle of ['docs/.archive/', 'change-map', '变更标注', '新增', '替代', '变更来源', '原文档版本', 'PRD/MOD/FEAT', '基线快照', '自上而下', 'change-impact', 'CR-IMPACT-SYNC', 'TRACE-DIRECTION']) {
     assert.ok(cr.includes(needle), `sdlc-change-request 缺少定稿变更口径：${needle}`);
+  }
+  const tasksSkill = texts.get('sdlc-to-tasks');
+  for (const needle of ['TRACE-DIRECTION', '禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER', '测试口径取自 FEAT 的 FR/AC']) {
+    assert.ok(tasksSkill.includes(needle), `sdlc-to-tasks 缺少引用方向口径：${needle}`);
+  }
+  const testExecSkill = texts.get('sdlc-test-execution');
+  assert.ok(testExecSkill.includes('不得修改/刷新 TASK'), 'sdlc-test-execution 缺少不得刷新 TASK 约束');
+  assert.ok(testExecSkill.includes('TRACE-DIRECTION'), 'sdlc-test-execution 缺少 TRACE-DIRECTION 缺陷报告约束');
+  for (const skill of ['sdlc-implement', 'sdlc-governance']) {
+    const raw = texts.get(skill);
+    assert.ok(raw.includes('CR-IMPACT-SYNC'), `${skill} 缺少 CR-IMPACT-SYNC 口径`);
+    assert.ok(raw.includes('TRACE-DIRECTION'), `${skill} 缺少 TRACE-DIRECTION 口径`);
   }
 
   const docStd = fs.readFileSync(path.join(KIT_DOCS, 'standards', 'document-knowledge-management-standard.md'), 'utf8');
@@ -219,6 +238,198 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
   const prdTpl = fs.readFileSync(path.join(KIT_DOCS, '00-governance', 'templates', 'requirement-outline-template.md'), 'utf8');
   for (const needle of ['version: v1.0', 'table:change-map', '原归属版本']) {
     assert.ok(prdTpl.includes(needle), `PRD 模板缺少版本/变更标注内容：${needle}`);
+  }
+  const crTpl = fs.readFileSync(path.join(KIT_DOCS, '00-governance', 'templates', 'change-request-template.md'), 'utf8');
+  for (const needle of ['table:change-impact', '受影响文档', '关系', '处置', '依据与验证证据']) {
+    assert.ok(crTpl.includes(needle), `CR 模板缺少 change-impact 表内容：${needle}`);
+  }
+  for (const needle of ['CR-IMPACT-SYNC', 'TRACE-DIRECTION', 'change-impact']) {
+    assert.ok(docStd.includes(needle), `文档管理规范缺少自上而下口径：${needle}`);
+  }
+  for (const needle of ['CR-IMPACT-SYNC', 'TRACE-DIRECTION', 'change-impact']) {
+    assert.ok(agents.includes(needle), `kit AGENTS.md 缺少自上而下口径：${needle}`);
+  }
+});
+
+test('受管文档子文件夹策略：pathMatchers 匹配现路径与多层嵌套，单例/平铺类型保持契约', () => {
+  const types = contracts().types;
+  const matches = (type, rel) => (types[type].pathMatchers || []).some((pat) => new RegExp(pat, 'i').test(rel));
+  const expectMatch = (type, paths) => {
+    for (const rel of paths) {
+      assert.ok(matches(type, rel), `${type} pathMatchers 应匹配 ${rel}：${JSON.stringify(types[type].pathMatchers)}`);
+    }
+  };
+  const expectNoMatch = (type, paths) => {
+    for (const rel of paths) {
+      assert.ok(!matches(type, rel), `${type} pathMatchers 不应匹配 ${rel}：${JSON.stringify(types[type].pathMatchers)}`);
+    }
+  };
+
+  expectMatch('PRD', [
+    'docs/requirements/prd-100-auth.md',
+    'docs/requirements/auth/prd-100-auth.md',
+    'docs/requirements/group/sub-product/prd-100-auth.md',
+  ]);
+  expectMatch('MOD', [
+    'docs/requirements/auth/auth-mod.md',
+    'docs/requirements/group/module/auth-mod.md',
+    'docs/requirements/a/b/c/auth-mod.md',
+  ]);
+  expectNoMatch('MOD', ['docs/requirements/auth-mod.md']);
+  expectMatch('FEAT', [
+    'docs/requirements/auth/auth-feat-01-login.md',
+    'docs/requirements/group/module/auth-feat-01-login.md',
+    'docs/requirements/a/b/c/auth-feat-01-login.md',
+  ]);
+  expectNoMatch('FEAT', ['docs/requirements/auth-feat-01-login.md']);
+
+  const designSamples = {
+    TD: 'auth-td-001-design.md',
+    ADR: 'auth-adr-0001-monolith.md',
+    API: 'auth-api-001-card.md',
+    DB: 'auth-db-001-card.md',
+    UIUX: 'auth-uiux-001-login.md',
+  };
+  for (const [type, baseName] of Object.entries(designSamples)) {
+    expectMatch(type, [
+      `docs/design/auth/${baseName}`,
+      `docs/design/group/service/${baseName}`,
+      `docs/design/a/b/c/${baseName}`,
+    ]);
+    expectNoMatch(type, [`docs/design/${baseName}`]);
+  }
+
+  expectMatch('TP', [
+    'docs/testing/auth/auth-tp-001-plan.md',
+    'docs/testing/group/service/auth-tp-001-plan.md',
+    'docs/testing/a/b/c/auth-tp-001-plan.md',
+  ]);
+  expectMatch('TR', [
+    'docs/testing/auth/auth-tr-v1.0.0.md',
+    'docs/testing/group/service/auth-tr-v1.0.0.md',
+    'docs/testing/a/b/c/auth-tr-v1.0.0.md',
+  ]);
+  expectMatch('TC', [
+    'docs/testing/auth/auth-test-cases.md',
+    'docs/testing/group/service/auth-test-cases.md',
+    'docs/testing/a/b/c/auth-test-cases.md',
+    'docs/testing/group/service/auth-tc-01-login.md',
+  ]);
+  expectMatch('BUG', [
+    'docs/testing/auth/auth-bugs.md',
+    'docs/testing/auth/2026-12-bugs.md',
+    'docs/testing/group/service/auth-2026-q4-bugs.md',
+    'docs/testing/a/b/c/auth-bug-001.md',
+  ]);
+  for (const type of ['TP', 'TR']) {
+    const sample = type === 'TP' ? 'auth-tp-001-plan.md' : 'auth-tr-v1.0.0.md';
+    expectNoMatch(type, [`docs/testing/${sample}`]);
+  }
+  for (const name of ['task-list.md', 'task-list-auth.md', 'task-list-release-r1.md', '2026-12-bugs.md']) {
+    const type = name.includes('bugs') ? 'BUG' : 'TASKLIST';
+    assert.ok(new RegExp(types[type].filePattern, 'i').test(name), `${type} filePattern 应匹配 ${name}`);
+  }
+
+  expectMatch('TASK', [
+    'docs/tasks/auth-task-02-01-freeze.md',
+    'docs/tasks/auth/auth-task-02-01-freeze.md',
+    'docs/tasks/domain/service/auth-task-02-01-freeze.md',
+  ]);
+  expectMatch('DELIVERY', [
+    'docs/tasks/auth-delivery.md',
+    'docs/tasks/auth/auth-delivery.md',
+    'docs/tasks/domain/service/auth-delivery.md',
+  ]);
+  expectMatch('TASKLIST', [
+    'docs/tasks/task-list.md',
+    'docs/tasks/auth/task-list.md',
+    'docs/tasks/domain/service/task-list.md',
+    'docs/tasks/auth/task-list-release-r1.md',
+    'docs/tasks/domain/service/task-list-2026-iter-01.md',
+  ]);
+  expectNoMatch('TASK', ['docs/tasks/task-list.md']);
+  expectNoMatch('DELIVERY', ['docs/tasks/task-list.md']);
+
+  expectMatch('ITER', [
+    'docs/project/2026-iter-01-iteration-plan.md',
+    'docs/project/2026/2026-iter-01-iteration-plan.md',
+    'docs/project/2026/iter/2026-iter-01-iteration-plan.md',
+  ]);
+  expectMatch('RELEASE', [
+    'docs/project/v1-0-0-release-plan.md',
+    'docs/project/v1/v1-0-0-release-plan.md',
+    'docs/project/2026/v1/v1-0-0-release-plan.md',
+  ]);
+  expectMatch('RUNBOOK', ['docs/operations/ops-runbook.md']);
+  expectMatch('INCIDENT', [
+    'docs/operations/20261223-inc-01.md',
+    'docs/operations/2026/20261223-inc-01.md',
+  ]);
+  expectMatch('SECURITY', [
+    'docs/operations/20261223-sec-01.md',
+    'docs/operations/2026/q1/20261223-sec-01.md',
+  ]);
+  expectMatch('CR', [
+    'docs/00-governance/changes/cr-20261223-001.md',
+    'docs/00-governance/changes/2026/cr-20261223-001.md',
+  ]);
+  expectMatch('REVIEW', [
+    'docs/00-governance/reviews/review-20261223-001-prd-100.md',
+    'docs/00-governance/reviews/2026/review-20261223-001-prd-100.md',
+  ]);
+
+  assert.deepEqual(types.ITER.pathMatchers, ['^docs/project/(?:.+/)?[^/]*-iteration-plan\\.md$']);
+  assert.deepEqual(types.RELEASE.pathMatchers, ['^docs/project/(?:.+/)?[^/]*-release-plan\\.md$']);
+  assert.deepEqual(types.RUNBOOK.pathMatchers, ['^docs/operations/ops-runbook\\.md$', '^docs/operations/.+runbook']);
+  assert.deepEqual(types.INCIDENT.pathMatchers, ['^docs/operations/.+inc-', '^docs/operations/.*incident']);
+  assert.deepEqual(types.SECURITY.pathMatchers, ['^docs/operations/.+sec-']);
+  assert.deepEqual(types.CR.pathMatchers, ['^docs/00-governance/changes/.+\\.md$']);
+  assert.deepEqual(types.REVIEW.pathMatchers, ['^docs/00-governance/reviews/.+\\.md$']);
+});
+
+test('受管文档子文件夹与大规模分片策略：kit 文档/规范/AGENTS/技能/模板同步', () => {
+  const docReadme = fs.readFileSync(path.join(KIT_DOCS, 'README.md'), 'utf8');
+  for (const needle of [
+    '受管文档子文件夹划分策略', '大规模项目分片与归档策略', '清单模式', 'task-list-index',
+    'traceability-index', 'docs/requirements/<domain>/', 'docs/design/<domain>/[<service>/]',
+    'docs/testing/<domain>/[<service>/]', 'docs/.archive/<YYYYMMDD>/<原相对路径>', 'ops-runbook.md', 'error-codes.yaml',
+  ]) {
+    assert.ok(docReadme.includes(needle), `kit docs/README.md 缺少策略口径：${needle}`);
+  }
+  const docStd = fs.readFileSync(path.join(KIT_DOCS, 'standards', 'document-knowledge-management-standard.md'), 'utf8');
+  for (const needle of [
+    '2.4 受管文档子文件夹划分策略', '清单模式', 'task-list-index', 'traceability-index',
+    'docs/00-governance/traceability/', 'docs/.archive/<YYYYMMDD>/<原相对路径>',
+  ]) {
+    assert.ok(docStd.includes(needle), `文档与知识管理规范缺少口径：${needle}`);
+  }
+  const reqStd = fs.readFileSync(path.join(KIT_DOCS, 'standards', 'requirements-design-standard.md'), 'utf8');
+  assert.ok(reqStd.includes('docs/requirements/<domain>/<module>/'), '需求设计规范缺少模块目录落位');
+  const techStd = fs.readFileSync(path.join(KIT_DOCS, 'standards', 'technical-design-standard.md'), 'utf8');
+  assert.ok(techStd.includes('docs/design/<domain>/<service>/'), '技术方案设计规范缺少服务目录落位');
+  const testingStd = fs.readFileSync(path.join(KIT_DOCS, 'standards', 'testing-standard.md'), 'utf8');
+  assert.ok(testingStd.includes('docs/testing/<domain>/<service>/'), '测试规范缺少测试目录落位');
+
+  const agents = fs.readFileSync(path.join(KIT_ROOT, 'AGENTS.md'), 'utf8');
+  for (const needle of ['受管文档子文件夹划分策略', '清单模式', 'task-list-index', 'traceability-index', 'traceability/', 'error-codes.yaml']) {
+    assert.ok(agents.includes(needle), `kit AGENTS.md 缺少子目录/分片口径：${needle}`);
+  }
+
+  for (const skill of [
+    'sdlc-to-requirements', 'sdlc-to-tech-design', 'sdlc-to-api', 'sdlc-to-database', 'sdlc-to-uiux',
+    'sdlc-to-tasks', 'sdlc-to-testing', 'sdlc-test-execution', 'sdlc-change-request',
+  ]) {
+    const raw = fs.readFileSync(path.join(REPO_ROOT, skill, 'SKILL.md'), 'utf8');
+    assert.ok(raw.includes('docs/README.md'), `${skill} 缺少目录策略指引 docs/README.md`);
+    assert.ok(raw.includes('子文件夹'), `${skill} 缺少子文件夹策略关键词`);
+  }
+  for (const skill of ['sdlc-to-tasks', 'sdlc-implement', 'sdlc-test-execution', 'sdlc-governance']) {
+    const raw = fs.readFileSync(path.join(REPO_ROOT, skill, 'SKILL.md'), 'utf8');
+    assert.ok(raw.includes('明细分片'), `${skill} 缺少大项目任务清单分片口径`);
+  }
+  const tpl = fs.readFileSync(path.join(KIT_DOCS, '00-governance', 'templates', 'task-list-template.md'), 'utf8');
+  for (const needle of ['清单模式: 明细', 'task-list-index', '清单模式: 总览']) {
+    assert.ok(tpl.includes(needle), `TASKLIST 模板缺少分片口径：${needle}`);
   }
 });
 

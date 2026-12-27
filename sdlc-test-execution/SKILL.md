@@ -28,7 +28,9 @@ version: "4.0.0"
 - `trace --junit <XML>` 核验 AC 绑定、passed 且无 failure/error；失败用例关联缺陷或明确环境/数据原因。
 - TR 记录被测版本、执行范围、环境、统计、缺陷与覆盖情况；准出建议与证据一致。
 - BUG 记录缺陷编号、严重级别、关联需求或用例、复现步骤、根因阶段分析、修复与回归验证；根因未确认时标记「待分析」。
-- 执行后更新 TC 结果/证据与 docs/tasks/task-list.md 对应 AC 行 测试状态=测试通过/测试失败、证据与进度总览；仅真实通过才写测试通过，否则如实标测试失败/阻塞；G6 要求全部有效 AC 开发完成/测试通过或不适用且 TASKLIST-CONSISTENCY 清零。
+- 执行后更新 TC 结果/证据与 docs/tasks/task-list.md 对应 AC 行 测试状态=测试通过/测试失败、证据与进度总览；大项目任务清单为根总览+明细分片时聚合/更新包含对应 AC 的明细分片（总览根保持空明细表）；仅真实通过才写测试通过，否则如实标测试失败/阻塞；G6 要求全部有效 AC 开发完成/测试通过或不适用且 TASKLIST-CONSISTENCY 清零。
+- 目录按 docs/README.md 子文件夹策略：TR/BUG 放 docs/testing/<domain>/[<service>/]（单域小型兼容现布局），归档镜像原路径。
+- 测试执行只允许更新 TC 结果/证据、TR/BUG、docs/tasks/task-list.md 测试状态与矩阵等活文档；不得修改/刷新 TASK 或其它上游文档（不得用 docpack refresh 回改 TASK 迁就 TC 变更）；发现 TASK 切片引用下游测试文档或失效，报告 TRACE-DIRECTION 缺陷而非刷新上游。
 
 ## 3. 工作方式
 

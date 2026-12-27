@@ -8286,6 +8286,20 @@ var rules_default = {
       tier: "P0",
       exitCode: 1,
       title: "TASKLIST 活清单与活动 FEAT/AC/TASK/TC/DELIVERY/TR 一致且状态、计数、双向索引无漂移"
+    },
+    {
+      id: "CR-IMPACT-SYNC",
+      severity: "error",
+      tier: "P0",
+      exitCode: 1,
+      title: "CR 变更影响清单完整：上游/下游/同级依赖方逐项列入 change-impact 并给出合法处置与验证证据"
+    },
+    {
+      id: "TRACE-DIRECTION",
+      severity: "error",
+      tier: "P0",
+      exitCode: 1,
+      title: "结构化引用方向合法：下游/执行/记录文档不得作为上游文档的依赖（TASK §2 仅允许上游需求/设计文档）"
     }
   ]
 };
@@ -8336,8 +8350,8 @@ var types_default = {
         "docs/requirements/"
       ],
       pathMatchers: [
-        "^docs/requirements/[^/]*prd-\\d+",
-        "^docs/requirements/[^/]*prd-"
+        "^docs/requirements/(?:.+/)?prd-\\d+",
+        "^docs/requirements/(?:.+/)?prd-"
       ],
       dirOwned: false,
       filePattern: "^prd-\\d{3}-[a-z0-9-]+\\.md$",
@@ -8433,8 +8447,8 @@ var types_default = {
         "docs/requirements/"
       ],
       pathMatchers: [
-        "^docs/requirements/[^/]+/[^/]+-mod\\.md$",
-        "^docs/requirements/[^/]+/[^/]+-mod"
+        "^docs/requirements/.+/[^/]+-mod\\.md$",
+        "^docs/requirements/.+/[^/]+-mod"
       ],
       dirOwned: false,
       filePattern: "^[a-z0-9-]+-mod\\.md$",
@@ -8548,8 +8562,8 @@ var types_default = {
         "docs/requirements/"
       ],
       pathMatchers: [
-        "^docs/requirements/[^/]+/[^/]+-feat-\\d{2}-",
-        "^docs/requirements/[^/]+/[^/]+-feat-"
+        "^docs/requirements/.+/[^/]+-feat-\\d{2}-",
+        "^docs/requirements/.+/[^/]+-feat-"
       ],
       dirOwned: false,
       filePattern: "^[a-z0-9]+-feat-\\d{2}-[a-z0-9-]+\\.md$",
@@ -8655,8 +8669,8 @@ var types_default = {
         "docs/design/"
       ],
       pathMatchers: [
-        "^docs/design/[^/]+/[^/]+-td-\\d{3}-",
-        "^docs/design/[^/]+/[^/]+-td-"
+        "^docs/design/.+/[^/]+-td-\\d{3}-",
+        "^docs/design/.+/[^/]+-td-"
       ],
       dirOwned: false,
       filePattern: "^[a-z0-9]+-td-\\d{3}-[a-z0-9-]+\\.md$",
@@ -8762,8 +8776,8 @@ var types_default = {
         "docs/design/"
       ],
       pathMatchers: [
-        "^docs/design/[^/]+/[^/]+-adr-\\d{4}-",
-        "^docs/design/[^/]+/[^/]+-adr-"
+        "^docs/design/.+/[^/]+-adr-\\d{4}-",
+        "^docs/design/.+/[^/]+-adr-"
       ],
       dirOwned: false,
       filePattern: "^[a-z0-9]+-adr-\\d{4}-[a-z0-9-]+\\.md$",
@@ -8810,8 +8824,8 @@ var types_default = {
         "docs/design/"
       ],
       pathMatchers: [
-        "^docs/design/[^/]+/[^/]+-api-\\d{3}-",
-        "^docs/design/[^/]+/[^/]+-api-"
+        "^docs/design/.+/[^/]+-api-\\d{3}-",
+        "^docs/design/.+/[^/]+-api-"
       ],
       dirOwned: false,
       filePattern: "^[a-z0-9]+-api-\\d{3}-[a-z0-9-]+\\.md$",
@@ -8884,8 +8898,8 @@ var types_default = {
         "docs/design/"
       ],
       pathMatchers: [
-        "^docs/design/[^/]+/[^/]+-db-\\d{3}-",
-        "^docs/design/[^/]+/[^/]+-db-"
+        "^docs/design/.+/[^/]+-db-\\d{3}-",
+        "^docs/design/.+/[^/]+-db-"
       ],
       dirOwned: false,
       filePattern: "^[a-z0-9]+-db-\\d{3}-[a-z0-9-]+\\.md$",
@@ -8964,8 +8978,8 @@ var types_default = {
         "docs/design/"
       ],
       pathMatchers: [
-        "^docs/design/[^/]+/[^/]+-uiux-\\d{3}-",
-        "^docs/design/[^/]+/[^/]+-uiux-"
+        "^docs/design/.+/[^/]+-uiux-\\d{3}-",
+        "^docs/design/.+/[^/]+-uiux-"
       ],
       dirOwned: false,
       filePattern: "^[a-z0-9]+-uiux-\\d{3}-[a-z0-9-]+\\.md$",
@@ -9030,10 +9044,10 @@ var types_default = {
         "docs/tasks/"
       ],
       pathMatchers: [
-        "^docs/tasks/task-list\\.md$"
+        "^docs/tasks/(?:.+/)?task-list(?:-[a-z0-9-]+)?\\.md$"
       ],
       dirOwned: false,
-      filePattern: "^task-list\\.md$",
+      filePattern: "^task-list(?:-[a-z0-9-]+)?\\.md$",
       idFromFile: null,
       requiredFields: {},
       requireWriteScope: false,
@@ -9256,7 +9270,7 @@ var types_default = {
         "docs/testing/"
       ],
       pathMatchers: [
-        "^docs/testing/[^/]+/[^/]+-tp-"
+        "^docs/testing/.+/[^/]+-tp-"
       ],
       dirOwned: false,
       filePattern: "^[a-z0-9]+-tp-\\d{3}-[a-z0-9-]+\\.md$",
@@ -9371,7 +9385,7 @@ var types_default = {
         "docs/testing/"
       ],
       pathMatchers: [
-        "^docs/testing/[^/]+/[^/]+-tr-"
+        "^docs/testing/.+/[^/]+-tr-"
       ],
       dirOwned: false,
       filePattern: "^[a-z0-9]+-tr-.+\\.md$",
@@ -9473,7 +9487,7 @@ var types_default = {
         "docs/project/"
       ],
       pathMatchers: [
-        "^docs/project/.+-iteration-plan\\.md$"
+        "^docs/project/(?:.+/)?[^/]*-iteration-plan\\.md$"
       ],
       dirOwned: false,
       filePattern: "^[a-z0-9.-]+-iteration-plan\\.md$",
@@ -9518,7 +9532,7 @@ var types_default = {
         "docs/project/"
       ],
       pathMatchers: [
-        "^docs/project/.+-release-plan\\.md$"
+        "^docs/project/(?:.+/)?[^/]*-release-plan\\.md$"
       ],
       dirOwned: false,
       filePattern: "^[a-z0-9.-]+-release-plan\\.md$",
@@ -9735,7 +9749,21 @@ var types_default = {
         "4. 处置",
         "变更记录"
       ],
-      tables: [],
+      tables: [
+        {
+          section: "2. 影响",
+          anchor: "change-impact",
+          columns: [
+            "受影响文档",
+            "关系",
+            "处置",
+            "依据与验证证据"
+          ],
+          minRows: 1,
+          keyColumn: "受影响文档",
+          kind: "impact"
+        }
+      ],
       requiredUpstream: [
         "FEAT"
       ],
@@ -22898,6 +22926,7 @@ function buildRepoContext(options) {
     validIds: /* @__PURE__ */ new Set(),
     errorCodes: /* @__PURE__ */ new Map(),
     matrixDoc: null,
+    matrixShards: [],
     readFile,
     exists
   };
@@ -22961,12 +22990,24 @@ function loadRegistries(ctx) {
     }
   }
   ctx.matrixDoc = null;
+  ctx.matrixShards = [];
   const matrixAbs = import_node_path2.default.join(ctx.repoRoot, "docs/00-governance/traceability-matrix.md");
   const mRaw = ctx.readFile(matrixAbs);
   if (mRaw !== null) {
     const sp = splitFrontmatter(mRaw);
     const parsed = analyzeBody(sp.body, sp.bodyOffsetLine);
     ctx.matrixDoc = { absPath: matrixAbs, relPath: "docs/00-governance/traceability-matrix.md", raw: mRaw, parsed };
+  }
+  const shardRoot = import_node_path2.default.join(ctx.repoRoot, "docs/00-governance/traceability");
+  const shardFiles = [];
+  walkMd(shardRoot, shardFiles, false);
+  for (const abs of shardFiles.sort((a, b) => a.localeCompare(b, "en"))) {
+    const raw = ctx.readFile(abs);
+    if (raw === null) continue;
+    const relPath = toPosix(import_node_path2.default.relative(ctx.repoRoot, abs));
+    const sp = splitFrontmatter(raw);
+    const parsed = analyzeBody(sp.body, sp.bodyOffsetLine);
+    ctx.matrixShards.push({ absPath: abs, relPath, raw, parsed });
   }
 }
 function isConstitutionPlaceholderValue(v) {
@@ -23463,6 +23504,17 @@ function runLintRules(ctx, docsToCheck) {
 // tools/gate/src/rules/trace.ts
 var import_node_fs2 = __toESM(require("node:fs"));
 var import_node_path4 = __toESM(require("node:path"));
+var MATRIX_INDEX_COLS = ["清单范围", "矩阵路径", "类型", "特性数", "状态", "最近更新"];
+var MATRIX_INDEX_STATUSES = ["未开始", "进行中", "已完成", "阻塞"];
+var MATRIX_INDEX_ANCHOR = "traceability-index";
+function normalizeMatrixPathCell(v) {
+  return String(v ?? "").replace(/`/g, "").replace(/\\/g, "/").replace(/^\.\//, "").trim();
+}
+function parseMatrixNonNegInt(v) {
+  const s = String(v ?? "").replace(/`/g, "").trim();
+  if (!/^\d+$/.test(s)) return null;
+  return Number(s);
+}
 function parseXmlTagAttrs(attrRaw) {
   const attrs = {};
   const re = /([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
@@ -24006,25 +24058,49 @@ function runTraceRules(ctx, opts = {}) {
     if (targetDocs[0]) pushOn("TRACE-ORPHAN-MATRIX", targetDocs[0], 1, "缺少追溯矩阵文件 docs/00-governance/traceability-matrix.md");
   } else {
     const mTables = matrix.parsed.tables;
-    const mainTables = mTables.filter((t) => t.anchor === MATRIX_CONTRACT.mainTableAnchor || colIndex(t.headers, "特性") >= 0 && colIndex(t.headers, "功能需求") >= 0 && colIndex(t.headers, "状态") >= 0);
-    for (const t of mainTables) {
-      const missing = MATRIX_CONTRACT.mainColumns.filter((c) => colIndex(t.headers, c) < 0);
-      if (missing.length > 0) {
-        pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, t.startLine, `追溯矩阵主表缺少必需列：${missing.join("、")}`, { expected: MATRIX_CONTRACT.mainColumns.join(" | "), actual: t.headers.join(" | ") });
-      }
-    }
-    if (mainTables.length === 0) {
+    const shards = ctx.matrixShards || [];
+    const mainRefs = [];
+    const rootMainTables = mTables.filter((t) => t.anchor === MATRIX_CONTRACT.mainTableAnchor || colIndex(t.headers, "特性") >= 0 && colIndex(t.headers, "功能需求") >= 0 && colIndex(t.headers, "状态") >= 0);
+    if (rootMainTables.length === 0) {
       pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, 1, `追溯矩阵缺少主表（锚点 <!-- table:${MATRIX_CONTRACT.mainTableAnchor} -->）`);
     }
+    for (const t of rootMainTables) mainRefs.push({ doc: matrix, table: t, isRoot: true });
+    for (const shard of shards) {
+      const anchored = shard.parsed.tables.filter((t) => t.anchor === MATRIX_CONTRACT.mainTableAnchor);
+      const fallback = shard.parsed.tables.filter((t) => colIndex(t.headers, "特性") >= 0 && colIndex(t.headers, "功能需求") >= 0 && colIndex(t.headers, "状态") >= 0);
+      if (anchored.length === 0) {
+        if (fallback.length === 0) {
+          pushOn("TRACE-ORPHAN-MATRIX", shard.relPath, 1, `矩阵分片缺少主表（锚点 <!-- table:${MATRIX_CONTRACT.mainTableAnchor} -->）`);
+        } else {
+          pushOn("TRACE-ORPHAN-MATRIX", shard.relPath, fallback[0].startLine, `矩阵分片主表缺少锚点 <!-- table:${MATRIX_CONTRACT.mainTableAnchor} -->`);
+          for (const t of fallback) mainRefs.push({ doc: shard, table: t, isRoot: false });
+        }
+      } else {
+        for (const t of anchored) mainRefs.push({ doc: shard, table: t, isRoot: false });
+      }
+    }
+    for (const { doc, table, isRoot } of mainRefs) {
+      const missing = MATRIX_CONTRACT.mainColumns.filter((c) => colIndex(table.headers, c) < 0);
+      if (missing.length > 0) {
+        pushOn("TRACE-ORPHAN-MATRIX", doc.relPath, table.startLine, `${isRoot ? "追溯矩阵主表" : "矩阵分片主表"}缺少必需列：${missing.join("、")}`, { expected: MATRIX_CONTRACT.mainColumns.join(" | "), actual: table.headers.join(" | ") });
+      }
+    }
     const allMainFeatTokens = /* @__PURE__ */ new Set();
-    for (const t of mainTables) {
-      const fi = colIndex(t.headers, "特性");
+    const featFirstOccurrence = /* @__PURE__ */ new Map();
+    for (const { doc, table } of mainRefs) {
+      const fi = colIndex(table.headers, "特性");
       if (fi < 0) continue;
-      for (const r of nonAllDashRows(t)) {
+      for (const r of nonAllDashRows(table)) {
         const cell = r.cells[fi] || "";
         for (const f of extractIds(cell, "FEAT")) {
           allMainFeatTokens.add(f);
-          if (!ctx.validIds.has(f)) pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, r.line, `矩阵主表“特性”列引用了不存在的特性编号 ${f}`);
+          if (!ctx.validIds.has(f)) pushOn("TRACE-ORPHAN-MATRIX", doc.relPath, r.line, `矩阵主表“特性”列引用了不存在的特性编号 ${f}`);
+          const prev = featFirstOccurrence.get(f);
+          if (prev) {
+            pushOn("TRACE-ORPHAN-MATRIX", doc.relPath, r.line, `特性 ${f} 在追溯矩阵主表重复出现（前出现于 ${prev.doc.relPath}:${prev.line}）；每个 FEAT 必须恰好出现一次`);
+          } else {
+            featFirstOccurrence.set(f, { doc, line: r.line });
+          }
         }
       }
     }
@@ -24035,12 +24111,92 @@ function runTraceRules(ctx, opts = {}) {
         pushOn("TRACE-ORPHAN-MATRIX", d, 1, `特性 ${d.code} 未作为结构化行出现在追溯矩阵主表（table:${MATRIX_CONTRACT.mainTableAnchor}）中，属于孤立特性`);
       }
     }
-    for (const t of mainTables) {
-      const fi = colIndex(t.headers, "特性");
-      const tri = colAny(t.headers, ["测试报告"]);
-      const relI = colAny(t.headers, ["发布版本"]);
-      const stI = colAny(t.headers, ["状态"]);
-      for (const r of nonAllDashRows(t)) {
+    const shardMainFeatCounts = /* @__PURE__ */ new Map();
+    for (const shard of shards) {
+      const feats = /* @__PURE__ */ new Set();
+      for (const { doc, table } of mainRefs) {
+        if (doc !== shard) continue;
+        const fi = colIndex(table.headers, "特性");
+        if (fi < 0) continue;
+        for (const r of nonAllDashRows(table)) {
+          for (const f of extractIds(r.cells[fi] || "", "FEAT")) feats.add(f);
+        }
+      }
+      shardMainFeatCounts.set(shard.relPath.replace(/\\/g, "/").toLowerCase(), feats.size);
+    }
+    if (shards.length > 0) {
+      const idxTable = mTables.find((t) => t.anchor === MATRIX_INDEX_ANCHOR) || null;
+      if (!idxTable) {
+        pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, 1, `存在追溯矩阵分片时根矩阵缺少分片索引表（锚点 <!-- table:${MATRIX_INDEX_ANCHOR} -->）`);
+      } else {
+        const missingIdxCols = MATRIX_INDEX_COLS.filter((c) => colIndex(idxTable.headers, c) < 0);
+        if (missingIdxCols.length > 0) {
+          pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, idxTable.startLine, `追溯矩阵分片索引缺少必需列：${missingIdxCols.join("、")}`);
+        } else {
+          const shardByPath = /* @__PURE__ */ new Map();
+          for (const s of shards) shardByPath.set(s.relPath.replace(/\\/g, "/").toLowerCase(), s);
+          const seenPaths = /* @__PURE__ */ new Map();
+          for (const r of nonAllDashRows(idxTable)) {
+            const cell = (name) => {
+              const i = colIndex(idxTable.headers, name);
+              return i >= 0 ? String(r.cells[i] || "").replace(/`/g, "").trim() : "";
+            };
+            const scope = cell("清单范围");
+            const pathCell = normalizeMatrixPathCell(cell("矩阵路径"));
+            const typeCell = cell("类型");
+            const featCountCell = cell("特性数");
+            const statusCell = cell("状态");
+            const updatedCell = cell("最近更新");
+            if (!scope || isPlaceholderText(scope)) {
+              pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, r.line, "traceability-index 清单范围 不得为空或占位");
+            }
+            if (!typeCell || isPlaceholderText(typeCell)) {
+              pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, r.line, `traceability-index 类型 不得为空或占位（路径=${pathCell || "(空)"}）`);
+            }
+            if (!pathCell) {
+              pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, r.line, "traceability-index 矩阵路径 不得为空");
+              continue;
+            }
+            const key = pathCell.toLowerCase();
+            const shard = shardByPath.get(key);
+            if (!shard) {
+              pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, r.line, `traceability-index 矩阵路径不存在或不是活动矩阵分片：${pathCell}`);
+            } else if (seenPaths.has(key)) {
+              pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, r.line, `traceability-index 矩阵路径 ${pathCell} 重复出现（前一行在第 ${seenPaths.get(key)} 行）`);
+            } else {
+              seenPaths.set(key, r.line);
+              const n = parseMatrixNonNegInt(featCountCell);
+              if (n === null) {
+                pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, r.line, `traceability-index 分片 ${pathCell} 的 特性数 必须为非负整数，实际=${featCountCell || "(空)"}`);
+              } else {
+                const actual = shardMainFeatCounts.get(key) || 0;
+                if (n !== actual) {
+                  pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, r.line, `traceability-index 分片 ${pathCell} 的 特性数 不符：实际=${n}，应为 ${actual}`);
+                }
+              }
+            }
+            if (!MATRIX_INDEX_STATUSES.includes(statusCell)) {
+              pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, r.line, `traceability-index 分片 ${pathCell} 的状态 非法：实际=${statusCell || "(空)"}，仅允许 ${MATRIX_INDEX_STATUSES.join("/")}`);
+            }
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(updatedCell)) {
+              pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, r.line, `traceability-index 分片 ${pathCell} 的 最近更新 必须为 YYYY-MM-DD 日期，实际=${updatedCell || "(空)"}`);
+            }
+          }
+          for (const s of shards) {
+            const key = s.relPath.replace(/\\/g, "/").toLowerCase();
+            if (!seenPaths.has(key)) {
+              pushOn("TRACE-ORPHAN-MATRIX", matrix.relPath, idxTable.startLine, `traceability-index 遗漏矩阵分片：${s.relPath}`);
+            }
+          }
+        }
+      }
+    }
+    for (const { doc, table } of mainRefs) {
+      const fi = colIndex(table.headers, "特性");
+      const tri = colAny(table.headers, ["测试报告"]);
+      const relI = colAny(table.headers, ["发布版本"]);
+      const stI = colAny(table.headers, ["状态"]);
+      for (const r of nonAllDashRows(table)) {
         const st = stI >= 0 ? (r.cells[stI] || "").trim() : "";
         const feats = fi >= 0 ? extractIds(r.cells[fi] || "", "FEAT") : [];
         if (feats.length === 0) continue;
@@ -24050,7 +24206,7 @@ function runTraceRules(ctx, opts = {}) {
         if (needsTr) {
           const trDocs = tri >= 0 ? resolveTrDocs(r.cells[tri] || "", ctx) : [];
           if (trDocs.length === 0) {
-            pushOn("TRACE-TR-RELEASE-STATE", matrix.relPath, r.line, `矩阵行状态为“${st}”，但“测试报告”列未匹配到任何 TR 文档：实际=${tri >= 0 ? r.cells[tri] : "(缺列)"}`);
+            pushOn("TRACE-TR-RELEASE-STATE", doc.relPath, r.line, `矩阵行状态为“${st}”，但“测试报告”列未匹配到任何 TR 文档：实际=${tri >= 0 ? r.cells[tri] : "(缺列)"}`);
           }
         }
         if (needsRel) {
@@ -24070,7 +24226,7 @@ function runTraceRules(ctx, opts = {}) {
               return false;
             });
             if (matching.length === 0) {
-              pushOn("TRACE-TR-RELEASE-STATE", matrix.relPath, r.line, `特性 ${featId} 标记上线/发布版本 ${relVal || "—"}，但未找到发布范围表包含该特性的 RELEASE 文档`);
+              pushOn("TRACE-TR-RELEASE-STATE", doc.relPath, r.line, `特性 ${featId} 标记上线/发布版本 ${relVal || "—"}，但未找到发布范围表包含该特性的 RELEASE 文档`);
             }
           }
         }
@@ -25402,14 +25558,494 @@ function runReadabilityRules(_ctx, docsToCheck) {
   return out;
 }
 
-// tools/gate/src/rules/lineage.ts
-var CHANGE_TYPES = ["沿用", "新增", "修改", "废止"];
-var ID_LIKE_RE = /(?<![A-Za-z0-9_-])((?:AC|FR|BR|GBR|IF|API)-[A-Za-z0-9-]+)(?![A-Za-z0-9_-])/g;
+// tools/gate/src/rules/references.ts
+var TOKEN_RE = /(?<![A-Za-z0-9-])((?:PRD|MOD|FEAT|FR|BR|GBR|AC|IF|MSG|TD|ADR|API|DB|UIUX|TASK|TP|TC|TR|BUG|CR|INC|SEC|REVIEW|ITER)-[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)(?![A-Za-z0-9-])/g;
+var RELEASE_RE = /(?<![A-Za-z0-9._-])(v\d+\.\d+(?:\.\d+)?)(?![A-Za-z0-9._-])/gi;
+var DOC_PATH_RE = /(docs\/[A-Za-z0-9_.\-\/]+?\.md)(?=$|[^A-Za-z0-9_.\-\/])/gi;
+var FM_SKIP_KEYS = /* @__PURE__ */ new Set([
+  "code",
+  "template_version",
+  "version",
+  "title",
+  "doc_type",
+  "变更来源",
+  "替代文档",
+  "原文档版本",
+  "被测版本",
+  "write_scope",
+  "doc_scope",
+  "allowed_commands",
+  "denied_actions",
+  "environment"
+]);
+var TABLE_SKIP_COL_RE = /(?:证据|说明|备注|依据|影响|结论|验证|自检|遗留|风险|日期|修改人|变更记录|建议|问题)/;
+function normRelPath(p) {
+  return String(p || "").replace(/\\/g, "/").replace(/^\.\//, "").trim().toLowerCase();
+}
 function cellText2(v) {
   return String(v ?? "").replace(/`/g, "").trim();
 }
+function addDocList(list3, doc) {
+  if (!list3.some((d) => normRelPath(d.relPath) === normRelPath(doc.relPath))) list3.push(doc);
+}
+function walkFrontmatterValues(value, visit2) {
+  if (typeof value === "string") {
+    visit2(value);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) walkFrontmatterValues(item, visit2);
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const v of Object.values(value)) walkFrontmatterValues(v, visit2);
+  }
+}
+function isSkippedColumn(header) {
+  const h = String(header || "").replace(/[（(].*$/, "").trim();
+  return TABLE_SKIP_COL_RE.test(h);
+}
+function extractTextRefs(text5) {
+  const s = String(text5 || "").replace(/`/g, "");
+  const tokens = /* @__PURE__ */ new Set();
+  const releases = /* @__PURE__ */ new Set();
+  const paths = /* @__PURE__ */ new Set();
+  for (const m of s.matchAll(TOKEN_RE)) {
+    const tok = m[1].replace(/[-,.;；、，)\]]+$/, "");
+    if (tok) tokens.add(tok);
+  }
+  for (const tok of expandRangeTokens(s)) {
+    if (/^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/i.test(tok)) tokens.add(tok);
+  }
+  for (const m of s.matchAll(RELEASE_RE)) releases.add(m[1]);
+  for (const m of s.matchAll(DOC_PATH_RE)) paths.add(normRelPath(m[1]));
+  return { tokens: Array.from(tokens), paths: Array.from(paths), releases: Array.from(releases) };
+}
+function extractDocPaths(text5) {
+  return extractTextRefs(text5).paths;
+}
+function getReferenceGraph(ctx) {
+  const cache = ctx.__referenceGraph;
+  if (cache) return cache;
+  const activeDocs = ctx.docs.filter((d) => d && d.type && d.spec && !d.unrecognized);
+  const activeByRel = /* @__PURE__ */ new Map();
+  for (const d of activeDocs) activeByRel.set(normRelPath(d.relPath), d);
+  const docCodeOwner = /* @__PURE__ */ new Map();
+  const defOwner = /* @__PURE__ */ new Map();
+  const pathOwner = /* @__PURE__ */ new Map();
+  const addCode = (code3, owner) => {
+    const k = String(code3 || "").trim().toUpperCase();
+    if (!k) return;
+    if (!docCodeOwner.has(k)) docCodeOwner.set(k, owner);
+  };
+  const addDef = (id, owner) => {
+    const k = String(id || "").trim().toUpperCase();
+    if (!k) return;
+    if (!defOwner.has(k)) defOwner.set(k, owner);
+  };
+  const addPath = (p, owner) => {
+    const k = normRelPath(p);
+    if (!k) return;
+    if (!pathOwner.has(k)) pathOwner.set(k, owner);
+  };
+  for (const d of activeDocs) {
+    if (d.code) addCode(d.code, d);
+    for (const def of extractStructuredDefs(d)) addDef(def.id, d);
+    addPath(d.relPath, d);
+  }
+  for (const [id, occs] of ctx.rowDefs.entries()) {
+    for (const occ of occs) {
+      if (occ.doc && occ.doc.type && !occ.doc.unrecognized) addDef(id, occ.doc);
+    }
+  }
+  for (const a of ctx.archivedDocs) {
+    if (!a || !a.type) continue;
+    const replacement = a.code ? activeDocs.find((d) => d.type === a.type && d.code === a.code) || null : null;
+    const owner = replacement || a;
+    if (a.code) addCode(a.code, owner);
+    for (const def of extractStructuredDefs(a)) addDef(def.id, owner);
+    addPath(a.relPath, owner);
+    addPath(originalRelPathOfArchived(a.relPath), owner);
+  }
+  const resolveToken = (token) => {
+    const k = String(token || "").trim().replace(/[-,.;；、，)\]]+$/, "").toUpperCase();
+    if (!k) return null;
+    return docCodeOwner.get(k) || defOwner.get(k) || null;
+  };
+  const resolvePath = (p) => {
+    const k = normRelPath(p);
+    if (!k) return null;
+    return pathOwner.get(k) || null;
+  };
+  const collectRefs = (raw, includeVersion) => {
+    const { tokens, paths, releases } = extractTextRefs(raw);
+    const out = [];
+    for (const tok of tokens) {
+      const target = resolveToken(tok);
+      if (target) out.push({ token: tok, kind: "id", target });
+    }
+    if (includeVersion) {
+      for (const rel of releases) {
+        const k = rel.trim().toUpperCase();
+        const target = docCodeOwner.get(k);
+        if (target && target.type === "RELEASE") out.push({ token: rel, kind: "release", target });
+      }
+    }
+    for (const p of paths) {
+      const target = resolvePath(p);
+      if (target) out.push({ token: p, kind: "path", target });
+    }
+    return out;
+  };
+  const resolveRefCell = (raw) => {
+    const out = [];
+    for (const r of collectRefs(raw, true)) addDocList(out, r.target);
+    return out;
+  };
+  const resolveDocumentRefCell = (raw) => {
+    const out = [];
+    const { tokens, paths, releases } = extractTextRefs(raw);
+    for (const tok of tokens) {
+      const target = docCodeOwner.get(tok.trim().toUpperCase());
+      if (target) addDocList(out, target);
+    }
+    for (const rel of releases) {
+      const target = docCodeOwner.get(rel.trim().toUpperCase());
+      if (target && target.type === "RELEASE") addDocList(out, target);
+    }
+    for (const p of paths) {
+      const target = resolvePath(p);
+      if (target) addDocList(out, target);
+    }
+    return out;
+  };
+  const refs = [];
+  const refsByDoc = /* @__PURE__ */ new Map();
+  const addRef = (doc, target, token, kind, source, line) => {
+    if (doc === target) return;
+    if (normRelPath(doc.relPath) === normRelPath(target.relPath)) return;
+    const ref = { doc, target, token, kind, source, line };
+    refs.push(ref);
+    if (!refsByDoc.has(doc)) refsByDoc.set(doc, []);
+    refsByDoc.get(doc).push(ref);
+  };
+  for (const d of activeDocs) {
+    if (d.type === "CR" || d.type === "REVIEW") continue;
+    const fm = d.frontmatter || {};
+    for (const [key, val] of Object.entries(fm)) {
+      if (FM_SKIP_KEYS.has(key)) continue;
+      const line = d.lineOfKey(key);
+      walkFrontmatterValues(val, (text5) => {
+        for (const r of collectRefs(text5, true)) addRef(d, r.target, r.token, r.kind, `frontmatter:${key}`, line);
+      });
+    }
+    for (const t of d.tables) {
+      for (const r of collectTableRefs(d, t)) {
+        addRef(d, r.target, r.token, r.kind, `table:${t.anchor || t.section || "table"}`, r.line);
+      }
+    }
+  }
+  const graph = {
+    activeDocs,
+    refs,
+    refsByDoc,
+    resolveRefCell,
+    resolveDocumentRefCell,
+    resolveToken,
+    resolvePath
+  };
+  ctx.__referenceGraph = graph;
+  return graph;
+  function collectTableRefs(doc, table) {
+    const out = [];
+    const cols = [];
+    for (let i = 0; i < table.headers.length; i++) {
+      const h = String(table.headers[i] || "").replace(/[（(].*$/, "").trim();
+      if (isSkippedColumn(h)) continue;
+      cols.push(i);
+    }
+    if (cols.length === 0) return out;
+    for (const r of table.rows) {
+      for (const ci of cols) {
+        const text5 = cellText2(r.cells[ci]);
+        if (!text5) continue;
+        for (const ref of collectRefs(text5, true)) {
+          out.push({ target: ref.target, token: ref.token, kind: ref.kind, line: r.line });
+        }
+      }
+    }
+    return out;
+  }
+}
+function refLabel(doc) {
+  return doc.code || doc.relPath;
+}
+
+// tools/gate/src/rules/cr-impact.ts
+var IMPACT_COLS = ["受影响文档", "关系", "处置", "依据与验证证据"];
+var IMPACT_RELATIONS = ["下游", "同级", "新增", "本CR修订"];
+var IMPACT_DISPOSITIONS = ["已同步", "新增", "活文档更新", "核对无需修改", "不适用"];
+var EVIDENCE_REQUIRED = /* @__PURE__ */ new Set(["活文档更新", "核对无需修改", "不适用"]);
+function cellText3(v) {
+  return String(v ?? "").replace(/`/g, "").trim();
+}
+function fieldString(v) {
+  if (Array.isArray(v)) return v.map((x) => String(x ?? "")).join(" ");
+  if (v === null || v === void 0) return "";
+  return String(v);
+}
 function isPlaceholderish(v) {
-  const s = cellText2(v);
+  const s = cellText3(v);
+  if (!s) return true;
+  if (/^[-—–/]+$/.test(s)) return true;
+  if (/^(?:无|待补充|待填写|待填|待定|TBD|TODO|FIXME|N\/A|NA|占位|占位符)$/i.test(s)) return true;
+  if (/<[^<>]*>/.test(s)) return true;
+  if (/_{2,}/.test(s)) return true;
+  if (/^待(?:补充|填写|填|定)/.test(s)) return true;
+  return false;
+}
+function isMeaningfulRow(cells) {
+  return cells.some((c) => {
+    const s = cellText3(c);
+    return Boolean(s) && !/^[-—–/]+$/.test(s);
+  });
+}
+function docKey(d) {
+  return String(d.relPath || "").replace(/\\/g, "/").toLowerCase();
+}
+function findImpactTable(doc) {
+  return doc.tables.find((t) => t.anchor === "change-impact") || doc.tables.find((t) => IMPACT_COLS.every((c) => colIndex(t.headers, c) >= 0)) || null;
+}
+function changeSourceTokens(doc) {
+  const raw = fieldString(doc.frontmatter?.["变更来源"]);
+  const out = /* @__PURE__ */ new Set();
+  for (const m of raw.matchAll(/CR-\d{8}-\d{3}/gi)) out.add(m[0].toUpperCase());
+  return Array.from(out);
+}
+function hasChangeSource(doc, crCode) {
+  return changeSourceTokens(doc).includes(crCode.toUpperCase());
+}
+function hasReplacement(doc) {
+  const v = doc.frontmatter?.["替代文档"];
+  return Object.prototype.hasOwnProperty.call(doc.frontmatter || {}, "替代文档") && !isPlaceholderish(fieldString(v));
+}
+function runCrImpactRules(ctx) {
+  const graph = getReferenceGraph(ctx);
+  const activeSet = new Set(graph.activeDocs);
+  const out = [];
+  const crDocs = graph.activeDocs.filter((d) => d.type === "CR" && d.code);
+  for (const cr of crDocs) {
+    const crCode = String(cr.code || "").trim();
+    if (!crCode) continue;
+    const changedDocs = graph.activeDocs.filter((d) => d.type !== "CR" && d.type !== "REVIEW" && hasChangeSource(d, crCode));
+    if (changedDocs.length === 0) continue;
+    const push2 = (line, msg) => out.push(finding("CR-IMPACT-SYNC", cr, line, msg));
+    const table = findImpactTable(cr);
+    if (!table) {
+      const hasAnchor = /<!--\s*table:change-impact\s*-->/.test(cr.raw);
+      push2(1, hasAnchor ? `change-impact 表缺少必需列或表格结构非法（需含 ${IMPACT_COLS.join("、")}）` : `CR ${crCode} 存在带 变更来源 的变更文档时，必须在 §2 影响 提供 change-impact 表（列：${IMPACT_COLS.join("、")}），逐项列出受影响下游/同级文档与处置证据`);
+      continue;
+    }
+    const missingCols = IMPACT_COLS.filter((c) => colIndex(table.headers, c) < 0);
+    if (missingCols.length > 0) {
+      push2(table.startLine, `change-impact 表缺少必需列：${missingCols.join("、")}（需含 ${IMPACT_COLS.join("、")}）`);
+      continue;
+    }
+    const iTarget = colIndex(table.headers, "受影响文档");
+    const iRel = colIndex(table.headers, "关系");
+    const iDisp = colIndex(table.headers, "处置");
+    const iEv = colIndex(table.headers, "依据与验证证据");
+    const rows = [];
+    const rowsByKey = /* @__PURE__ */ new Map();
+    for (const r of table.rows) {
+      if (!isMeaningfulRow(r.cells)) continue;
+      const targetRaw = cellText3(r.cells[iTarget]);
+      const relation = cellText3(r.cells[iRel]);
+      const disposal = cellText3(r.cells[iDisp]);
+      const evidence = cellText3(r.cells[iEv]);
+      if (isPlaceholderish(targetRaw)) push2(r.line, "change-impact 行 受影响文档 不得为空或占位（须写文档 code 或相对路径）");
+      if (!IMPACT_RELATIONS.includes(relation)) {
+        push2(r.line, `change-impact 行 关系 非法：实际=${relation || "(空)"}，仅允许 ${IMPACT_RELATIONS.join("/")}`);
+      }
+      if (!IMPACT_DISPOSITIONS.includes(disposal)) {
+        push2(r.line, `change-impact 行 处置 非法：实际=${disposal || "(空)"}，仅允许 ${IMPACT_DISPOSITIONS.join("/")}`);
+      }
+      if (EVIDENCE_REQUIRED.has(disposal) && isPlaceholderish(evidence)) {
+        push2(r.line, `change-impact 行 处置=${disposal} 必须在 依据与验证证据 写明非占位依据或验证证据（不得为空、横线、待填或占位）`);
+      }
+      const targets = targetRaw ? graph.resolveDocumentRefCell(targetRaw) : [];
+      if (targetRaw && targets.length === 0) {
+        push2(r.line, `change-impact 行 受影响文档 无法解析为活动文档 code/路径或合法归档/新增文档：实际=${targetRaw || "(空)"}（不得引用幽灵文档）`);
+      } else if (targets.length > 1) {
+        push2(r.line, `change-impact 行 受影响文档 必须恰好指向 1 个文档，实际解析为多个：${targets.map((t) => refLabel(t)).join("、")}`);
+      }
+      const target = targets.length === 1 ? targets[0] : null;
+      if (target) {
+        const active = activeSet.has(target);
+        const changed = active && hasChangeSource(target, crCode);
+        const replacement = hasReplacement(target);
+        if (disposal === "已同步") {
+          if (!active || !changed) {
+            push2(r.line, `change-impact 行 处置=已同步 要求 ${refLabel(target)} 是活动文档且 frontmatter 变更来源 含 ${crCode}（实际${active ? "缺少变更来源或指向未更新文档" : "指向归档/非活动文档"}）`);
+          }
+        } else if (disposal === "新增") {
+          if (!active || !changed || replacement) {
+            push2(r.line, `change-impact 行 处置=新增 只能用于本 CR 新增文档（活动文档且 frontmatter 变更来源 含 ${crCode} 且无 替代文档）：实际=${refLabel(target)}`);
+          }
+        } else if (disposal === "活文档更新") {
+          if (!active || target.type !== "TASKLIST") {
+            push2(r.line, `change-impact 行 处置=活文档更新 仅允许活动 TASKLIST 活文档（实际=${active ? target.type || "未知" : "归档/非活动文档"}：${refLabel(target)}）`);
+          }
+        }
+      }
+      const row = {
+        line: r.line,
+        targetRaw,
+        relation,
+        disposal,
+        evidence,
+        target,
+        targetKey: target ? docKey(target) : ""
+      };
+      rows.push(row);
+      if (target) {
+        const key = docKey(target);
+        if (!rowsByKey.has(key)) rowsByKey.set(key, []);
+        rowsByKey.get(key).push(row);
+      }
+    }
+    if (rows.length === 0) {
+      push2(table.startLine, `CR ${crCode} 的 change-impact 表为空：本 CR 存在变更文档，必须至少列出变更文档与受影响依赖方`);
+      continue;
+    }
+    for (const d of changedDocs) {
+      const key = docKey(d);
+      const docRows = rowsByKey.get(key) || [];
+      const expected = hasReplacement(d) ? "已同步" : "新增";
+      if (docRows.length === 0) {
+        push2(table.startLine, `CR ${crCode} 的 change-impact 表遗漏本 CR 变更文档 ${refLabel(d)}（${d.type}，${d.relPath}）；须增加一行并写 处置=${expected}`);
+      } else if (!docRows.some((r) => r.disposal === expected)) {
+        push2(docRows[0].line, `CR ${crCode} 的变更文档 ${refLabel(d)} 在 change-impact 表中的处置应为 ${expected}（实际=${docRows.map((r) => r.disposal || "(空)").join("/")}）`);
+      }
+    }
+    const changedKeys = new Set(changedDocs.map(docKey));
+    const deps = [];
+    for (const ref of graph.refs) {
+      if (!ref.doc || !ref.target) continue;
+      if (ref.doc.type === "CR" || ref.doc.type === "REVIEW") continue;
+      if (!changedKeys.has(docKey(ref.target))) continue;
+      if (!deps.includes(ref.doc)) deps.push(ref.doc);
+    }
+    for (const dep of deps) {
+      const key = docKey(dep);
+      const docRows = rowsByKey.get(key) || [];
+      if (docRows.length === 0) {
+        const hint = dep.type === "TASKLIST" ? `活文档更新（仅 TASKLIST，须写更新证据）或 核对无需修改/不适用（须写依据）` : `已同步（若本 CR 已同步更新该文档且 frontmatter 变更来源 含 ${crCode}）或 核对无需修改/不适用（须写依据）`;
+        push2(table.startLine, `CR ${crCode} 的 change-impact 表遗漏受影响依赖方 ${refLabel(dep)}（${dep.type}，${dep.relPath}）；请补充一行并选择 处置=${hint}`);
+      }
+    }
+  }
+  return out;
+}
+
+// tools/gate/src/rules/direction.ts
+var ALLOWED_UPSTREAM = {
+  PRD: [],
+  MOD: ["PRD"],
+  FEAT: ["PRD", "MOD", "FEAT"],
+  TD: ["PRD", "MOD", "FEAT"],
+  ADR: ["TD", "FEAT", "MOD", "PRD"],
+  API: ["TD", "FEAT", "MOD", "PRD"],
+  DB: ["TD", "FEAT", "MOD", "PRD"],
+  UIUX: ["TD", "API", "FEAT", "MOD", "PRD"],
+  TASK: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX"],
+  TP: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK"],
+  TC: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TP"],
+  TR: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TP", "TC", "TASK", "DELIVERY", "BUG"],
+  BUG: ["PRD", "MOD", "FEAT", "TD", "API", "DB", "UIUX", "TP", "TC", "TASK", "TR"],
+  DELIVERY: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK"],
+  ITER: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK", "TP", "TC", "TR", "DELIVERY"],
+  RELEASE: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK", "TP", "TC", "TR", "DELIVERY", "BUG", "ITER"],
+  RUNBOOK: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK", "TR", "RELEASE"],
+  INCIDENT: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK", "TR", "RELEASE", "RUNBOOK", "SECURITY"],
+  SECURITY: ["PRD", "MOD", "FEAT", "TD", "ADR", "API", "DB", "UIUX", "TASK", "TR", "RELEASE", "RUNBOOK", "INCIDENT"]
+};
+var EXEMPT_TYPES = /* @__PURE__ */ new Set(["CR", "REVIEW", "TASKLIST"]);
+var TASK_ALLOWED = new Set(ALLOWED_UPSTREAM.TASK);
+function runTraceDirectionRules(ctx) {
+  const graph = getReferenceGraph(ctx);
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  const push2 = (src, line, message) => {
+    const key = `${src.relPath}|${line}|${message}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(finding("TRACE-DIRECTION", src, line, message));
+  };
+  for (const ref of graph.refs) {
+    const src = ref.doc;
+    const tgt = ref.target;
+    if (!src.type || !tgt.type) continue;
+    if (EXEMPT_TYPES.has(src.type)) continue;
+    if (src.type === "PRD" && tgt.type === "MOD") continue;
+    if (src.type === "TASK" && tgt.type === "TASK" && ref.source === "frontmatter:blocked_by") continue;
+    const allowed = ALLOWED_UPSTREAM[src.type];
+    if (!allowed) continue;
+    if (allowed.includes(tgt.type)) continue;
+    if (src.type === "TASK") {
+      push2(
+        src,
+        ref.line,
+        `引用方向非法：TASK ${refLabel(src)} → ${tgt.type} ${refLabel(tgt)}（来源=${ref.source}）；下游测试/发布/记录文档不得作为 TASK 上游切片（TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX），测试口径请引用 FEAT 的 FR/AC，避免测试结果更新反向污染任务包`
+      );
+    } else {
+      push2(
+        src,
+        ref.line,
+        `引用方向非法：${src.type} ${refLabel(src)} → ${tgt.type} ${refLabel(tgt)}（来源=${ref.source}）；${src.type} 允许的上游类型为 [${allowed.join("/") || "无"}]，不得引用下游/执行/记录文档`
+      );
+    }
+  }
+  for (const doc of graph.activeDocs) {
+    if (doc.type !== "TASK") continue;
+    const refTable = doc.tables.find((t) => t.anchor === "task-refs") || doc.tables.find((t) => colIndex(t.headers, "引用的文档") >= 0 && colIndex(t.headers, "定位") >= 0);
+    if (!refTable) continue;
+    const cols = [colIndex(refTable.headers, "引用的文档"), colIndex(refTable.headers, "定位")].filter((i) => i >= 0);
+    for (const row of refTable.rows) {
+      if (!row.cells.some((c) => c.trim() && c.trim() !== "—")) continue;
+      for (const ci of cols) {
+        const raw = String(row.cells[ci] || "").replace(/`/g, "");
+        if (!raw.trim()) continue;
+        for (const p of extractDocPaths(raw)) {
+          const owner = graph.resolvePath(p);
+          if (!owner) {
+            push2(
+              doc,
+              row.line,
+              `引用方向非法：TASK ${refLabel(doc)} §2 task-refs 引用了非受管或无法解析的文档路径 ${p}；TASK 上游仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX（测试口径请引用 FEAT 的 FR/AC，不得引用 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER）`
+            );
+          } else if (owner.type && !TASK_ALLOWED.has(owner.type)) {
+            push2(
+              doc,
+              row.line,
+              `引用方向非法：TASK ${refLabel(doc)} §2 task-refs 引用 ${owner.type} ${refLabel(owner)}（路径=${p}）；下游测试/发布/记录文档不得作为 TASK 上游切片，测试口径请引用 FEAT 的 FR/AC，避免测试结果更新反向污染任务包`
+            );
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// tools/gate/src/rules/lineage.ts
+var CHANGE_TYPES = ["沿用", "新增", "修改", "废止"];
+var ID_LIKE_RE = /(?<![A-Za-z0-9_-])((?:AC|FR|BR|GBR|IF|API)-[A-Za-z0-9-]+)(?![A-Za-z0-9_-])/g;
+function cellText4(v) {
+  return String(v ?? "").replace(/`/g, "").trim();
+}
+function isPlaceholderish2(v) {
+  const s = cellText4(v);
   if (!s) return true;
   if (/^[-—–/]+$/.test(s)) return true;
   if (/^(?:无|待补充|待填写|待填|待定|TBD|TODO|FIXME|N\/A|NA|占位|占位符)$/i.test(s)) return true;
@@ -25419,9 +26055,9 @@ function isPlaceholderish(v) {
   return false;
 }
 function normPath(v) {
-  return cellText2(v).replace(/\\/g, "/").replace(/^\.\//, "").trim();
+  return cellText4(v).replace(/\\/g, "/").replace(/^\.\//, "").trim();
 }
-function fieldString(v) {
+function fieldString2(v) {
   if (Array.isArray(v)) return v.map((x) => String(x ?? "")).join(" ");
   if (v === null || v === void 0) return "";
   return String(v);
@@ -25430,7 +26066,7 @@ function escapeRegExp2(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 function mentionedIds(cell, ids) {
-  const s = cellText2(cell);
+  const s = cellText4(cell);
   const out = /* @__PURE__ */ new Set();
   if (!s) return out;
   for (const id of ids) {
@@ -25441,7 +26077,7 @@ function mentionedIds(cell, ids) {
   return out;
 }
 function extractLooseIdTokens(cell) {
-  const s = cellText2(cell);
+  const s = cellText4(cell);
   const out = /* @__PURE__ */ new Set();
   for (const m of s.matchAll(ID_LIKE_RE)) {
     out.add(m[1].replace(/[-,.;；、，)\]]+$/, ""));
@@ -25465,9 +26101,9 @@ function crExists(ctx, crId) {
 function findChangeMapTable(doc) {
   return doc.tables.find((t) => t.anchor === "change-map") || doc.tables.find((t) => ["编号/对象", "原归属版本", "变更类型", "说明"].every((c) => colIndex(t.headers, c) >= 0)) || null;
 }
-function isMeaningfulRow(cells) {
+function isMeaningfulRow2(cells) {
   return cells.some((c) => {
-    const s = cellText2(c);
+    const s = cellText4(c);
     return Boolean(s) && !/^[-—–/]+$/.test(s);
   });
 }
@@ -25475,8 +26111,8 @@ function validateChangeSourceField(d, ctx, out) {
   if (d.type === "CR") return;
   if (!Object.prototype.hasOwnProperty.call(d.frontmatter, "变更来源")) return;
   const line = d.lineOfKey("变更来源");
-  const raw = fieldString(d.frontmatter["变更来源"]).trim();
-  if (!raw || isPlaceholderish(raw)) {
+  const raw = fieldString2(d.frontmatter["变更来源"]).trim();
+  if (!raw || isPlaceholderish2(raw)) {
     out.push(finding("LINEAGE-ARCHIVE-TRACE", d, line, "frontmatter 变更来源 为空或占位：必须至少包含 1 个合法且存在的活动 CR 文档编号（如 CR-20261223-001）"));
     return;
   }
@@ -25520,28 +26156,28 @@ function validateChangeMap(d, ctx, archivedDoc, out) {
   const oldIds = new Set(oldDefs.map((x) => x.id));
   const allIds = /* @__PURE__ */ new Set([...newIds, ...oldIds]);
   const structuredMode = newDefs.length > 0 || oldDefs.length > 0;
-  const meaningfulRows = table.rows.filter((r) => isMeaningfulRow(r.cells));
+  const meaningfulRows = table.rows.filter((r) => isMeaningfulRow2(r.cells));
   if (!structuredMode && meaningfulRows.length === 0) {
     out.push(finding("LINEAGE-ARCHIVE-TRACE", d, table.startLine, "change-map 变更标注表为空：无结构化定义项的文档类型（如 UIUX/ADR/TASK）也必须至少填写 1 行，对象可为章节/页面/模块等可读标识并写明原归属版本、变更类型与说明"));
     return;
   }
   const rowInfos = [];
   for (const r of meaningfulRows) {
-    const objRaw = oi >= 0 ? cellText2(r.cells[oi]) : "";
-    const verRaw = vi >= 0 ? cellText2(r.cells[vi]) : "";
-    const typeRaw = ti >= 0 ? cellText2(r.cells[ti]) : "";
-    const oldRaw = ri >= 0 ? cellText2(r.cells[ri]) : "";
-    const noteRaw = ni >= 0 ? cellText2(r.cells[ni]) : "";
+    const objRaw = oi >= 0 ? cellText4(r.cells[oi]) : "";
+    const verRaw = vi >= 0 ? cellText4(r.cells[vi]) : "";
+    const typeRaw = ti >= 0 ? cellText4(r.cells[ti]) : "";
+    const oldRaw = ri >= 0 ? cellText4(r.cells[ri]) : "";
+    const noteRaw = ni >= 0 ? cellText4(r.cells[ni]) : "";
     let ok3 = true;
     const rowErr = (msg) => {
       ok3 = false;
       out.push(finding("LINEAGE-ARCHIVE-TRACE", d, r.line, msg));
     };
-    if (isPlaceholderish(objRaw)) rowErr("change-map 行缺少 编号/对象（不得为空、横线或占位）");
+    if (isPlaceholderish2(objRaw)) rowErr("change-map 行缺少 编号/对象（不得为空、横线或占位）");
     if (!CHANGE_TYPES.includes(typeRaw)) rowErr(`change-map 行 变更类型 非法：实际=${typeRaw || "(空)"}，仅允许 沿用/新增/修改/废止`);
-    if (isPlaceholderish(verRaw)) rowErr(`change-map 行 原归属版本 不得为占位：须写明旧版本/旧文档归属，实际=${verRaw || "(空)"}`);
-    if (isPlaceholderish(noteRaw)) rowErr("change-map 行 说明 不得为空或占位，须说明沿用/新增/修改/废止的具体内容");
-    if (typeRaw === "修改" && isPlaceholderish(oldRaw)) rowErr("change-map 修改 行必须在 原编号/对象 写明旧文档中的编号/对象");
+    if (isPlaceholderish2(verRaw)) rowErr(`change-map 行 原归属版本 不得为占位：须写明旧版本/旧文档归属，实际=${verRaw || "(空)"}`);
+    if (isPlaceholderish2(noteRaw)) rowErr("change-map 行 说明 不得为空或占位，须说明沿用/新增/修改/废止的具体内容");
+    if (typeRaw === "修改" && isPlaceholderish2(oldRaw)) rowErr("change-map 修改 行必须在 原编号/对象 写明旧文档中的编号/对象");
     const objMentionedNew = mentionedIds(objRaw, newIds);
     const objMentionedOld = mentionedIds(objRaw, oldIds);
     const oldRefMentionedOld = mentionedIds(oldRaw, oldIds);
@@ -25623,16 +26259,16 @@ function validateSubstitution(d, ctx, out) {
   }
   const archivedDoc = ctx.archivedDocs.find((a) => a.relPath.replace(/\\/g, "/").toLowerCase() === subPath.toLowerCase());
   const versionRaw = String(d.frontmatter.version ?? d.version ?? "").trim();
-  const origVersionRaw = fieldString(d.frontmatter["原文档版本"]).trim();
+  const origVersionRaw = fieldString2(d.frontmatter["原文档版本"]).trim();
   if (!versionRaw) {
     out.push(finding("LINEAGE-ARCHIVE-TRACE", d, d.lineOfKey("version"), "替代版本 frontmatter 必须包含非空 version（如 v2.0）且不同于原文档版本"));
   }
-  if (isPlaceholderish(origVersionRaw)) {
+  if (isPlaceholderish2(origVersionRaw)) {
     out.push(finding("LINEAGE-ARCHIVE-TRACE", d, d.lineOfKey("原文档版本"), "替代版本 frontmatter 必须包含非空的 原文档版本（如 v1.0）"));
   } else if (versionRaw && versionRaw === origVersionRaw) {
     out.push(finding("LINEAGE-ARCHIVE-TRACE", d, d.lineOfKey("version"), `替代版本 version 必须不同于 原文档版本（当前同为 ${versionRaw}），请递增版本号`));
   }
-  if (!Object.prototype.hasOwnProperty.call(d.frontmatter, "变更来源") || isPlaceholderish(fieldString(d.frontmatter["变更来源"]))) {
+  if (!Object.prototype.hasOwnProperty.call(d.frontmatter, "变更来源") || isPlaceholderish2(fieldString2(d.frontmatter["变更来源"]))) {
     out.push(finding("LINEAGE-ARCHIVE-TRACE", d, d.lineOfKey("变更来源"), "替代版本 frontmatter 必须包含 变更来源 且引用至少 1 个存在活动 CR 文档编号（CR-YYYYMMDD-NNN）"));
   }
   if (!archivedDoc) {
@@ -25665,6 +26301,8 @@ function runLineageRules(ctx, docsToCheck) {
     validateChangeSourceField(d, ctx, out);
     validateSubstitution(d, ctx, out);
   }
+  out.push(...runCrImpactRules(ctx));
+  out.push(...runTraceDirectionRules(ctx));
   return out;
 }
 
@@ -25672,9 +26310,13 @@ function runLineageRules(ctx, docsToCheck) {
 var DEV_STATUSES = ["未开始", "开发中", "开发完成", "阻塞", "不适用"];
 var TEST_STATUSES = ["未测试", "测试中", "测试通过", "测试失败", "阻塞", "不适用"];
 var FEAT_STATUSES = ["未开始", "开发中", "待测试", "测试中", "已完成", "阻塞"];
+var TASKLIST_MODES = ["明细", "总览"];
+var OVERVIEW_STATUSES = ["未开始", "进行中", "已完成", "阻塞"];
 var PROGRESS_COLS = ["模块", "特性", "FR 数", "AC 总数", "开发完成 AC 数", "测试通过 AC 数", "特性状态", "最近更新"];
 var CHECKLIST_COLS = ["模块", "特性", "功能需求", "验收标准", "开发任务", "开发状态", "测试用例", "测试状态", "证据"];
 var INDEX_COLS = ["任务包", "交付说明/提交", "覆盖 AC", "对应 FR", "对应特性", "对应模块", "证据"];
+var OVERVIEW_INDEX_COLS = ["清单范围", "清单路径", "类型", "特性数", "AC 总数", "开发完成 AC 数", "测试通过 AC 数", "状态", "最近更新"];
+var ROOT_TASKLIST_REL = "docs/tasks/task-list.md";
 function cleanCell(raw) {
   return String(raw ?? "").replace(/`/g, "").trim();
 }
@@ -25720,6 +26362,7 @@ function buildModel(ctx) {
     acs: /* @__PURE__ */ new Map(),
     modCodes: /* @__PURE__ */ new Set(),
     taskCodes: /* @__PURE__ */ new Set(),
+    taskFeat: /* @__PURE__ */ new Map(),
     deliveryTasks: /* @__PURE__ */ new Map(),
     tcMap: /* @__PURE__ */ new Map(),
     hasTr: false,
@@ -25728,7 +26371,11 @@ function buildModel(ctx) {
   for (const d of ctx.docs) {
     if (!d || d.unrecognized) continue;
     if (d.type === "MOD" && d.code) model.modCodes.add(d.code);
-    if (d.type === "TASK" && d.code) model.taskCodes.add(d.code);
+    if (d.type === "TASK" && d.code) {
+      model.taskCodes.add(d.code);
+      const featOfTask = extractIds(String(d.frontmatter?.["所属特性"] ?? d.fields?.["所属特性"] ?? ""), "FEAT")[0] || "";
+      if (featOfTask) model.taskFeat.set(d.code, featOfTask);
+    }
     if (d.type === "TR") model.hasTr = true;
     if (d.type === "TASKLIST") model.tasklists.push(d);
     if (d.type === "DELIVERY") {
@@ -25901,7 +26548,110 @@ function setEq(a, b) {
 function setList(s) {
   return Array.from(s).sort().join("、") || "（空）";
 }
-function validateTasklistDoc(doc, model, out) {
+function normalizePathCell(v) {
+  return cleanCell(v).replace(/\\/g, "/").replace(/^\.\//, "").trim();
+}
+function modeOfTasklist(doc) {
+  const raw = doc.frontmatter?.["清单模式"] ?? doc.fields?.["清单模式"] ?? "";
+  return cleanCell(raw);
+}
+function isRootTasklistDoc(doc) {
+  return doc.relPath.replace(/\\/g, "/").toLowerCase() === ROOT_TASKLIST_REL;
+}
+function resolveTasklistScopes(ctx) {
+  const tasklists = ctx.docs.filter((d) => d && d.type === "TASKLIST" && !d.unrecognized).sort((a, b) => a.relPath.localeCompare(b.relPath, "en"));
+  const root2 = tasklists.find(isRootTasklistDoc) || null;
+  const overview = root2 && modeOfTasklist(root2) === "总览" ? root2 : null;
+  const detailDocs = overview ? tasklists.filter((d) => d !== overview) : tasklists;
+  return { tasklists, root: root2, overview, detailDocs };
+}
+function parseOverviewIndexRows(table) {
+  const c = (r, name) => {
+    const i = colIndex(table.headers, name);
+    return i >= 0 ? cleanCell(r.cells[i]) : "";
+  };
+  return table.rows.filter((r) => isMeaningfulCells(r.cells)).map((r) => ({
+    line: r.line,
+    scopeCell: c(r, "清单范围"),
+    pathCell: normalizePathCell(c(r, "清单路径")),
+    typeCell: c(r, "类型"),
+    featCountCell: c(r, "特性数"),
+    acTotalCell: c(r, "AC 总数"),
+    devDoneCell: c(r, "开发完成 AC 数"),
+    testPassedCell: c(r, "测试通过 AC 数"),
+    statusCell: c(r, "状态"),
+    updatedCell: c(r, "最近更新")
+  }));
+}
+function computeShardStats(doc) {
+  const progressTable = findTable(doc, "task-progress", PROGRESS_COLS);
+  const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
+  const featIds = /* @__PURE__ */ new Set();
+  if (progressTable) {
+    for (const row of parseProgressRows(progressTable)) {
+      for (const f of row.featTokens.valid) featIds.add(f);
+    }
+  }
+  const acIds = /* @__PURE__ */ new Set();
+  let devDone = 0;
+  let testPassed = 0;
+  if (checklistTable) {
+    for (const row of parseChecklistRows(checklistTable)) {
+      for (const ac of row.acTokens.valid) acIds.add(ac);
+      if (row.devStatus === "开发完成") devDone++;
+      if (row.testStatus === "测试通过") testPassed++;
+    }
+  }
+  return { featCount: featIds.size, acTotal: acIds.size, devDone, testPassed };
+}
+function shardScopeOf(doc, model) {
+  const progressTable = findTable(doc, "task-progress", PROGRESS_COLS);
+  const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
+  const feats = /* @__PURE__ */ new Set();
+  const tasks = /* @__PURE__ */ new Set();
+  if (progressTable) {
+    for (const row of parseProgressRows(progressTable)) {
+      for (const f of row.featTokens.valid) feats.add(f);
+    }
+  }
+  if (checklistTable) {
+    for (const row of parseChecklistRows(checklistTable)) {
+      for (const f of row.featTokens.valid) feats.add(f);
+      for (const t of row.devTokens.valid) if (model.taskCodes.has(t)) tasks.add(t);
+    }
+  }
+  for (const [taskCode, featCode] of model.taskFeat.entries()) {
+    if (feats.has(featCode)) tasks.add(taskCode);
+  }
+  return { feats, tasks };
+}
+function shardCoverageOf(doc) {
+  const progressTable = findTable(doc, "task-progress", PROGRESS_COLS);
+  const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
+  const indexTable = findTable(doc, "task-index", INDEX_COLS);
+  const feats = /* @__PURE__ */ new Set();
+  const acs = /* @__PURE__ */ new Set();
+  const tasks = /* @__PURE__ */ new Set();
+  if (progressTable) {
+    for (const row of parseProgressRows(progressTable)) {
+      for (const f of row.featTokens.valid) feats.add(f);
+    }
+  }
+  if (checklistTable) {
+    for (const row of parseChecklistRows(checklistTable)) {
+      for (const f of row.featTokens.valid) feats.add(f);
+      for (const ac of row.acTokens.valid) acs.add(ac);
+      for (const t of row.devTokens.valid) tasks.add(t);
+    }
+  }
+  if (indexTable) {
+    for (const row of parseIndexRows(indexTable)) {
+      for (const t of row.taskTokens.valid) tasks.add(t);
+    }
+  }
+  return { feats, acs, tasks };
+}
+function validateTasklistDoc(doc, model, out, scope) {
   const push2 = (line, msg) => out.push(finding("TASKLIST-CONSISTENCY", doc, line, msg));
   const state = {
     checklistEntries: [],
@@ -26093,7 +26843,8 @@ function validateTasklistDoc(doc, model, out) {
       }
     }
     const missingAcs = [];
-    for (const feat of model.feats.values()) {
+    const expectedFeatList = scope ? Array.from(scope.feats).map((f) => model.feats.get(f)).filter((x) => Boolean(x)) : Array.from(model.feats.values());
+    for (const feat of expectedFeatList) {
       for (const ac of feat.acIds) {
         if (!state.checklistByAc.has(ac)) missingAcs.push(ac);
       }
@@ -26167,7 +26918,8 @@ function validateTasklistDoc(doc, model, out) {
         }
       }
     }
-    const missingFeats = Array.from(model.feats.keys()).filter((f) => !state.progressByFeat.has(f));
+    const expectedFeatKeys = scope ? Array.from(scope.feats).filter((f) => model.feats.has(f)) : Array.from(model.feats.keys());
+    const missingFeats = expectedFeatKeys.filter((f) => !state.progressByFeat.has(f));
     if (missingFeats.length > 0) {
       push2(progressTable.startLine, `task-progress 缺少活动特性行：${missingFeats.join("、")}`);
     }
@@ -26241,7 +26993,8 @@ function validateTasklistDoc(doc, model, out) {
         }
       }
     }
-    for (const task of Array.from(model.taskCodes).sort()) {
+    const expectedTaskCodes = scope ? Array.from(scope.tasks).filter((t) => model.taskCodes.has(t)) : Array.from(model.taskCodes);
+    for (const task of expectedTaskCodes.sort()) {
       const idx = state.indexByTask.get(task);
       if (!idx) {
         push2(indexTable.startLine, `task-index 缺少活动 TASK 行：${task}`);
@@ -26274,68 +27027,251 @@ function validateTasklistDoc(doc, model, out) {
     }
   }
 }
+function validateOverviewDoc(doc, shards, _model, out) {
+  const push2 = (line, msg) => out.push(finding("TASKLIST-CONSISTENCY", doc, line, msg));
+  const progressTable = findTable(doc, "task-progress", PROGRESS_COLS);
+  const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
+  const taskIndexTable = findTable(doc, "task-index", INDEX_COLS);
+  if (!progressTable) push2(1, "总览模式缺少 task-progress 表（第 2 节 进度总览，可为空表）");
+  if (!checklistTable) push2(1, "总览模式缺少 task-checklist 表（第 3 节 需求开发与测试清单，可为空表）");
+  if (!taskIndexTable) push2(1, "总览模式缺少 task-index 表（第 4 节 任务执行索引，可为空表）");
+  if (progressTable && parseProgressRows(progressTable).length > 0) {
+    push2(progressTable.startLine, "总览模式根清单 task-progress 必须为空表（进度明细由明细分片承载，不得错把总览当明细）");
+  }
+  if (checklistTable && parseChecklistRows(checklistTable).length > 0) {
+    push2(checklistTable.startLine, "总览模式根清单 task-checklist 必须为空表（AC 明细由明细分片承载，不得错把总览当明细）");
+  }
+  if (taskIndexTable && parseIndexRows(taskIndexTable).length > 0) {
+    push2(taskIndexTable.startLine, "总览模式根清单 task-index 必须为空表（任务索引由明细分片承载，不得错把总览当明细）");
+  }
+  const indexTable = doc.tables.find((t) => t.anchor === "task-list-index") || null;
+  if (!indexTable) {
+    push2(1, `总览模式缺少明细分片索引表（须在 §2 增加 <!-- table:task-list-index -->，列：${OVERVIEW_INDEX_COLS.join("、")}）`);
+    return;
+  }
+  const missCols = missingTableCols(indexTable, OVERVIEW_INDEX_COLS);
+  if (missCols.length > 0) {
+    push2(indexTable.startLine, `task-list-index 表缺少必需列：${missCols.join("、")}`);
+    return;
+  }
+  if (shards.length === 0) {
+    push2(indexTable.startLine, "总览模式根清单没有任何明细分片：须在 docs/tasks 下域/服务目录创建 task-list.md 或 task-list-<scope>.md 并列入 task-list-index");
+  }
+  const shardByPath = /* @__PURE__ */ new Map();
+  for (const s of shards) shardByPath.set(s.relPath.replace(/\\/g, "/").toLowerCase(), s);
+  const seenPaths = /* @__PURE__ */ new Map();
+  for (const row of parseOverviewIndexRows(indexTable)) {
+    if (isTasklistPlaceholder(row.scopeCell)) push2(row.line, "task-list-index 清单范围 不得为空或占位");
+    if (isTasklistPlaceholder(row.typeCell)) push2(row.line, `task-list-index 类型 不得为空或占位（路径=${row.pathCell || "(空)"}）`);
+    if (!row.pathCell) {
+      push2(row.line, "task-list-index 清单路径 不得为空");
+      continue;
+    }
+    const key = row.pathCell.toLowerCase();
+    const shard = shardByPath.get(key);
+    if (!shard) {
+      push2(row.line, `task-list-index 清单路径不存在或不是活动明细分片：${row.pathCell}`);
+      continue;
+    }
+    if (seenPaths.has(key)) {
+      push2(row.line, `task-list-index 清单路径 ${row.pathCell} 重复出现（前一行在第 ${seenPaths.get(key)} 行）`);
+      continue;
+    }
+    seenPaths.set(key, row.line);
+    const stats = computeShardStats(shard);
+    const checkCount = (cell, label, expected) => {
+      const n = parseNonNegInt(cell);
+      if (n === null) push2(row.line, `task-list-index 分片 ${row.pathCell} 的 ${label} 必须为非负整数，实际=${cell || "(空)"}`);
+      else if (n !== expected) push2(row.line, `task-list-index 分片 ${row.pathCell} 的 ${label} 不符：实际=${n}，应为 ${expected}`);
+    };
+    checkCount(row.featCountCell, "特性数", stats.featCount);
+    checkCount(row.acTotalCell, "AC 总数", stats.acTotal);
+    checkCount(row.devDoneCell, "开发完成 AC 数", stats.devDone);
+    checkCount(row.testPassedCell, "测试通过 AC 数", stats.testPassed);
+    if (!OVERVIEW_STATUSES.includes(row.statusCell)) {
+      push2(row.line, `task-list-index 分片 ${row.pathCell} 的状态 非法：实际=${row.statusCell || "(空)"}，仅允许 ${OVERVIEW_STATUSES.join("/")}`);
+    } else {
+      const allDone = stats.devDone === stats.acTotal;
+      const allTested = stats.testPassed === stats.acTotal;
+      const noneStarted = stats.devDone === 0 && stats.testPassed === 0;
+      if (row.statusCell === "未开始" && !noneStarted) {
+        push2(row.line, `task-list-index 分片 ${row.pathCell} 状态=未开始 但存在开发完成/测试通过计数（devDone=${stats.devDone}，testPassed=${stats.testPassed}）`);
+      } else if (row.statusCell === "已完成" && !(allDone && allTested)) {
+        push2(row.line, `task-list-index 分片 ${row.pathCell} 状态=已完成 但计数未全部完成（acTotal=${stats.acTotal}，devDone=${stats.devDone}，testPassed=${stats.testPassed}）`);
+      } else if (row.statusCell === "进行中" && (noneStarted || allDone && allTested)) {
+        push2(row.line, `task-list-index 分片 ${row.pathCell} 状态=进行中 与计数不符（devDone=${stats.devDone}，testPassed=${stats.testPassed}，acTotal=${stats.acTotal}）`);
+      }
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(row.updatedCell)) {
+      push2(row.line, `task-list-index 分片 ${row.pathCell} 的 最近更新 必须为 YYYY-MM-DD 日期，实际=${row.updatedCell || "(空)"}`);
+    }
+  }
+  for (const shard of shards) {
+    const key = shard.relPath.replace(/\\/g, "/").toLowerCase();
+    if (!seenPaths.has(key)) {
+      push2(indexTable.startLine, `task-list-index 遗漏明细分片：${shard.relPath}`);
+    }
+  }
+}
+function validateShardCoverage(overview, shards, model, out) {
+  const pushRoot = (msg) => out.push(finding("TASKLIST-CONSISTENCY", overview, 1, msg));
+  const seenFeat = /* @__PURE__ */ new Map();
+  const seenAc = /* @__PURE__ */ new Map();
+  const seenTask = /* @__PURE__ */ new Map();
+  const allFeats = /* @__PURE__ */ new Set();
+  const allAcs = /* @__PURE__ */ new Set();
+  const allTasks = /* @__PURE__ */ new Set();
+  for (const shard of shards) {
+    const cov = shardCoverageOf(shard);
+    for (const f of cov.feats) {
+      allFeats.add(f);
+      const prev = seenFeat.get(f);
+      if (prev && prev !== shard) {
+        out.push(finding("TASKLIST-CONSISTENCY", shard, 1, `跨分片重复 FEAT ${f}（已在 ${prev.relPath} 出现）；同一 FEAT 的全部 AC 只能归属一个明细分片`));
+      } else if (!prev) {
+        seenFeat.set(f, shard);
+      }
+    }
+    for (const ac of cov.acs) {
+      allAcs.add(ac);
+      const prev = seenAc.get(ac);
+      if (prev && prev !== shard) {
+        out.push(finding("TASKLIST-CONSISTENCY", shard, 1, `跨分片重复 AC ${ac}（已在 ${prev.relPath} 出现）；同一 FEAT 的全部 AC 必须在同一分片`));
+      } else if (!prev) {
+        seenAc.set(ac, shard);
+      }
+    }
+    for (const t of cov.tasks) {
+      allTasks.add(t);
+      const prev = seenTask.get(t);
+      if (prev && prev !== shard) {
+        out.push(finding("TASKLIST-CONSISTENCY", shard, 1, `跨分片重复 TASK ${t}（已在 ${prev.relPath} 出现）；每个活动 TASK 只能归属一个明细分片`));
+      } else if (!prev) {
+        seenTask.set(t, shard);
+      }
+    }
+  }
+  const missingFeats = Array.from(model.feats.keys()).filter((f) => !allFeats.has(f)).sort();
+  if (missingFeats.length > 0) {
+    pushRoot(`明细分片遗漏活动特性（所有活动 FEAT 必须恰好被一个分片覆盖）：${missingFeats.join("、")}`);
+  }
+  const missingAcs = [];
+  for (const feat of model.feats.values()) {
+    for (const ac of feat.acIds) if (!allAcs.has(ac)) missingAcs.push(ac);
+  }
+  if (missingAcs.length > 0) {
+    pushRoot(`明细分片遗漏活动验收标准（所有活动 AC 必须恰好被一个分片覆盖）：${Array.from(new Set(missingAcs)).sort().join("、")}`);
+  }
+  const missingTasks = Array.from(model.taskCodes).filter((t) => !allTasks.has(t)).sort();
+  if (missingTasks.length > 0) {
+    pushRoot(`明细分片遗漏活动 TASK（所有活动 TASK 必须恰好被一个分片 task-index/task-checklist 引用）：${missingTasks.join("、")}`);
+  }
+}
 function runTasklistRules(ctx, docsToCheck) {
-  const tasklistDocs = docsToCheck.filter((d) => d && d.type === "TASKLIST" && !d.unrecognized);
-  if (tasklistDocs.length === 0) return [];
+  const targetTasklists = docsToCheck.filter((d) => d && d.type === "TASKLIST" && !d.unrecognized);
+  if (targetTasklists.length === 0) return [];
   const model = buildModel(ctx);
   const out = [];
-  for (const doc of tasklistDocs) validateTasklistDoc(doc, model, out);
+  const { tasklists, root: root2, overview } = resolveTasklistScopes(ctx);
+  for (const doc of tasklists) {
+    const mode = modeOfTasklist(doc);
+    if (mode && !TASKLIST_MODES.includes(mode)) {
+      out.push(finding("TASKLIST-CONSISTENCY", doc, doc.lineOfKey("清单模式"), `清单模式 非法：实际=${mode}，仅允许 ${TASKLIST_MODES.join("/")}（缺省视为 明细）`));
+    }
+    if (mode === "总览" && !isRootTasklistDoc(doc)) {
+      out.push(finding("TASKLIST-CONSISTENCY", doc, doc.lineOfKey("清单模式"), "仅根 docs/tasks/task-list.md 允许 清单模式: 总览，明细分片须为 清单模式: 明细 或缺省"));
+    }
+  }
+  if (overview) {
+    const shards = tasklists.filter((d) => d !== overview);
+    validateOverviewDoc(overview, shards, model, out);
+    for (const shard of shards) {
+      validateTasklistDoc(shard, model, out, shardScopeOf(shard, model));
+    }
+    validateShardCoverage(overview, shards, model, out);
+    return out;
+  }
+  if (tasklists.length > 1) {
+    const anchor = root2 || tasklists[0];
+    out.push(finding(
+      "TASKLIST-CONSISTENCY",
+      anchor,
+      1,
+      `存在多个 TASKLIST 文档但根清单未设置 清单模式: 总览；大项目须以根 ${ROOT_TASKLIST_REL} 为总览并列明细分片（或仅保留单根清单）`
+    ));
+    validateTasklistDoc(anchor, model, out);
+    return out;
+  }
+  validateTasklistDoc(tasklists[0], model, out);
   return out;
 }
 function checkStageG5Tasklist(ctx, taskCode) {
   const model = buildModel(ctx);
-  const doc = model.tasklists[0];
-  if (!doc) return [];
+  const { detailDocs } = resolveTasklistScopes(ctx);
+  if (detailDocs.length === 0) return [];
   const errors = [];
-  const indexTable = findTable(doc, "task-index", INDEX_COLS);
-  const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
-  if (!indexTable) {
-    errors.push(`G5 校验 TASK ${taskCode}：任务清单缺少 task-index 表`);
-  } else {
-    const rows = parseIndexRows(indexTable);
-    const targetRows = rows.filter((r) => r.taskTokens.valid.includes(taskCode));
-    if (targetRows.length === 0) {
-      errors.push(`G5 要求 TASK ${taskCode} 出现在任务清单 task-index 表中`);
-    } else {
-      const row = targetRows[0];
-      if (row.coveredAcTokens.valid.length === 0) {
-        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 覆盖 AC 非空`);
+  let anyIndexTable = false;
+  let anyChecklistTable = false;
+  let checklistReferenced = false;
+  const indexMatches = [];
+  for (const doc of detailDocs) {
+    const indexTable = findTable(doc, "task-index", INDEX_COLS);
+    if (indexTable) {
+      anyIndexTable = true;
+      for (const row of parseIndexRows(indexTable)) {
+        if (row.taskTokens.valid.includes(taskCode)) indexMatches.push({ row, doc });
       }
-      const coveredExisting = new Set(row.coveredAcTokens.valid.filter((ac) => model.acs.has(ac)));
-      const expectedFr = /* @__PURE__ */ new Set();
-      const expectedFeat = /* @__PURE__ */ new Set();
-      const expectedMod = /* @__PURE__ */ new Set();
-      for (const ac of coveredExisting) {
-        const info = model.acs.get(ac);
-        for (const fr of info.frIds) expectedFr.add(fr);
-        expectedFeat.add(info.featCode);
-        if (info.module) expectedMod.add(info.module);
-      }
-      const actualFr = new Set(row.frTokens.valid);
-      const actualFeat = new Set(row.featTokens.valid);
-      const actualMod = new Set(row.modTokens.valid);
-      if (!setEq(actualFr, expectedFr)) {
-        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应 FR 映射正确（实际=${setList(actualFr)}，应为=${setList(expectedFr)}）`);
-      }
-      if (!setEq(actualFeat, expectedFeat)) {
-        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应特性映射正确（实际=${setList(actualFeat)}，应为=${setList(expectedFeat)}）`);
-      }
-      if (!setEq(actualMod, expectedMod)) {
-        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应模块映射正确（实际=${setList(actualMod)}，应为=${setList(expectedMod)}）`);
-      }
-      if (isTasklistPlaceholder(row.deliveryCell)) {
-        errors.push(`G5 要求 TASK ${taskCode} 的 task-index 交付说明/提交 非占位`);
+    }
+    const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
+    if (checklistTable) {
+      anyChecklistTable = true;
+      for (const row of parseChecklistRows(checklistTable)) {
+        if (row.devTokens.valid.includes(taskCode)) checklistReferenced = true;
       }
     }
   }
-  if (!checklistTable) {
-    errors.push(`G5 校验 TASK ${taskCode}：任务清单缺少 task-checklist 表`);
+  if (!anyIndexTable) {
+    errors.push(`G5 校验 TASK ${taskCode}：任务清单缺少 task-index 表`);
+  } else if (indexMatches.length === 0) {
+    errors.push(`G5 要求 TASK ${taskCode} 出现在任务清单 task-index 表中`);
   } else {
-    const rows = parseChecklistRows(checklistTable);
-    const referenced = rows.some((r) => r.devTokens.valid.includes(taskCode));
-    if (!referenced) {
-      errors.push(`G5 要求 TASK ${taskCode} 被至少一条 task-checklist 行的 开发任务 引用`);
+    if (indexMatches.length > 1) {
+      errors.push(`G5 要求 TASK ${taskCode} 在任务清单 task-index 中只出现一次（实际 ${indexMatches.length} 次：${indexMatches.map((m) => m.doc.relPath).join("、")}）`);
     }
+    const row = indexMatches[0].row;
+    if (row.coveredAcTokens.valid.length === 0) {
+      errors.push(`G5 要求 TASK ${taskCode} 的 task-index 覆盖 AC 非空`);
+    }
+    const coveredExisting = new Set(row.coveredAcTokens.valid.filter((ac) => model.acs.has(ac)));
+    const expectedFr = /* @__PURE__ */ new Set();
+    const expectedFeat = /* @__PURE__ */ new Set();
+    const expectedMod = /* @__PURE__ */ new Set();
+    for (const ac of coveredExisting) {
+      const info = model.acs.get(ac);
+      for (const fr of info.frIds) expectedFr.add(fr);
+      expectedFeat.add(info.featCode);
+      if (info.module) expectedMod.add(info.module);
+    }
+    const actualFr = new Set(row.frTokens.valid);
+    const actualFeat = new Set(row.featTokens.valid);
+    const actualMod = new Set(row.modTokens.valid);
+    if (!setEq(actualFr, expectedFr)) {
+      errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应 FR 映射正确（实际=${setList(actualFr)}，应为=${setList(expectedFr)}）`);
+    }
+    if (!setEq(actualFeat, expectedFeat)) {
+      errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应特性映射正确（实际=${setList(actualFeat)}，应为=${setList(expectedFeat)}）`);
+    }
+    if (!setEq(actualMod, expectedMod)) {
+      errors.push(`G5 要求 TASK ${taskCode} 的 task-index 对应模块映射正确（实际=${setList(actualMod)}，应为=${setList(expectedMod)}）`);
+    }
+    if (isTasklistPlaceholder(row.deliveryCell)) {
+      errors.push(`G5 要求 TASK ${taskCode} 的 task-index 交付说明/提交 非占位`);
+    }
+  }
+  if (!anyChecklistTable) {
+    errors.push(`G5 校验 TASK ${taskCode}：任务清单缺少 task-checklist 表`);
+  } else if (!checklistReferenced) {
+    errors.push(`G5 要求 TASK ${taskCode} 被至少一条 task-checklist 行的 开发任务 引用`);
   }
   if (!model.taskCodes.has(taskCode)) {
     errors.push(`G5 指定的 ${taskCode} 不是活动 TASK 任务包`);
@@ -26347,20 +27283,25 @@ function checkStageG5Tasklist(ctx, taskCode) {
 }
 function checkStageG6Tasklist(ctx) {
   const model = buildModel(ctx);
-  const doc = model.tasklists[0];
-  if (!doc) return [];
-  const errors = [];
-  const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
-  if (!checklistTable) {
-    return ["G6 校验全部有效 AC：任务清单缺少 task-checklist 表"];
-  }
+  const { detailDocs } = resolveTasklistScopes(ctx);
+  if (detailDocs.length === 0) return [];
+  let anyChecklistTable = false;
   const byAc = /* @__PURE__ */ new Map();
-  for (const row of parseChecklistRows(checklistTable)) {
-    for (const ac of row.acTokens.valid) {
-      if (!byAc.has(ac)) byAc.set(ac, []);
-      byAc.get(ac).push(row);
+  for (const doc of detailDocs) {
+    const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
+    if (!checklistTable) continue;
+    anyChecklistTable = true;
+    for (const row of parseChecklistRows(checklistTable)) {
+      for (const ac of row.acTokens.valid) {
+        if (!byAc.has(ac)) byAc.set(ac, []);
+        byAc.get(ac).push(row);
+      }
     }
   }
+  if (!anyChecklistTable) {
+    return ["G6 校验全部有效 AC：任务清单缺少 task-checklist 表"];
+  }
+  const errors = [];
   const expectedAcs = /* @__PURE__ */ new Set();
   for (const feat of model.feats.values()) {
     for (const ac of feat.acIds) expectedAcs.add(ac);
@@ -26681,6 +27622,14 @@ function computeTaskDocpack(t, ctx, opts) {
             continue;
           }
           const doc = resolved.doc;
+          const allowedTaskUpstream = new Set(ALLOWED_UPSTREAM.TASK);
+          if (!doc.type || !allowedTaskUpstream.has(doc.type)) {
+            parseErrors.push({
+              message: `TRACE-DIRECTION: 任务包 §2 引用的上游文档 ${doc.code || doc.relPath} 类型=${doc.type || "未知"} 不在允许上游类型集合（${ALLOWED_UPSTREAM.TASK.join("/")}）中；下游测试/发布/记录文档不得作为 TASK 上游切片，测试口径请引用 FEAT 的 FR/AC，避免测试结果更新反向污染任务包`,
+              line: refTable ? refTable.startLine + 2 + (d.rowIdx || 0) : 1
+            });
+            continue;
+          }
           absPath = doc.absPath;
           relPath = doc.relPath;
           if (isArchivedDoc(ctx, doc) && !/^docs\/\.archive\//i.test((resolved.loc || "").replace(/\\/g, "/"))) {
@@ -26832,7 +27781,11 @@ function runTaskSliceRule(ctx, docsToCheck, opts = {}) {
     const dp = "filterOverride" in opts ? computeTaskDocpack(t, ctx, { filter: opts.filterOverride }) : computeTaskDocpack(t, ctx);
     if (dp.parseErrors.length > 0) {
       for (const pe of dp.parseErrors) {
-        out.push(finding("TASK-UPSTREAM-MISSING", t.relPath, pe.line || 1, `任务包上游引用/切片解析失败：${pe.message}`));
+        if (/^TRACE-DIRECTION:/.test(pe.message)) {
+          out.push(finding("TRACE-DIRECTION", t.relPath, pe.line || 1, pe.message.replace(/^TRACE-DIRECTION:\s*/, "")));
+        } else {
+          out.push(finding("TASK-UPSTREAM-MISSING", t.relPath, pe.line || 1, `任务包上游引用/切片解析失败：${pe.message}`));
+        }
       }
       continue;
     }
@@ -26981,7 +27934,7 @@ function refreshOrBuildTask(t, ctx, opts = {}) {
     chosenFilter = normalizeSliceFilter(t.frontmatter?.slice_filter);
   }
   const built = buildRefreshedTaskBody(t, ctx, { filter: chosenFilter });
-  if (built.error) return { raw: t.raw, error: built.error, rule_id: "TASK-UPSTREAM-MISSING" };
+  if (built.error) return { raw: t.raw, error: built.error, rule_id: built.error.includes("TRACE-DIRECTION:") ? "TRACE-DIRECTION" : "TASK-UPSTREAM-MISSING" };
   const fm = JSON.parse(JSON.stringify(t.frontmatter || {}));
   if (persistFilter) {
     if (chosenFilter) fm.slice_filter = chosenFilter;

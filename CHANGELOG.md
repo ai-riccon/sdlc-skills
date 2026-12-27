@@ -19,6 +19,9 @@
 - 定稿变更与归档：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；无冲突新增只建新文档/新编号（已定稿 PRD/MOD 清单视为版本基线快照，新 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD，以 `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与 `docs/tasks/task-list.md` 纳入整体追溯）；冲突或已实现变更新建替代版本（新文件名保留编号段+原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`+`version`/`原文档版本`/`变更来源`/`替代文档`+`change-map` 沿用/新增/修改/废止标注表），PRD/MOD/FEAT 同等适用。归档文档单独加载（不参与活动索引/矩阵/评审），`LINEAGE-ARCHIVE-TRACE` 校验；`docpack` 支持旧 TASK §2 原定位解析归档旧版本切片；CR `目标文档` 允许命中归档编号。
 - 人类可读任务清单：新增 `TASKLIST` 模板与活文档 `docs/tasks/task-list.md`（全部有效 AC 开发/测试状态、进度总览、自下而上任务索引 TASK→AC→FR→FEAT→MOD），`TASKLIST-CONSISTENCY` 校验覆盖/状态/计数/双向索引与真实 DELIVERY/TC/TR 证据（共享 AC 多任务按已交付事实要求 `开发完成/开发中`）；G3/G5（`--task`）/G6 阶段门禁要求 TASKLIST 存在、lint 且完成任务/全部 AC 测试通过/不适用。
 - 拆分粒度与多服务映射：`sdlc-to-requirements`/`sdlc-to-tech-design`/`sdlc-to-tasks`、模板 §1/§5 文案及相关规范补充 PRD 按业务域/产品线、MOD 按业务能力/限界上下文（只归一个 PRD）、FEAT 可独立验收（约 ≤15–20 条 AC、只属一个 MOD）、微服务部署单元由 TD/ADR 映射 1..N 个 MOD 且每服务数据主权、TASK 垂直切片通常单服务/部署单元/模块 write_scope 与跨服务 `blocked_by`/集成验证指引。
+- 受管文档子文件夹划分策略：`contracts/docs/types.json` 的 pathMatchers 放宽以支持 `docs/requirements`/`docs/design`/`docs/testing` 按业务域/服务/模块多层子目录（根 `roots`、文件名与编号推导不变，单域小型项目兼容现有布局），TASK/DELIVERY/TC/BUG 继续支持任意子目录；`docs/tasks/task-list.md` 与 `docs/00-governance/traceability-matrix.md` 固定根入口，`project/`、`operations/` 与 `00-governance/changes|reviews` 保持项目级/类型目录平铺，归档镜像原相对路径及子目录。kit `docs/README.md` 新增策略章节与目录树示例，文档管理/需求设计/技术设计/测试规范、kit `AGENTS.md` 托管块、9 个技能与模板 README 同步落位约定；新增 pathMatchers 与多层嵌套分类测试。
+- 自上而下与 CR 影响同步：新增 `CR-IMPACT-SYNC` 与 `TRACE-DIRECTION`（P0/error，规则总数 38→40）。CR 契约/模板 §2 增 `change-impact` 表（受影响文档/关系/处置/依据与验证证据；无变更文档的样例行 CR 不误报）；`CR-IMPACT-SYNC` 按活动文档结构化引用（frontmatter、关系/追溯/任务/测试/发布表、归档旧定义映射与同级 FEAT 依赖）计算变更影响，校验每个带 `变更来源` 的文档及所有受影响下游/同级依赖方均在表中且处置（已同步/新增/活文档更新/核对无需修改/不适用）与变更来源、证据、TASKLIST 类型、变更传递链自洽，阻断漏列/幽灵/占位/假已同步/新增误用。`TRACE-DIRECTION` 校验类型允许上游集合：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX，禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等下游/执行/记录文档，测试口径引用 FEAT FR/AC；`docpack build/refresh/verify` 同步拒绝并报 `TRACE-DIRECTION`；测试执行不得刷新 TASK 迁就 TC 变更。同步 `sdlc-change-request`/`sdlc-to-tasks`/`sdlc-test-execution`/`sdlc-implement`/`sdlc-governance`、规范 §4.3/§5.2、kit AGENTS/README/docs README、quickstart/cli-reference/架构/维护文档；新增 `direction-impact.test.mjs` 正负例。
+- 大规模项目分片与目录扩展：TASKLIST 支持根 `清单模式: 总览` + §2 `task-list-index` 索引 + 域/服务 `task-list.md`/`task-list-<scope>.md` 明细分片（`清单模式: 明细`，同一 FEAT 全部 AC 同分片、所有活动 FEAT/AC/TASK 恰好覆盖一次；无总览根多清单报错；G5 `--task`/G6 聚合全部分片，G3 只要求存在），单根清单向后兼容。追溯矩阵 17 项检查与事件表固定根 `traceability-matrix.md`，大项目主表可拆至 `docs/00-governance/traceability/**` 分片并由 `doc-model` 加载为 `matrixShards`（不进入 22 类文档 lint/rowDefs），根 `traceability-index` 索引校验遗漏/幽灵/重复/特性数/状态/日期，`trace` 聚合根+分片校验 FEAT 恰好一次覆盖、TR/RELEASE 状态指向对应矩阵/分片行号，17 项检查只在根校验。`project/` ITER/RELEASE 支持年份/版本子目录，`operations/` INCIDENT/SECURITY、CR/REVIEW 支持年份/迭代/发布分组，BUG 支持 `<period>-bugs.md` 周期拆分，RUNBOOK 保持根单例 `ops-runbook.md`，`error-codes.yaml` 单文件不拆分；kit `docs/README.md` 新增「大规模项目分片与归档策略」总表与索引表模板片段，规范、AGENTS、quickstart、架构/维护文档、模板 §1 与 `sdlc-to-tasks`/`sdlc-implement`/`sdlc-test-execution`/`sdlc-governance` 同步；新增 `sharding.test.mjs` 正负例测试。
 - 门禁按领域拆分并显著瘦身：共 24 个 TS 源文件、6,948 行；登记且引擎发射规则 38 条，覆盖模板/占位/可读性、编号一致性、AC 可测、需求分层、API/OpenAPI、DB 逻辑删除、安全扫描、TASK 切片、追溯/JUnit、定稿归档链、任务清单一致性、阶段检查与审查结果。
 - 轻量自动独立 Critic：`review pack` 输出目标哈希与 6 维审查材料，`review submit` 校验 `critic-report/v1`、目标哈希与阻断 findings，并记录 `critic-result/v1` 供 G5 阶段检查。
 - 安装器与 kit 加固：`install.ps1` / `install-kit.ps1` 统一 UTF-8 输出与 `-Json`，安装记录含版本、文件哈希与 `sourceCommit`，kit 支持 init/check/upgrade、冲突备份与 living/seed/managed 自定义保留；kit 契约镜像、dist bundle 与 kit bundle 校验一致，移除参考文档目录与旧流程资产。
@@ -27,11 +30,11 @@
 ### 验证结果
 
 - `node tools/codegen/generate.mjs --check`：41 个生成产物（22 份模板 + README + 16 份 SKILL + 版本元数据）零漂移；`node tools/codegen/check-consistency.mjs`：0 违规。
-- `node tools/gate/scripts/build.mjs`：自包含 bundle 生成（`sdlc-gate.cjs` 975,729 字节）；`verify-dist-src`、`verify-supply-chain`（10/10）与 `verify-kit.ps1` 通过。
-- `cd tools/gate && npx tsc --noEmit` exit 0；`node --test --test-concurrency=1 test/*.test.mjs`：60/60 通过（约 79s，新增 `lineage-tasklist.test.mjs`）。
-- `node scripts/verify-all.mjs --full`：11/11 步通过，含 typecheck、60 项测试与 0→1 demo 22 项断言全通过。
+- `node tools/gate/scripts/build.mjs`：自包含 bundle 生成（`sdlc-gate.cjs` 1,021,434 字节）；`verify-dist-src`、`verify-supply-chain`（10/10）与 `verify-kit.ps1` 通过。
+- `cd tools/gate && npx tsc --noEmit` exit 0；`node --test --test-concurrency=1 test/*.test.mjs`：80/80 通过（约 108s，新增 `lineage-tasklist.test.mjs`、`sharding.test.mjs` 与 `direction-impact.test.mjs` 并扩充 `source-health`/`lint-rules`）。
+- `node scripts/verify-all.mjs --full`：11/11 步通过，含 typecheck、80 项测试与 0→1 demo 22 项断言全通过。
 - `pwsh -NoProfile -File scripts/test-pack.ps1`：12/12 通过；`node examples/0to1-demo/run-demo.mjs`：22 项断言通过（约 5s）。
-- `node scripts/check-docs.mjs`：活动文档 11 份、链接 40 个与仓库路径引用 152 个，阻断 0。
+- `node scripts/check-docs.mjs`：活动文档 11 份、链接 41 个与仓库路径引用 155 个，阻断 0。
 
 ### 剩余风险
 

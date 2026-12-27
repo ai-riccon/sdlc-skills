@@ -273,6 +273,20 @@
       "tier": "P0",
       "exitCode": 1,
       "title": "TASKLIST 活清单与活动 FEAT/AC/TASK/TC/DELIVERY/TR 一致且状态、计数、双向索引无漂移"
+    },
+    {
+      "id": "CR-IMPACT-SYNC",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "CR 变更影响清单完整：上游/下游/同级依赖方逐项列入 change-impact 并给出合法处置与验证证据"
+    },
+    {
+      "id": "TRACE-DIRECTION",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "结构化引用方向合法：下游/执行/记录文档不得作为上游文档的依赖（TASK §2 仅允许上游需求/设计文档）"
     }
   ]
 }

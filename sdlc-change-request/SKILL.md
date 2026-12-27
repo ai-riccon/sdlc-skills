@@ -24,11 +24,12 @@ version: "4.0.0"
 
 **变更硬约束**：
 - CR 编号符合 `CR-\d{8}-\d{3}`，文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；处置表含 变更类型/处置方案/新增文档/归档文档/验证证据/处理结论。
-- 决策/范围不清或有未关闭开放问题：先调用 skill 工具加载并真实执行 `sdlc-grilling` 向用户澄清关闭开放问题（未答复前不写正式文档）。通过门禁并提交的受管文档/任务包为定稿基线，不得原地改写；仅 traceability-matrix.md、docs/tasks/task-list.md 可随进度更新。
-- 新增（不冲突）只建新文档/新编号（可写 变更来源: CR-...），原文档不动、旧 PRD/MOD 清单为基线快照无需回写；新文档经 CR 新增文档清单、追溯矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲、新 MOD 声明 所属总纲）；替代（冲突/已实现变更）新建新文件名（保留原编号段使 code 与文件名一致，不覆盖原路径），原文档原样归档 docs/.archive/YYYYMMDD/原相对路径。
-- 替代文档 frontmatter 必含 version（不同于原文档版本）、原文档版本、变更来源（至少 1 个活动 CR 编号）、替代文档；变更记录章节放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象、说明），每个结构化定义（GBR/BR/FR/AC/IF/API_ITEM/DB 表名）须标注且旧定义不得无说明消失；PRD/MOD/FEAT 等均适用。
-- 处置：旧 TASK 不改不删（原定位解析归档旧版）；新/变更范围新建 TASK 并 docpack build；同步 traceability-matrix.md 与 docs/tasks/task-list.md（新增/修改 AC 行重置 未开始/未测试+新任务关联）；重跑受影响阶段 lint/trace/stage-check（G1/G2/G3/G5/G6）与新增/修订文档 Critic；LINEAGE-ARCHIVE-TRACE、TASKLIST-CONSISTENCY 清零。
-- 同主题未处理 CR 复用或说明；无需变更写明依据并关闭；仅写 CR 不更新文档不算已实施。
+- 自上而下：下游发现上游矛盾/缺口须先 CR 修订上游并关闭上游门禁，再同步下游/同级；禁止反向改写上游迁就下游。范围不清或有未关闭开放问题先加载 `sdlc-grilling` 澄清关闭（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵、task-list 活文档可随进度更新。
+- 新增（不冲突）只建新文档/新编号（可写 变更来源: CR-...），原文档不动、旧 PRD/MOD 清单为基线快照无需回写；新文档经 CR 清单、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现变更）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 docs/.archive/YYYYMMDD/原相对路径。
+- 替代文档 frontmatter 必含 version（不同于原版本）、原文档版本、变更来源（≥1 CR）、替代文档；变更记录章节放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象），旧定义须逐项标注去向；PRD/MOD/FEAT 等均适用。
+- 处置：旧 TASK 不改不删（解析归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 docs/tasks/task-list.md（新增/修改 AC 行重置 未开始/未测试）；CR §2 change-impact 表逐项列受影响下游/同级文档与处置证据；重跑受影响门禁与 Critic；LINEAGE-ARCHIVE-TRACE、TASKLIST-CONSISTENCY、CR-IMPACT-SYNC、TRACE-DIRECTION 清零。
+- 同主题未处理 CR 复用或说明；无需变更写明依据并关闭；仅写 CR 不实施不算完成。
+- 目录按 docs/README.md 子文件夹策略（域/服务/模块分组，单域小型兼容；task-list/矩阵根固定；归档镜像原路径）。
 
 ## 3. 工作方式
 

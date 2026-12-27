@@ -67,6 +67,21 @@ function removeChangeMapTable(raw) {
   return lines.join('\n');
 }
 
+function setImpactRows(root, rows, crRel = 'docs/00-governance/changes/cr-20261223-001.md') {
+  const lines = readText(root, crRel).replace(/\r\n/g, '\n').split('\n');
+  const idx = lines.findIndex((l) => l.trim() === '<!-- table:change-impact -->');
+  if (idx < 0) throw new Error('缺少 table:change-impact 锚点');
+  let sep = -1;
+  for (let i = idx + 1; i < lines.length; i++) {
+    if (/^\|\s*---/.test(lines[i].trim())) { sep = i; break; }
+  }
+  if (sep < 0) throw new Error('change-impact 表缺少分隔行');
+  let end = sep + 1;
+  while (end < lines.length && lines[end].trim().startsWith('|')) end++;
+  lines.splice(sep + 1, end - (sep + 1), ...rows.map((r) => `| ${r.join(' | ')} |`));
+  writeText(root, crRel, lines.join('\n'));
+}
+
 function buildPrdReplacement(project, opts = {}) {
   const { root } = project;
   const raw = readText(root, PRD_REL);
@@ -197,6 +212,16 @@ test('归档解析：原上游归档并出现新版本后，旧 TASK docpack ver
   });
   revised = insertChangeMapRows(revised, [['BR-AUTH-01-01', 'v1.0', '沿用', 'BR-AUTH-01-01', '沿用原模块规则']]);
   writeText(p.root, newRel, revised);
+  setImpactRows(p.root, [
+    ['MOD-AUTH', '本CR修订', '已同步', '新版本保留原编号段并在 frontmatter 写 变更来源: CR-20261223-001，change-map 标注齐全；lint 退出码 0'],
+    ['PRD-100', '同级', '核对无需修改', 'PRD-100 模块清单/规则适用模块引用 MOD-AUTH 编号未变更，核验一致；lint/trace 退出码 0'],
+    ['FEAT-AUTH-01', '下游', '核对无需修改', 'FEAT-AUTH-01 引用 MOD-AUTH 的 BR/FR 编号未变更，核验一致；lint/trace 退出码 0'],
+    ['TD-AUTH-001', '下游', '核对无需修改', 'TD trace-map 引用的 BR-AUTH-01-01 未变更，核验一致；lint 退出码 0'],
+    ['ADR-0001', '下游', '核对无需修改', 'ADR 所属模块/关联技术方案引用编号未变更，核验一致；lint 退出码 0'],
+    ['v1.0.0', '下游', '核对无需修改', 'RELEASE 发布范围引用 MOD/FEAT/TR/TASK 编号未变更，核验一致；lint 退出码 0'],
+    ['TASK-AUTH-02-01', '下游', '核对无需修改', '旧 TASK §2 引用原 MOD 路径并由归档旧版切片解析，固定不改写；新范围由新 TASK 承接；docpack verify 退出码 0'],
+    ['docs/tasks/task-list.md', '下游', '活文档更新', '任务清单已按原 AC/TASK 编号核对，无新增/删除 AC 行，状态与证据一致；lint 退出码 0'],
+  ]);
 
   const verify = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
   assert.equal(verify.code, 0, verify.out);

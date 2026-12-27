@@ -40,6 +40,13 @@ export interface Doc {
   lineOfKey(key: string): number;
 }
 
+export interface MatrixView {
+  absPath: string;
+  relPath: string;
+  raw: string;
+  parsed: ParsedBody;
+}
+
 export interface RepoContext {
   repoRoot: string;
   cwd: string;
@@ -53,7 +60,8 @@ export interface RepoContext {
   rowDefs: Map<string, RowDefOccurrence[]>;
   validIds: Set<string>;
   errorCodes: Map<number, any>;
-  matrixDoc: { absPath: string; relPath: string; raw: string; parsed: ParsedBody } | null;
+  matrixDoc: MatrixView | null;
+  matrixShards: MatrixView[];
   readFile(absPath: string): string | null;
   exists(absPath: string): boolean;
 }
@@ -403,6 +411,7 @@ export function buildRepoContext(options: {
     validIds: new Set(),
     errorCodes: new Map(),
     matrixDoc: null,
+    matrixShards: [],
     readFile,
     exists
   };
@@ -472,12 +481,25 @@ function loadRegistries(ctx: RepoContext): void {
   }
 
   ctx.matrixDoc = null;
+  ctx.matrixShards = [];
   const matrixAbs = path.join(ctx.repoRoot, 'docs/00-governance/traceability-matrix.md');
   const mRaw = ctx.readFile(matrixAbs);
   if (mRaw !== null) {
     const sp = splitFrontmatter(mRaw);
     const parsed = analyzeBody(sp.body, sp.bodyOffsetLine);
     ctx.matrixDoc = { absPath: matrixAbs, relPath: 'docs/00-governance/traceability-matrix.md', raw: mRaw, parsed };
+  }
+  // 大项目追溯矩阵分片（docs/00-governance/traceability/**/*.md）：独立加载，不进入 22 类文档 lint/rowDefs/有效编号索引
+  const shardRoot = path.join(ctx.repoRoot, 'docs/00-governance/traceability');
+  const shardFiles: string[] = [];
+  walkMd(shardRoot, shardFiles, false);
+  for (const abs of shardFiles.sort((a, b) => a.localeCompare(b, 'en'))) {
+    const raw = ctx.readFile(abs);
+    if (raw === null) continue;
+    const relPath = toPosix(path.relative(ctx.repoRoot, abs));
+    const sp = splitFrontmatter(raw);
+    const parsed = analyzeBody(sp.body, sp.bodyOffsetLine);
+    ctx.matrixShards.push({ absPath: abs, relPath, raw, parsed });
   }
 }
 

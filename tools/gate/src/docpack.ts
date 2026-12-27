@@ -8,6 +8,7 @@ import { normalizeLfOnly, normalizeText, sha256Hex, splitFrontmatter } from './n
 import { finding } from './finding';
 import type { Finding } from './types';
 import { isPlaceholderText, nonAllDashRows } from './rule-utils';
+import { ALLOWED_UPSTREAM } from './rules/direction';
 
 export const GEN_BEGIN = '<!-- SDLC:GENERATED:BEGIN -->';
 export const GEN_END = '<!-- SDLC:GENERATED:END -->';
@@ -353,6 +354,14 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
             continue;
           }
           const doc = resolved.doc;
+          const allowedTaskUpstream = new Set(ALLOWED_UPSTREAM.TASK);
+          if (!doc.type || !allowedTaskUpstream.has(doc.type)) {
+            parseErrors.push({
+              message: `TRACE-DIRECTION: 任务包 §2 引用的上游文档 ${doc.code || doc.relPath} 类型=${doc.type || '未知'} 不在允许上游类型集合（${ALLOWED_UPSTREAM.TASK.join('/')}）中；下游测试/发布/记录文档不得作为 TASK 上游切片，测试口径请引用 FEAT 的 FR/AC，避免测试结果更新反向污染任务包`,
+              line: refTable ? refTable.startLine + 2 + (d.rowIdx || 0) : 1,
+            });
+            continue;
+          }
           absPath = doc.absPath;
           relPath = doc.relPath;
           if (isArchivedDoc(ctx, doc) && !/^docs\/\.archive\//i.test((resolved.loc || '').replace(/\\/g, '/'))) {
@@ -513,7 +522,11 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
     const dp = ('filterOverride' in opts) ? computeTaskDocpack(t, ctx, { filter: opts.filterOverride }) : computeTaskDocpack(t, ctx);
     if (dp.parseErrors.length > 0) {
       for (const pe of dp.parseErrors) {
-        out.push(finding('TASK-UPSTREAM-MISSING', t.relPath, pe.line || 1, `任务包上游引用/切片解析失败：${pe.message}`));
+        if (/^TRACE-DIRECTION:/.test(pe.message)) {
+          out.push(finding('TRACE-DIRECTION', t.relPath, pe.line || 1, pe.message.replace(/^TRACE-DIRECTION:\s*/, '')));
+        } else {
+          out.push(finding('TASK-UPSTREAM-MISSING', t.relPath, pe.line || 1, `任务包上游引用/切片解析失败：${pe.message}`));
+        }
       }
       continue;
     }
@@ -674,7 +687,7 @@ export function refreshOrBuildTask(t: Doc, ctx: RepoContext, opts: { filter?: Sl
     chosenFilter = normalizeSliceFilter(t.frontmatter?.slice_filter);
   }
   const built = buildRefreshedTaskBody(t, ctx, { filter: chosenFilter });
-  if (built.error) return { raw: t.raw, error: built.error, rule_id: 'TASK-UPSTREAM-MISSING' };
+  if (built.error) return { raw: t.raw, error: built.error, rule_id: built.error.includes('TRACE-DIRECTION:') ? 'TRACE-DIRECTION' : 'TASK-UPSTREAM-MISSING' };
   const fm = JSON.parse(JSON.stringify(t.frontmatter || {}));
   if (persistFilter) {
     if (chosenFilter) fm.slice_filter = chosenFilter;

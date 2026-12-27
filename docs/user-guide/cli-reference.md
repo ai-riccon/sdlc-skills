@@ -44,7 +44,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
 ```
 
 - 参数：`--path <文件或目录>`（可重复或逗号分隔；省略时扫描全仓受管文档）、`--all`、`--openapi <yaml>`、`--junit <xml>`、`--repo-root <dir>`、`--json`。
-- 行为：只读；检查模板版本、H2 章节、表格列、占位符、编号唯一与一致性、AC 模糊词、可读性填充句、安全凭据扫描、需求侧技术泄漏、API/OpenAPI 契约匹配、DB 逻辑删除索引、TASK 切片一致性、定稿变更/归档链（`LINEAGE-ARCHIVE-TRACE`）与任务清单一致性（`TASKLIST-CONSISTENCY`）等。
+- 行为：只读；检查模板版本、H2 章节、表格列、占位符、编号唯一与一致性、AC 模糊词、可读性填充句、安全凭据扫描、需求侧技术泄漏、API/OpenAPI 契约匹配、DB 逻辑删除索引、TASK 切片一致性、定稿变更/归档链（`LINEAGE-ARCHIVE-TRACE`）、任务清单一致性（`TASKLIST-CONSISTENCY`）、CR 影响同步（`CR-IMPACT-SYNC`）与结构化引用方向（`TRACE-DIRECTION`）等。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`checkedCount`、`findings`（每项含 `rule_id`、`severity`、`file`、`line`、`message`）等。
 - 退出码：`0` 无 error；`1` 存在 error 级 finding；`2` 参数/环境错误（如 `GATE-ENV-NO-DOCS`）。
 - 常见 `rule_id`：
@@ -55,11 +55,12 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
   - 领域契约：`REQ-LAYERING-AST`、`API-OPENAPI-PARSE`、`API-CONTRACT-MATCH`、`API-IF-IN-TD`、`DB-LOGIC-DELETE`
   - 安全：`SEC-CRED-SCAN`、`SEC-MCP-ISOLATION`
   - 任务切片：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`
-  - 定稿变更与清单：`LINEAGE-ARCHIVE-TRACE`（替代版本/归档/CR 来源/`change-map` 标注与新旧结构化定义覆盖）、`TASKLIST-CONSISTENCY`（`docs/tasks/task-list.md` 覆盖/状态/计数/双向索引）
+  - 定稿变更与清单：`LINEAGE-ARCHIVE-TRACE`（替代版本/归档/CR 来源/`change-map` 标注与新旧结构化定义覆盖）、`TASKLIST-CONSISTENCY`（`docs/tasks/task-list.md` 覆盖/状态/计数/双向索引，含大项目总览索引与明细分片聚合）
+  - 变更与方向：`CR-IMPACT-SYNC`（CR §2 `change-impact` 表覆盖所有引用变更文档的下游/同级依赖方，处置与变更来源/证据自洽；无变更文档的样例行 CR 不强制）、`TRACE-DIRECTION`（结构化引用方向合法：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX；禁止下游/执行/记录文档作为上游依赖）
   - 追溯：`TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - 追溯（续）：`TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
   - 阶段与审查：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-SCHEMA-INVALID`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`
-  - 规则全集与严重级别以 `contracts/rules.json` 为准（共 38 条）。
+  - 规则全集与严重级别以 `contracts/rules.json` 为准（共 40 条）。
 
 ## 4. docpack
 
@@ -79,14 +80,14 @@ node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task TASK-AUTH-02
   - `--path <TASK 路径>` 或 `--task <TASK 编号>`（省略时处理全部 TASK）。
   - 可选 slice 过滤：`--filter-fr` / `--filter-ac` / `--filter-module` / `--clear-filter`。
   - 通用：`--repo-root <dir>`、`--json`。
-- 约束：TASK §2 引用的上游必须存在；禁止手改 §3 生成区与 §2 校验值。
+- 约束：TASK §2 引用的上游必须存在，且仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游文档（引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游测试/发布/记录文档时 build/refresh/verify 报 `TRACE-DIRECTION` 并拒绝；测试口径请引用 FEAT 的 FR/AC）；禁止手改 §3 生成区与 §2 校验值。
   - `verify` 的过滤参数须与上次 build/refresh 持久化的 `slice_filter` 一致。
   - 归档解析：`docs/.archive/**/*.md` 单独加载为 `archivedDocs`（不参与活动文档 lint/矩阵），按去掉 `docs/.archive/YYYYMMDD/` 后的原相对路径分类；活动文档未命中时按原相对路径（或后缀）回退匹配归档文档。旧 TASK §2 仍写原路径定位时解析到归档旧版本切片，切片哈希保持有效（旧 TASK 无需修改/归档）；新替代文档通过新路径引用。
   - 编号引用与路径定位同时存在且路径命中归档旧版本（同 `code`）时优先路径定位的归档文档；仅按编号引用时优先活动文档。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`writeMode`、`tasks`、`findings`。
   - `tasks` 每项含 `file`、`ok`、`written`/`changed`/`sliceCount` 或 `error`。
 - 退出码：`0` 成功/一致；`1` 切片不一致或上游缺失/手改；`2` 未找到目标 TASK（`GATE-ENV-NO-DOCS`）或参数错误。
-- 常见 `rule_id`：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`。
+- 常见 `rule_id`：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`、`TRACE-DIRECTION`（TASK §2 引用了下游/非受管文档）。
 
 ## 5. trace
 
@@ -99,13 +100,13 @@ node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root . --junit .sdlc/
 
 - 参数：`--repo-root <dir>`、`--path <文件或目录>`（限定检查范围）、`--junit <xml>`、`--json`。
   - `--junit <xml>`：校验 JUnit 良构、存在实际 testcase、全部通过、与 TC/AC 映射。
-- 行为：只从结构化字段、关系表、矩阵抽取追溯边，散文提及不产生合法追溯边；矩阵引用的特性/模块/事件必须真实存在；CR `目标文档` 编号可存在于活动文档或归档文档；同时执行目标范围内文档的 `LINEAGE-ARCHIVE-TRACE` 与 `TASKLIST-CONSISTENCY`（`trace --repo-root .` 会覆盖全仓活动文档）。
+- 行为：只从结构化字段、关系表、矩阵抽取追溯边，散文提及不产生合法追溯边；矩阵引用的特性/模块/事件必须真实存在；CR `目标文档` 编号可存在于活动文档或归档文档；同时执行目标范围内文档的 `LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC` 与 `TRACE-DIRECTION`（`trace --repo-root .` 会覆盖全仓活动文档）。
 - 输出（`--json`）：与 `lint` 相同的 GateResult 结构（`ok`、`exitCode`、`checkedCount`、`findings`）。
 - 退出码：`0` 无 error；`1` 追溯缺口或 JUnit 证据无效；`2` 环境/参数错误。
 - 常见 `rule_id`：
   - `TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - `TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
-  - `LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`
+  - `LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC`、`TRACE-DIRECTION`
 
 ## 6. stage-check
 
@@ -132,7 +133,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`phase`、`phaseName`、`evidence`、`notChecked`、`findings` 等。
 - 退出码：`0` 阶段交付物齐全且无 error；`1` 缺失或存在阻断问题；`2` 参数/环境错误。
 - 常见 `rule_id`：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`。
-  - 另含 `REVIEW-SCHEMA-INVALID`、`TRACE-COVERAGE-JUNIT`、`TASKLIST-CONSISTENCY`、`LINEAGE-ARCHIVE-TRACE` 与对应文档的 `lint` 规则。
+  - 另含 `REVIEW-SCHEMA-INVALID`、`TRACE-COVERAGE-JUNIT`、`TASKLIST-CONSISTENCY`、`LINEAGE-ARCHIVE-TRACE`、`CR-IMPACT-SYNC`、`TRACE-DIRECTION` 与对应文档的 `lint` 规则。
 
 ## 7. review pack / review submit
 

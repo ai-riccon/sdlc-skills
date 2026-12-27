@@ -25,12 +25,12 @@ version: "4.0.0"
 - 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
 
 **需求约束**：
-- 编号/文件名符合 id-patterns，域一致（prd-100-auth.md↔PRD-100）。
+- 编号/文件名/目录符合 id-patterns 与 docs/README.md 子文件夹策略（域/模块分组，单域小型兼容现布局；归档镜像原路径），域一致（prd-100-auth.md↔PRD-100）。
 - AC 可测：前提/操作/预期可观测，禁模糊词（types.json fuzzyWords）；`对应 FR` 引用已定义 FR，每条 FR≥1 条 AC。
 - 模板一致；禁占位符/假行/指引句；开放问题经 grilling 回填，未关闭不交付。
 - 需求层禁技术细节（SQL/接口/字段等，见 req-layering.json）；术语/权限一致。
-- PRD/MOD/FEAT 定稿不得原地改写：无冲突新增只建新文档/新编号（旧 PRD/MOD 清单为基线快照无需回写；新文档写 `变更来源: CR-...` 经 CR/追溯矩阵/task-list 纳入追溯，新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；与既有范围/规则/归属/行为冲突走 `sdlc-change-request` 出替代版本（新文件名保留编号段+归档原文档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），PRD/MOD/FEAT 同等适用，`LINEAGE-ARCHIVE-TRACE` 清零。
-- 拆分：PRD 按业务域/产品线拆多个（不按技术层/微服务接口拆），各含范围/模块清单/全局规则；MOD 按业务能力/限界上下文拆且只归一个 PRD（所属总纲）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，不按 Controller/Service/DAO 拆；FEAT 只属一个 MOD、可独立验收（约 ≤15–20 条 AC，不跨端/服务，过大拆）；规则只写一次（PRD GBR/MOD BR/FEAT FR/AC），依赖写表；编号唯一由追溯矩阵/task-list 覆盖。
+- PRD/MOD/FEAT 定稿不得原地改写：无冲突新增只建新文档/新编号（旧 PRD/MOD 清单为基线快照无需回写；新文档写 `变更来源: CR-...` 经 CR/矩阵/task-list 纳入追溯，新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；冲突走 `sdlc-change-request` 出替代版本（新文件名保留编号段+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），同等适用，`LINEAGE-ARCHIVE-TRACE` 清零。
+- 拆分：PRD 按业务域/产品线拆多个（不按技术层/微服务拆），各含范围/模块清单/全局规则；MOD 按限界上下文拆且只归一个 PRD（所属总纲）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，不按 Controller/Service/DAO 拆；FEAT 只属一个 MOD、可独立验收（约 ≤15–20 条 AC，不跨端/服务）；规则只写一次，依赖写表；编号唯一由矩阵/task-list 覆盖。
 
 ## 3. 工作方式
 
