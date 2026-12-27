@@ -20,7 +20,7 @@ version: "4.0.0"
 - 交付物：API 文档（api-doc-template.md）与同目录 OpenAPI 3.1 契约文件。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - API：`docs/00-governance/templates/api-doc-template.md`（`docs/design/`；编号 `API-[A-Z][A-Z0-9]{1,15}-\d{3}`；必填：关联接口项、所属技术方案）
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：api-design、technical-design、secure-development；契约入口 `contracts/`。
 
 **接口硬约束**：
 - 外层信封：`code`(integer)、`message`(string)、`data`(object|null)、`traceId`(string)；成功 `code=0`，业务错误码符合 `^(0|[1-9]\d{5})$`，`data` 可为 null；禁用别名 `trace_id`、`requestId`、`x-request-id`。

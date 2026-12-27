@@ -19,7 +19,7 @@ version: "4.0.0"
 - 输入：通过 docpack verify 的 TASK 任务包、上游切片、现有测试框架/构建命令与绑定 AC 的验收口径。
 - 交付物：生产代码、自动化测试、红/绿执行证据与真实 JUnit XML 证据（不直接产出受管文档）。
 - 模板入口：本 skill 不直接产出受管文档；涉及受管文档时使用对应领域技能的模板。
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：testing、java-backend-coding、frontend-coding、secure-development；契约入口 `contracts/`。
 
 **TDD 约束**：
 - 可被 sdlc-implement 默认加载执行；开始编码前必须调用 skill 工具加载本技能并真实按本规则执行，不得只在文字中声明 TDD。

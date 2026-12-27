@@ -21,7 +21,7 @@ version: "4.0.0"
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - TP：`docs/00-governance/templates/test-plan-template.md`（`docs/testing/`；编号 `TP-[A-Z][A-Z0-9]{1,15}-\d{3}`；必填：对应需求、被测版本）
   - TC：`docs/00-governance/templates/test-case-template.md`（`docs/testing/`；必填：特性、被测版本）
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：testing、secure-development、java-backend-coding、frontend-coding；契约入口 `contracts/`。
 
 **测试设计硬约束**：
 - 编号符合契约（TP / TC）；TC 表「用例编号」「关联验收标准」由机器解析追溯，引用 AC 必须真实存在。

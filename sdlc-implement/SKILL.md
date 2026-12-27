@@ -20,13 +20,13 @@ version: "4.0.0"
 - 交付物：生产代码、自动化测试、JUnit 证据与 DELIVERY 交付说明。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - DELIVERY：`docs/00-governance/templates/delivery-note-template.md`（`docs/tasks/`；必填：任务包、提交范围）
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：java-backend-coding、frontend-coding、secure-development、testing；契约入口 `contracts/`。
 
 **实现硬约束**：
 - 必须由请求指定 TASK 编号或路径；未指定时只读列出候选并请用户指定，禁止自动选默认开工。
 - 实现前运行 `docpack verify --task <TASK编号>`；只在 `write_scope` 允许路径改动，超出范围先更新任务包或提交变更申请。
 - 【强制 TDD】开始编码前必须调用 skill 工具加载 `sdlc-test-driven-development` 并真实按其执行（先写失败测试→最小实现→重构，保留红/绿证据与 JUnit），禁止只在文字中写“内联 TDD”而不加载；`sdlc-change-request` 触发的修复同样先写失败复现测试；测试绑定 AC，真实 JUnit XML 归档 `.sdlc/evidence/`。
-- DELIVERY 按模板记录改动摘要、逐章自检结果（真实命令与退出码）、偏差与处理、遗留清单、验证记录与 Agent 参与情况；不得改写门禁或模板。
+- DELIVERY 按模板记录改动摘要、逐章自检结果（含适用编码/安全规范强制条款核对及真实命令与退出码）、偏差与处理、遗留清单、验证记录与 Agent 参与情况；不得改写门禁或模板。
 - G5 完成后更新 docs/tasks/task-list.md：本任务覆盖 AC 行若本任务是该 AC 关联的最后一个未交付任务则标 开发状态=开发完成，否则标 开发中；同步任务索引交付说明/提交与证据、进度总览计数；大项目任务清单为根总览+明细分片时在包含该 TASK 的明细分片更新；不得伪造；TASKLIST-CONSISTENCY 与 stage-check --phase G5 --task <TASK编号> 必须通过。
 - 下游不改上游；上游变更经 CR 影响表 change-impact 同步下游/同级，CR-IMPACT-SYNC 与 TRACE-DIRECTION 清零；不重写旧 TASK。
 

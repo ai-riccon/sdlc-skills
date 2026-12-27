@@ -15,6 +15,7 @@
 
 ### 修复与加固
 
+- 分阶段规范加载（D-J5）：`tools/codegen/lib/skills-md.mjs` 为 16 个 `SKILL.md` 统一生成「必读规范」硬约束（`docs/standards/<名>-standard.md`，先实际读取，缺失或未读即停）：implement/TDD 必读 `java-backend-coding`、`frontend-coding`、`secure-development`、`testing`，需求/设计/测试/任务/CR/发布/运维/治理各列对应规范；DELIVERY 逐章自检须含适用编码/安全规范强制条款核对及偏差/遗留；`contracts/review/review.json` 指令要求独立 Critic 实际读取适用规范、引用条款核对且未核对不得 pass；kit `AGENTS.md` 同步规范加载与自检口径；`source-health.test.mjs` 校验每个技能的必读规范声明、规范文件存在性与 review 契约要求。
 - 契约单一事实源：`contracts/` 经 Codegen 生成 22 份模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）、模板索引、16 份 `SKILL.md` 与版本元数据，`--check` 零漂移；全部模板 frontmatter 增加 `version: v1.0` 并在变更记录章节提供空 `change-map` 版本归属标注表。
 - 定稿变更与归档：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；无冲突新增只建新文档/新编号（已定稿 PRD/MOD 清单视为版本基线快照，新 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD，以 `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与 `docs/tasks/task-list.md` 纳入整体追溯）；冲突或已实现变更新建替代版本（新文件名保留编号段+原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`+`version`/`原文档版本`/`变更来源`/`替代文档`+`change-map` 沿用/新增/修改/废止标注表），PRD/MOD/FEAT 同等适用。归档文档单独加载（不参与活动索引/矩阵/评审），`LINEAGE-ARCHIVE-TRACE` 校验；`contracts/docs/types.json` 中 MOD 文件命名放宽为允许在保留编号段后追加说明后缀（如 `todo-mod-revised.md`，文件名推导仍为 `MOD-TODO`），替代版本无需改名换目录；`docpack` 支持旧 TASK §2 原定位解析归档旧版本切片；CR `目标文档` 允许命中归档编号。
 - 人类可读任务清单：新增 `TASKLIST` 模板与活文档 `docs/tasks/task-list.md`（全部有效 AC 开发/测试状态、进度总览、自下而上任务索引 TASK→AC→FR→FEAT→MOD），`TASKLIST-CONSISTENCY` 校验覆盖/状态/计数/双向索引与真实 DELIVERY/TC/TR 证据（共享 AC 多任务按已交付事实要求 `开发完成/开发中`）；G3/G5（`--task`）/G6 阶段门禁要求 TASKLIST 存在、lint 且完成任务/全部 AC 测试通过/不适用。

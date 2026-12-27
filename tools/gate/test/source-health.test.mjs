@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { KIT_ROOT, REPO_ROOT, contracts, listFilesRecursive } from './helpers/sandbox.mjs';
+import { SKILL_STANDARDS } from '../../codegen/lib/skills-md.mjs';
 
 const SRC_DIR = path.join(REPO_ROOT, 'tools', 'gate', 'src');
 const KIT_DOCS = path.join(KIT_ROOT, 'docs');
@@ -70,6 +71,10 @@ test('契约健康：规则/阶段/评审契约保持 v4 最小形态，无旧�
   assert.deepEqual(review.findingRequiredFields, ['severity', 'summary', 'evidence', 'suggestion']);
   assert.equal(review.reportSchema.schema_version, 'critic-report/v1');
   assert.ok(!('human_attestation' in review) && !('signature' in review) && !('card' in review));
+  assert.ok(
+    review.instructions.some((s) => s.includes('docs/standards') && s.includes('规范') && s.includes('未实际核对规范不得给出 pass')),
+    'review.json instructions 必须要求 Critic 实际读取并核对适用规范',
+  );
 });
 
 test('kit 卫生：仅交付 v4 最小资产，旧流程文件与旧脚本不存在', () => {
@@ -107,7 +112,23 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     assert.ok(raw.includes('不写/不改任何交付物'), `${skill} 上游门禁缺少停止且不写不改约束`);
     assert.ok(raw.includes('列出缺失项与需补充信息'), `${skill} 上游门禁缺少缺失/补充提示`);
     assert.ok(raw.includes('解锁'), `${skill} 上游门禁缺少解锁下游提示`);
+    assert.ok(raw.includes('**必读规范（先实际读取'), `${skill} 缺少必读规范强制加载段落`);
+    assert.ok(raw.includes('docs/standards/<名>-standard.md'), `${skill} 必读规范未指向 docs/standards 规范文件`);
+    const stds = SKILL_STANDARDS[skill];
+    assert.ok(Array.isArray(stds) && stds.length > 0, `${skill} 未声明必读规范映射`);
+    for (const stdName of stds) {
+      assert.ok(fs.existsSync(path.join(KIT_DOCS, 'standards', `${stdName}-standard.md`)), `${skill} 必读规范不存在：docs/standards/${stdName}-standard.md`);
+    }
   }
+  for (const needle of ['java-backend-coding', 'frontend-coding', 'secure-development', 'testing']) {
+    assert.ok(texts.get('sdlc-implement').includes(needle), `sdlc-implement 必读规范缺少 ${needle}`);
+    assert.ok(texts.get('sdlc-test-driven-development').includes(needle), `sdlc-test-driven-development 必读规范缺少 ${needle}`);
+  }
+  for (const needle of ['requirements-design', 'technical-design', 'document-knowledge-management']) {
+    assert.ok(texts.get('sdlc-to-tasks').includes(needle), `sdlc-to-tasks 必读规范缺少 ${needle}`);
+  }
+  assert.ok(texts.get('sdlc-change-request').includes('requirements-design') && texts.get('sdlc-change-request').includes('document-knowledge-management'), 'sdlc-change-request 必读规范缺少需求/文档管理规范');
+  assert.ok(texts.get('sdlc-implement').includes('适用编码/安全规范强制条款'), 'sdlc-implement DELIVERY 自检未要求核对编码/安全规范强制条款');
 
   for (const skill of [
     'sdlc-to-requirements', 'sdlc-to-tech-design', 'sdlc-to-api', 'sdlc-to-database', 'sdlc-to-uiux',

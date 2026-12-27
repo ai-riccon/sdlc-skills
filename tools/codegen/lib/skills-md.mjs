@@ -3,6 +3,7 @@
 
 const SKILLS = {
   'sdlc-grilling': {
+    standards: ["requirements-design"],
     title: '对抗式需求访谈（Grilling）',
     description: '对用户高压追问澄清需求与设计口径，逼出可验证结论；也是需求/设计类技能强制加载的澄清前置。当需求模糊、口径不一、边界或异常不清或用户要求 grilling 时触发；不直接起草正式规格文档。',
     triggers: ['需求/设计口径含糊，边界、异常、并发、权限或失败分支不清', '被 sdlc-to-requirements/tech-design/api/database/uiux 强制加载作澄清前置', '用户明确要求 grilling / 对抗式追问 / 挑战假设'],
@@ -24,6 +25,7 @@ const SKILLS = {
   },
 
   'sdlc-test-driven-development': {
+    standards: ["testing","java-backend-coding","frontend-coding","secure-development"],
     title: '测试驱动开发（TDD）',
     description: '可被 sdlc-implement 默认加载执行的编码铁律：先写失败测试(红)→最小实现(绿)→重构，用例绑定 AC 并产出真实 JUnit XML 证据。写代码、修 BUG、按任务包实现或 TDD 时触发；不写需求/设计文档。',
     triggers: ['已有就绪 TASK 任务包，需要实现代码', '修复 BUG 前先写复现失败测试', 'sdlc-implement 编码前强制加载执行或用户要求 TDD'],
@@ -49,6 +51,7 @@ const SKILLS = {
   },
 
   'sdlc-install': {
+    standards: ["document-knowledge-management"],
     title: 'SDLC 套件安装与项目初始化（sdlc-install）',
     description: '负责 sdlc-skills 安装、升级检查与项目 kit 初始化、受控升级、备份和自定义扩展预留。当用户要求安装/升级技能包、初始化项目模板与门禁或检查 kit 一致性时触发；不写业务文档。',
     triggers: ['初始化项目 kit（init）', '升级技能包或 kit、核对版本一致性', '检查 kit 漂移与冲突备份处理'],
@@ -78,6 +81,7 @@ const SKILLS = {
   },
 
   'sdlc-governance': {
+    standards: ["document-knowledge-management","requirements-design","technical-design","testing","release-management","version-control"],
     title: 'SDLC 治理与结果审计（sdlc-governance）',
     description: '维护需求追溯矩阵与跨文档一致性，执行结果正确性审计并复核独立 Critic 发现（不代写业务规格内容）。当用户要求检查追溯矩阵、排查孤立或错误引用、核对文档与交付结果一致性时触发。',
     triggers: ['全库追溯矩阵与双向检查、孤立或幽灵编号排查', '跨文档一致性核对与交付证据审计', '整理独立审查发现与复检结论（REVIEW）'],
@@ -103,6 +107,7 @@ const SKILLS = {
   },
 
   'sdlc-to-requirements': {
+    standards: ["requirements-design","document-knowledge-management"],
     title: '需求三件套编写（PRD / MOD / FEAT）',
     description: '按契约编写/修订 PRD、MOD、FEAT，不越技术层、FR/AC 可测可追溯；写需求、拆模块或验收标准时触发，不写接口与表结构。',
     triggers: ['新建/修订 PRD/MOD/FEAT', '补 GBR/BR/FR/AC/权限', '落盘 grilling 结论'],
@@ -112,7 +117,7 @@ const SKILLS = {
     owned: ['PRD', 'MOD', 'FEAT'],
     grilling: true,
     rules: [
-      '编号/文件名/目录符合 id-patterns 与 docs/README.md 子文件夹策略（域/模块分组，单域小型兼容现布局；归档镜像原路径），域一致（prd-100-auth.md↔PRD-100）。',
+      '编号/文件名/目录符合 id-patterns 与 docs/README.md 子文件夹策略（域/模块分组，小型可平铺；归档镜像），域一致（prd-100-auth.md↔PRD-100）。',
       'AC 可测：前提/操作/预期可观测，禁模糊词（types.json fuzzyWords）；`对应 FR` 引用已定义 FR，每条 FR≥1 条 AC。',
       '模板一致；禁占位符/假行/指引句；开放问题经 grilling 回填，未关闭不交付。',
       '需求层禁技术细节（SQL/接口/字段等，见 req-layering.json）；术语/权限一致。',
@@ -130,6 +135,7 @@ const SKILLS = {
   },
 
   'sdlc-to-tech-design': {
+    standards: ["technical-design","api-design","mysql-database-design","secure-development","operations-observability","release-management","java-backend-coding","frontend-coding"],
     title: '技术方案与 ADR 编写（TD / ADR）',
     description: '把需求转成技术方案（TD：边界、领域/数据模型、接口项登记、非功能与安全）及 ADR。写技术方案、系统设计或架构决策时触发。',
     triggers: ['编写或修订 TD 技术方案', '重大选型编写 ADR', '为 API/DB/UIUX/TASK 提供上游设计'],
@@ -144,7 +150,7 @@ const SKILLS = {
       '开放问题须经 sdlc-grilling 回填结论/状态（已关闭/已解决/已确认/不适用）；未决项不得写成既定事实；安全、资金、数据与凭据红线不得静默降级。',
       'ADR 记录背景、可选方案、选定方案、被否决原因、影响约束与后续动作；决策理由与替代方案可核对。',
       'TD/ADR 定稿提交后不得原地改写：无冲突新增只建新文档；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。',
-      '中大型/微服务须在 TD/ADR 说明服务边界/部署单元、模块（限界上下文）到服务映射、每服务数据主权（不跨服务共享表）、同步/异步交互与契约/一致性取舍；每个可独立部署服务可有独立 TD/API/DB/ADR（按域/服务编号），不把多个独立服务塞进一份 TD/DB；拆分/通信/分布式事务取舍记 ADR；目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]（独立 TD/API/DB/ADR 分服务目录，归档镜像原路径）。',
+      '中大型/微服务须在 TD/ADR 说明服务边界/部署单元、模块（限界上下文）到服务映射、每服务数据主权（不共享）、交互与一致性取舍；可独立部署服务各自 TD/API/DB/ADR（域/服务编号），不混放多服务；拆分/通信/事务取舍记 ADR；目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]，归档镜像。',
     ],
     rulesTitle: '设计硬约束',
     commands: [
@@ -157,6 +163,7 @@ const SKILLS = {
   },
 
   'sdlc-to-api': {
+    standards: ["api-design","technical-design","secure-development"],
     title: '接口契约编写（API 与 OpenAPI）',
     description: '编写统一信封/幂等/六位错误码的 API 文档与 OpenAPI 3.1：Markdown 与 YAML 一致、camelCase、接口项在 TD 登记。写接口时触发；不写需求与表结构。',
     triggers: ['新建或修订 API 文档与 `.openapi.yaml`', '定义请求/响应、错误码、分页与幂等语义', '把 TD 接口项落成 OpenAPI 契约'],
@@ -184,6 +191,7 @@ const SKILLS = {
   },
 
   'sdlc-to-database': {
+    standards: ["mysql-database-design","technical-design","secure-development"],
     title: '数据库设计编写（DB）',
     description: '按 MySQL 契约编写数据库设计（表名、字段精度、索引、逻辑删除 delete_token 方案与回滚）。当用户要求设计表结构、数据字典、DDL 或索引时触发。',
     triggers: ['新建或修订 DB 数据库设计文档', '设计表、字段类型精度、索引与唯一约束', '给出迁移回滚与保留策略'],
@@ -211,6 +219,7 @@ const SKILLS = {
   },
 
   'sdlc-to-uiux': {
+    standards: ["ui-ux-design","frontend-coding","api-design"],
     title: 'UI/UX 设计规格编写（UIUX）',
     description: '编写界面信息架构、交互/视觉标注、文案清单与 10 种界面状态规格。写 UI 规格、交互说明或状态稿清单时触发；不生成海报图片。',
     triggers: ['编写 UIUX 设计规格', '补齐加载/空态/异常/无权限/长文本等 10 种状态', '定义界面文案与字段展示映射'],
@@ -238,6 +247,7 @@ const SKILLS = {
   },
 
   'sdlc-to-tasks': {
+    standards: ["requirements-design","technical-design","testing","document-knowledge-management"],
     title: '任务包拆解与生成区构建（TASK）',
     description: '把需求/设计拆成原子 TASK：定义 write_scope、§2 需读章节并用 docpack 生成上游切片生成区。拆任务、构建或刷新任务包时触发；不编码。',
     triggers: ['从 FEAT/TD/API/DB 拆解 TASK', '运行 docpack build/refresh/verify', '维护 docs/tasks/task-list.md'],
@@ -247,11 +257,11 @@ const SKILLS = {
     owned: ['TASK', 'TASKLIST'],
     rules: [
       'H2 与模板一致；禁手改 `SDLC:GENERATED` 生成区；`write_scope` 双声明一致非空；旧 TASK 不改写。',
-      '§2 引用区仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游文档（禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游测试/发布/记录文档；测试口径取自 FEAT 的 FR/AC，不嵌入可变测试结果；TRACE-DIRECTION 清零）；声明上游版本/需读章节/校验值，章节填具体号或最小范围，禁填 全文。',
+      '§2 引用区仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游文档；测试口径取自 FEAT 的 FR/AC，不嵌入可变测试结果；TRACE-DIRECTION 清零）；声明上游版本/需读章节/校验值，章节填具体号/最小范围，禁 全文。',
       '`docpack build`/`refresh` 生成并检查切片，体积异常须收窄需读章节；`docpack verify` 确认切片新鲜；验收/自测/完成判据可核对，不伪造校验值。',
-      '一个 TASK 是可独立实现/测试/验证的垂直切片，通常只覆盖一个微服务/部署单元/模块 write_scope；跨微服务拆每服务 TASK，用 blocked_by/集成验证衔接；不塞多特性/多端/多服务；每个 TASK 在 docs/tasks/task-list.md 映射 AC。',
+      '一个 TASK 是可独立实现/测试/验证的垂直切片，通常只覆盖一个微服务/部署单元/模块 write_scope；跨微服务拆每服务 TASK，用 blocked_by/集成验证衔接；不塞多特性/端/服务；每 TASK 在 task-list 映射 AC。',
       '目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/<domain>/[<service>/]（小型可平铺根），docs/tasks/task-list.md 根固定；归档镜像原路径。',
-      '维护 docs/tasks/task-list.md（TASKLIST）：有效 AC 行（共享 AC 列全部 TASK，初始 未开始/未测试）、进度计数、任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；大项目根总览（清单模式:总览+task-list-index）+域/服务明细分片（明细，同一 FEAT 全部 AC 同分片），小项目单清单。',
+      '维护 docs/tasks/task-list.md（TASKLIST）：有效 AC 行（共享 AC 列全部 TASK，初始 未开始/未测试）、进度计数、任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；大项目根总览（清单模式:总览+task-list-index）+明细分片（明细，同 FEAT AC 同分片），小项目单清单。',
       '先核对上游开放问题全部关闭，遇未决停下直接向用户提问澄清并回填结论/状态，不得带未关闭开放问题继续。',
     ],
     rulesTitle: '任务包硬约束',
@@ -267,6 +277,7 @@ const SKILLS = {
   },
 
   'sdlc-implement': {
+    standards: ["java-backend-coding","frontend-coding","secure-development","testing"],
     title: '按任务包编码实现（sdlc-implement）',
     description: '按就绪 TASK 执行代码实现、遵循 write_scope 约束、运行测试并绑定 JUnit 证据，编写交付说明（DELIVERY）。当用户要求按任务开发、实现功能或交付变更时触发。',
     triggers: ['按 TASK 编码实现功能', '编码后核对改动范围、运行测试与记录证据', '编写 DELIVERY 交付说明'],
@@ -278,7 +289,7 @@ const SKILLS = {
       '必须由请求指定 TASK 编号或路径；未指定时只读列出候选并请用户指定，禁止自动选默认开工。',
       '实现前运行 `docpack verify --task <TASK编号>`；只在 `write_scope` 允许路径改动，超出范围先更新任务包或提交变更申请。',
       '【强制 TDD】开始编码前必须调用 skill 工具加载 `sdlc-test-driven-development` 并真实按其执行（先写失败测试→最小实现→重构，保留红/绿证据与 JUnit），禁止只在文字中写“内联 TDD”而不加载；`sdlc-change-request` 触发的修复同样先写失败复现测试；测试绑定 AC，真实 JUnit XML 归档 `.sdlc/evidence/`。',
-      'DELIVERY 按模板记录改动摘要、逐章自检结果（真实命令与退出码）、偏差与处理、遗留清单、验证记录与 Agent 参与情况；不得改写门禁或模板。',
+      'DELIVERY 按模板记录改动摘要、逐章自检结果（含适用编码/安全规范强制条款核对及真实命令与退出码）、偏差与处理、遗留清单、验证记录与 Agent 参与情况；不得改写门禁或模板。',
       'G5 完成后更新 docs/tasks/task-list.md：本任务覆盖 AC 行若本任务是该 AC 关联的最后一个未交付任务则标 开发状态=开发完成，否则标 开发中；同步任务索引交付说明/提交与证据、进度总览计数；大项目任务清单为根总览+明细分片时在包含该 TASK 的明细分片更新；不得伪造；TASKLIST-CONSISTENCY 与 stage-check --phase G5 --task <TASK编号> 必须通过。',
       '下游不改上游；上游变更经 CR 影响表 change-impact 同步下游/同级，CR-IMPACT-SYNC 与 TRACE-DIRECTION 清零；不重写旧 TASK。',
     ],
@@ -294,6 +305,7 @@ const SKILLS = {
   },
 
   'sdlc-to-testing': {
+    standards: ["testing","secure-development","java-backend-coding","frontend-coding"],
     title: '测试计划与用例设计（TP / TC）',
     description: '编写测试计划（TP）与测试用例（TC），把用例精确绑定 FR/AC 与接口项，覆盖正向、边界、异常与权限场景。当用户要求写测试计划或用例时触发。',
     triggers: ['编写 TP / TC 测试设计文档', '为 AC 设计正向、边界、异常与权限用例', '制定准入准出与测试数据准备方案'],
@@ -319,6 +331,7 @@ const SKILLS = {
   },
 
   'sdlc-test-execution': {
+    standards: ["testing","secure-development","document-knowledge-management"],
     title: '测试执行与缺陷登记（TR / BUG）',
     description: '按 TC 执行测试并产出 TR 与 BUG，用真实 JUnit XML 绑定 AC，记录缺陷根因分析与回归结果。当用户要求执行测试、出测试报告或登记缺陷时触发。',
     triggers: ['按 TC 执行测试并编写 TR / 登记 BUG', '用 JUnit XML 核验 AC 覆盖与准出建议', '记录缺陷根因分析与回归验证'],
@@ -346,6 +359,7 @@ const SKILLS = {
   },
 
   'sdlc-to-release': {
+    standards: ["release-management","iteration-management","testing","operations-observability","secure-development","requirements-design","version-control"],
     title: '发布计划与上线检查（RELEASE / ITER）',
     description: '编写发布计划（RELEASE）与迭代计划（ITER），核对上游 TR 结论、回滚预案与上线检查。当用户要求制定发布计划、迭代计划或上线检查说明时触发。',
     triggers: ['编写 RELEASE 发布计划', '上线前核对测试报告结论、范围与回滚预案', '编写 ITER 迭代计划'],
@@ -370,6 +384,7 @@ const SKILLS = {
   },
 
   'sdlc-to-operations': {
+    standards: ["operations-observability","secure-development","release-management","document-knowledge-management"],
     title: '运维与安全运营文档（RUNBOOK / INCIDENT / SECURITY）',
     description: '编写运行手册（RUNBOOK）、故障复盘（INCIDENT）与安全事件记录（SECURITY），保证应急步骤可执行、最小权限与凭据零泄漏。当用户要求写运维手册、故障复盘或安全事件文档时触发。',
     triggers: ['编写 RUNBOOK 值班规程与应急预案', '编写 INCIDENT 故障复盘与改进项', '编写 SECURITY 安全事件处置与合规记录'],
@@ -393,21 +408,22 @@ const SKILLS = {
   },
 
   'sdlc-change-request': {
+    standards: ["requirements-design","document-knowledge-management","version-control","technical-design","api-design","mysql-database-design","ui-ux-design","testing","secure-development"],
     title: '变更申请与处置（CR）',
     description: '发起与处置变更申请单（CR），记录问题、影响、建议与处理结论，保持变更目标与验证证据可追溯。当用户要求提出变更、修订受管文档或记录变更处置时触发。',
-    triggers: ['对受管文档提出变更', '记录问题/影响/建议与处理结论', '改上游前先记变更范围'],
+    triggers: ['对受管文档提出变更', '记录问题/影响/建议与结论', '改上游先记变更范围'],
     notTriggers: ['直接改目标文档不记变更（纯笔误除外）', '写普通任务包（sdlc-to-tasks）'],
-    inputs: '目标文档/章节、变更依据与影响范围。',
+    inputs: '目标文档、变更依据与影响范围。',
     outputs: 'CR 变更申请单。',
     owned: ['CR'],
     rules: [
-      'CR 编号符合 `{CR}`，文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；处置表含 变更类型/处置方案/新增文档/归档文档/验证证据/处理结论。',
-      '自上而下：下游发现上游矛盾/缺口须先 CR 修订上游并关闭上游门禁，再同步下游/同级；禁止反向改写上游迁就下游。范围不清或有未关闭开放问题先加载 `sdlc-grilling` 澄清关闭（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵、task-list 活文档可随进度更新。',
-      '新增（不冲突）只建新文档/新编号（可写 变更来源: CR-...），原文档不动、旧 PRD/MOD 清单为基线快照无需回写；新文档经 CR 清单、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现变更）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 docs/.archive/YYYYMMDD/原相对路径。',
-      '替代文档 frontmatter 必含 version（不同于原版本）、原文档版本、变更来源（≥1 CR）、替代文档；变更记录章节放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象），旧定义须逐项标注去向；PRD/MOD/FEAT 等均适用。',
-      '处置：旧 TASK 不改不删（解析归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 docs/tasks/task-list.md（新增/修改 AC 行重置 未开始/未测试）；CR §2 change-impact 表逐项列受影响下游/同级文档与处置证据；重跑受影响门禁与 Critic；LINEAGE-ARCHIVE-TRACE、TASKLIST-CONSISTENCY、CR-IMPACT-SYNC、TRACE-DIRECTION 清零。',
-      '同主题未处理 CR 复用或说明；无需变更写明依据并关闭；仅写 CR 不实施不算完成。',
-      '目录按 docs/README.md 子文件夹策略（域/服务/模块分组，单域小型兼容；task-list/矩阵根固定；归档镜像原路径）。',
+      'CR 编号符合 `{CR}`，文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；处置表含 变更类型/处置方案/新增/归档文档/验证证据/结论。',
+      '自上而下：下游发现上游矛盾/缺口须先 CR 修订上游并过上游门禁，再同步下游/同级；禁反向改写上游。范围不清或开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵/task-list 活文档可更新。',
+      '新增（不冲突）只建新文档/新编号（写 变更来源:CR-...），原文档不动、旧清单为基线快照无需回写；新文档经 CR、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 docs/.archive/YYYYMMDD/原相对路径。',
+      '替代文档 frontmatter 必含 version（异于原版本）、原文档版本、变更来源（≥1 CR）、替代文档；变更记录放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象），旧定义逐项注去向；PRD/MOD/FEAT 同适用。',
+      '处置：旧 TASK 不改不删（归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 task-list（新增/修改 AC 行重置 未开始/未测试）；CR §2 change-impact 表列受影响下游/同级及处置证据；重跑门禁与 Critic；LINEAGE-ARCHIVE-TRACE、TASKLIST-CONSISTENCY、CR-IMPACT-SYNC、TRACE-DIRECTION 清零。',
+      '同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。',
+      '目录按 docs/README.md 子文件夹策略（域/服务/模块分组，小型兼容；task-list/矩阵根固定；归档镜像）。',
     ],
     rulesTitle: '变更硬约束',
     commands: [
@@ -430,6 +446,10 @@ const TRACE_NOTE_GOV = '- trace 指引：维护追溯矩阵 17 项按阶段填�
 function escCell(s) {
   return String(s ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
 }
+
+export const SKILL_STANDARDS = Object.fromEntries(
+  Object.entries(SKILLS).map(([name, meta]) => [name, [...(meta.standards || [])]]),
+);
 
 export function renderSkillMarkdown(skillName, contracts) {
   const { meta, types, typesDoc, idp, api, db, uiux, matrix, reqLayering } = contracts;
@@ -502,7 +522,9 @@ export function renderSkillMarkdown(skillName, contracts) {
   } else {
     L.push('- 模板入口：本 skill 不直接产出受管文档；涉及受管文档时使用对应领域技能的模板。');
   }
-  L.push('- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。');
+  const stds = Array.isArray(m.standards) ? m.standards : [];
+  if (!stds.length) throw new Error(`技能 ${skillName} 缺少必读规范映射（standards）`);
+  L.push(`- **必读规范（先实际读取 \`docs/standards/<名>-standard.md\`；缺失或未读即停）**：${stds.join('、')}；契约入口 \`contracts/\`。`);
   L.push('');
   L.push(`**${m.rulesTitle}**：`);
   for (const r of m.rules) L.push(`- ${fill(r)}`);

@@ -21,7 +21,7 @@ version: "4.0.0"
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - TD：`docs/00-governance/templates/technical-design-template.md`（`docs/design/`；编号 `TD-[A-Z][A-Z0-9]{1,15}-\d{3}`；必填：对应需求）
   - ADR：`docs/00-governance/templates/adr-template.md`（`docs/design/`；编号 `ADR-\d{4}`；必填：所属模块、关联技术方案）
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：technical-design、api-design、mysql-database-design、secure-development、operations-observability、release-management、java-backend-coding、frontend-coding；契约入口 `contracts/`。
 
 **设计硬约束**：
 - 接口清单 `if-registry`：TD §7 登记 `IF-` 接口项；下游 API 的 `关联接口项` 只能引用已登记项。
@@ -29,7 +29,7 @@ version: "4.0.0"
 - 开放问题须经 sdlc-grilling 回填结论/状态（已关闭/已解决/已确认/不适用）；未决项不得写成既定事实；安全、资金、数据与凭据红线不得静默降级。
 - ADR 记录背景、可选方案、选定方案、被否决原因、影响约束与后续动作；决策理由与替代方案可核对。
 - TD/ADR 定稿提交后不得原地改写：无冲突新增只建新文档；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。
-- 中大型/微服务须在 TD/ADR 说明服务边界/部署单元、模块（限界上下文）到服务映射、每服务数据主权（不跨服务共享表）、同步/异步交互与契约/一致性取舍；每个可独立部署服务可有独立 TD/API/DB/ADR（按域/服务编号），不把多个独立服务塞进一份 TD/DB；拆分/通信/分布式事务取舍记 ADR；目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]（独立 TD/API/DB/ADR 分服务目录，归档镜像原路径）。
+- 中大型/微服务须在 TD/ADR 说明服务边界/部署单元、模块（限界上下文）到服务映射、每服务数据主权（不共享）、交互与一致性取舍；可独立部署服务各自 TD/API/DB/ADR（域/服务编号），不混放多服务；拆分/通信/事务取舍记 ADR；目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]，归档镜像。
 
 ## 3. 工作方式
 

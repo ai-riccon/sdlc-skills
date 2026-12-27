@@ -10,26 +10,26 @@ version: "4.0.0"
 
 ## 1. 触发与不触发边界
 
-- 触发：对受管文档提出变更；记录问题/影响/建议与处理结论；改上游前先记变更范围。
+- 触发：对受管文档提出变更；记录问题/影响/建议与结论；改上游先记变更范围。
 - 不触发：直接改目标文档不记变更（纯笔误除外）；写普通任务包（sdlc-to-tasks）。
 - 触发者：任何人或 Agent 可直接触发本 skill，无需授权或额外配置。
 
 ## 2. 输入、交付物与模板入口
 
-- 输入：目标文档/章节、变更依据与影响范围。
+- 输入：目标文档、变更依据与影响范围。
 - 交付物：CR 变更申请单。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - CR：`docs/00-governance/templates/change-request-template.md`（`docs/00-governance/changes/`；编号 `CR-\d{8}-\d{3}`；必填：目标文档、目标章节、提出时间）
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：requirements-design、document-knowledge-management、version-control、technical-design、api-design、mysql-database-design、ui-ux-design、testing、secure-development；契约入口 `contracts/`。
 
 **变更硬约束**：
-- CR 编号符合 `CR-\d{8}-\d{3}`，文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；处置表含 变更类型/处置方案/新增文档/归档文档/验证证据/处理结论。
-- 自上而下：下游发现上游矛盾/缺口须先 CR 修订上游并关闭上游门禁，再同步下游/同级；禁止反向改写上游迁就下游。范围不清或有未关闭开放问题先加载 `sdlc-grilling` 澄清关闭（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵、task-list 活文档可随进度更新。
-- 新增（不冲突）只建新文档/新编号（可写 变更来源: CR-...），原文档不动、旧 PRD/MOD 清单为基线快照无需回写；新文档经 CR 清单、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现变更）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 docs/.archive/YYYYMMDD/原相对路径。
-- 替代文档 frontmatter 必含 version（不同于原版本）、原文档版本、变更来源（≥1 CR）、替代文档；变更记录章节放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象），旧定义须逐项标注去向；PRD/MOD/FEAT 等均适用。
-- 处置：旧 TASK 不改不删（解析归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 docs/tasks/task-list.md（新增/修改 AC 行重置 未开始/未测试）；CR §2 change-impact 表逐项列受影响下游/同级文档与处置证据；重跑受影响门禁与 Critic；LINEAGE-ARCHIVE-TRACE、TASKLIST-CONSISTENCY、CR-IMPACT-SYNC、TRACE-DIRECTION 清零。
-- 同主题未处理 CR 复用或说明；无需变更写明依据并关闭；仅写 CR 不实施不算完成。
-- 目录按 docs/README.md 子文件夹策略（域/服务/模块分组，单域小型兼容；task-list/矩阵根固定；归档镜像原路径）。
+- CR 编号符合 `CR-\d{8}-\d{3}`，文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；处置表含 变更类型/处置方案/新增/归档文档/验证证据/结论。
+- 自上而下：下游发现上游矛盾/缺口须先 CR 修订上游并过上游门禁，再同步下游/同级；禁反向改写上游。范围不清或开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵/task-list 活文档可更新。
+- 新增（不冲突）只建新文档/新编号（写 变更来源:CR-...），原文档不动、旧清单为基线快照无需回写；新文档经 CR、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 docs/.archive/YYYYMMDD/原相对路径。
+- 替代文档 frontmatter 必含 version（异于原版本）、原文档版本、变更来源（≥1 CR）、替代文档；变更记录放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象），旧定义逐项注去向；PRD/MOD/FEAT 同适用。
+- 处置：旧 TASK 不改不删（归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 task-list（新增/修改 AC 行重置 未开始/未测试）；CR §2 change-impact 表列受影响下游/同级及处置证据；重跑门禁与 Critic；LINEAGE-ARCHIVE-TRACE、TASKLIST-CONSISTENCY、CR-IMPACT-SYNC、TRACE-DIRECTION 清零。
+- 同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。
+- 目录按 docs/README.md 子文件夹策略（域/服务/模块分组，小型兼容；task-list/矩阵根固定；归档镜像）。
 
 ## 3. 工作方式
 

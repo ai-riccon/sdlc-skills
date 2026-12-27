@@ -18,6 +18,7 @@
 - 开放问题门禁：任一阶段存在未关闭开放问题（状态非已关闭/已解决/已确认/不适用等明确关闭值，或结论为空/待确认/待定/待讨论/占位）不得算完成、不得进入下一阶段；`stage-check` 以 `STAGE-OPEN-QUESTIONS` exit 1 机器阻断，须先经 `sdlc-grilling` 向用户澄清并回填结论/关闭状态后重跑。
 - 强制澄清前置：需求/设计类技能（sdlc-to-requirements/tech-design/api/database/uiux）开始必须先调用 skill 工具加载并真实执行 `sdlc-grilling`，交互式直接向用户提问、记录答复并落盘 `.sdlc/grilling/`，回填开放问题结论/状态；用户未答复前禁止写/改正式文档，存在未关闭开放问题不得交付。
 - 强制 TDD：`sdlc-implement` 开始编码前必须调用 skill 工具加载并真实执行 `sdlc-test-driven-development`（先失败测试→最小实现→重构，保留红/绿执行证据与 JUnit XML）；`sdlc-change-request` 触发的修复同样适用，禁止只在文字中声明 TDD。
+- 必读规范：每个技能开始前必须实际读取其 `SKILL.md`「必读规范」列出的 `docs/standards/<名>-standard.md`；缺失或未读取即停止、不写/不改交付物。DELIVERY 逐章自检须含适用编码/安全规范强制条款核对、偏差与遗留。
 - 上游/上下文门禁：所有技能开始前核对上游交付物齐备、上游 `stage-check` 通过、无未关闭开放问题、模板/契约/规范上下文充分；任一不满足立即停止、不写/不改任何交付物，列出缺失项与需用户补充信息；上游补齐后提示已解锁的本技能及下游操作/技能。
 - 正确性门禁（在项目根执行；所有脚本由 Agent / skill 自动执行，人类只需触发 skill 并提供业务信息）：
 

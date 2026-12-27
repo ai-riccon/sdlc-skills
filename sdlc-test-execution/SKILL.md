@@ -21,7 +21,7 @@ version: "4.0.0"
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - TR：`docs/00-governance/templates/test-report-template.md`（`docs/testing/`；编号 `TR-[A-Z][A-Z0-9]{1,15}-v\d+\.\d+(\.\d+)?`；必填：被测版本）
   - BUG：`docs/00-governance/templates/bug-registry-template.md`（`docs/testing/`；必填：适用域）
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：testing、secure-development、document-knowledge-management；契约入口 `contracts/`。
 
 **测试执行硬约束**：
 - 只记录真实执行结果；无真实 JUnit XML 与退出码不得写通过；缺陷与遗留风险如实保留。

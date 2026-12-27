@@ -22,10 +22,10 @@ version: "4.0.0"
   - PRD：`docs/00-governance/templates/requirement-outline-template.md`（`docs/requirements/`；编号 `PRD-\d{3}`；必填：无）
   - MOD：`docs/00-governance/templates/module-requirement-template.md`（`docs/requirements/`；编号 `MOD-[A-Z][A-Z0-9]{1,15}`；必填：所属总纲）
   - FEAT：`docs/00-governance/templates/feature-card-template.md`（`docs/requirements/`；编号 `FEAT-[A-Z][A-Z0-9]{1,15}-\d{2}`；必填：所属模块）
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：requirements-design、document-knowledge-management；契约入口 `contracts/`。
 
 **需求约束**：
-- 编号/文件名/目录符合 id-patterns 与 docs/README.md 子文件夹策略（域/模块分组，单域小型兼容现布局；归档镜像原路径），域一致（prd-100-auth.md↔PRD-100）。
+- 编号/文件名/目录符合 id-patterns 与 docs/README.md 子文件夹策略（域/模块分组，小型可平铺；归档镜像），域一致（prd-100-auth.md↔PRD-100）。
 - AC 可测：前提/操作/预期可观测，禁模糊词（types.json fuzzyWords）；`对应 FR` 引用已定义 FR，每条 FR≥1 条 AC。
 - 模板一致；禁占位符/假行/指引句；开放问题经 grilling 回填，未关闭不交付。
 - 需求层禁技术细节（SQL/接口/字段等，见 req-layering.json）；术语/权限一致。

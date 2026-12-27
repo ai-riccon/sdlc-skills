@@ -21,7 +21,7 @@ version: "4.0.0"
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - RELEASE：`docs/00-governance/templates/release-plan-template.md`（`docs/project/`；编号 `v\d+\.\d+(\.\d+)?`；必填：版本号）
   - ITER：`docs/00-governance/templates/iteration-plan-template.md`（`docs/project/`；编号 `ITER-[A-Za-z0-9-]+`；必填：迭代编号）
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：release-management、iteration-management、testing、operations-observability、secure-development、requirements-design、version-control；契约入口 `contracts/`。
 
 **发布硬约束**：
 - RELEASE 版本号符合 `v\d+\.\d+(\.\d+)?`；发布范围表列出特性、模块、测试报告与任务包，TR 结论须为通过且范围无未验证项。

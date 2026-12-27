@@ -22,7 +22,7 @@ version: "4.0.0"
   - RUNBOOK：`docs/00-governance/templates/ops-runbook-template.md`（`docs/operations/`；固定 code `RUNBOOK-OPS`；必填：无）
   - INCIDENT：`docs/00-governance/templates/incident-review-template.md`（`docs/operations/`；编号 `INC-\d{8}-\d{2}`；必填：故障编号）
   - SECURITY：`docs/00-governance/templates/security-incident-template.md`（`docs/operations/`；编号 `SEC-\d{8}-\d{2}`；必填：事件编号）
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：operations-observability、secure-development、release-management、document-knowledge-management；契约入口 `contracts/`。
 
 **运维与安全硬约束**：
 - RUNBOOK 包含系统概览、环境、值班与告警处置、常用操作、故障处理流程和外部依赖；命令可执行，危险操作有回滚与确认步骤。

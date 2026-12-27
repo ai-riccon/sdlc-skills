@@ -21,15 +21,15 @@ version: "4.0.0"
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - TASK：`docs/00-governance/templates/task-pack-template.md`（`docs/tasks/`；编号 `TASK-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{2}`；必填：所属特性、所属模块）
   - TASKLIST：`docs/00-governance/templates/task-list-template.md`（`docs/tasks/`；必填：无）
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：requirements-design、technical-design、testing、document-knowledge-management；契约入口 `contracts/`。
 
 **任务包硬约束**：
 - H2 与模板一致；禁手改 `SDLC:GENERATED` 生成区；`write_scope` 双声明一致非空；旧 TASK 不改写。
-- §2 引用区仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游文档（禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游测试/发布/记录文档；测试口径取自 FEAT 的 FR/AC，不嵌入可变测试结果；TRACE-DIRECTION 清零）；声明上游版本/需读章节/校验值，章节填具体号或最小范围，禁填 全文。
+- §2 引用区仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游文档；测试口径取自 FEAT 的 FR/AC，不嵌入可变测试结果；TRACE-DIRECTION 清零）；声明上游版本/需读章节/校验值，章节填具体号/最小范围，禁 全文。
 - `docpack build`/`refresh` 生成并检查切片，体积异常须收窄需读章节；`docpack verify` 确认切片新鲜；验收/自测/完成判据可核对，不伪造校验值。
-- 一个 TASK 是可独立实现/测试/验证的垂直切片，通常只覆盖一个微服务/部署单元/模块 write_scope；跨微服务拆每服务 TASK，用 blocked_by/集成验证衔接；不塞多特性/多端/多服务；每个 TASK 在 docs/tasks/task-list.md 映射 AC。
+- 一个 TASK 是可独立实现/测试/验证的垂直切片，通常只覆盖一个微服务/部署单元/模块 write_scope；跨微服务拆每服务 TASK，用 blocked_by/集成验证衔接；不塞多特性/端/服务；每 TASK 在 task-list 映射 AC。
 - 目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/<domain>/[<service>/]（小型可平铺根），docs/tasks/task-list.md 根固定；归档镜像原路径。
-- 维护 docs/tasks/task-list.md（TASKLIST）：有效 AC 行（共享 AC 列全部 TASK，初始 未开始/未测试）、进度计数、任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；大项目根总览（清单模式:总览+task-list-index）+域/服务明细分片（明细，同一 FEAT 全部 AC 同分片），小项目单清单。
+- 维护 docs/tasks/task-list.md（TASKLIST）：有效 AC 行（共享 AC 列全部 TASK，初始 未开始/未测试）、进度计数、任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；大项目根总览（清单模式:总览+task-list-index）+明细分片（明细，同 FEAT AC 同分片），小项目单清单。
 - 先核对上游开放问题全部关闭，遇未决停下直接向用户提问澄清并回填结论/状态，不得带未关闭开放问题继续。
 
 ## 3. 工作方式

@@ -52,18 +52,51 @@
       ]
     }
   ],
-  "severities": ["blocker", "major", "minor"],
-  "blockingSeverities": ["blocker", "major"],
-  "findingRequiredFields": ["severity", "summary", "evidence", "suggestion"],
+  "severities": [
+    "blocker",
+    "major",
+    "minor"
+  ],
+  "blockingSeverities": [
+    "blocker",
+    "major"
+  ],
+  "findingRequiredFields": [
+    "severity",
+    "summary",
+    "evidence",
+    "suggestion"
+  ],
   "reportSchema": {
     "schema_version": "critic-report/v1",
-    "required": ["schema_version", "target", "target_hash", "verdict", "findings"],
-    "verdictEnum": ["pass", "revise"],
+    "required": [
+      "schema_version",
+      "target",
+      "target_hash",
+      "verdict",
+      "findings"
+    ],
+    "verdictEnum": [
+      "pass",
+      "revise"
+    ],
     "targetHashPattern": "^(sha256:)?[0-9a-f]{64}$",
     "finding": {
-      "required": ["severity", "summary", "evidence", "suggestion"],
-      "optional": ["dimension", "location"],
-      "severityEnum": ["blocker", "major", "minor"],
+      "required": [
+        "severity",
+        "summary",
+        "evidence",
+        "suggestion"
+      ],
+      "optional": [
+        "dimension",
+        "location"
+      ],
+      "severityEnum": [
+        "blocker",
+        "major",
+        "minor"
+      ],
       "dimensionEnum": [
         "spec-correctness",
         "consistency-traceability",
@@ -78,6 +111,7 @@
   "instructions": [
     "独立 Critic 在只读新上下文中读取 review pack 给出的目标内容、哈希与维度要点，只报告正确性问题。",
     "每条 finding 必须给出 severity、summary、evidence（文件:行/章节/命令输出）、suggestion；可附 dimension 与 location。",
-    "不得修改被审查文档。输出 critic-report/v1 JSON 后运行 review submit --file <文档> --report <critic-report.json> 校验并记录。"
+    "不得修改被审查文档。输出 critic-report/v1 JSON 后运行 review submit --file <文档> --report <critic-report.json> 校验并记录。",
+    "审查前必须实际读取目标适用的 docs/standards/<名>-standard.md 规范（代码交付至少核对 java-backend-coding、frontend-coding、secure-development，文档按类型核对对应规范），按其中强制条款检查并在 findings.evidence 引用规范/条款；未实际核对规范不得给出 pass。"
   ]
 }

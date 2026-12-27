@@ -20,7 +20,7 @@ version: "4.0.0"
 - 交付物：追溯矩阵更新与一致性/结果审计报告（含任务清单一致性核对）；独立审查报告（REVIEW 模板）如实记录发现与复检结果。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - REVIEW：`docs/00-governance/templates/review-report-template.md`（`docs/00-governance/reviews/`；编号 `REVIEW-\d{8}-\d{3}`；必填：目标文档）
-- 契约与规范入口：`contracts/`（类型/section-specs/编号/API/DB/UIUX/安全/grilling/review）与 `docs/standards/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：document-knowledge-management、requirements-design、technical-design、testing、release-management、version-control；契约入口 `contracts/`。
 
 **治理约束**：
 - 追溯只认 frontmatter 与受管表格中的编号/字段关系，正文备注提及编号不算追溯证据。
