@@ -5,7 +5,7 @@
  * 校验目标：引擎与治理脚本实际发射（emit）的每一个 rule_id 都必须在 contracts/rules.json 登记，
  * 防止「引擎报错但契约查不到规则」「--rules 无法过滤」「规则卡片缺失」三类漂移。
  *
- * 登记来源：contracts/rules.json 的 rules[]（v4 共 35 条结果正确性规则）。
+ * 登记来源：contracts/rules.json 的 rules[]（v4 共 36 条结果正确性规则）。
  * 发射来源：tools/gate/src 下的 .ts 与 scripts 下的 .mjs 中出现在规则发射上下文里的 ID 字面量。
  *
  * 用法：

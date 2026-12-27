@@ -6,6 +6,7 @@ import { buildGateResult, lintDocs } from './engine';
 import { finding } from './finding';
 import type { Finding, GateResult } from './types';
 import { resolveJunitFiles, validateJunitSource } from './rules/trace';
+import { runOpenQuestionsRule } from './rules/open-questions';
 import { inspectStoredReview } from './review';
 
 export interface StageCheckOptions {
@@ -58,6 +59,15 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
       if (!files.includes(d.relPath)) files.push(d.relPath);
     }
   };
+
+  const openQuestionFindings = runOpenQuestionsRule(ctx.docs, phaseId);
+  findings.push(...openQuestionFindings);
+  for (const f of openQuestionFindings) {
+    if (!files.includes(f.file)) files.push(f.file);
+  }
+  if (openQuestionFindings.length === 0) {
+    evidence.push('开放问题：受治理文档无未关闭开放问题');
+  }
 
   if (phaseId === 'G0') {
     const kitFiles = [

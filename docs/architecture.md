@@ -52,13 +52,15 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► gate commands (lint/doc
 | 内容规则 | `lint` | 模板结构、编号唯一、占位零容忍、AC 可测、需求分层、API/DB 契约、安全扫描、上游新鲜度 |
 | 切片 | `docpack build\|refresh\|verify` | TASK §2 引用与 §3 生成区切片一致性 |
 | 追溯 | `trace` | 矩阵、覆盖检查、引用有效性与 JUnit 证据 |
-| 阶段 | `stage-check --phase G0..G8` | 阶段产出完整性与正确性核对 |
+| 阶段 | `stage-check --phase G0..G8` | 阶段产出完整性与正确性核对；`STAGE-OPEN-QUESTIONS` 阻断任何阶段的未关闭开放问题 |
 | 审查 | `review pack` / `review submit` | 自动独立 Critic 的只读评审材料与结果校验 |
 
 - Gate 按领域拆分为内容规则、docpack、trace、review、阶段检查与 CLI。
 - 输出统一含 `ok`、`exitCode`、`findings`（`rule_id`/`severity`/`file`/`line`/`message`）。
 - 退出码：`0` 通过；`1` 规则/审查阻断；`2` 环境、参数或版本锁错误。
 - 阶段产出定义在 `contracts/workflow/phases.json`；文档结构与领域约束在 `contracts/docs/*.json` 与领域契约。
+- 阶段门禁统一执行 `STAGE-OPEN-QUESTIONS`：任一受治理文档的开放问题表存在未关闭行（状态非明确关闭值或结论为空/待定/占位）即 error exit 1，G0（有文档时）至 G8 均阻断；须先经 `sdlc-grilling` 向用户澄清并回填结论/状态。
+- 技能默认前置：需求/设计类技能强制加载并真实执行 `sdlc-grilling` 后才写正式文档；`sdlc-implement` 编码前强制调用 skill 工具加载并真实执行 `sdlc-test-driven-development`；所有技能执行上游/上下文门禁，上游不足即停止并提示需补充项，上游补齐后提示已解锁本技能及下游操作。
 
 ## 5. 技能与自动独立 Critic
 

@@ -57,7 +57,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
   - 任务切片：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`
   - 追溯：`TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - 追溯（续）：`TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
-  - 阶段与审查：`STAGE-CHECK-GATE`、`REVIEW-SCHEMA-INVALID`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`
+  - 阶段与审查：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-SCHEMA-INVALID`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`
   - 规则全集与严重级别以 `contracts/rules.json` 为准。
 
 ## 4. docpack
@@ -124,9 +124,10 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
   - G7：RELEASE、ITER、RUNBOOK（SECURITY 条件性）。
   - G8：REVIEW 质量复盘/审查记录（INCIDENT、CR 条件性）。
   - 阶段内命中的文档类型同时运行 `lint` 规则。
+  - 开放问题门禁（G0–G8 全阶段，规则 `STAGE-OPEN-QUESTIONS`）：扫描所有受治理文档的 `open-questions` 表；存在未关闭行（状态不属于 `已关闭`/`已解决`/`已确认`/`不适用`/`关闭` 等明确关闭值，或结论为空/仍为 `待确认`/`待定`/`待讨论`/`—`/占位）即报 error 并 exit 1，提示先经 `sdlc-grilling` 向用户澄清并回填结论/关闭状态后重跑；表为空、全部已关闭/不适用或无该表则通过；REVIEW 的「待确认项」章节不误判。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`phase`、`phaseName`、`evidence`、`notChecked`、`findings` 等。
 - 退出码：`0` 阶段交付物齐全且无 error；`1` 缺失或存在阻断问题；`2` 参数/环境错误。
-- 常见 `rule_id`：`STAGE-CHECK-GATE`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`。
+- 常见 `rule_id`：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`。
   - 另含 `REVIEW-SCHEMA-INVALID`、`TRACE-COVERAGE-JUNIT` 与对应文档的 `lint` 规则。
 
 ## 7. review pack / review submit

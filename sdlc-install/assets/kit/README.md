@@ -7,7 +7,7 @@
 | 步骤 | 操作 | 说明 |
 |---|---|---|
 | 1 | 提供业务想法或变更诉求 | 直接触发对应 `sdlc-*` skill，无需先配置团队、角色或密钥 |
-| 2 | 按阶段触发技能 | `sdlc-grilling`（可选澄清）→ `sdlc-to-requirements` → `sdlc-to-tech-design` / `sdlc-to-api` / `sdlc-to-database` / `sdlc-to-uiux` → `sdlc-to-tasks` → `sdlc-to-testing` → `sdlc-implement` / `sdlc-test-driven-development` → `sdlc-test-execution` → `sdlc-to-release` / `sdlc-to-operations`；变更走 `sdlc-change-request`，全局核对走 `sdlc-governance`，安装升级走 `sdlc-install` |
+| 2 | 按阶段触发技能 | 需求/设计前强制 `sdlc-grilling` 澄清 → `sdlc-to-requirements` → `sdlc-to-tech-design` / `sdlc-to-api` / `sdlc-to-database` / `sdlc-to-uiux` → `sdlc-to-tasks` → `sdlc-to-testing` → `sdlc-implement`（编码前强制加载 `sdlc-test-driven-development`）→ `sdlc-test-execution` → `sdlc-to-release` / `sdlc-to-operations`；变更走 `sdlc-change-request`，全局核对走 `sdlc-governance`，安装升级走 `sdlc-install` |
 | 3 | 运行结果门禁 | 每个 skill 自动运行 `lint` / `docpack` / `trace` / `stage-check`，并自动派生只读独立 Critic 复检 |
 | 4 | 交付 | 阻断问题全部修复并复检通过后交付；未执行的检查如实标注未验证 |
 
@@ -31,7 +31,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档>
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --report <critic-report.json>
 ```
 
-退出码：`0` 通过，`1` 规则/审查阻断，`2` 环境或参数错误。JUnit 证据归档到 `.sdlc/evidence/*.xml`。轻量自动独立 Critic 由技能自动触发，只审查结果正确性，不要求人工派发。
+退出码：`0` 通过，`1` 规则/审查阻断，`2` 环境或参数错误。JUnit 证据归档到 `.sdlc/evidence/*.xml`。轻量自动独立 Critic 由技能自动触发，只审查结果正确性，不要求人工派发。`stage-check` 在 G0–G8 全阶段执行开放问题门禁 `STAGE-OPEN-QUESTIONS`：任一受管文档开放问题表存在未关闭行即 exit 1；上游未齐备/未通过门禁时技能必须停止并提示需补充项与解锁下游。
 
 ## 目录
 

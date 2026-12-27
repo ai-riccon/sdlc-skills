@@ -41,6 +41,7 @@ test('契约健康：规则/阶段/评审契约保持 v4 最小形态，无旧�
   }
   const ids = rules.rules.map((r) => r.id);
   assert.equal(new Set(ids).size, ids.length, '规则 ID 不得重复');
+  assert.ok(ids.includes('STAGE-OPEN-QUESTIONS'), 'rules.json 必须登记 STAGE-OPEN-QUESTIONS');
   for (const r of rules.rules) {
     assert.ok(r.id && r.severity && r.exitCode !== undefined && r.title, `规则登记不完整：${JSON.stringify(r)}`);
     assert.doesNotMatch(r.id, /^(?:ROLE|APPROVAL|EXCEPTION|AUDIT|REWORK|PILOT|PROMOTION|HANDOFF|LEASE)-/);
@@ -81,6 +82,64 @@ test('kit 卫生：仅交付 v4 最小资产，旧流程文件与旧脚本不存
   const templates = fs.readdirSync(path.join(KIT_DOCS, '00-governance', 'templates')).filter((f) => f.endsWith('.md'));
   const expectedTemplates = Object.values(contracts().types).map((s) => s.template).concat('README.md');
   assert.deepEqual(templates.sort(), expectedTemplates.sort(), 'kit 模板应为 21 份模板 + README.md');
+});
+
+test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示、体积约束', () => {
+  const manifest = fs.readFileSync(path.join(REPO_ROOT, 'manifest.yaml'), 'utf8');
+  const skills = [...manifest.matchAll(/^\s*-\s+(sdlc-[a-z0-9-]+)\s*$/gm)].map((m) => m[1]);
+  assert.equal(skills.length, 16);
+  const texts = new Map();
+  for (const skill of skills) {
+    const abs = path.join(REPO_ROOT, skill, 'SKILL.md');
+    assert.ok(fs.existsSync(abs), `缺少 ${skill}/SKILL.md`);
+    const raw = fs.readFileSync(abs, 'utf8');
+    const bytes = Buffer.byteLength(raw, 'utf8');
+    assert.ok(bytes < 6144, `${skill}/SKILL.md 体积 ${bytes} 必须 < 6144`);
+    texts.set(skill, raw);
+    assert.ok(raw.includes('**上游/上下文门禁**'), `${skill} 缺少上游/上下文门禁`);
+    assert.ok(raw.includes('STAGE-OPEN-QUESTIONS'), `${skill} 上游门禁未引用 STAGE-OPEN-QUESTIONS`);
+    assert.ok(raw.includes('不写/不改任何交付物'), `${skill} 上游门禁缺少停止且不写不改约束`);
+    assert.ok(raw.includes('列出缺失项与需补充信息'), `${skill} 上游门禁缺少缺失/补充提示`);
+    assert.ok(raw.includes('解锁'), `${skill} 上游门禁缺少解锁下游提示`);
+  }
+
+  for (const skill of [
+    'sdlc-to-requirements', 'sdlc-to-tech-design', 'sdlc-to-api', 'sdlc-to-database', 'sdlc-to-uiux',
+  ]) {
+    const raw = texts.get(skill);
+    assert.ok(raw.includes('**强制澄清前置（grilling）**'), `${skill} 缺少强制 grilling 前置段落`);
+    assert.ok(raw.includes('调用 skill 工具加载并真实执行 `sdlc-grilling`'), `${skill} 未强制调用 skill 工具加载 sdlc-grilling`);
+    assert.ok(raw.includes('直接问用户') || raw.includes('向用户提问'), `${skill} 未要求直接向用户提问`);
+    assert.ok(raw.includes('.sdlc/grilling/'), `${skill} 未要求澄清记录落盘 .sdlc/grilling/`);
+    assert.ok(raw.includes('未答复前禁写文档'), `${skill} 未禁止未获答复前写正式文档`);
+    assert.ok(raw.includes('已关闭/已解决/已确认/不适用'), `${skill} 未要求回填开放问题关闭状态`);
+  }
+
+  for (const skill of ['sdlc-to-testing', 'sdlc-to-tasks']) {
+    const raw = texts.get(skill);
+    assert.ok(raw.includes('上游开放问题全部关闭'), `${skill} 未要求检查上游开放问题已关闭`);
+    assert.ok(raw.includes('不得带未关闭开放问题继续'), `${skill} 未阻断带未关闭开放问题继续`);
+  }
+
+  const impl = texts.get('sdlc-implement');
+  assert.ok(impl.includes('开始编码前必须调用 skill 工具加载 `sdlc-test-driven-development` 并真实按其执行'), 'sdlc-implement 未强制加载并执行 TDD 技能');
+  assert.ok(impl.includes('红/绿证据与 JUnit'), 'sdlc-implement 未要求红/绿证据与 JUnit');
+  assert.ok(impl.includes('sdlc-change-request'), 'sdlc-implement 未覆盖变更修复的 TDD 要求');
+
+  const tdd = texts.get('sdlc-test-driven-development');
+  assert.ok(tdd.includes('可被 sdlc-implement 默认加载执行'), 'TDD 技能未说明被 implement 默认加载');
+  assert.ok(tdd.includes('调用 skill 工具加载本技能并真实按本规则执行'), 'TDD 技能未要求真实加载执行');
+  assert.ok(tdd.includes('红/绿执行证据与 JUnit XML'), 'TDD 技能未要求红/绿证据与 JUnit');
+
+  const grilling = texts.get('sdlc-grilling');
+  assert.ok(grilling.includes('强制加载的澄清器'), 'grilling 未补充被强制加载的澄清器职责');
+  assert.ok(grilling.includes('直接向用户提问'), 'grilling 未要求直接向用户提问');
+  assert.ok(grilling.includes('不直接写业务受管文档'), 'grilling 未限制不写业务受管文档');
+
+  const agents = fs.readFileSync(path.join(KIT_ROOT, 'AGENTS.md'), 'utf8');
+  for (const needle of ['STAGE-OPEN-QUESTIONS', '强制澄清前置', 'sdlc-grilling', '强制 TDD', 'sdlc-test-driven-development', '上游/上下文门禁', '解锁']) {
+    assert.ok(agents.includes(needle), `kit AGENTS.md 缺少原则：${needle}`);
+  }
 });
 
 test('旧流程源码/契约/脚本与评测资产已从仓库删除', () => {

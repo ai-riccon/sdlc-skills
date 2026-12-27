@@ -233,6 +233,13 @@
       "title": "阶段要求的交付物存在且通过结果正确性检查"
     },
     {
+      "id": "STAGE-OPEN-QUESTIONS",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "阶段门禁阻断未关闭开放问题（须先经 sdlc-grilling 澄清并回填结论/关闭状态）"
+    },
+    {
       "id": "REVIEW-SCHEMA-INVALID",
       "severity": "error",
       "tier": "P0",
