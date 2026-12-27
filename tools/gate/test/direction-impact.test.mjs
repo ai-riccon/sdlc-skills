@@ -120,6 +120,20 @@ function addFrontmatterFields(root, rel, fields) {
   writeText(root, rel, upsertFrontmatter(raw, fields));
 }
 
+function appendAfterHeading(root, rel, heading, text) {
+  const raw = readText(root, rel).replace(/\r\n/g, '\n');
+  if (!raw.includes(heading)) throw new Error(`缺少标题 ${heading}`);
+  writeText(root, rel, raw.replace(`${heading}\n`, `${heading}\n\n${text}\n`));
+}
+
+function miniTable(headers, rows) {
+  return [
+    `| ${headers.join(' | ')} |`,
+    `| ${headers.map(() => '---').join(' | ')} |`,
+    ...rows.map((r) => `| ${r.join(' | ')} |`),
+  ].join('\n');
+}
+
 // ---------------------------------------------------------------- CR-IMPACT-SYNC
 
 test('CR-IMPACT-SYNC：无变更文档的干净项目/样例 CR 不误报', () => {
@@ -264,6 +278,119 @@ test('TRACE-DIRECTION 正例：干净项目、TC 引用 TP、同级 FEAT 依赖�
   assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
   r = runGate(p.root, ['lint', '--path', 'docs/requirements/auth/auth-feat-02-freeze.md']);
   assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+});
+
+test('TRACE-DIRECTION 正例：试点误报回归（目录/对照/证据表格与配套设计引用不判方向）', () => {
+  const p = cloneProject(base, 'sdlc-direction-pilot-ok-');
+
+  // MOD §8 功能需求清单列出所属 FEAT 合法
+  appendAfterHeading(p.root, p.docs.MOD, '## 8. 功能需求清单', miniTable(
+    ['特性', '说明'],
+    [['FEAT-AUTH-01', '账户登录与冻结特性目录']],
+  ));
+  let r = runGate(p.root, ['lint', '--path', p.docs.MOD]);
+  assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+
+  // PRD §6 模块清单列出 MOD 合法（基线已含 MOD-AUTH；追加说明行仍不误报）
+  appendAfterHeading(p.root, p.docs.PRD, '## 6. 模块清单', miniTable(
+    ['模块', '说明'],
+    [['MOD-AUTH', '账户认证模块目录']],
+  ));
+  r = runGate(p.root, ['lint', '--path', p.docs.PRD]);
+  assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+
+  // TD §8 非功能方案/§11 架构决策记录引用 ADR/API/DB 属于配套/对照说明
+  appendAfterHeading(p.root, p.docs.TD, '## 8. 非功能方案', miniTable(
+    ['文档', '说明'],
+    [['ADR-0001', '架构决策对照'], ['API-AUTH-001', '配套接口契约'], ['DB-AUTH-001', '配套数据设计']],
+  ));
+  appendAfterHeading(p.root, p.docs.TD, '## 11. 架构决策记录', miniTable(
+    ['ADR', '决策主题'],
+    [['ADR-0001', '单体边界决策']],
+  ));
+  r = runGate(p.root, ['lint', '--path', p.docs.TD]);
+  assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+
+  // DB §1 设计前评估基线引用 API/ADR 合法
+  appendAfterHeading(p.root, p.docs.DB, '## 1. 设计前评估（基线引用与差异）', miniTable(
+    ['基线文档', '对照说明'],
+    [['API-AUTH-001', '接口基线对照'], ['ADR-0001', '架构决策基线']],
+  ));
+  r = runGate(p.root, ['lint', '--path', p.docs.DB]);
+  assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+
+  // UIUX 引用 API/TD 作为设计输入允许
+  addFrontmatterFields(p.root, p.docs.UIUX, { 关联接口项: 'API-AUTH-001', 关联技术方案: 'TD-AUTH-001' });
+  appendAfterHeading(p.root, p.docs.UIUX, '## 2. 交互稿', miniTable(
+    ['接口', '用途'],
+    [['API-AUTH-001', '页面数据来源']],
+  ));
+  r = runGate(p.root, ['lint', '--path', p.docs.UIUX]);
+  assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+
+  // TR/TC 表格引用上游（证据/关联对象）不误报
+  appendAfterHeading(p.root, p.docs.TR, '## 2. 执行环境', miniTable(
+    ['上游文档', '引用说明'],
+    [['TP-AUTH-001', '测试计划'], ['TC-AUTH-01-001', '用例'], ['DELIVERY', '交付说明']],
+  ));
+  r = runGate(p.root, ['lint', '--path', p.docs.TR]);
+  assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+  appendAfterHeading(p.root, p.docs.TC, '## 2. 用例详情', miniTable(
+    ['上游文档', '引用说明'],
+    [['TP-AUTH-001', '测试计划'], ['AC-AUTH-01-01', '验收标准']],
+  ));
+  r = runGate(p.root, ['lint', '--path', p.docs.TC]);
+  assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+
+  // DELIVERY 证据表引用发布文档不判方向（显式上游任务包仍为 TASK）
+  appendAfterHeading(p.root, p.docs.DELIVERY, '## 5. 验证记录', miniTable(
+    ['证据文档', '说明'],
+    [['v1.0.0', '发布计划对照'], ['RELEASE', '发布记录引用']],
+  ));
+  r = runGate(p.root, ['lint', '--path', p.docs.DELIVERY]);
+  assert.equal(findingsOf(r, 'TRACE-DIRECTION').length, 0, r.out);
+});
+
+test('TRACE-DIRECTION 负例：显式上游字段类型错位被阻断', () => {
+  const mod = cloneProject(base, 'sdlc-direction-field-mod-');
+  addFrontmatterFields(mod.root, mod.docs.MOD, { 所属总纲: 'FEAT-AUTH-01' });
+  let r = runGate(mod.root, ['lint', '--path', mod.docs.MOD]);
+  assert.equal(r.code, 1, r.out);
+  let msgs = findingsOf(r, 'TRACE-DIRECTION').map((f) => f.message).join('\n');
+  assert.match(msgs, /MOD .* → FEAT /);
+  assert.match(msgs, /所属总纲/);
+
+  const feat = cloneProject(base, 'sdlc-direction-field-feat-');
+  addFrontmatterFields(feat.root, feat.docs.FEAT, { 所属模块: 'TD-AUTH-001' });
+  r = runGate(feat.root, ['lint', '--path', feat.docs.FEAT]);
+  assert.equal(r.code, 1, r.out);
+  msgs = findingsOf(r, 'TRACE-DIRECTION').map((f) => f.message).join('\n');
+  assert.match(msgs, /FEAT .* → TD /);
+  assert.match(msgs, /所属模块/);
+
+  const td = cloneProject(base, 'sdlc-direction-field-td-');
+  addFrontmatterFields(td.root, td.docs.TD, { 对应需求: 'API-AUTH-001' });
+  r = runGate(td.root, ['lint', '--path', td.docs.TD]);
+  assert.equal(r.code, 1, r.out);
+  msgs = findingsOf(r, 'TRACE-DIRECTION').map((f) => f.message).join('\n');
+  assert.match(msgs, /TD .* → API /);
+  assert.match(msgs, /对应需求/);
+
+  const api = cloneProject(base, 'sdlc-direction-field-api-');
+  addFrontmatterFields(api.root, api.docs.API, { 所属技术方案: 'DB-AUTH-001' });
+  r = runGate(api.root, ['lint', '--path', api.docs.API]);
+  assert.equal(r.code, 1, r.out);
+  msgs = findingsOf(r, 'TRACE-DIRECTION').map((f) => f.message).join('\n');
+  assert.match(msgs, /API .* → DB /);
+  assert.match(msgs, /所属技术方案/);
+
+  const delivery = cloneProject(base, 'sdlc-direction-field-del-');
+  addFrontmatterFields(delivery.root, delivery.docs.DELIVERY, { 任务包: 'v1.0.0' });
+  r = runGate(delivery.root, ['lint', '--path', delivery.docs.DELIVERY]);
+  assert.equal(r.code, 1, r.out);
+  msgs = findingsOf(r, 'TRACE-DIRECTION').map((f) => f.message).join('\n');
+  assert.match(msgs, /DELIVERY .* → RELEASE /);
+  assert.match(msgs, /任务包/);
 });
 
 test('TRACE-DIRECTION 负例：TASK §2 task-refs 引用 TC/TP/TR/BUG/DELIVERY/RELEASE 被阻断（lint/docpack）', () => {

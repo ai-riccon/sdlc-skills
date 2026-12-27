@@ -56,7 +56,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
   - 安全：`SEC-CRED-SCAN`、`SEC-MCP-ISOLATION`
   - 任务切片：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`
   - 定稿变更与清单：`LINEAGE-ARCHIVE-TRACE`（替代版本/归档/CR 来源/`change-map` 标注与新旧结构化定义覆盖）、`TASKLIST-CONSISTENCY`（`docs/tasks/task-list.md` 覆盖/状态/计数/双向索引，含大项目总览索引与明细分片聚合）
-  - 变更与方向：`CR-IMPACT-SYNC`（CR §2 `change-impact` 表覆盖所有引用变更文档的下游/同级依赖方，处置与变更来源/证据自洽；无变更文档的样例行 CR 不强制）、`TRACE-DIRECTION`（结构化引用方向合法：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX；禁止下游/执行/记录文档作为上游依赖）
+  - 变更与方向：`CR-IMPACT-SYNC`（CR §2 `change-impact` 表覆盖所有引用变更文档的下游/同级依赖方，处置与变更来源/证据自洽；无变更文档的样例行 CR 不强制）、`TRACE-DIRECTION`（禁止下游/执行/记录文档成为上游依赖或任务切片：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX；其他类型仅校验显式上游声明字段与指定关系表，普通目录/对照/证据表格引用不误判）
   - 追溯：`TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - 追溯（续）：`TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
   - 阶段与审查：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-SCHEMA-INVALID`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`

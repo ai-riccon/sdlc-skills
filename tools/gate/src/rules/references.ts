@@ -87,6 +87,10 @@ export function extractDocPaths(text: string): string[] {
   return extractTextRefs(text).paths;
 }
 
+export function extractReferenceCandidates(text: string): { tokens: string[]; paths: string[]; releases: string[] } {
+  return extractTextRefs(text);
+}
+
 export function getReferenceGraph(ctx: RepoContext): ReferenceGraph {
   const cache = (ctx as any).__referenceGraph as ReferenceGraph | undefined;
   if (cache) return cache;
