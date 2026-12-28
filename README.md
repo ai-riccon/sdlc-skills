@@ -32,8 +32,8 @@ Pop-Location
 
 - **单一模式**：交付物不删减，22 类文档模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）与 G0–G8 阶段产出完整保留；大型/多微服务项目可按业务域拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档并由追溯矩阵与任务清单统一覆盖；受管文档按域/服务/模块子文件夹组织（`docs/requirements`、`docs/design`、`docs/tasks`、`docs/testing`），`docs/tasks/task-list.md` 与追溯矩阵固定根入口（大项目可启用任务清单总览+明细分片与追溯矩阵分片，见 kit `docs/README.md`「大规模项目分片与归档策略」），`docs/project`/`docs/operations` 项目级分组，归档镜像原相对路径；单域小型项目兼容现有布局。
 - **人类只触发 skill**：人类提供业务信息与决策；所有脚本、门禁与修复循环由 skill / Agent 自动执行。
-- **门禁只查结果正确性**：内容完整性、编号与引用一致、AC 可测、追溯与切片新鲜、API/DB/UIUX 规范、安全扫描、JUnit 证据；新增 `LINEAGE-ARCHIVE-TRACE` 校验定稿变更/归档/变更标注表，`TASKLIST-CONSISTENCY` 校验 `docs/tasks/task-list.md` 活清单与开发/测试状态。
-- **定稿基线**：已通过阶段门禁并提交的受管文档/任务包不得原地改写；无冲突新增只建新文档/新编号，冲突或已实现变更走 CR 替代版本（新文件名+归档原文档到 `docs/.archive/YYYYMMDD/原相对路径`+`change-map` 变更标注表）。
+- **门禁只查结果正确性**：内容完整性、编号与引用一致、AC 可测、追溯与切片新鲜、API/DB/UIUX 规范、安全扫描、JUnit 证据；新增 `LINEAGE-ARCHIVE-TRACE` 校验定稿变更/归档/变更标注表，`TASKLIST-CONSISTENCY` 校验 `docs/tasks/task-list.md` 活清单与开发/测试状态；`stage-check` 按阶段核对本阶段交付物（TASKLIST 活文档除外）的 `.sdlc/reviews` 独立 Critic 通过记录，缺失/过期/阻断即 exit 1。
+- **定稿基线**：已通过阶段门禁并提交的受管文档/任务包不得原地改写；无冲突新增只建新文档/新编号，冲突或已实现变更走 CR 替代版本（新文件名+归档原文档到 `docs/.archive/YYYYMMDD/原相对路径`+`change-map` 变更标注表）；下游发现上游缺口须先 CR 并加载对应领域 skill 修订上游、过其门禁与独立 Critic 后再同步下游，不得由下游代写上游。
 - **轻量自动独立 Critic**：技能自动派生只读、全新上下文的 Critic 子会话审查交付物与代码，只找正确性问题；默认每审查周期 1 轮全量 + 至多 1 次阻断复检（修复引入新阻断可级联 1 次，单周期≤3 次），超限仍阻断须停止上报、不得写通过；无签名、卡片、人工派发或轮次状态机。
 - **轻量 kit**：只保留模板、17 份工程规范、契约副本、自包含门禁 `sdlc-gate.cjs`、追溯矩阵与任务清单基线。
 

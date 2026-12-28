@@ -209,7 +209,7 @@ try {
             Assert-True ($d.Name -match '^sdlc-[a-z0-9-]+$') "技能目录缺少 sdlc- 前缀：$($d.Name)"
             $sk = Join-Path $d.FullName 'SKILL.md'
             $sz = (Get-Item -LiteralPath $sk).Length
-            Assert-True ($sz -lt 6144) "$($d.Name)/SKILL.md 超过 6KB（$sz 字节）"
+            Assert-True ($sz -lt 8192) "$($d.Name)/SKILL.md 超过 8KB（$sz 字节）"
             $skTxt = Read-Utf8 $sk
             Assert-NoReplacementChar $skTxt "$($d.Name)/SKILL.md"
             Assert-True ($skTxt -match "(?m)^version:\s*`"?$([regex]::Escape([string]$MetaJson.packVersion))`"?\s*$") "$($d.Name)/SKILL.md version 不是 $($MetaJson.packVersion)"

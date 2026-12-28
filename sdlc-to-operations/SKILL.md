@@ -29,6 +29,7 @@ version: "4.0.0"
 - INCIDENT 记录影响、时间线、根因、处置过程、改进项与需沉淀知识；改进项可验证并落到后续动作。
 - SECURITY 记录事件概述、时间线、根因与影响范围、处置、改进项与合规记录；证据与结论可核对。
 - 凭据零泄漏：不写生产密码、Token、私钥或完整连接串；使用环境变量或明确占位说明，遵循最小权限。
+- **上游缺口处理**：上游发布/设计缺口须按 sdlc-change-request 修订上游并过门禁与独立 Critic；本 skill 只记录真实执行与验证事实，不得自行改上游或伪造证据。
 
 ## 3. 工作方式
 
@@ -45,8 +46,8 @@ node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <交付物路�
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <交付物路径> --report <critic-report.json>
 ```
 
-- 自动独立 Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`。
-- 预算（每周期）：1 轮全量（一次列全阻断）+ ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限仍阻断须停上报、禁写通过；G5 需 DELIVERY 的 `.sdlc/reviews` 通过记录。
+- 自动独立 Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`；初始/复检/级联每轮均须新建 Critic 子会话，不得复用上一轮会话上下文。
+- 预算（每周期）：1 轮全量（一次列全阻断）+ ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限仍阻断须停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。
 - 文档简洁：只写本层决策/契约/可验证内容，不复述上游全文与重复表格，不加无消费者章节。
 - 质量优先：门禁或 Critic 报错须修复；不得改门禁、契约、模板生成物、删失败测试或伪造证据。
 

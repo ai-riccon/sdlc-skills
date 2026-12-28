@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   DEFAULT_TASK, JUNIT_PASS_XML, MINIMAL_OPENAPI, OPENAPI_REL, cleanupTemp, cloneProject, createCleanProject,
-  findingsOf, frontmatterKeys, initKit, makeTempDir, markTaskListDeveloped, markTaskListTested, mutateDoc,
-  populateMatrix, readText, removeFile, replaceOnce, ruleIds, runGate, submitPass, submitReport, writeDoc,
-  writeJunit, writeText,
+  findingsOf, frontmatterKeys, initKit, makeCriticReport, makeTempDir, markTaskListDeveloped, markTaskListTested,
+  mutateDoc, packReview, populateMatrix, readText, removeFile, removeStoredReview, replaceOnce, ruleIds, runGate,
+  submitPass, submitReport, writeDoc, writeJunit, writeText,
 } from './helpers/sandbox.mjs';
 
 let base;
@@ -34,15 +34,23 @@ test('单人 + 多 Agent 全流程 G0–G8：无角色、无签批、无签批�
   assert.ok(r.json.evidence.some((x) => x.includes('kit 基座')));
   assert.ok(r.json.evidence.some((x) => x.includes('Constitution 校验通过')));
 
-  // G1：PRD / MOD / FEAT
+  // G1：PRD / MOD / FEAT（含独立 Critic 通过记录）
   for (const t of ['PRD', 'MOD', 'FEAT']) docs[t] = writeDoc(root, t).rel;
+  for (const t of ['PRD', 'MOD', 'FEAT']) {
+    const pass = submitPass(root, docs[t], { name: `g1-${t.toLowerCase()}.json` });
+    assert.equal(pass.code, 0, pass.out);
+  }
   r = gate(['stage-check', '--phase', 'G1']);
   assert.equal(r.code, 0, r.out);
   assert.equal(gate(['lint', '--path', docs.PRD, '--path', docs.MOD, '--path', docs.FEAT]).code, 0);
 
-  // G2：TD / ADR + 条件性 API / DB / UIUX
+  // G2：TD / ADR + 条件性 API / DB / UIUX（含独立 Critic 通过记录）
   for (const t of ['TD', 'ADR', 'API', 'DB', 'UIUX']) docs[t] = writeDoc(root, t).rel;
   writeText(root, OPENAPI_REL, MINIMAL_OPENAPI);
+  for (const t of ['TD', 'ADR', 'API', 'DB', 'UIUX']) {
+    const pass = submitPass(root, docs[t], { name: `g2-${t.toLowerCase()}.json` });
+    assert.equal(pass.code, 0, pass.out);
+  }
   r = gate(['stage-check', '--phase', 'G2']);
   assert.equal(r.code, 0, r.out);
 
@@ -53,6 +61,10 @@ test('单人 + 多 Agent 全流程 G0–G8：无角色、无签批、无签批�
   assert.ok(ruleIds(preDocpack).includes('TASK-SLICE-SET-MATCH'), preDocpack.out);
   const build = gate(['docpack', 'build', '--path', docs.TASK]);
   assert.equal(build.code, 0, build.out);
+  for (const t of ['TP', 'TC', 'TASK']) {
+    const pass = submitPass(root, docs[t], { name: `g3-${t.toLowerCase()}.json` });
+    assert.equal(pass.code, 0, pass.out);
+  }
   r = gate(['stage-check', '--phase', 'G3']);
   assert.equal(r.code, 0, r.out);
   assert.equal(gate(['docpack', 'verify', '--task', DEFAULT_TASK]).code, 0);
@@ -73,19 +85,31 @@ test('单人 + 多 Agent 全流程 G0–G8：无角色、无签批、无签批�
   assert.ok(r.json.evidence.some((x) => x.includes('JUnit 证据')));
   assert.ok(r.json.evidence.some((x) => x.includes('Critic 审查结果通过')));
 
-  // G6：TR / BUG / JUnit + 任务清单全部 AC 测试通过
+  // G6：TR / BUG / JUnit + 任务清单全部 AC 测试通过（TC 结果更新后重新提交 Critic 记录）
   for (const t of ['TR', 'BUG']) docs[t] = writeDoc(root, t).rel;
   markTaskListTested(root, docs.TASKLIST, docs.TC);
+  for (const t of ['TR', 'BUG', 'TC']) {
+    const pass = submitPass(root, docs[t], { name: `g6-${t.toLowerCase()}.json` });
+    assert.equal(pass.code, 0, pass.out);
+  }
   r = gate(['stage-check', '--phase', 'G6']);
   assert.equal(r.code, 0, r.out);
 
   // G7：RELEASE / ITER / RUNBOOK（SECURITY 条件性产出）
   for (const t of ['ITER', 'RELEASE', 'RUNBOOK', 'SECURITY']) docs[t] = writeDoc(root, t).rel;
+  for (const t of ['ITER', 'RELEASE', 'RUNBOOK', 'SECURITY']) {
+    const pass = submitPass(root, docs[t], { name: `g7-${t.toLowerCase()}.json` });
+    assert.equal(pass.code, 0, pass.out);
+  }
   r = gate(['stage-check', '--phase', 'G7']);
   assert.equal(r.code, 0, r.out);
 
   // G8：REVIEW 复盘/审查记录（INCIDENT / CR 条件性产出）
   for (const t of ['REVIEW', 'CR', 'INCIDENT']) docs[t] = writeDoc(root, t).rel;
+  for (const t of ['REVIEW', 'CR', 'INCIDENT']) {
+    const pass = submitPass(root, docs[t], { name: `g8-${t.toLowerCase()}.json` });
+    assert.equal(pass.code, 0, pass.out);
+  }
   r = gate(['stage-check', '--phase', 'G8']);
   assert.equal(r.code, 0, r.out);
 
@@ -268,4 +292,36 @@ test('G6/G7/G8 负例：缺 TR、缺 RELEASE/ITER/RUNBOOK、缺 REVIEW 均被拦
   r = runGate(g6NotTested.root, ['stage-check', '--phase', 'G6']);
   assert.equal(r.code, 1, r.out);
   assert.ok(findingsOf(r, 'STAGE-CHECK-GATE').some((f) => /G6.*AC-AUTH-01-01/.test(f.message)), r.out);
+});
+
+test('G1–G8 负例：阶段交付物缺Critic记录/记录过期/审查阻断均被拦截；TASKLIST 活文档除外', () => {
+  const missingG2 = cloneProject(base);
+  removeStoredReview(missingG2.root, missingG2.docs.API);
+  let r = runGate(missingG2.root, ['stage-check', '--phase', 'G2']);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'STAGE-CHECK-GATE').some((f) =>
+    f.message.includes('G2 要求独立 Critic 审查结果') && f.message.includes(missingG2.docs.API)), r.out);
+
+  const staleG1 = cloneProject(base);
+  mutateDoc(staleG1.root, staleG1.docs.PRD, (raw) => raw.replace('\n## ', '\n\n## '));
+  r = runGate(staleG1.root, ['stage-check', '--phase', 'G1']);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'REVIEW-RESULT-STALE').some((f) => f.file === staleG1.docs.PRD), r.out);
+
+  const blockingG7 = cloneProject(base);
+  const pack = packReview(blockingG7.root, blockingG7.docs.RELEASE);
+  assert.equal(pack.code, 0, pack.out);
+  const blockingReport = makeCriticReport(pack.json, {
+    findings: [{ severity: 'major', summary: '发布范围未验证', evidence: '§3', suggestion: '补充验证证据' }],
+  });
+  const submit = submitReport(blockingG7.root, blockingG7.docs.RELEASE, blockingReport, 'blocking-g7.json');
+  assert.equal(submit.code, 1, submit.out);
+  r = runGate(blockingG7.root, ['stage-check', '--phase', 'G7']);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'REVIEW-BLOCKING-FINDINGS').some((f) => f.file === blockingG7.docs.RELEASE), r.out);
+
+  const living = cloneProject(base);
+  mutateDoc(living.root, living.docs.TASKLIST, (raw) => raw.replace('\n## ', '\n\n## '));
+  r = runGate(living.root, ['stage-check', '--phase', 'G3']);
+  assert.equal(r.code, 0, r.out);
 });

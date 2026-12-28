@@ -294,7 +294,7 @@ export function collectContractConsistencyViolations(rootDir, contracts, artifac
     const rel = relOf(abs);
     const text = read(abs);
     if (text == null) { push(rel, 'SKILL-MISSING', `技能文件缺失：${skillName}/SKILL.md`); continue; }
-    if (Buffer.byteLength(text, 'utf8') >= 6144) push(rel, 'SKILL-TOO-LARGE', `SKILL.md 字节数 ${Buffer.byteLength(text, 'utf8')} 必须 < 6144`);
+    if (Buffer.byteLength(text, 'utf8') >= 8192) push(rel, 'SKILL-TOO-LARGE', `SKILL.md 字节数 ${Buffer.byteLength(text, 'utf8')} 必须 < 8192`);
     const fm = parseFrontmatter(text);
     if (!fm.ok) {
       push(rel, 'SKILL-FRONTMATTER', 'SKILL.md 缺少合法 YAML frontmatter');

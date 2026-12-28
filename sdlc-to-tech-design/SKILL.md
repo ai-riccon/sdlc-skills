@@ -30,6 +30,7 @@ version: "4.0.0"
 - ADR 记录背景、可选方案、选定方案、被否决原因、影响约束与后续动作；决策理由与替代方案可核对。
 - TD/ADR 定稿提交后不得原地改写：无冲突新增只建新文档；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。
 - 中大型/微服务须在 TD/ADR 说明服务边界/部署单元、模块（限界上下文）到服务映射、每服务数据主权（不共享）、交互与一致性取舍；可独立部署服务各自 TD/API/DB/ADR（域/服务编号），不混放多服务；拆分/通信/事务取舍记 ADR；目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]，归档镜像。
+- **上游缺口处理**：PRD/MOD/FEAT 矛盾或缺口须先按 sdlc-change-request 发起 CR 并加载对应上游 skill（sdlc-to-requirements）修订、过 G1 门禁与独立 Critic 后再同步 TD/ADR；不得直接改需求文档。
 
 ## 3. 工作方式
 
@@ -49,8 +50,8 @@ node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <交付物路�
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <交付物路径> --report <critic-report.json>
 ```
 
-- 自动独立 Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`。
-- 预算（每周期）：1 轮全量（一次列全阻断）+ ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限仍阻断须停上报、禁写通过；G5 需 DELIVERY 的 `.sdlc/reviews` 通过记录。
+- 自动独立 Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`；初始/复检/级联每轮均须新建 Critic 子会话，不得复用上一轮会话上下文。
+- 预算（每周期）：1 轮全量（一次列全阻断）+ ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限仍阻断须停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。
 - 文档简洁：只写本层决策/契约/可验证内容，不复述上游全文与重复表格，不加无消费者章节。
 - trace 指引：维护 `docs/00-governance/traceability-matrix.md`：17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余 trace 清零；G5 起 TC↔AC↔JUnit 清零。
 - 质量优先：门禁或 Critic 报错须修复；不得改门禁、契约、模板生成物、删失败测试或伪造证据。

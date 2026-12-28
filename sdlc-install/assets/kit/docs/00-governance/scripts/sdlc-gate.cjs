@@ -28657,6 +28657,7 @@ var review_default = {
     "独立 Critic 在只读新上下文中读取 review pack 给出的目标内容、哈希与维度要点，只报告正确性问题。",
     "每条 finding 必须给出 severity、summary、evidence（文件:行/章节/命令输出）、suggestion；可附 dimension 与 location。",
     "不得修改被审查文档。输出 critic-report/v1 JSON 后运行 review submit --file <文档> --report <critic-report.json> 校验并记录。",
+    "每轮 Critic（初始审查、复检、级联复检）均须派生全新只读子会话，不得复用上一轮 Critic 子会话上下文。",
     "审查前必须实际读取目标适用的 docs/standards/<名>-standard.md 规范（代码交付至少核对 java-backend-coding、frontend-coding、secure-development，文档按类型核对对应规范），按其中强制条款检查并在 findings.evidence 引用规范/条款；未实际核对规范不得给出 pass。",
     "首次审查前须先运行适用机器门禁（lint/docpack/trace/stage-check）至零 error；首轮 Critic 必须一次列全全部 blocker/major findings，不得只报首个，也不逐字挑剔。",
     "复检使用 review pack --recheck 给出的上一轮阻断 findings：逐条核对每个原 finding 是否已关闭并给出证据，同时检查修复改动区与受影响关联项无回归；原阻断未全部关闭不得 pass。",
@@ -29165,6 +29166,18 @@ function stageCheck(opts) {
     evidence.push(`${type}: ${docs.map((d) => d.code || d.relPath).slice(0, 6).join(", ")}`);
     return docs;
   };
+  const checkStageReviewCoverage = (stageId, docs) => {
+    for (const d of docs) {
+      if (!files.includes(d.relPath)) files.push(d.relPath);
+      const rev = inspectStoredReview(repoRoot, d);
+      if (!rev.exists) {
+        findings.push(finding("STAGE-CHECK-GATE", d.relPath, 1, `${stageId} 要求独立 Critic 审查结果：${d.relPath} 尚无结果（review pack --file <文档> → 独立 Critic → review submit --file <文档> --report <critic-report.json>）`));
+      } else {
+        findings.push(...rev.findings);
+        if (rev.ok) evidence.push(`Critic 审查结果通过：${rev.pathRel}`);
+      }
+    }
+  };
   const checkJunitEvidence = (stageId, required) => {
     let junitFiles = [];
     if (opts.junit) {
@@ -29233,15 +29246,6 @@ function stageCheck(opts) {
       }
     }
     checkJunitEvidence("G5", true);
-    for (const d of deliveries) {
-      const rev = inspectStoredReview(repoRoot, d);
-      if (!rev.exists) {
-        findings.push(finding("STAGE-CHECK-GATE", d.relPath, 1, `G5 要求独立 Critic 审查结果：${d.relPath} 尚无结果（review pack --file <文档> → 独立 Critic → review submit --file <文档> --report <critic-report.json>）`));
-      } else {
-        findings.push(...rev.findings);
-        if (rev.ok) evidence.push(`Critic 审查结果通过：${rev.pathRel}`);
-      }
-    }
     notChecked.push("代码实现正确性（机器不直接解析源码；由独立 Critic 审查与 JUnit 证据覆盖）");
     notChecked.push("测试断言质量（机器校验 JUnit XML 真实通过与 TC/AC 映射；断言是否真实验证行为由 Critic 审查）");
     notChecked.push("迁移脚本（可选输出，不强制存在）");
@@ -29279,6 +29283,22 @@ function stageCheck(opts) {
     addType("CR", false);
     notChecked.push("上线验证结果与改进项（语义正确性由独立 Critic 审查；机器检查 REVIEW/INCIDENT/CR 的结构、编号与引用格式）");
   }
+  const reviewTypesByPhase = {
+    G1: ["PRD", "MOD", "FEAT"],
+    G2: ["TD", "ADR", "API", "DB", "UIUX"],
+    G3: ["TP", "TC", "TASK"],
+    G4: ["TASK"],
+    G5: ["DELIVERY"],
+    G6: ["TR", "BUG"],
+    G7: ["RELEASE", "ITER", "RUNBOOK", "SECURITY"],
+    G8: ["REVIEW", "INCIDENT", "CR"]
+  };
+  const stageReviewTypes = reviewTypesByPhase[phaseId] || [];
+  let stageReviewDocs = ctx.docs.filter((d) => d.type && stageReviewTypes.includes(d.type));
+  if (opts.task && (phaseId === "G4" || phaseId === "G5")) {
+    stageReviewDocs = phaseId === "G4" ? stageReviewDocs.filter((d) => d.type === "TASK" && String(d.code || "") === opts.task) : stageReviewDocs.filter((d) => d.type === "DELIVERY" && String(d.fields?.["任务包"] || "").trim() === opts.task);
+  }
+  checkStageReviewCoverage(phaseId, stageReviewDocs);
   const lineageDocs = ctx.docs.filter((d) => !d.unrecognized && d.type && d.spec);
   findings.push(...runLineageRules(ctx, lineageDocs));
   if (lintTargets.size > 0) {

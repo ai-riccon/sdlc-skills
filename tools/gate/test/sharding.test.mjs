@@ -2,7 +2,7 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_TASK, cleanupTemp, cloneProject, createCleanProject, findingsOf, mutateDoc, readText,
-  removeFile, renderDoc, replaceOnce, ruleIds, runGate, writeDoc, writeText,
+  removeFile, renderDoc, replaceOnce, ruleIds, runGate, submitPass, writeDoc, writeText,
 } from './helpers/sandbox.mjs';
 
 let base;
@@ -148,6 +148,10 @@ function makeShardedTasklistProject(prefix = 'sdlc-sharding-tl-') {
 
   const build = runGate(root, ['docpack', 'build', '--task', 'TASK-AUTH-02-02']);
   if (build.code !== 0) throw new Error(`TASK-AUTH-02-02 docpack build 失败：${build.out}`);
+  for (const [rel, name] of [[task2Rel, 'pass-task2.json'], ['docs/testing/auth/auth-feat-02-test-cases.md', 'pass-tc2.json']]) {
+    const pass = submitPass(root, rel, { name });
+    if (pass.code !== 0) throw new Error(`sharding 新交付物 Critic 记录失败（${rel}）：${pass.out}`);
+  }
   return p;
 }
 

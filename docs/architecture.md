@@ -6,8 +6,8 @@
 
 - **单一模式**：不分档、无最小团队与角色配置；一个人或多人搭配任意数量 Agent 均可完成 0→1 交付。
 - **交付物不删减**：保留 22 类文档模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）与 G0–G8 阶段产出要求；大型/多微服务项目可按业务域拆多个需求/设计/任务文档，编号全库唯一并由追溯矩阵与任务清单统一覆盖。
-- **结果正确性门禁**：只检查内容、结构、一致性、可测性、可追溯性、API/DB/UIUX 规范、安全与测试证据，不检查流程合规。
-- **轻量自动独立 Critic**：技能自动派生只读新上下文审查正确性；无签名、终审卡、人工派发或轮次状态机；自动审查默认每审查周期 1 轮全量 + 至多 1 次阻断复检（原阻断全关但修复引入新阻断可级联 1 次，单周期≤3 次），超限仍阻断须停止上报，不得写通过（细则见 `contracts/review/review.json` 的 `reviewBudget`）。
+- **结果正确性门禁**：只检查内容、结构、一致性、可测性、可追溯性、API/DB/UIUX 规范、安全与测试证据，不检查角色/签批等流程合规；`stage-check` 核对本阶段交付物当前哈希的独立 Critic 通过记录，作为交付质量证据（TASKLIST 活文档除外）。
+- **轻量自动独立 Critic**：技能自动派生只读新上下文审查正确性（初始/复检/级联每轮均新建 Critic 子会话，不得复用上一轮上下文）；无签名、终审卡、人工派发或轮次状态机；自动审查默认每审查周期 1 轮全量 + 至多 1 次阻断复检（原阻断全关但修复引入新阻断可级联 1 次，单周期≤3 次），超限仍阻断须停止上报，不得写通过（细则见 `contracts/review/review.json` 的 `reviewBudget`）。
 - **人类只触发 skill**：人类提供业务信息与决策；所有脚本、门禁、修复循环由 skill / Agent 执行。
 - **零漂移**：契约 → Codegen → 模板/技能/kit 单向生成，禁止手改生成物。
 
@@ -52,7 +52,7 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► gate commands (lint/doc
 | 内容规则 | `lint` | 模板结构、编号唯一、占位零容忍、AC 可测、需求分层、API/DB 契约、安全扫描、上游新鲜度；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/`change-map` 标注，`TASKLIST-CONSISTENCY` 校验 `docs/tasks/task-list.md`（含大项目总览+分片）；`CR-IMPACT-SYNC` 校验 CR `change-impact` 表覆盖所有受影响下游/同级依赖方与处置证据；`TRACE-DIRECTION` 校验结构化引用方向（TASK §2 仅允许上游需求/设计文档，禁止下游/执行/记录文档作上游依赖） |
 | 切片 | `docpack build\|refresh\|verify` | TASK §2 引用与 §3 生成区切片一致性；活动文档未命中时回退归档文档原相对路径（旧 TASK §2 原定位解析归档旧版本切片） |
 | 追溯 | `trace` | 矩阵、覆盖检查、引用有效性（CR 目标文档允许活动或归档编号）与 JUnit 证据；同时暴露 `LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC` 与 `TRACE-DIRECTION` |
-| 阶段 | `stage-check --phase G0..G8` | 阶段产出完整性与正确性核对；`STAGE-OPEN-QUESTIONS` 阻断所有阶段未关闭开放问题；G3/G5/G6 要求 TASKLIST 存在并 lint（G5 `--task` 在任一分片校验该任务交付与任务索引/清单引用，G6 聚合全部明细分片校验全部有效 AC 开发完成且测试通过/不适用） |
+| 阶段 | `stage-check --phase G0..G8` | 阶段产出完整性与正确性核对；`STAGE-OPEN-QUESTIONS` 阻断所有阶段未关闭开放问题；G1–G8 按阶段核对本阶段交付物（G1 PRD/MOD/FEAT；G2 TD/ADR/API/DB/UIUX；G3 TP/TC/TASK；G4 TASK；G5 DELIVERY；G6 TR/BUG；G7 RELEASE/ITER/RUNBOOK/SECURITY；G8 REVIEW/INCIDENT/CR；TASKLIST 活文档除外）的 `.sdlc/reviews` 通过记录，缺失/过期/阻断即阻断；G3/G5/G6 要求 TASKLIST 存在并 lint（G5 `--task` 在任一分片校验该任务交付与任务索引/清单引用，G6 聚合全部明细分片校验全部有效 AC 开发完成且测试通过/不适用） |
 | 审查 | `review pack [--recheck]` / `review submit` | 自动独立 Critic 的只读评审/复检材料与结果校验（含当前周期 `attempts` 历史） |
 
 - Gate 按领域拆分为内容规则、docpack、trace、review、阶段检查与 CLI。
@@ -61,11 +61,11 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► gate commands (lint/doc
 - 阶段产出定义在 `contracts/workflow/phases.json`；文档结构与领域约束在 `contracts/docs/*.json` 与领域契约。
 - 阶段门禁统一执行 `STAGE-OPEN-QUESTIONS`：任一受治理文档的开放问题表存在未关闭行（状态非明确关闭值或结论为空/待定/占位）即 error exit 1，G0（有文档时）至 G8 均阻断；须先经 `sdlc-grilling` 向用户澄清并回填结论/状态。
 - 定稿变更与归档：`docs/.archive/**/*.md` 在 `doc-model` 中单独加载为 `archivedDocs`（不进入活动 `docs`/行定义/编号索引/矩阵/评审），按去掉归档日期前缀后的原相对路径分类；已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照，新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD（新文档以 `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯，新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）；与既有范围/规则/归属/已实现行为冲突时对受影响 PRD/MOD/FEAT 同等按替代版本处理，新替代文档 frontmatter 含 `version`/`原文档版本`/`变更来源`/`替代文档` 并在变更记录章节放 `change-map` 表；活文档仅 `docs/00-governance/traceability-matrix.md` 与 `docs/tasks/task-list.md`。
-- 自上而下与 CR 影响同步：下游不得反向改写上游；下游发现上游矛盾/缺口须先按 `sdlc-change-request` 修订上游并关闭上游门禁，再同步下游/同级。CR §2 的 `change-impact` 表逐项列出受影响下游/同级文档、关系、处置（已同步/新增/活文档更新/核对无需修改/不适用）与依据验证证据；`CR-IMPACT-SYNC` 按活动文档结构化引用（frontmatter 字段、关系/追溯/任务/测试/发布表、TASK §2 task-refs；含同级 FEAT 依赖与归档旧定义映射）计算受影响依赖方并阻断未覆盖 CR。`TRACE-DIRECTION` 按允许上游类型集合校验引用方向，防止下游/执行/记录文档成为上游依赖或任务切片：TASK §2 task-refs 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX（禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等，测试口径引用 FEAT FR/AC，`docpack build/refresh/verify` 同样拒绝反向引用）；其他类型仅校验显式上游声明字段（所属总纲/所属模块/对应需求/所属技术方案/关联技术方案/关联接口项/任务包等）与指定关系表（TD trace-map、FEAT dependency、TC test-cases 关联验收标准、BUG bug-list 关联需求或用例、RELEASE release-scope），普通目录/对照/证据表格引用不误判；测试执行不得刷新 TASK 迁就 TC 变更；CR/REVIEW/TASKLIST 豁免。
+- 自上而下与 CR 影响同步：下游不得反向改写上游；下游发现上游矛盾/缺口须先按 `sdlc-change-request` 发起 CR，并加载对应领域技能（`sdlc-to-requirements`/`sdlc-to-tech-design`/`sdlc-to-api`/`sdlc-to-database`/`sdlc-to-uiux`）修订上游，过上游门禁与独立 Critic 后再同步下游/同级，不得由下游 skill 直接代写上游。CR §2 的 `change-impact` 表逐项列出受影响下游/同级文档、关系、处置（已同步/新增/活文档更新/核对无需修改/不适用）与依据验证证据；`CR-IMPACT-SYNC` 按活动文档结构化引用（frontmatter 字段、关系/追溯/任务/测试/发布表、TASK §2 task-refs；含同级 FEAT 依赖与归档旧定义映射）计算受影响依赖方并阻断未覆盖 CR。`TRACE-DIRECTION` 按允许上游类型集合校验引用方向，防止下游/执行/记录文档成为上游依赖或任务切片：TASK §2 task-refs 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX（禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等，测试口径引用 FEAT FR/AC，`docpack build/refresh/verify` 同样拒绝反向引用）；其他类型仅校验显式上游声明字段（所属总纲/所属模块/对应需求/所属技术方案/关联技术方案/关联接口项/任务包等）与指定关系表（TD trace-map、FEAT dependency、TC test-cases 关联验收标准、BUG bug-list 关联需求或用例、RELEASE release-scope），普通目录/对照/证据表格引用不误判；测试执行不得刷新 TASK 迁就 TC 变更；CR/REVIEW/TASKLIST 豁免。
 - 拆分粒度：PRD 按业务域/产品线拆分；MOD 按业务能力/限界上下文且只归一个 PRD（`所属总纲`）；FEAT 是可独立验收切片且只属一个 MOD（建议约 ≤15–20 条 AC、不跨多端/多服务）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，不按技术层拆 MOD；每个可独立部署服务可有独立 TD/API/DB/ADR，每服务数据主权不共享表；TASK 是可独立实现/测试/验证的垂直切片，通常只覆盖一个微服务/部署单元/模块的 `write_scope`，跨服务拆多个 TASK 用 `blocked_by` 与集成验证任务衔接。
 - 受管文档子文件夹划分（kit `docs/README.md`）：`docs/requirements/<domain>/[<module>/]`（单域小型 PRD 可在 requirements 根，PRD 可嵌套子产品，MOD/FEAT 在域[模块]目录）、`docs/design/<domain>/[<service>/]`（每服务独立 TD/API+OpenAPI/DB/ADR 分服务目录）、`docs/tasks/<domain>/[<service>/]`（单域单服务小型可平铺根）、`docs/testing/<domain>/[<service>/]`（TP/TC/TR/BUG 按域/服务分组）；`docs/tasks/task-list.md` 与 `docs/00-governance/traceability-matrix.md` 固定根入口；归档镜像 `docs/.archive/<YYYYMMDD>/<原相对路径>`（含子目录）。`contracts/docs/types.json` 的 `pathMatchers` 允许 requirements/design/testing 多级嵌套，`roots`、文件名与编号推导不变；单域小型项目兼容现有布局，不强制搬迁存量文档。
 - 大规模项目分片与归档（kit `docs/README.md`「大规模项目分片与归档策略」）：任务清单默认单根 `docs/tasks/task-list.md`（单清单），上千任务用根 `清单模式: 总览` + §2 `task-list-index` 索引 + `docs/tasks/<domain>/[<service>/]task-list.md` 或 `task-list-<scope>.md` 明细分片（`清单模式: 明细`，同一 FEAT 全部 AC 同分片；规则校验跨分片重复/漏覆盖，G5 `--task` 与 G6 聚合全部明细分片）。追溯矩阵 17 项检查固定根 `docs/00-governance/traceability-matrix.md`，大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md`（`doc-model` 单独加载为 `matrixShards`，不进入 22 类文档 lint/rowDefs），根增加 `traceability-index` 索引，`trace` 聚合根+分片校验 FEAT 恰好一次覆盖并指向实际矩阵/分片行号。`docs/project/`（ITER/RELEASE）支持年份/版本可选子目录，`INCIDENT/SECURITY/CR/REVIEW` 支持年份/迭代/发布分组，BUG 支持 `<period>-bugs.md` 周期拆分，RUNBOOK 保持根单例 `ops-runbook.md`，`docs/00-governance/error-codes.yaml` 项目级单文件不拆分。
-- 技能默认前置：需求/设计类技能强制加载并真实执行 `sdlc-grilling` 后才写正式文档；`sdlc-implement` 编码前强制调用 skill 工具加载并真实执行 `sdlc-test-driven-development`；每个技能 `SKILL.md` 列出分阶段必读规范（`docs/standards/<名>-standard.md`，如 implement/TDD 的 `java-backend-coding`、`frontend-coding`、`secure-development`、`testing`），开始前必须实际读取，缺失或未读即停；DELIVERY 逐章自检须含适用编码/安全规范强制条款、偏差与遗留；独立 Critic 必须实际读取适用规范、引用条款核对，未核对不得 pass；所有技能执行上游/上下文门禁，上游不足即停止并提示需补充项，上游补齐后提示已解锁本技能及下游操作。
+- 技能默认前置：需求/设计类技能强制加载并真实执行 `sdlc-grilling` 后才写正式文档；`sdlc-implement` 编码前强制调用 skill 工具加载并真实执行 `sdlc-test-driven-development`；每个技能 `SKILL.md` 列出分阶段必读规范（`docs/standards/<名>-standard.md`，如 implement/TDD 的 `java-backend-coding`、`frontend-coding`、`secure-development`、`testing`），开始前必须实际读取，缺失或未读即停；DELIVERY 逐章自检须含适用编码/安全规范强制条款、偏差与遗留；独立 Critic 必须实际读取适用规范、引用条款核对，未核对不得 pass；所有技能执行上游/上下文门禁，上游不足即停止并提示需补充项，上游补齐后提示已解锁本技能及下游操作；领域技能发现上游矛盾/缺口时不得直接改上游或代写，须先按 `sdlc-change-request` 发起 CR 并加载对应上游领域技能修订、过其门禁与独立 Critic 后再同步本层。
 
 ## 5. 技能与自动独立 Critic
 
@@ -79,7 +79,7 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► gate commands (lint/doc
 
 1. 人类触发 skill，提供业务信息、上游文档与决策。
 2. 技能读取模板/规范/契约，起草或修改文档与代码，并运行对应 gate 命令记录真实退出码。
-3. 技能先跑适用机器门禁至零 error，再自动调用 `review pack --file <文档>`（复检为 `--recheck`）输出只读审查材料，并派生全新上下文的只读 Critic 子会话。
+3. 技能先跑适用机器门禁至零 error，再自动调用 `review pack --file <文档>`（复检为 `--recheck`）输出只读审查材料，并派生全新上下文的只读 Critic 子会话（复检/级联同样必须新建子会话，不得复用上一轮）。
    - Critic 只审查正确性并输出 `critic-report.json`（`critic-report/v1`）；首轮一次列全全部 blocker/major findings。
 4. 技能调用 `review submit --file <文档> --report <critic-report.json>` 校验并记录到 `.sdlc/reviews/`（含当前周期 `attempts` 历史）。
    - 阻断 findings 修复后重新门禁，并用 `review pack --recheck` 复检；默认每周期 1 轮全量 + 至多 1 次阻断复检，原阻断全关但修复引入新阻断可级联 1 次（单周期≤3 次）；无效提交不计数；预算用尽仍阻断须停止并如实上报，不得写通过。
@@ -104,6 +104,7 @@ Critic 最小契约：
   - G3：TP/TC/TASK/TASKLIST；G4：TASK 就绪；G5：代码/测试/DELIVERY/JUnit/Critic 结果（TASKLIST 存在且 `--task` 校验交付）。
   - G6：TR/BUG/全量 JUnit/回归记录（TASKLIST 全部有效 AC 开发完成且测试通过/不适用）；G7：RELEASE/ITER/RUNBOOK（按需 SECURITY）。
   - G8：REVIEW 复盘记录/上线验证/改进项（按需 INCIDENT/CR）。
+  - G1–G8 `stage-check` 均核对本阶段交付物（TASKLIST 活文档除外）的 `.sdlc/reviews` 独立 Critic 通过记录，缺失/过期/阻断即阻断。
 - 研发规范：kit `docs/standards/` 保留 17 份工程规范与 `AGENTS.md` 选读索引，聚焦工程质量与交付要求，去除角色、审批、例外与流程强制表述。
 
 ## 7. 已删除机制

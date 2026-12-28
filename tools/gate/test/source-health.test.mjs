@@ -85,6 +85,7 @@ test('契约健康：规则/阶段/评审契约保持 v4 最小形态，无旧�
   }
   assert.ok(review.instructions.some((s) => s.includes('一次列全全部 blocker/major findings')), 'review.json 必须要求首轮一次列全阻断 findings');
   assert.ok(review.instructions.some((s) => s.includes('review pack --recheck')), 'review.json 必须说明复检使用 review pack --recheck');
+  assert.ok(review.instructions.some((s) => s.includes('不得复用上一轮 Critic 子会话上下文')), 'review.json 必须要求每轮新建独立 Critic 子会话');
 });
 
 test('kit 卫生：仅交付 v4 最小资产，旧流程文件与旧脚本不存在', () => {
@@ -115,7 +116,7 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     assert.ok(fs.existsSync(abs), `缺少 ${skill}/SKILL.md`);
     const raw = fs.readFileSync(abs, 'utf8');
     const bytes = Buffer.byteLength(raw, 'utf8');
-    assert.ok(bytes < 6144, `${skill}/SKILL.md 体积 ${bytes} 必须 < 6144`);
+    assert.ok(bytes < 8192, `${skill}/SKILL.md 体积 ${bytes} 必须 < 8192`);
     texts.set(skill, raw);
     assert.ok(raw.includes('**上游/上下文门禁**'), `${skill} 缺少上游/上下文门禁`);
     assert.ok(raw.includes('STAGE-OPEN-QUESTIONS'), `${skill} 上游门禁未引用 STAGE-OPEN-QUESTIONS`);
@@ -158,6 +159,28 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     const raw = texts.get(skill);
     assert.ok(raw.includes('上游开放问题全部关闭'), `${skill} 未要求检查上游开放问题已关闭`);
     assert.ok(raw.includes('不得带未关闭开放问题继续'), `${skill} 未阻断带未关闭开放问题继续`);
+  }
+
+  for (const skill of [
+    'sdlc-to-requirements', 'sdlc-to-tech-design', 'sdlc-to-api', 'sdlc-to-database', 'sdlc-to-uiux',
+    'sdlc-to-tasks', 'sdlc-to-testing', 'sdlc-test-execution', 'sdlc-implement', 'sdlc-to-release',
+    'sdlc-to-operations', 'sdlc-change-request', 'sdlc-governance',
+  ]) {
+    const raw = texts.get(skill);
+    assert.ok(raw.includes('**上游缺口处理**'), `${skill} 缺少上游缺口处理约束`);
+    assert.ok(raw.includes('sdlc-change-request'), `${skill} 上游缺口处理未指向 sdlc-change-request`);
+  }
+  for (const skill of ['sdlc-to-tech-design', 'sdlc-to-api', 'sdlc-to-database', 'sdlc-to-uiux', 'sdlc-to-tasks', 'sdlc-to-testing']) {
+    const raw = texts.get(skill);
+    assert.ok(raw.includes('对应上游 skill'), `${skill} 上游缺口处理未要求加载对应上游 skill`);
+    assert.ok(raw.includes('独立 Critic'), `${skill} 上游缺口处理未要求上游独立 Critic 通过后再同步`);
+  }
+  assert.ok(texts.get('sdlc-to-uiux').includes('不得在本 skill 内直接改 API'), 'sdlc-to-uiux 未禁止直接修改 API');
+  assert.ok(texts.get('sdlc-change-request').includes('不得只写 CR 或由下游代写上游'), 'sdlc-change-request 未禁止只写 CR 或由下游代写上游');
+  for (const skill of skills) {
+    assert.ok(texts.get(skill).includes('`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录'), `${skill} 缺少 stage-check 各阶段交付物 Critic 记录核对口径`);
+    assert.ok(texts.get(skill).includes('TASKLIST 活文档除外'), `${skill} 缺少 TASKLIST 活文档豁免口径`);
+    assert.ok(texts.get(skill).includes('不得复用上一轮会话上下文'), `${skill} 缺少每轮新建 Critic 子会话口径`);
   }
 
   const impl = texts.get('sdlc-implement');

@@ -96,6 +96,7 @@ const SKILLS = {
       '结果审计：lint / docpack / trace / stage-check 证据必须来自真实执行与当前版本，未执行不得视为通过；发现阻断问题须修复并复检。',
       '审计并维护 docs/tasks/task-list.md：覆盖全部活动 FEAT/AC/TASK、状态与 DELIVERY/TC/TR 证据一致、自下而上索引一致；大项目按根总览+域/服务明细分片审计（同一 FEAT 全部 AC 同分片、总览索引计数一致）；追溯矩阵按根 17 项检查+根分片索引+各分片主表核查 FEAT 恰好一次覆盖；审计 CR-IMPACT-SYNC（CR change-impact 表覆盖全部下游/同级依赖并同步证据）与 TRACE-DIRECTION（禁止下游/执行/记录文档作为上游依赖；TASK §2 仅引用上游需求/设计）；TASKLIST-CONSISTENCY、LINEAGE-ARCHIVE-TRACE、CR-IMPACT-SYNC、TRACE-DIRECTION 清零。',
     ],
+    gapGuard: '审计发现上游矛盾/缺口只记录问题并提请 sdlc-change-request 由对应领域 skill 修订，不直接改业务规格文档。',
     rulesTitle: '治理约束',
     commands: [
       '{gate} lint --repo-root .',
@@ -124,6 +125,7 @@ const SKILLS = {
       'PRD/MOD/FEAT 定稿不得原地改写：无冲突新增只建新文档/新编号（旧 PRD/MOD 清单为基线快照无需回写；新文档写 `变更来源: CR-...` 经 CR/矩阵/task-list 纳入追溯，新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；冲突走 `sdlc-change-request` 出替代版本（新文件名保留编号段+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），同等适用，`LINEAGE-ARCHIVE-TRACE` 清零。',
       '拆分：PRD 按业务域/产品线拆多个（不按技术层/微服务拆），各含范围/模块清单/全局规则；MOD 按限界上下文拆且只归一个 PRD（所属总纲）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，不按 Controller/Service/DAO 拆；FEAT 只属一个 MOD、可独立验收（约 ≤15–20 条 AC，不跨端/服务）；规则只写一次，依赖写表；编号唯一由矩阵/task-list 覆盖。',
     ],
+    gapGuard: '既有需求基线矛盾/缺口须改已定稿 PRD/MOD/FEAT 时：先按 sdlc-change-request 发起 CR，再新建替代/新增文档并过门禁与独立 Critic；不得原地改写。',
     rulesTitle: '需求约束',
     commands: [
       '{gate} lint --path <需求路径>',
@@ -152,6 +154,7 @@ const SKILLS = {
       'TD/ADR 定稿提交后不得原地改写：无冲突新增只建新文档；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。',
       '中大型/微服务须在 TD/ADR 说明服务边界/部署单元、模块（限界上下文）到服务映射、每服务数据主权（不共享）、交互与一致性取舍；可独立部署服务各自 TD/API/DB/ADR（域/服务编号），不混放多服务；拆分/通信/事务取舍记 ADR；目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]，归档镜像。',
     ],
+    gapGuard: 'PRD/MOD/FEAT 矛盾或缺口须先按 sdlc-change-request 发起 CR 并加载对应上游 skill（sdlc-to-requirements）修订、过 G1 门禁与独立 Critic 后再同步 TD/ADR；不得直接改需求文档。',
     rulesTitle: '设计硬约束',
     commands: [
       '{gate} lint --path <TD/ADR 路径>',
@@ -180,6 +183,7 @@ const SKILLS = {
       '已定稿并提交的 API 文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。',
       '目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/] 与 TD 同目录，`.openapi.yaml` 同目录；归档镜像原路径。',
     ],
+    gapGuard: 'FEAT/TD/DB 契约缺口须先按 sdlc-change-request 发起 CR 并加载对应上游 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-database）修订、过上游门禁与独立 Critic 后再写 API；不得直接改上游或只在本层补造契约。',
     rulesTitle: '接口硬约束',
     commands: [
       '{gate} lint --path <API 文档路径> --openapi <对应 .openapi.yaml>',
@@ -208,6 +212,7 @@ const SKILLS = {
       '已定稿并提交的 DB 文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。',
       '目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]（每服务独立 DB 不混放），归档镜像原路径。',
     ],
+    gapGuard: 'TD 数据模型/FEAT 数据需求缺口须先按 sdlc-change-request 发起 CR 并加载对应上游 skill（sdlc-to-requirements/sdlc-to-tech-design）修订、过上游门禁与独立 Critic 后再写 DB；不得直接改上游文档。',
     rulesTitle: '数据库硬约束',
     commands: [
       '{gate} lint --path <DB 文档路径>',
@@ -236,6 +241,7 @@ const SKILLS = {
       '已定稿并提交的 UIUX 文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。',
       '目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]，归档镜像原路径。',
     ],
+    gapGuard: 'FEAT/API 字段或错误码缺口须停止本层定稿，先按 sdlc-change-request 发起 CR 并加载对应上游 skill（sdlc-to-requirements/sdlc-to-api/sdlc-to-tech-design）修订、过上游门禁与独立 Critic 后再同步 UIUX；不得在本 skill 内直接改 API/需求/技术方案。',
     rulesTitle: 'UI/UX 硬约束',
     commands: [
       '{gate} lint --path <UIUX 文档路径>',
@@ -264,6 +270,7 @@ const SKILLS = {
       '维护 docs/tasks/task-list.md（TASKLIST）：有效 AC 行（共享 AC 列全部 TASK，初始 未开始/未测试）、进度计数、任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；大项目根总览（清单模式:总览+task-list-index）+明细分片（明细，同 FEAT AC 同分片），小项目单清单。',
       '先核对上游开放问题全部关闭，遇未决停下直接向用户提问澄清并回填结论/状态，不得带未关闭开放问题继续。',
     ],
+    gapGuard: '上游章节/接口项缺口或矛盾须先按 sdlc-change-request 发起 CR 并加载对应上游 skill 修订、过上游门禁与独立 Critic 后重新 docpack build/refresh；不得改上游迁就任务包。',
     rulesTitle: '任务包硬约束',
     trace: true,
     commands: [
@@ -293,6 +300,7 @@ const SKILLS = {
       'G5 完成后更新 docs/tasks/task-list.md：本任务覆盖 AC 行若本任务是该 AC 关联的最后一个未交付任务则标 开发状态=开发完成，否则标 开发中；同步任务索引交付说明/提交与证据、进度总览计数；大项目任务清单为根总览+明细分片时在包含该 TASK 的明细分片更新；不得伪造；TASKLIST-CONSISTENCY 与 stage-check --phase G5 --task <TASK编号> 必须通过。',
       '下游不改上游；上游变更经 CR 影响表 change-impact 同步下游/同级，CR-IMPACT-SYNC 与 TRACE-DIRECTION 清零；不重写旧 TASK。',
     ],
+    gapGuard: '发现上游/TASK 口径缺口须先按 sdlc-change-request 发起 CR 并由对应上游 skill 修订/重出任务包，过门禁与独立 Critic 后再继续；不得直接改上游、旧 TASK 或越 write_scope。',
     rulesTitle: '实现硬约束',
     commands: [
       '{gate} docpack verify --task <TASK编号>',
@@ -320,6 +328,7 @@ const SKILLS = {
       '未覆盖项如实说明原因与风险；先核对上游开放问题全部关闭，遇未决停下直接向用户提问澄清并回填结论/状态，不得带未关闭开放问题继续；测试环境、数据准备与证据路径可复现执行。',
       '目录按 docs/README.md 子文件夹策略：TP/TC/TR/BUG 放 docs/testing/<domain>/[<service>/]（单域小型 testing/<domain>/），按 FEAT 拆 TC、按版本出 TR；归档镜像原路径。',
     ],
+    gapGuard: 'FEAT/AC 或 TD/API/DB 口径缺口须先按 sdlc-change-request 发起 CR 并由对应上游 skill 修订、过上游门禁与独立 Critic 后再写 TP/TC；不得降低 AC 标准或直接改上游。',
     rulesTitle: '测试设计硬约束',
     commands: [
       '{gate} lint --path <TP/TC 路径>',
@@ -348,6 +357,7 @@ const SKILLS = {
       '目录按 docs/README.md 子文件夹策略：TR/BUG 放 docs/testing/<domain>/[<service>/]（单域小型兼容现布局），归档镜像原路径。',
       '测试执行只允许更新 TC 结果/证据、TR/BUG、docs/tasks/task-list.md 测试状态与矩阵等活文档；不得修改/刷新 TASK 或其它上游文档（不得用 docpack refresh 回改 TASK 迁就 TC 变更）；发现 TASK 切片引用下游测试文档或失效，报告 TRACE-DIRECTION 缺陷而非刷新上游。',
     ],
+    gapGuard: '发现 TC/AC/上游口径矛盾须登记 BUG 或按 sdlc-change-request 发起 CR，由对应上游 skill 修订过门禁与独立 Critic；不得直接改上游或刷新 TASK。',
     rulesTitle: '测试执行硬约束',
     commands: [
       '{gate} lint --path <TR 或 BUG 路径> --junit .sdlc/evidence/junit.xml',
@@ -373,6 +383,7 @@ const SKILLS = {
       '发布前检查列出真实门禁命令与退出码；不可逆 DDL 写明前向修复策略。',
       'ITER 记录目标、范围与优先级、工作量、排期、风险、完成标准与收尾事实。',
     ],
+    gapGuard: 'TR/FEAT/TASK 缺口或未验证项不得写成通过；须先按 sdlc-change-request 澄清/修订上游并过其门禁与独立 Critic 后再更新 RELEASE/ITER。',
     rulesTitle: '发布硬约束',
     commands: [
       '{gate} lint --path <RELEASE/ITER 路径>',
@@ -398,6 +409,7 @@ const SKILLS = {
       'SECURITY 记录事件概述、时间线、根因与影响范围、处置、改进项与合规记录；证据与结论可核对。',
       '凭据零泄漏：不写生产密码、Token、私钥或完整连接串；使用环境变量或明确占位说明，遵循最小权限。',
     ],
+    gapGuard: '上游发布/设计缺口须按 sdlc-change-request 修订上游并过门禁与独立 Critic；本 skill 只记录真实执行与验证事实，不得自行改上游或伪造证据。',
     rulesTitle: '运维与安全硬约束',
     commands: [
       '{gate} lint --path <RUNBOOK/INCIDENT/SECURITY 路径>',
@@ -425,6 +437,7 @@ const SKILLS = {
       '同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。',
       '目录按 docs/README.md 子文件夹策略（域/服务/模块分组，小型兼容；task-list/矩阵根固定；归档镜像）。',
     ],
+    gapGuard: '修订上游须加载对应领域 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-api/sdlc-to-database/sdlc-to-uiux）执行并过其门禁与独立 Critic；CR 与被修订交付物均须独立 Critic 通过记录，不得只写 CR 或由下游代写上游。',
     rulesTitle: '变更硬约束',
     commands: [
       '{gate} lint --path <CR 路径>',
@@ -528,6 +541,7 @@ export function renderSkillMarkdown(skillName, contracts) {
   L.push('');
   L.push(`**${m.rulesTitle}**：`);
   for (const r of m.rules) L.push(`- ${fill(r)}`);
+  if (m.gapGuard) L.push(`- **上游缺口处理**：${fill(m.gapGuard)}`);
   L.push('');
 
   // 3
@@ -548,8 +562,8 @@ export function renderSkillMarkdown(skillName, contracts) {
   L.push('```');
   L.push('');
   if (m.gateNote) L.push(`- 门禁说明：${m.gateNote}`);
-  L.push('- 自动独立 Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`。');
-  L.push('- 预算（每周期）：1 轮全量（一次列全阻断）+ ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限仍阻断须停上报、禁写通过；G5 需 DELIVERY 的 `.sdlc/reviews` 通过记录。');
+  L.push('- 自动独立 Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`；初始/复检/级联每轮均须新建 Critic 子会话，不得复用上一轮会话上下文。');
+  L.push('- 预算（每周期）：1 轮全量（一次列全阻断）+ ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限仍阻断须停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。');
   if (m.owned.length) {
     L.push('- 文档简洁：只写本层决策/契约/可验证内容，不复述上游全文与重复表格，不加无消费者章节。');
   }

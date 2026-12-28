@@ -304,6 +304,13 @@ export function submitPass(root, rel, opts = {}) {
   return { pack, ...submitReport(root, rel, report, opts.name || 'critic-pass.json') };
 }
 
+export function removeStoredReview(root, rel) {
+  const key = crypto.createHash('sha256')
+    .update(String(rel).replace(/\\/g, '/').replace(/^\.\//, '').trim(), 'utf8')
+    .digest('hex').slice(0, 16);
+  removeFile(root, `.sdlc/reviews/${key}.json`);
+}
+
 export const TASKLIST_PROGRESS_DEFAULT = '| MOD-AUTH | FEAT-AUTH-01 | 1 | 1 | 0 | 0 | 未开始 | 2026-12-23 |';
 export const TASKLIST_CHECKLIST_DEFAULT = '| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | TASK-AUTH-02-01 | 未开始 | TC-AUTH-01-001 | 未测试 | — |';
 export const TASKLIST_INDEX_DEFAULT = '| TASK-AUTH-02-01 | docs/tasks/auth-delivery.md | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | — |';
@@ -331,8 +338,9 @@ export function markTaskListTested(root, rel = 'docs/tasks/task-list.md', tcRel 
 /**
  * Build a complete, staged v4 project in a temp dir:
  * real install-kit init -> 22 clean docs (原 21 类 + TASKLIST 活清单) -> OpenAPI -> matrix -> JUnit ->
- * docpack build -> DELIVERY review pass. TASKLIST/TC are marked completed/passed so the clean fixture
- * satisfies G3/G5/G6 and TASKLIST-CONSISTENCY; the shipped templates keep 未开始/未测试 defaults.
+ * docpack build -> Critic pass records for all non-living deliverables. TASKLIST/TC are marked
+ * completed/passed so the clean fixture satisfies G1–G8 stage-check (incl. review coverage) and
+ * TASKLIST-CONSISTENCY; the shipped templates keep 未开始/未测试 defaults.
  */
 export function createCleanProject({ prefix = 'sdlc-v4-project-' } = {}) {
   const root = makeTempDir(prefix);
@@ -348,8 +356,11 @@ export function createCleanProject({ prefix = 'sdlc-v4-project-' } = {}) {
   markTaskListTested(root, docs.TASKLIST, docs.TC);
   const build = runGate(root, ['docpack', 'build', '--path', docs.TASK]);
   if (build.code !== 0) throw new Error(`createCleanProject docpack build 失败：${build.out}`);
-  const review = submitPass(root, docs.DELIVERY, { name: 'delivery-pass.json' });
-  if (review.code !== 0) throw new Error(`createCleanProject review submit 失败：${review.out}`);
+  for (const type of Object.keys(contracts().types)) {
+    if (type === 'TASKLIST') continue;
+    const review = submitPass(root, docs[type], { name: `critic-pass-${type.toLowerCase()}.json` });
+    if (review.code !== 0) throw new Error(`createCleanProject review submit 失败（${type}）：${review.out}`);
+  }
   return { root, docs, rels: docs };
 }
 

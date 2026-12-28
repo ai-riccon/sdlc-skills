@@ -6,7 +6,7 @@
 .DESCRIPTION
   校验单一事实源与 kit 快照一致、无旧流程资产残留：
   1. 版本：contracts/meta.json = manifest.yaml = kit-policy.json = package.json = 4.0.0，templateVersion = v4.0
-  2. 技能：manifest 列出 16 个 sdlc-* 技能，SKILL.md < 6144B，frontmatter name/description/version 正确
+  2. 技能：manifest 列出 16 个 sdlc-* 技能，SKILL.md < 8192B，frontmatter name/description/version 正确
   3. kit 模板：22 份模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）+ README.md，模板 template_version = v4.0
   4. kit 规范：17 份规范 + AGENTS.md（共 18 个 .md）
   5. kit 脚本：仅 sdlc-gate.cjs（无旧 .ps1 包装/sdlc-context.cjs）
@@ -69,7 +69,7 @@ foreach ($s in $skills) {
     $skillPath = Join-Path $PackRoot "$s/SKILL.md"
     if (-not (Test-Path -LiteralPath $skillPath -PathType Leaf)) { Fail "缺少技能文件：$s/SKILL.md"; continue }
     $bytes = (Get-Item -LiteralPath $skillPath).Length
-    if ($bytes -ge 6144) { Fail "$s/SKILL.md 体积 $bytes 字节，必须 < 6144" }
+    if ($bytes -ge 8192) { Fail "$s/SKILL.md 体积 $bytes 字节，必须 < 8192" }
     $txt = Get-Text $skillPath
     if (-not $txt.StartsWith('---')) { Fail "$s/SKILL.md frontmatter 首行必须为 ---"; continue }
     $end = $txt.IndexOf("`n---", 3)
@@ -84,7 +84,7 @@ $unregistered = @($actualSkillDirs | Where-Object { $skills -notcontains $_ })
 $missingDirs = @($skills | Where-Object { $actualSkillDirs -notcontains $_ })
 if ($unregistered.Count -gt 0) { Fail "存在未在 manifest 登记的 SKILL.md 目录：$($unregistered -join ', ')" }
 if ($missingDirs.Count -gt 0) { Fail "manifest 技能目录缺失：$($missingDirs -join ', ')" }
-if ($unregistered.Count -eq 0 -and $missingDirs.Count -eq 0 -and $skills.Count -eq 16) { Pass "技能目录与 manifest 一一对应（16 个），SKILL.md 均 < 6144B 且 frontmatter version=$($meta.packVersion)" }
+if ($unregistered.Count -eq 0 -and $missingDirs.Count -eq 0 -and $skills.Count -eq 16) { Pass "技能目录与 manifest 一一对应（16 个），SKILL.md 均 < 8192B 且 frontmatter version=$($meta.packVersion)" }
 foreach ($legacy in @('grilling', 'test-driven-development')) {
     if (Test-Path -LiteralPath (Join-Path $PackRoot $legacy)) { Fail "仓库根不应存在未加前缀的旧技能目录：$legacy" }
 }

@@ -15,6 +15,7 @@
 
 ### 修复与加固
 
+- 上游缺口处理与阶段 Critic 覆盖（封堵 UIUX 越权改 API / 仅审查 UIUX 的缺口）：`sdlc-to-requirements`、`sdlc-to-tech-design`、`sdlc-to-api`、`sdlc-to-database`、`sdlc-to-uiux`、`sdlc-to-tasks`、`sdlc-to-testing`、`sdlc-implement`、`sdlc-test-execution`、`sdlc-to-release`、`sdlc-to-operations`、`sdlc-change-request`、`sdlc-governance` 的生成 `SKILL.md` 新增「上游缺口处理」硬约束：必须先按 `sdlc-change-request` 发起 CR，由对应领域技能（requirements/tech-design/api/database/uiux）修订上游并过其门禁与独立 Critic 后再同步本层，禁止在下游 skill 内直接改上游或代写上游；`sdlc-change-request` 明确 CR 与被修订交付物均需独立 Critic 通过记录；`stage-check` G1–G8 按阶段核对本阶段交付物（G1 PRD/MOD/FEAT；G2 TD/ADR/API/DB/UIUX；G3 TP/TC/TASK；G4 TASK；G5 DELIVERY；G6 TR/BUG；G7 RELEASE/ITER/RUNBOOK/SECURITY；G8 REVIEW/INCIDENT/CR；TASKLIST 活文档除外）的 `.sdlc/reviews` 通过记录，缺失 `STAGE-CHECK-GATE`、过期 `REVIEW-RESULT-STALE`、阻断 `REVIEW-BLOCKING-FINDINGS` 均阻断；kit `AGENTS.md`/`README.md`、架构/维护/快速上手/CLI 文档与文档管理/协作规范同步；`SKILL.md` 体积上限由 6144B 调整为 8192B 以容纳缺口约束；`stage-e2e` 新增 G1–G8 Critic 覆盖负例与 TASKLIST 豁免断言，夹具预置各类型交付物通过记录；`contracts/review/review.json` 与技能/AGENTS 明确初始、复检、级联每轮 Critic 都必须新建只读子会话，不得复用上一轮上下文。
 - 分阶段规范加载（D-J5）：`tools/codegen/lib/skills-md.mjs` 为 16 个 `SKILL.md` 统一生成「必读规范」硬约束（`docs/standards/<名>-standard.md`，先实际读取，缺失或未读即停）：implement/TDD 必读 `java-backend-coding`、`frontend-coding`、`secure-development`、`testing`，需求/设计/测试/任务/CR/发布/运维/治理各列对应规范；DELIVERY 逐章自检须含适用编码/安全规范强制条款核对及偏差/遗留；`contracts/review/review.json` 指令要求独立 Critic 实际读取适用规范、引用条款核对且未核对不得 pass；kit `AGENTS.md` 同步规范加载与自检口径；`source-health.test.mjs` 校验每个技能的必读规范声明、规范文件存在性与 review 契约要求。
 - 契约单一事实源：`contracts/` 经 Codegen 生成 22 份模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）、模板索引、16 份 `SKILL.md` 与版本元数据，`--check` 零漂移；全部模板 frontmatter 增加 `version: v1.0` 并在变更记录章节提供空 `change-map` 版本归属标注表。
 - 定稿变更与归档：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；无冲突新增只建新文档/新编号（已定稿 PRD/MOD 清单视为版本基线快照，新 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD，以 `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与 `docs/tasks/task-list.md` 纳入整体追溯）；冲突或已实现变更新建替代版本（新文件名保留编号段+原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`+`version`/`原文档版本`/`变更来源`/`替代文档`+`change-map` 沿用/新增/修改/废止标注表），PRD/MOD/FEAT 同等适用。归档文档单独加载（不参与活动索引/矩阵/评审），`LINEAGE-ARCHIVE-TRACE` 校验；`contracts/docs/types.json` 中 MOD 文件命名放宽为允许在保留编号段后追加说明后缀（如 `todo-mod-revised.md`，文件名推导仍为 `MOD-TODO`），替代版本无需改名换目录；`docpack` 支持旧 TASK §2 原定位解析归档旧版本切片；CR `目标文档` 允许命中归档编号。
@@ -31,9 +32,9 @@
 ### 验证结果
 
 - `node tools/codegen/generate.mjs --check`：41 个生成产物（22 份模板 + README + 16 份 SKILL + 版本元数据）零漂移；`node tools/codegen/check-consistency.mjs`：0 违规。
-- `node tools/gate/scripts/build.mjs`：自包含 bundle 生成（`sdlc-gate.cjs` 1,032,400 字节）；`verify-dist-src`、`verify-supply-chain`（10/10）与 `verify-kit.ps1` 通过。
-- `cd tools/gate && npx tsc --noEmit` exit 0；`node --test --test-concurrency=1 test/*.test.mjs`：82/82 通过（约 111s，新增 `lineage-tasklist.test.mjs`、`sharding.test.mjs` 与 `direction-impact.test.mjs` 并扩充 `source-health`/`lint-rules`）。
-- `node scripts/verify-all.mjs --full`：11/11 步通过，含 typecheck、82 项测试与 0→1 demo 22 项断言全通过。
+- `node tools/gate/scripts/build.mjs`：自包含 bundle 生成（`sdlc-gate.cjs` 1,040,389 字节）；`verify-dist-src`、`verify-supply-chain`（10/10）与 `verify-kit.ps1` 通过。
+- `cd tools/gate && npx tsc --noEmit` exit 0；`node --test --test-concurrency=1 test/*.test.mjs`：87/87 通过（约 155s，`stage-e2e` 新增 G1–G8 Critic 覆盖负例与 TASKLIST 活文档豁免断言，夹具预置各类型交付物通过记录）。
+- `node scripts/verify-all.mjs --full`：11/11 步通过，含 typecheck、87 项测试与 0→1 demo 22 项断言全通过。
 - `pwsh -NoProfile -File scripts/test-pack.ps1`：12/12 通过；`node examples/0to1-demo/run-demo.mjs`：22 项断言通过（约 5s）。
 - `node scripts/check-docs.mjs`：活动文档 11 份、链接 41 个与仓库路径引用 155 个，阻断 0。
 

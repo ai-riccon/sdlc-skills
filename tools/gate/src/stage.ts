@@ -133,6 +133,19 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
     return docs;
   };
 
+  const checkStageReviewCoverage = (stageId: string, docs: Doc[]) => {
+    for (const d of docs) {
+      if (!files.includes(d.relPath)) files.push(d.relPath);
+      const rev = inspectStoredReview(repoRoot, d);
+      if (!rev.exists) {
+        findings.push(finding('STAGE-CHECK-GATE', d.relPath, 1, `${stageId} 要求独立 Critic 审查结果：${d.relPath} 尚无结果（review pack --file <文档> → 独立 Critic → review submit --file <文档> --report <critic-report.json>）`));
+      } else {
+        findings.push(...rev.findings);
+        if (rev.ok) evidence.push(`Critic 审查结果通过：${rev.pathRel}`);
+      }
+    }
+  };
+
   const checkJunitEvidence = (stageId: string, required: boolean) => {
     let junitFiles: string[] = [];
     if (opts.junit) {
@@ -204,15 +217,6 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
       }
     }
     checkJunitEvidence('G5', true);
-    for (const d of deliveries) {
-      const rev = inspectStoredReview(repoRoot, d);
-      if (!rev.exists) {
-        findings.push(finding('STAGE-CHECK-GATE', d.relPath, 1, `G5 要求独立 Critic 审查结果：${d.relPath} 尚无结果（review pack --file <文档> → 独立 Critic → review submit --file <文档> --report <critic-report.json>）`));
-      } else {
-        findings.push(...rev.findings);
-        if (rev.ok) evidence.push(`Critic 审查结果通过：${rev.pathRel}`);
-      }
-    }
     notChecked.push('代码实现正确性（机器不直接解析源码；由独立 Critic 审查与 JUnit 证据覆盖）');
     notChecked.push('测试断言质量（机器校验 JUnit XML 真实通过与 TC/AC 映射；断言是否真实验证行为由 Critic 审查）');
     notChecked.push('迁移脚本（可选输出，不强制存在）');
@@ -250,6 +254,25 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
     addType('CR', false);
     notChecked.push('上线验证结果与改进项（语义正确性由独立 Critic 审查；机器检查 REVIEW/INCIDENT/CR 的结构、编号与引用格式）');
   }
+
+  const reviewTypesByPhase: Record<string, string[]> = {
+    G1: ['PRD', 'MOD', 'FEAT'],
+    G2: ['TD', 'ADR', 'API', 'DB', 'UIUX'],
+    G3: ['TP', 'TC', 'TASK'],
+    G4: ['TASK'],
+    G5: ['DELIVERY'],
+    G6: ['TR', 'BUG'],
+    G7: ['RELEASE', 'ITER', 'RUNBOOK', 'SECURITY'],
+    G8: ['REVIEW', 'INCIDENT', 'CR'],
+  };
+  const stageReviewTypes = reviewTypesByPhase[phaseId] || [];
+  let stageReviewDocs = ctx.docs.filter(d => d.type && stageReviewTypes.includes(d.type));
+  if (opts.task && (phaseId === 'G4' || phaseId === 'G5')) {
+    stageReviewDocs = phaseId === 'G4'
+      ? stageReviewDocs.filter(d => d.type === 'TASK' && String(d.code || '') === opts.task)
+      : stageReviewDocs.filter(d => d.type === 'DELIVERY' && String(d.fields?.['任务包'] || '').trim() === opts.task);
+  }
+  checkStageReviewCoverage(phaseId, stageReviewDocs);
 
   const lineageDocs = ctx.docs.filter(d => !d.unrecognized && d.type && d.spec);
   findings.push(...runLineageRules(ctx, lineageDocs));

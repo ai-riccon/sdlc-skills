@@ -84,7 +84,7 @@ try {
     const rel = `${name}/SKILL.md`;
     if (!exists(rel)) { skillFails.push(`缺少 ${rel}`); continue; }
     const buf = fs.readFileSync(path.join(ROOT, rel));
-    if (buf.length >= 6144) skillFails.push(`${rel} 大小 ${buf.length} 字节 ≥ 6144（必须 <6KB）`);
+    if (buf.length >= 8192) skillFails.push(`${rel} 大小 ${buf.length} 字节 ≥ 8192（必须 <8KB）`);
     const txt = buf.toString('utf8').replace(/\r\n/g, '\n');
     const fmMatch = txt.match(/^---\n([\s\S]*?)\n---/);
     if (!fmMatch) { skillFails.push(`${rel} 缺少 YAML frontmatter`); continue; }
@@ -108,7 +108,7 @@ try {
     if (exists(legacyDir)) skillFails.push(`不应存在未加前缀的旧技能目录：${legacyDir}`);
   }
   record('SKILL-16-MANIFEST', skillFails.length === 0,
-    `manifest 登记 ${skillNames.length} 个技能，全部 <6144B 且 frontmatter version=${ver}`, skillFails);
+    `manifest 登记 ${skillNames.length} 个技能，全部 <8192B 且 frontmatter version=${ver}`, skillFails);
 
   // ---------------------------------------------------------------- 3. bundle dist ↔ kit
   const distGateRel = 'tools/gate/dist/sdlc-gate.cjs';

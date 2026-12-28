@@ -128,6 +128,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
   - G6：TR、TASKLIST（全部活动 FEAT 的全部有效 AC 在 checklist 中存在且 `开发状态` ∈ 开发完成/不适用、`测试状态` ∈ 测试通过/不适用，否则 `STAGE-CHECK-GATE` 列出未完成 AC）、JUnit 证据；BUG 零缺陷时不强制建档。
   - G7：RELEASE、ITER、RUNBOOK（SECURITY 条件性）。
   - G8：REVIEW 质量复盘/审查记录（INCIDENT、CR 条件性）。
+  - Critic 覆盖（G1–G8）：按阶段核对本阶段交付物当前哈希的 `.sdlc/reviews` 通过记录：G1 PRD/MOD/FEAT；G2 TD/ADR/API/DB/UIUX；G3 TP/TC/TASK；G4 TASK（指定 `--task` 时只核对指定 TASK）；G5 DELIVERY；G6 TR/BUG；G7 RELEASE/ITER/RUNBOOK/SECURITY；G8 REVIEW/INCIDENT/CR；TASKLIST 活文档除外。缺失报 `STAGE-CHECK-GATE`、过期报 `REVIEW-RESULT-STALE`、阻断报 `REVIEW-BLOCKING-FINDINGS`（消息按阶段编号，如 `G2 要求独立 Critic 审查结果`）。
   - 阶段内命中的文档类型同时运行 `lint` 规则。
   - 开放问题门禁（G0–G8 全阶段，规则 `STAGE-OPEN-QUESTIONS`）：扫描所有受治理文档的 `open-questions` 表；存在未关闭行（状态不属于 `已关闭`/`已解决`/`已确认`/`不适用`/`关闭` 等明确关闭值，或结论为空/仍为 `待确认`/`待定`/`待讨论`/`—`/占位）即报 error 并 exit 1，提示先经 `sdlc-grilling` 向用户澄清并回填结论/关闭状态后重跑；表为空、全部已关闭/不适用或无该表则通过；REVIEW 的「待确认项」章节不误判。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`phase`、`phaseName`、`evidence`、`notChecked`、`findings` 等。
