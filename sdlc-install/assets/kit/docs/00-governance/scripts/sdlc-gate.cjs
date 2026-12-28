@@ -28657,8 +28657,23 @@ var review_default = {
     "独立 Critic 在只读新上下文中读取 review pack 给出的目标内容、哈希与维度要点，只报告正确性问题。",
     "每条 finding 必须给出 severity、summary、evidence（文件:行/章节/命令输出）、suggestion；可附 dimension 与 location。",
     "不得修改被审查文档。输出 critic-report/v1 JSON 后运行 review submit --file <文档> --report <critic-report.json> 校验并记录。",
-    "审查前必须实际读取目标适用的 docs/standards/<名>-standard.md 规范（代码交付至少核对 java-backend-coding、frontend-coding、secure-development，文档按类型核对对应规范），按其中强制条款检查并在 findings.evidence 引用规范/条款；未实际核对规范不得给出 pass。"
-  ]
+    "审查前必须实际读取目标适用的 docs/standards/<名>-standard.md 规范（代码交付至少核对 java-backend-coding、frontend-coding、secure-development，文档按类型核对对应规范），按其中强制条款检查并在 findings.evidence 引用规范/条款；未实际核对规范不得给出 pass。",
+    "首次审查前须先运行适用机器门禁（lint/docpack/trace/stage-check）至零 error；首轮 Critic 必须一次列全全部 blocker/major findings，不得只报首个，也不逐字挑剔。",
+    "复检使用 review pack --recheck 给出的上一轮阻断 findings：逐条核对每个原 finding 是否已关闭并给出证据，同时检查修复改动区与受影响关联项无回归；原阻断未全部关闭不得 pass。",
+    "每个交付物每个审查周期默认 1 轮全量审查 + 至多 1 次阻断复检；复检确认原阻断全关但发现修复引入的新阻断可再级联复检 1 次（单周期 Critic 调用≤3 次）；预算用尽仍阻断须停止并如实报告剩余 findings，不得给出 pass，由人决定追加一轮或走 CR/重做。"
+  ],
+  reviewBudget: {
+    initialRounds: 1,
+    blockingRechecks: 1,
+    cascadeRechecks: 1,
+    maxCriticCallsPerCycle: 3,
+    countedSubmissions: "仅通过 schema 与当前 target_hash 校验并写入 .sdlc/reviews/<hash16>.json 的有效提交；REVIEW-SCHEMA-INVALID、哈希过期、报告或目标文件缺失等拒绝提交不计数",
+    firstRound: "机器门禁零 error 后执行；一次列全全部 blocker/major findings；无阻断直接 pass，不触发复检；minor 不触发复检",
+    recheck: "原阻断全部修复后以 review pack --recheck 取上一轮阻断 findings，由全新只读 Critic 核对原 findings 全部有证据关闭并检查修复改动区回归；原阻断未关闭直接不通过，不消耗级联例外",
+    cascadeRecheck: "仅当复检确认原阻断全关但发现修复引入的新阻断时，允许针对新阻断再复检 1 次；单周期 Critic 调用总数不超过 3 次",
+    cycleReset: "同一交付物每个审查周期计数；同一周期内修复不重置；上次结果 pass 后的新交付版本、CR 变更产生的新版本或新迭代开启新周期",
+    exhaustedAction: "停止自动循环，保持未通过并如实报告剩余阻断、已尝试修复与所需信息，不得写通过；由人决定追加一轮或走 CR/重做"
+  }
 };
 
 // tools/gate/src/review.ts
@@ -28711,6 +28726,36 @@ function reportTemplateFor(targetRel, targetHash) {
     ]
   };
 }
+function loadStoredReviewData(repoRoot, relPath) {
+  const resultAbs = reviewResultPath(repoRoot, relPath);
+  if (!import_node_fs8.default.existsSync(resultAbs)) return null;
+  try {
+    const data = JSON.parse(import_node_fs8.default.readFileSync(resultAbs, "utf8"));
+    if (!isPlainObj3(data) || data.schema_version !== "critic-result/v1") return null;
+    if (typeof data.target === "string" && toPosix2(data.target) !== toPosix2(relPath)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+function normalizeAttempt(raw) {
+  if (!isPlainObj3(raw)) return null;
+  if (typeof raw.target_hash !== "string" || !raw.target_hash) return null;
+  const verdict = raw.verdict === "pass" ? "pass" : raw.verdict === "revise" ? "revise" : null;
+  if (!verdict) return null;
+  if (typeof raw.blocking_count !== "number" || !Number.isFinite(raw.blocking_count)) return null;
+  const findingCount = typeof raw.finding_count === "number" && Number.isFinite(raw.finding_count) ? raw.finding_count : 0;
+  return { target_hash: raw.target_hash, verdict, blocking_count: raw.blocking_count, finding_count: findingCount };
+}
+function previousCycleAttempts(repoRoot, relPath) {
+  const data = loadStoredReviewData(repoRoot, relPath);
+  if (!data) return [];
+  if (data.verdict === "pass") return [];
+  const attempts = Array.isArray(data.attempts) ? data.attempts.map(normalizeAttempt).filter((x) => x !== null) : [];
+  if (attempts.length > 0) return attempts;
+  const legacy = normalizeAttempt(data);
+  return legacy ? [legacy] : [];
+}
 function runReviewPack(opts) {
   const repoRoot = import_node_path11.default.resolve(opts.repoRoot);
   const cwd = import_node_path11.default.resolve(opts.cwd || process.cwd());
@@ -28721,7 +28766,8 @@ function runReviewPack(opts) {
   const doc = loaded.doc;
   const targetHash = computeContentHash(doc.raw);
   const title = String(doc.frontmatter?.title || doc.parsed.allHeadings.find((h) => h.level === 1)?.title || import_node_path11.default.basename(doc.relPath));
-  return {
+  const mode = opts.recheck ? "recheck" : "initial";
+  const base = {
     ok: true,
     exitCode: 0,
     command: "review pack",
@@ -28729,14 +28775,43 @@ function runReviewPack(opts) {
     target_hash: targetHash,
     doc_type: doc.type,
     title,
-    instructions: REVIEW_CONTRACT.instructions || [],
+    mode,
+    review_budget: REVIEW_CONTRACT.reviewBudget || null,
     dimensions: REVIEW_CONTRACT.dimensions || [],
     severities: REVIEW_CONTRACT.severities || [],
     blocking_severities: REVIEW_CONTRACT.blockingSeverities || [],
     report_schema: REVIEW_CONTRACT.reportSchema,
     report_template: reportTemplateFor(doc.relPath, targetHash),
-    target_content: doc.raw,
-    message: `已生成独立 Critic 审查材料：${doc.relPath}`,
+    target_content: doc.raw
+  };
+  if (!opts.recheck) {
+    return {
+      ...base,
+      instructions: REVIEW_CONTRACT.instructions || [],
+      message: `已生成独立 Critic 审查材料：${doc.relPath}`,
+      findings: []
+    };
+  }
+  const stored = loadStoredReviewData(repoRoot, doc.relPath);
+  const resultRel = import_node_path11.default.relative(repoRoot, reviewResultPath(repoRoot, doc.relPath)).replace(/\\/g, "/");
+  if (!stored) {
+    const message = `复检需要既有审查记录 ${resultRel}（不存在、无法解析或与目标不一致）`;
+    return { ok: false, exitCode: 2, command: "review pack", target: doc.relPath, target_hash: targetHash, rule_id: "GATE-ENV-NO-DOCS", message, findings: [finding("GATE-ENV-NO-DOCS", doc.relPath, 1, message)] };
+  }
+  const blockingSeverities = REVIEW_CONTRACT.blockingSeverities || [];
+  const previousFindingList = Array.isArray(stored.findings) ? stored.findings : [];
+  const previousFindings = previousFindingList.filter((f) => isPlainObj3(f) && blockingSeverities.includes(String(f.severity)));
+  if (Number(stored.blocking_count || 0) <= 0 || previousFindings.length === 0) {
+    const message = `复检需要上一轮存在阻断 findings：${resultRel} 记录 verdict=${String(stored.verdict || "")}、blocking_count=${Number(stored.blocking_count || 0)}`;
+    return { ok: false, exitCode: 2, command: "review pack", target: doc.relPath, target_hash: targetHash, rule_id: "GATE-ENV-NO-DOCS", message, findings: [finding("GATE-ENV-NO-DOCS", doc.relPath, 1, message)] };
+  }
+  const recheckInstruction = "复检模式：逐条核对 previous_findings 中每个原阻断 finding 是否已关闭并给出证据；同时检查修复改动区与受影响关联项是否引入新回归或阻断；原阻断全部关闭且无新阻断方可 pass；原阻断未关闭即判 revise。";
+  return {
+    ...base,
+    previous_target_hash: String(stored.target_hash || ""),
+    previous_findings: previousFindings,
+    instructions: [...REVIEW_CONTRACT.instructions || [], recheckInstruction],
+    message: `已生成复检材料（上一轮 ${previousFindings.length} 个阻断 finding）：${doc.relPath}`,
     findings: []
   };
 }
@@ -28822,19 +28897,28 @@ function runReviewSubmit(opts) {
   }
   const resultAbs = reviewResultPath(repoRoot, doc.relPath);
   const resultRel = import_node_path11.default.relative(repoRoot, resultAbs).replace(/\\/g, "/");
+  const findingCount = Array.isArray(parsed.findings) ? parsed.findings.length : 0;
+  const attempt = {
+    target_hash: currentHash,
+    verdict: checked.expectedVerdict,
+    blocking_count: checked.blocking.length,
+    finding_count: findingCount
+  };
+  const attempts = [...previousCycleAttempts(repoRoot, doc.relPath), attempt];
   const stored = {
     schema_version: "critic-result/v1",
     target: doc.relPath,
     target_hash: currentHash,
     verdict: checked.expectedVerdict,
     blocking_count: checked.blocking.length,
-    finding_count: Array.isArray(parsed.findings) ? parsed.findings.length : 0,
-    findings: parsed.findings || []
+    finding_count: findingCount,
+    findings: parsed.findings || [],
+    attempts
   };
   atomicWriteText(resultAbs, JSON.stringify(stored, null, 2) + "\n");
   if (checked.blocking.length > 0) {
     const sample = checked.blocking.slice(0, 5).map((f) => `${f.severity}:${String(f.summary || "").slice(0, 80)}`).join("；");
-    const message2 = `Critic 审查存在 ${checked.blocking.length} 个阻断 finding（${sample}）；修复后重新 pack 并审查`;
+    const message2 = `Critic 审查存在 ${checked.blocking.length} 个阻断 finding（${sample}）；修复后使用 review pack --recheck 复检`;
     const gateFinding = finding("REVIEW-BLOCKING-FINDINGS", doc.relPath, 1, message2);
     return {
       ok: false,
@@ -28844,7 +28928,8 @@ function runReviewSubmit(opts) {
       target_hash: currentHash,
       verdict: checked.expectedVerdict,
       blocking_count: checked.blocking.length,
-      finding_count: stored.finding_count,
+      finding_count: findingCount,
+      attempt: attempts.length,
       result_path: resultRel,
       rule_id: "REVIEW-BLOCKING-FINDINGS",
       message: message2,
@@ -28861,7 +28946,8 @@ function runReviewSubmit(opts) {
     target_hash: currentHash,
     verdict: checked.expectedVerdict,
     blocking_count: 0,
-    finding_count: stored.finding_count,
+    finding_count: findingCount,
+    attempt: attempts.length,
     result_path: resultRel,
     message,
     findings: [],
@@ -29227,7 +29313,7 @@ var VALUE_KEYS = /* @__PURE__ */ new Set([
   "filter-ac",
   "filter-module"
 ]);
-var BOOL_KEYS = /* @__PURE__ */ new Set(["json", "all", "help", "version", "clear-filter"]);
+var BOOL_KEYS = /* @__PURE__ */ new Set(["json", "all", "help", "version", "clear-filter", "recheck"]);
 var ALIAS_KEYS = /* @__PURE__ */ new Map([
   ["h", "help"],
   ["v", "version"],
@@ -29238,7 +29324,7 @@ var ALLOWED_BY_COMMAND = {
   trace: ["repo-root", "path", "junit"],
   docpack: ["repo-root", "path", "task", "filter-fr", "filter-ac", "filter-module", "clear-filter"],
   "stage-check": ["repo-root", "phase", "task", "junit"],
-  review: ["repo-root", "file", "report"]
+  review: ["repo-root", "file", "report", "recheck"]
 };
 function parseArgs(argv) {
   const positionals = [];
@@ -29312,9 +29398,9 @@ function helpText() {
     "                                                       追溯矩阵/结构化引用/AC-TC-JUnit 覆盖检查",
     "  stage-check --phase G0..G8 [--task <TASK编号>] [--junit <xml>]",
     "                                                       阶段交付物存在性与结果正确性检查",
-    "  review pack --file <文档>                            输出独立 Critic 审查材料（目标/哈希/维度/内容/报告模板）",
+    "  review pack --file <文档> [--recheck]                输出独立 Critic 审查材料（目标/哈希/维度/内容/报告模板；--recheck 附上一轮阻断 findings）",
     "  review submit --file <文档> --report <critic-report.json>",
-    "                                                       校验 Critic 结果（结构/哈希绑定/阻断 findings）并记录到 .sdlc/reviews/",
+    "                                                       校验 Critic 结果（结构/哈希绑定/阻断 findings）并记录到 .sdlc/reviews/（含周期 attempts 历史）",
     "",
     "退出码：0 通过；1 结果不正确/门禁不通过；2 参数或环境错误。"
   ].join("\n");
@@ -29366,10 +29452,19 @@ function reviewPackPrompt(res) {
   lines.push(`- 类型：${res.doc_type}`);
   lines.push(`- 标题：${res.title}`);
   lines.push(`- 内容哈希：${res.target_hash}`);
+  lines.push(`- 模式：${res.mode === "recheck" ? "复检（核对原阻断关闭与改动区回归）" : "初始审查"}`);
   lines.push("");
   lines.push("## 审查要求");
   for (const s of res.instructions || []) lines.push(`- ${s}`);
   lines.push("");
+  if (res.mode === "recheck" && Array.isArray(res.previous_findings)) {
+    lines.push("## 上一轮阻断 findings（须逐条核对关闭）");
+    lines.push(`- 上一轮目标哈希：${res.previous_target_hash || ""}`);
+    lines.push("```json");
+    lines.push(JSON.stringify(res.previous_findings, null, 2));
+    lines.push("```");
+    lines.push("");
+  }
   lines.push("## 审查维度（逐维覆盖）");
   for (const d of res.dimensions || []) {
     lines.push(`### ${d.id} — ${d.title}`);
@@ -29590,7 +29685,7 @@ function main(rawArgv) {
       if (!fileArg) return argsError(`review ${action} 需要 --file <文档>`, jsonMode);
       if (action === "pack") {
         if (getVal("report")) return argsError("--report 仅用于 review submit", jsonMode);
-        const res2 = runReviewPack({ repoRoot, file: fileArg, cwd });
+        const res2 = runReviewPack({ repoRoot, file: fileArg, cwd, recheck: p.bools.has("recheck") });
         if (jsonMode) return emit(res2, res2.exitCode, "");
         if (res2.ok) {
           process.stdout.write(reviewPackPrompt(res2));
@@ -29600,10 +29695,11 @@ function main(rawArgv) {
 `);
         return res2.exitCode;
       }
+      if (p.bools.has("recheck")) return argsError("--recheck 仅用于 review pack", jsonMode);
       const reportArg = getVal("report");
       if (!reportArg) return argsError("review submit 需要 --report <critic-report.json>", jsonMode);
       const res = runReviewSubmit({ repoRoot, file: fileArg, report: reportArg, cwd });
-      const human = `[sdlc-gate] review submit: ok=${res.ok} exitCode=${res.exitCode} target=${res.target || ""} verdict=${res.verdict || ""} blocking=${res.blocking_count ?? 0}
+      const human = `[sdlc-gate] review submit: ok=${res.ok} exitCode=${res.exitCode} target=${res.target || ""} verdict=${res.verdict || ""} blocking=${res.blocking_count ?? 0}${res.attempt ? ` attempt=${res.attempt}` : ""}
 ${res.message}
 ` + (res.result_path ? `结果：${res.result_path}
 ` : "") + (res.findings || []).map((f) => `  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`).join("\n") + ((res.findings || []).length ? "\n" : "");

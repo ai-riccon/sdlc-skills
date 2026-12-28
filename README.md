@@ -34,7 +34,7 @@ Pop-Location
 - **人类只触发 skill**：人类提供业务信息与决策；所有脚本、门禁与修复循环由 skill / Agent 自动执行。
 - **门禁只查结果正确性**：内容完整性、编号与引用一致、AC 可测、追溯与切片新鲜、API/DB/UIUX 规范、安全扫描、JUnit 证据；新增 `LINEAGE-ARCHIVE-TRACE` 校验定稿变更/归档/变更标注表，`TASKLIST-CONSISTENCY` 校验 `docs/tasks/task-list.md` 活清单与开发/测试状态。
 - **定稿基线**：已通过阶段门禁并提交的受管文档/任务包不得原地改写；无冲突新增只建新文档/新编号，冲突或已实现变更走 CR 替代版本（新文件名+归档原文档到 `docs/.archive/YYYYMMDD/原相对路径`+`change-map` 变更标注表）。
-- **轻量自动独立 Critic**：技能自动派生只读、全新上下文的 Critic 子会话审查交付物与代码，只找正确性问题；阻断问题修复后复检，无签名、卡片或人工派发。
+- **轻量自动独立 Critic**：技能自动派生只读、全新上下文的 Critic 子会话审查交付物与代码，只找正确性问题；默认每审查周期 1 轮全量 + 至多 1 次阻断复检（修复引入新阻断可级联 1 次，单周期≤3 次），超限仍阻断须停止上报、不得写通过；无签名、卡片、人工派发或轮次状态机。
 - **轻量 kit**：只保留模板、17 份工程规范、契约副本、自包含门禁 `sdlc-gate.cjs`、追溯矩阵与任务清单基线。
 
 ## v4.0.0 破坏性变更
@@ -55,7 +55,7 @@ Pop-Location
 | `docpack build\|refresh\|verify --path <TASK> \| --task <TASK编号>` | 任务包上游切片生成与校验 |
 | `trace --repo-root <dir> \| --junit <xml> [--json]` | 追溯矩阵、覆盖与测试证据校验 |
 | `stage-check --phase G0..G8 [--task <TASK编号>]` | 阶段产出完整性与正确性核对 |
-| `review pack --file <文档>` / `review submit --file <文档> --report <critic-report.json>` | 自动独立 Critic 评审材料与结果校验 |
+| `review pack --file <文档> [--recheck]` / `review submit --file <文档> --report <critic-report.json>` | 自动独立 Critic 评审/复检材料与结果校验（记录周期 `attempts` 历史） |
 
 其余流程化命令已全部删除，调用返回 exit 2。
 详见 [cli-reference.md](docs/user-guide/cli-reference.md)。

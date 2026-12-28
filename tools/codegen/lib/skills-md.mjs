@@ -532,7 +532,7 @@ export function renderSkillMarkdown(skillName, contracts) {
 
   // 3
   L.push('## 3. 工作方式', '');
-  L.push(`**上游/上下文门禁**：开始前核对「${m.upstream}」齐备、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；遇未关闭须停下向用户提问澄清回填，不得带未关闭问题继续或交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后提示已解锁：${m.unlock}。`);
+  L.push(`**上游/上下文门禁**：开始前核对「${m.upstream}」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问澄清回填，不得带未关闭问题继续或交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后提示已解锁：${m.unlock}。`);
   L.push('');
   if (m.grilling) {
     L.push('**强制澄清前置（grilling）**：先调用 skill 工具加载并真实执行 `sdlc-grilling`，向用户提问并记录答复，落盘 `.sdlc/grilling/`，回填开放问题结论/状态（已关闭/已解决/已确认/不适用）后方可写文档；未答复前禁写文档，未关闭开放问题不得交付或进入下一阶段。');
@@ -548,8 +548,8 @@ export function renderSkillMarkdown(skillName, contracts) {
   L.push('```');
   L.push('');
   if (m.gateNote) L.push(`- 门禁说明：${m.gateNote}`);
-  L.push('- 自动独立 Critic（单轮）：`review pack --file <交付物> --json` 取 target_hash/6 维度/内容，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1` JSON（findings 四字段齐全），`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`。');
-  L.push('- 阻断（blocker/major）修复后重 pack+submit（可 1 次复检）；每个交付物最多 1 轮 Critic（+1 次复检）；G5 需 DELIVERY 的 `.sdlc/reviews` 通过记录。');
+  L.push('- 自动独立 Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`。');
+  L.push('- 预算（每周期）：1 轮全量（一次列全阻断）+ ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限仍阻断须停上报、禁写通过；G5 需 DELIVERY 的 `.sdlc/reviews` 通过记录。');
   if (m.owned.length) {
     L.push('- 文档简洁：只写本层决策/契约/可验证内容，不复述上游全文与重复表格，不加无消费者章节。');
   }
@@ -562,7 +562,7 @@ export function renderSkillMarkdown(skillName, contracts) {
   // 4
   L.push('## 4. 交付与自检', '');
   L.push('- 交付：改动摘要、已执行命令与退出码、证据与等级（实测/静态核验/未验证）、遗留问题与下一步。');
-  L.push('- 未执行的检查不得写为通过；不得宣称流程已完成；模板与契约生成物不得手改。');
-  L.push('- 全部阻断问题修复复检通过后再结束；无法完成时如实报告阻断原因、未覆盖范围与所需信息。');
+  L.push('- 未执行的检查不得写为通过；模板与契约生成物不得手改。');
+  L.push('- 全部阻断修复复检通过后再结束；超限或无法完成时如实报告阻断与所需信息。');
   return L.join('\n').replace(/\r?\n/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }

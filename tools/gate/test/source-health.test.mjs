@@ -75,6 +75,16 @@ test('契约健康：规则/阶段/评审契约保持 v4 最小形态，无旧�
     review.instructions.some((s) => s.includes('docs/standards') && s.includes('规范') && s.includes('未实际核对规范不得给出 pass')),
     'review.json instructions 必须要求 Critic 实际读取并核对适用规范',
   );
+  assert.ok(review.reviewBudget && typeof review.reviewBudget === 'object', 'review.json 必须声明 reviewBudget');
+  assert.equal(review.reviewBudget.initialRounds, 1);
+  assert.equal(review.reviewBudget.blockingRechecks, 1);
+  assert.equal(review.reviewBudget.cascadeRechecks, 1);
+  assert.equal(review.reviewBudget.maxCriticCallsPerCycle, 3);
+  for (const key of ['countedSubmissions', 'firstRound', 'recheck', 'cascadeRecheck', 'cycleReset', 'exhaustedAction']) {
+    assert.ok(typeof review.reviewBudget[key] === 'string' && review.reviewBudget[key].length > 0, `reviewBudget.${key} 缺失`);
+  }
+  assert.ok(review.instructions.some((s) => s.includes('一次列全全部 blocker/major findings')), 'review.json 必须要求首轮一次列全阻断 findings');
+  assert.ok(review.instructions.some((s) => s.includes('review pack --recheck')), 'review.json 必须说明复检使用 review pack --recheck');
 });
 
 test('kit 卫生：仅交付 v4 最小资产，旧流程文件与旧脚本不存在', () => {
@@ -114,6 +124,8 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     assert.ok(raw.includes('解锁'), `${skill} 上游门禁缺少解锁下游提示`);
     assert.ok(raw.includes('**必读规范（先实际读取'), `${skill} 缺少必读规范强制加载段落`);
     assert.ok(raw.includes('docs/standards/<名>-standard.md'), `${skill} 必读规范未指向 docs/standards 规范文件`);
+    assert.ok(raw.includes('预算（每周期）') && raw.includes('review pack --recheck'), `${skill} 缺少 Critic 审查周期预算与复检命令口径`);
+    assert.ok(raw.includes('≤1 次复检') && raw.includes('总≤3'), `${skill} 缺少 Critic 复检次数上限口径`);
     const stds = SKILL_STANDARDS[skill];
     assert.ok(Array.isArray(stds) && stds.length > 0, `${skill} 未声明必读规范映射`);
     for (const stdName of stds) {
@@ -168,9 +180,15 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     'STAGE-OPEN-QUESTIONS', '强制澄清前置', 'sdlc-grilling', '强制 TDD', 'sdlc-test-driven-development',
     '上游/上下文门禁', '解锁', '22 类文档模板', 'TASKLIST', 'docs/tasks/task-list.md', 'TASKLIST-CONSISTENCY',
     '定稿基线禁止原地改写', 'LINEAGE-ARCHIVE-TRACE', 'docs/.archive/YYYYMMDD/原相对路径', 'change-map',
-    '基线快照',
+    '基线快照', 'reviewBudget', 'review pack --file <文档> --recheck --json', '单周期 Critic 调用总数≤3 次',
+    '不得写通过',
   ]) {
     assert.ok(agents.includes(needle), `kit AGENTS.md 缺少原则：${needle}`);
+  }
+  const architecture = fs.readFileSync(path.join(REPO_ROOT, 'docs', 'architecture.md'), 'utf8');
+  assert.ok(!architecture.includes('轮次限制或人工派发'), 'architecture.md 不得再声称无轮次限制');
+  for (const needle of ['reviewBudget', '单周期≤3 次', 'review pack --file <文档>', '--recheck']) {
+    assert.ok(architecture.includes(needle), `architecture.md 缺少 Critic 预算口径：${needle}`);
   }
 
   // 新规则登记与模板/技能约束

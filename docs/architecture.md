@@ -7,7 +7,7 @@
 - **单一模式**：不分档、无最小团队与角色配置；一个人或多人搭配任意数量 Agent 均可完成 0→1 交付。
 - **交付物不删减**：保留 22 类文档模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）与 G0–G8 阶段产出要求；大型/多微服务项目可按业务域拆多个需求/设计/任务文档，编号全库唯一并由追溯矩阵与任务清单统一覆盖。
 - **结果正确性门禁**：只检查内容、结构、一致性、可测性、可追溯性、API/DB/UIUX 规范、安全与测试证据，不检查流程合规。
-- **轻量自动独立 Critic**：技能自动派生只读新上下文审查正确性；无签名、终审卡、轮次限制或人工派发。
+- **轻量自动独立 Critic**：技能自动派生只读新上下文审查正确性；无签名、终审卡、人工派发或轮次状态机；自动审查默认每审查周期 1 轮全量 + 至多 1 次阻断复检（原阻断全关但修复引入新阻断可级联 1 次，单周期≤3 次），超限仍阻断须停止上报，不得写通过（细则见 `contracts/review/review.json` 的 `reviewBudget`）。
 - **人类只触发 skill**：人类提供业务信息与决策；所有脚本、门禁、修复循环由 skill / Agent 执行。
 - **零漂移**：契约 → Codegen → 模板/技能/kit 单向生成，禁止手改生成物。
 
@@ -53,7 +53,7 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► gate commands (lint/doc
 | 切片 | `docpack build\|refresh\|verify` | TASK §2 引用与 §3 生成区切片一致性；活动文档未命中时回退归档文档原相对路径（旧 TASK §2 原定位解析归档旧版本切片） |
 | 追溯 | `trace` | 矩阵、覆盖检查、引用有效性（CR 目标文档允许活动或归档编号）与 JUnit 证据；同时暴露 `LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC` 与 `TRACE-DIRECTION` |
 | 阶段 | `stage-check --phase G0..G8` | 阶段产出完整性与正确性核对；`STAGE-OPEN-QUESTIONS` 阻断所有阶段未关闭开放问题；G3/G5/G6 要求 TASKLIST 存在并 lint（G5 `--task` 在任一分片校验该任务交付与任务索引/清单引用，G6 聚合全部明细分片校验全部有效 AC 开发完成且测试通过/不适用） |
-| 审查 | `review pack` / `review submit` | 自动独立 Critic 的只读评审材料与结果校验 |
+| 审查 | `review pack [--recheck]` / `review submit` | 自动独立 Critic 的只读评审/复检材料与结果校验（含当前周期 `attempts` 历史） |
 
 - Gate 按领域拆分为内容规则、docpack、trace、review、阶段检查与 CLI。
 - 输出统一含 `ok`、`exitCode`、`findings`（`rule_id`/`severity`/`file`/`line`/`message`）。
@@ -79,10 +79,10 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► gate commands (lint/doc
 
 1. 人类触发 skill，提供业务信息、上游文档与决策。
 2. 技能读取模板/规范/契约，起草或修改文档与代码，并运行对应 gate 命令记录真实退出码。
-3. 技能自动调用 `review pack --file <文档>` 输出只读审查材料，并派生全新上下文的只读 Critic 子会话。
-   - Critic 只审查正确性并输出 `critic-report.json`（`critic-report/v1`）。
-4. 技能调用 `review submit --file <文档> --report <critic-report.json>` 校验并记录到 `.sdlc/reviews/`。
-   - 阻断 findings 修复后重新门禁与 Critic，直至无阻断后交付。
+3. 技能先跑适用机器门禁至零 error，再自动调用 `review pack --file <文档>`（复检为 `--recheck`）输出只读审查材料，并派生全新上下文的只读 Critic 子会话。
+   - Critic 只审查正确性并输出 `critic-report.json`（`critic-report/v1`）；首轮一次列全全部 blocker/major findings。
+4. 技能调用 `review submit --file <文档> --report <critic-report.json>` 校验并记录到 `.sdlc/reviews/`（含当前周期 `attempts` 历史）。
+   - 阻断 findings 修复后重新门禁，并用 `review pack --recheck` 复检；默认每周期 1 轮全量 + 至多 1 次阻断复检，原阻断全关但修复引入新阻断可级联 1 次（单周期≤3 次）；无效提交不计数；预算用尽仍阻断须停止并如实上报，不得写通过。
 5. 技能在交付说明或响应中列出改动文件、执行命令与退出码、证据路径、遗留问题与未验证范围。
 
 Critic 最小契约：
@@ -90,7 +90,7 @@ Critic 最小契约：
 - 报告使用 `critic-report/v1`：`schema_version`、`target`、`target_hash`、`verdict`、`findings`。
 - finding 含 `severity`（blocker/major/minor）、`summary`、`evidence`、`suggestion`，可附 `dimension` 与 `location`。
 - 存在 blocker/major 时 `verdict=revise`；无阻断时为 `pass`。
-- Critic 不修改文件，不复用作者自检结论作为通过依据；无签名、卡片、人工派发或轮次状态机。
+- Critic 不修改文件，不复用作者自检结论作为通过依据；无签名、卡片、人工派发或轮次状态机；预算计数只记录有效提交历史用于审计，不作放行依据。
 
 ## 6. 交付物与阶段产出
 

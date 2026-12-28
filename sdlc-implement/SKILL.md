@@ -32,7 +32,7 @@ version: "4.0.0"
 
 ## 3. 工作方式
 
-**上游/上下文门禁**：开始前核对「`stage-check --phase G3`/G4 通过、`docpack verify` 通过、TASK 已由请求指定、上游开放问题关闭」齐备、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；遇未关闭须停下向用户提问澄清回填，不得带未关闭问题继续或交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后提示已解锁：G5 交付、JUnit 与独立 Critic 通过并 `stage-check --phase G5` 通过，解锁 G6 sdlc-test-execution 与 G7 sdlc-to-release。
+**上游/上下文门禁**：开始前核对「`stage-check --phase G3`/G4 通过、`docpack verify` 通过、TASK 已由请求指定、上游开放问题关闭」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问澄清回填，不得带未关闭问题继续或交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后提示已解锁：G5 交付、JUnit 与独立 Critic 通过并 `stage-check --phase G5` 通过，解锁 G6 sdlc-test-execution 与 G7 sdlc-to-release。
 
 1. 人类触发；本 skill 用 `node`/`pwsh` 执行脚本、门禁与修复循环。
 2. 禁编造编号、引用、测试结果或证据；不明确处向用户确认并回填开放问题，未关闭不交付。
@@ -47,8 +47,8 @@ node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <交付物路�
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <交付物路径> --report <critic-report.json>
 ```
 
-- 自动独立 Critic（单轮）：`review pack --file <交付物> --json` 取 target_hash/6 维度/内容，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1` JSON（findings 四字段齐全），`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`。
-- 阻断（blocker/major）修复后重 pack+submit（可 1 次复检）；每个交付物最多 1 轮 Critic（+1 次复检）；G5 需 DELIVERY 的 `.sdlc/reviews` 通过记录。
+- 自动独立 Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`。
+- 预算（每周期）：1 轮全量（一次列全阻断）+ ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限仍阻断须停上报、禁写通过；G5 需 DELIVERY 的 `.sdlc/reviews` 通过记录。
 - 文档简洁：只写本层决策/契约/可验证内容，不复述上游全文与重复表格，不加无消费者章节。
 - trace 指引：维护 `docs/00-governance/traceability-matrix.md`：17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余 trace 清零；G5 起 TC↔AC↔JUnit 清零。
 - 质量优先：门禁或 Critic 报错须修复；不得改门禁、契约、模板生成物、删失败测试或伪造证据。
@@ -56,5 +56,5 @@ node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <交付物路
 ## 4. 交付与自检
 
 - 交付：改动摘要、已执行命令与退出码、证据与等级（实测/静态核验/未验证）、遗留问题与下一步。
-- 未执行的检查不得写为通过；不得宣称流程已完成；模板与契约生成物不得手改。
-- 全部阻断问题修复复检通过后再结束；无法完成时如实报告阻断原因、未覆盖范围与所需信息。
+- 未执行的检查不得写为通过；模板与契约生成物不得手改。
+- 全部阻断修复复检通过后再结束；超限或无法完成时如实报告阻断与所需信息。

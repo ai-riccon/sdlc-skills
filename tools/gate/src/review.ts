@@ -43,6 +43,13 @@ function loadTargetDoc(repoRoot: string, fileArg: string, cwd: string): { ctx: R
   return { ctx, doc };
 }
 
+export interface ReviewAttempt {
+  target_hash: string;
+  verdict: 'pass' | 'revise';
+  blocking_count: number;
+  finding_count: number;
+}
+
 export interface ReviewPackOutput {
   ok: boolean;
   exitCode: number;
@@ -51,6 +58,10 @@ export interface ReviewPackOutput {
   target_hash?: string;
   doc_type?: string | null;
   title?: string;
+  mode?: 'initial' | 'recheck';
+  review_budget?: any;
+  previous_target_hash?: string;
+  previous_findings?: any[];
   instructions?: string[];
   dimensions?: any[];
   severities?: string[];
@@ -82,7 +93,43 @@ export function reportTemplateFor(targetRel: string, targetHash: string): any {
   };
 }
 
-export function runReviewPack(opts: { repoRoot: string; file: string; cwd?: string }): ReviewPackOutput {
+function loadStoredReviewData(repoRoot: string, relPath: string): any | null {
+  const resultAbs = reviewResultPath(repoRoot, relPath);
+  if (!fs.existsSync(resultAbs)) return null;
+  try {
+    const data = JSON.parse(fs.readFileSync(resultAbs, 'utf8'));
+    if (!isPlainObj(data) || data.schema_version !== 'critic-result/v1') return null;
+    if (typeof data.target === 'string' && toPosix(data.target) !== toPosix(relPath)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeAttempt(raw: any): ReviewAttempt | null {
+  if (!isPlainObj(raw)) return null;
+  if (typeof raw.target_hash !== 'string' || !raw.target_hash) return null;
+  const verdict = raw.verdict === 'pass' ? 'pass' : raw.verdict === 'revise' ? 'revise' : null;
+  if (!verdict) return null;
+  if (typeof raw.blocking_count !== 'number' || !Number.isFinite(raw.blocking_count)) return null;
+  const findingCount = typeof raw.finding_count === 'number' && Number.isFinite(raw.finding_count) ? raw.finding_count : 0;
+  return { target_hash: raw.target_hash, verdict, blocking_count: raw.blocking_count, finding_count: findingCount };
+}
+
+function previousCycleAttempts(repoRoot: string, relPath: string): ReviewAttempt[] {
+  const data = loadStoredReviewData(repoRoot, relPath);
+  if (!data) return [];
+  // 上次结果 pass 后，下一次有效提交开启新周期。
+  if (data.verdict === 'pass') return [];
+  const attempts = Array.isArray(data.attempts)
+    ? data.attempts.map(normalizeAttempt).filter((x: ReviewAttempt | null): x is ReviewAttempt => x !== null)
+    : [];
+  if (attempts.length > 0) return attempts;
+  const legacy = normalizeAttempt(data);
+  return legacy ? [legacy] : [];
+}
+
+export function runReviewPack(opts: { repoRoot: string; file: string; cwd?: string; recheck?: boolean }): ReviewPackOutput {
   const repoRoot = path.resolve(opts.repoRoot);
   const cwd = path.resolve(opts.cwd || process.cwd());
   const loaded = loadTargetDoc(repoRoot, opts.file, cwd);
@@ -92,22 +139,52 @@ export function runReviewPack(opts: { repoRoot: string; file: string; cwd?: stri
   const doc = loaded.doc!;
   const targetHash = computeContentHash(doc.raw);
   const title = String(doc.frontmatter?.title || doc.parsed.allHeadings.find(h => h.level === 1)?.title || path.basename(doc.relPath));
-  return {
+  const mode: 'initial' | 'recheck' = opts.recheck ? 'recheck' : 'initial';
+  const base = {
     ok: true,
     exitCode: 0,
-    command: 'review pack',
+    command: 'review pack' as const,
     target: doc.relPath,
     target_hash: targetHash,
     doc_type: doc.type,
     title,
-    instructions: REVIEW_CONTRACT.instructions || [],
+    mode,
+    review_budget: REVIEW_CONTRACT.reviewBudget || null,
     dimensions: REVIEW_CONTRACT.dimensions || [],
     severities: REVIEW_CONTRACT.severities || [],
     blocking_severities: REVIEW_CONTRACT.blockingSeverities || [],
     report_schema: REVIEW_CONTRACT.reportSchema,
     report_template: reportTemplateFor(doc.relPath, targetHash),
     target_content: doc.raw,
-    message: `已生成独立 Critic 审查材料：${doc.relPath}`,
+  };
+  if (!opts.recheck) {
+    return {
+      ...base,
+      instructions: REVIEW_CONTRACT.instructions || [],
+      message: `已生成独立 Critic 审查材料：${doc.relPath}`,
+      findings: []
+    };
+  }
+  const stored = loadStoredReviewData(repoRoot, doc.relPath);
+  const resultRel = path.relative(repoRoot, reviewResultPath(repoRoot, doc.relPath)).replace(/\\/g, '/');
+  if (!stored) {
+    const message = `复检需要既有审查记录 ${resultRel}（不存在、无法解析或与目标不一致）`;
+    return { ok: false, exitCode: 2, command: 'review pack', target: doc.relPath, target_hash: targetHash, rule_id: 'GATE-ENV-NO-DOCS', message, findings: [finding('GATE-ENV-NO-DOCS', doc.relPath, 1, message)] };
+  }
+  const blockingSeverities: string[] = REVIEW_CONTRACT.blockingSeverities || [];
+  const previousFindingList = Array.isArray(stored.findings) ? stored.findings : [];
+  const previousFindings = previousFindingList.filter((f: any) => isPlainObj(f) && blockingSeverities.includes(String(f.severity)));
+  if (Number(stored.blocking_count || 0) <= 0 || previousFindings.length === 0) {
+    const message = `复检需要上一轮存在阻断 findings：${resultRel} 记录 verdict=${String(stored.verdict || '')}、blocking_count=${Number(stored.blocking_count || 0)}`;
+    return { ok: false, exitCode: 2, command: 'review pack', target: doc.relPath, target_hash: targetHash, rule_id: 'GATE-ENV-NO-DOCS', message, findings: [finding('GATE-ENV-NO-DOCS', doc.relPath, 1, message)] };
+  }
+  const recheckInstruction = '复检模式：逐条核对 previous_findings 中每个原阻断 finding 是否已关闭并给出证据；同时检查修复改动区与受影响关联项是否引入新回归或阻断；原阻断全部关闭且无新阻断方可 pass；原阻断未关闭即判 revise。';
+  return {
+    ...base,
+    previous_target_hash: String(stored.target_hash || ''),
+    previous_findings: previousFindings,
+    instructions: [...(REVIEW_CONTRACT.instructions || []), recheckInstruction],
+    message: `已生成复检材料（上一轮 ${previousFindings.length} 个阻断 finding）：${doc.relPath}`,
     findings: []
   };
 }
@@ -173,6 +250,7 @@ export interface ReviewSubmitOutput {
   verdict?: string;
   blocking_count?: number;
   finding_count?: number;
+  attempt?: number;
   result_path?: string;
   rule_id?: string;
   message: string;
@@ -210,24 +288,33 @@ export function runReviewSubmit(opts: { repoRoot: string; file: string; report: 
 
   const resultAbs = reviewResultPath(repoRoot, doc.relPath);
   const resultRel = path.relative(repoRoot, resultAbs).replace(/\\/g, '/');
+  const findingCount = Array.isArray(parsed.findings) ? parsed.findings.length : 0;
+  const attempt: ReviewAttempt = {
+    target_hash: currentHash,
+    verdict: checked.expectedVerdict,
+    blocking_count: checked.blocking.length,
+    finding_count: findingCount
+  };
+  const attempts = [...previousCycleAttempts(repoRoot, doc.relPath), attempt];
   const stored = {
     schema_version: 'critic-result/v1',
     target: doc.relPath,
     target_hash: currentHash,
     verdict: checked.expectedVerdict,
     blocking_count: checked.blocking.length,
-    finding_count: Array.isArray(parsed.findings) ? parsed.findings.length : 0,
-    findings: parsed.findings || []
+    finding_count: findingCount,
+    findings: parsed.findings || [],
+    attempts
   };
   atomicWriteText(resultAbs, JSON.stringify(stored, null, 2) + '\n');
   if (checked.blocking.length > 0) {
     const sample = checked.blocking.slice(0, 5).map((f: any) => `${f.severity}:${String(f.summary || '').slice(0, 80)}`).join('；');
-    const message = `Critic 审查存在 ${checked.blocking.length} 个阻断 finding（${sample}）；修复后重新 pack 并审查`;
+    const message = `Critic 审查存在 ${checked.blocking.length} 个阻断 finding（${sample}）；修复后使用 review pack --recheck 复检`;
     const gateFinding = finding('REVIEW-BLOCKING-FINDINGS', doc.relPath, 1, message);
     return {
       ok: false, exitCode: 1, command: 'review submit',
       target: doc.relPath, target_hash: currentHash, verdict: checked.expectedVerdict,
-      blocking_count: checked.blocking.length, finding_count: stored.finding_count,
+      blocking_count: checked.blocking.length, finding_count: findingCount, attempt: attempts.length,
       result_path: resultRel, rule_id: 'REVIEW-BLOCKING-FINDINGS', message,
       findings: [gateFinding], review_findings: parsed.findings || []
     };
@@ -236,7 +323,7 @@ export function runReviewSubmit(opts: { repoRoot: string; file: string; report: 
   return {
     ok: true, exitCode: 0, command: 'review submit',
     target: doc.relPath, target_hash: currentHash, verdict: checked.expectedVerdict,
-    blocking_count: 0, finding_count: stored.finding_count,
+    blocking_count: 0, finding_count: findingCount, attempt: attempts.length,
     result_path: resultRel, message, findings: [], review_findings: parsed.findings || []
   };
 }

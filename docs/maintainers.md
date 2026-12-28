@@ -49,7 +49,7 @@ node scripts/sync-kit-contracts.mjs --check
 |---|---|
 | `tools/gate/test/cli.test.mjs` | `version`/`--version`/`--help`、保留命令、已删命令与未知/缺值参数 fail-closed（exit 2 `GATE-ARGS-UNKNOWN`）、空项目/缺路径/未识别文档环境错误 |
 | `tools/gate/test/lint-rules.test.mjs` | 干净 22 类文档正例；模板指引/占位零容忍、章节/表锚点/模板版本/必填字段、ID 一致性/格式/唯一、AC 可测与模糊词、可读性、需求分层、API/DB、安全扫描、TASK 写域、类型未识别、受管文档多层嵌套目录分类、人类可读文本模式 |
-| `tools/gate/test/docpack-trace-review.test.mjs` | docpack build/verify/refresh、上游变更、手改生成区、过滤参数持久化、缺失上游；trace 矩阵 17 项/覆盖/JUnit 正负例、孤立特性/状态/图谱；review pack 与 submit 的 minor 通过、blocker/major 阻断、schema/哈希过期/verdict 自洽 |
+| `tools/gate/test/docpack-trace-review.test.mjs` | docpack build/verify/refresh、上游变更、手改生成区、过滤参数持久化、缺失上游；trace 矩阵 17 项/覆盖/JUnit 正负例、孤立特性/状态/图谱；review pack 与 submit 的 minor 通过、blocker/major 阻断、schema/哈希过期/verdict 自洽、`--recheck` 上一轮阻断材料、周期 `attempts` 历史/无效提交不计数/旧记录兼容 |
 | `tools/gate/test/stage-e2e.test.mjs` | 单人 + 多 Agent 同模式 G0–G8 全流程（22 类文档含 TASKLIST、docpack、JUnit、Critic、无角色/签批配置/字段）；各阶段缺交付物、文档错误、缺/坏 JUnit、缺/阻断/过期 Critic 结果、G3 缺 TASKLIST、G5 任务未完成、G6 AC 未测试通过等负例 |
 | `tools/gate/test/open-questions.test.mjs` | `STAGE-OPEN-QUESTIONS`：G1/G2 未关闭开放问题 exit 1、关闭/不适用后通过、REVIEW 待确认项不误判、G0 有文档同样扫描 |
 | `tools/gate/test/lineage-tasklist.test.mjs` | `LINEAGE-ARCHIVE-TRACE`（PRD/MOD/FEAT 等替代版本正例与归档/CR/版本/change-map 负例、旧 TASK 归档切片解析）与 `TASKLIST-CONSISTENCY`（含共享 AC 多任务、开发/测试事实、进度计数与双向索引）及 G3/G5/G6 阻断 |

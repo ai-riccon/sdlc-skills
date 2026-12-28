@@ -245,8 +245,8 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path <文档路径>
 node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task <TASK编号>
 node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root .
 node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G3
-node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档路径>
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档路径> [--recheck]
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档路径> --report <critic-report.json>
 ```
 
-文档以通过结果正确性门禁与独立 Critic 复检为可用标准；未实际执行的检查不得写成通过。完整命令与退出码见技能包 `docs/user-guide/cli-reference.md`。
+文档以通过结果正确性门禁与预算内的独立 Critic 审查/复检为可用标准：每审查周期默认 1 轮全量 + 至多 1 次阻断复检，修复引入新阻断可级联 1 次（单周期≤3 次）；超限仍阻断须停止并如实上报，不得写成通过；未实际执行的检查不得写成通过。完整命令与退出码见技能包 `docs/user-guide/cli-reference.md`。

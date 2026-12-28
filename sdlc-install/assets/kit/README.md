@@ -8,8 +8,8 @@
 |---|---|---|
 | 1 | 提供业务想法或变更诉求 | 直接触发对应 `sdlc-*` skill，无需先配置团队、角色或密钥 |
 | 2 | 按阶段触发技能 | 需求/设计前强制 `sdlc-grilling` 澄清 → `sdlc-to-requirements` → `sdlc-to-tech-design` / `sdlc-to-api` / `sdlc-to-database` / `sdlc-to-uiux` → `sdlc-to-tasks` → `sdlc-to-testing` → `sdlc-implement`（编码前强制加载 `sdlc-test-driven-development`）→ `sdlc-test-execution` → `sdlc-to-release` / `sdlc-to-operations`；变更走 `sdlc-change-request`，全局核对走 `sdlc-governance`，安装升级走 `sdlc-install` |
-| 3 | 运行结果门禁 | 每个 skill 自动运行 `lint` / `docpack` / `trace` / `stage-check`，并自动派生只读独立 Critic 复检 |
-| 4 | 交付 | 阻断问题全部修复并复检通过后交付；未执行的检查如实标注未验证 |
+| 3 | 运行结果门禁 | 每个 skill 自动运行 `lint` / `docpack` / `trace` / `stage-check`，并自动派生只读独立 Critic 审查/复检（默认每周期 1 轮全量 + 至多 1 次阻断复检，级联例外与超限上报见 `AGENTS.md`） |
+| 4 | 交付 | 在 Critic 预算内阻断问题全部修复并复检通过后交付；超限仍阻断须停止上报，不得写通过；未执行的检查如实标注未验证 |
 
 ## 交付物与模板
 
@@ -29,11 +29,11 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path <文档路径>
 node docs/00-governance/scripts/sdlc-gate.cjs docpack build|refresh|verify --task <TASK编号>
 node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root . [--junit <xml>]
 node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task <TASK编号>
-node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档>
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档> [--recheck]
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --report <critic-report.json>
 ```
 
-退出码：`0` 通过，`1` 规则/审查阻断，`2` 环境或参数错误。JUnit 证据归档到 `.sdlc/evidence/*.xml`。轻量自动独立 Critic 由技能自动触发，只审查结果正确性，不要求人工派发。`stage-check` 在 G0–G8 全阶段执行开放问题门禁 `STAGE-OPEN-QUESTIONS`：任一受管文档开放问题表存在未关闭行即 exit 1；G3/G5/G6 要求 `docs/tasks/task-list.md` 存在且通过 `TASKLIST-CONSISTENCY`（G5 带 `--task` 校验该任务及交付、G6 校验全部有效 AC 开发完成且测试通过/不适用；大项目聚合全部明细分片）；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/变更标注链；`CR-IMPACT-SYNC` 校验 CR §2 `change-impact` 表覆盖全部下游/同级依赖并给出处置证据（下游发现上游矛盾/缺口须先 CR 修订上游并关闭上游门禁，再同步下游/同级）；`TRACE-DIRECTION` 校验结构化引用方向（TASK §2 task-refs 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX，禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等下游/执行/记录文档，测试执行不得刷新 TASK 迁就 TC 变更）；上游未齐备/未通过门禁时技能必须停止并提示需补充项与解锁下游。
+退出码：`0` 通过，`1` 规则/审查阻断，`2` 环境或参数错误。JUnit 证据归档到 `.sdlc/evidence/*.xml`。轻量自动独立 Critic 由技能自动触发，只审查结果正确性，不要求人工派发；默认每审查周期 1 轮全量 + 至多 1 次阻断复检（修复引入新阻断可级联 1 次，单周期≤3 次），无效提交不计数，通过/新版本/CR 重置周期，超限仍阻断须停止并如实上报、不得写通过。`stage-check` 在 G0–G8 全阶段执行开放问题门禁 `STAGE-OPEN-QUESTIONS`：任一受管文档开放问题表存在未关闭行即 exit 1；G3/G5/G6 要求 `docs/tasks/task-list.md` 存在且通过 `TASKLIST-CONSISTENCY`（G5 带 `--task` 校验该任务及交付、G6 校验全部有效 AC 开发完成且测试通过/不适用；大项目聚合全部明细分片）；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/变更标注链；`CR-IMPACT-SYNC` 校验 CR §2 `change-impact` 表覆盖全部下游/同级依赖并给出处置证据（下游发现上游矛盾/缺口须先 CR 修订上游并关闭上游门禁，再同步下游/同级）；`TRACE-DIRECTION` 校验结构化引用方向（TASK §2 task-refs 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX，禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等下游/执行/记录文档，测试执行不得刷新 TASK 迁就 TC 变更）；上游未齐备/未通过门禁时技能必须停止并提示需补充项与解锁下游。
 
 ## 目录
 

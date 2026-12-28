@@ -72,10 +72,10 @@ Pop-Location
 
 自动独立 Critic 流程（技能内自动完成，人类无需派发或签名）：
 
-1. 技能调用 `review pack --file <文档>` 生成只读审查材料（当前快照与检查项）。
-2. 技能派生只读、全新上下文的 Critic 子会话，只审查结果正确性（内容、一致性、可测性、可追溯、安全、测试证据、代码缺陷）。
-3. Critic 输出 `critic-report.json`（含 target/target_hash/verdict/findings）；技能调用 `review submit` 校验并记录。
-4. 阻断级 findings 全部修复后重新运行门禁与 Critic；未实际执行的检查不得写为通过。
+1. 技能先运行适用机器门禁至零 error，再调用 `review pack --file <文档>` 生成只读审查材料（当前快照与检查项）。
+2. 技能派生只读、全新上下文的 Critic 子会话，只审查结果正确性（内容、一致性、可测性、可追溯、安全、测试证据、代码缺陷）；首轮须一次列全全部阻断 findings。
+3. Critic 输出 `critic-report.json`（含 target/target_hash/verdict/findings）；技能调用 `review submit` 校验并记录（含当前周期 `attempts` 历史）。
+4. 阻断级 findings 全部修复并重跑门禁后，用 `review pack --file <文档> --recheck` 取上一轮阻断 findings 复检；每审查周期默认 1 轮全量 + 至多 1 次阻断复检，修复引入新阻断可级联 1 次（单周期≤3 次）；无效提交不计数，通过/新版本/CR 重置周期；超限仍阻断须停止并如实上报，不得写通过。未实际执行的检查不得写为通过。
 
 完整命令参数、退出码与常见 `rule_id` 见 [cli-reference.md](cli-reference.md)。
 

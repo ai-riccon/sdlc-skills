@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {
   DEFAULT_TASK, cleanupTemp, cloneProject, createCleanProject, findingsOf, makeCriticReport,
-  mutateDoc, packReview, readText, replaceOnce, runGate, submitReport, writeJunit, writeText,
+  mutateDoc, packReview, readText, removeFile, replaceOnce, runGate, submitReport, writeJunit, writeText,
 } from './helpers/sandbox.mjs';
 
 let base;
@@ -341,4 +341,140 @@ test('目标修改后旧审查结果失效：G5 报 REVIEW-RESULT-STALE，旧报
   assert.equal(submit.code, 1, submit.out);
   assert.equal(submit.json.rule_id, 'REVIEW-SCHEMA-INVALID');
   assert.ok(findingsOf(submit, 'REVIEW-SCHEMA-INVALID').some((f) => /target_hash 与当前文档内容不一致/.test(f.message)), submit.out);
+});
+
+test('review pack：输出 review_budget 与 initial 模式；--recheck 需既有阻断记录并回传上一轮阻断 findings', () => {
+  const p = cloneProject(base);
+  const pack = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(pack.code, 0, pack.out);
+  assert.equal(pack.json.mode, 'initial');
+  assert.equal(pack.json.review_budget.initialRounds, 1);
+  assert.equal(pack.json.review_budget.blockingRechecks, 1);
+  assert.equal(pack.json.review_budget.cascadeRechecks, 1);
+  assert.equal(pack.json.review_budget.maxCriticCallsPerCycle, 3);
+  assert.ok(pack.json.instructions.some((s) => s.includes('一次列全全部 blocker/major findings')), pack.out);
+
+  // base 的既有记录为 pass，无可复检阻断 findings
+  const noBlocking = runGate(p.root, ['review', 'pack', '--file', p.docs.DELIVERY, '--recheck', '--json']);
+  assert.equal(noBlocking.code, 2, noBlocking.out);
+  assert.equal(noBlocking.json.rule_id, 'GATE-ENV-NO-DOCS');
+  assert.match(noBlocking.json.message, /复检需要上一轮存在阻断 findings/);
+
+  const blocked = submitReport(p.root, p.docs.DELIVERY, makeCriticReport(pack.json, {
+    findings: [
+      { severity: 'blocker', summary: '缺少真实证据', evidence: '§5 声明通过但无 JUnit', suggestion: '补充真实证据' },
+      { severity: 'major', summary: '遗漏偏差记录', evidence: '§3 留空', suggestion: '补充偏差与处理' },
+      { severity: 'minor', summary: '措辞可优化', evidence: '§1', suggestion: '调整措辞' },
+    ],
+  }), 'recheck-blocked.json');
+  assert.equal(blocked.code, 1, blocked.out);
+  assert.equal(blocked.json.attempt, 1);
+  const storedBlocked = JSON.parse(readText(p.root, blocked.json.result_path));
+  assert.equal(storedBlocked.attempts.length, 1);
+  assert.equal(storedBlocked.attempts[0].verdict, 'revise');
+  assert.equal(storedBlocked.attempts[0].blocking_count, 2);
+  assert.equal(storedBlocked.attempts[0].finding_count, 3);
+
+  mutateDoc(p.root, p.docs.DELIVERY, (s) => s.replace('总结改动模块', '总结改动模块（已修订）'));
+  const recheck = runGate(p.root, ['review', 'pack', '--file', p.docs.DELIVERY, '--recheck', '--json']);
+  assert.equal(recheck.code, 0, recheck.out);
+  assert.equal(recheck.json.mode, 'recheck');
+  assert.equal(recheck.json.previous_findings.length, 2);
+  assert.ok(recheck.json.previous_findings.every((f) => f.severity === 'blocker' || f.severity === 'major'));
+  assert.ok(recheck.json.previous_target_hash && recheck.json.previous_target_hash !== recheck.json.target_hash);
+  assert.ok(recheck.json.instructions.some((s) => s.includes('复检模式')), recheck.out);
+
+  // --recheck 仅用于 review pack
+  const wrongAction = runGate(p.root, ['review', 'submit', '--file', p.docs.DELIVERY, '--recheck', '--json']);
+  assert.equal(wrongAction.code, 2, wrongAction.out);
+  assert.equal(wrongAction.json.rule_id, 'GATE-ARGS-UNKNOWN');
+
+  // 无既有记录
+  removeFile(p.root, '.sdlc/reviews');
+  const missing = runGate(p.root, ['review', 'pack', '--file', p.docs.DELIVERY, '--recheck', '--json']);
+  assert.equal(missing.code, 2, missing.out);
+  assert.match(missing.json.message, /复检需要既有审查记录/);
+});
+
+test('review submit：attempts 记录当前周期有效提交，无效提交不计数，pass 后新提交开启新周期', () => {
+  const p = cloneProject(base);
+  const pack1 = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(pack1.code, 0, pack1.out);
+
+  // base 上次为 pass，新提交开启新周期
+  const r1 = submitReport(p.root, p.docs.DELIVERY, makeCriticReport(pack1.json, {
+    findings: [{ severity: 'major', summary: '阻断问题', evidence: '§1', suggestion: '修复' }],
+  }), 'attempt-1.json');
+  assert.equal(r1.code, 1, r1.out);
+  assert.equal(r1.json.attempt, 1);
+  const s1 = JSON.parse(readText(p.root, r1.json.result_path));
+  assert.equal(s1.attempts.length, 1);
+  assert.equal(s1.attempts[0].verdict, 'revise');
+
+  // 无效提交（过期哈希）被拒绝且不改写记录/不计数
+  const invalid = makeCriticReport(pack1.json, { findings: [] });
+  invalid.target_hash = 'sha256:' + '0'.repeat(64);
+  const ri = submitReport(p.root, p.docs.DELIVERY, invalid, 'attempt-invalid.json');
+  assert.equal(ri.code, 1, ri.out);
+  assert.equal(ri.json.rule_id, 'REVIEW-SCHEMA-INVALID');
+  const sAfterInvalid = JSON.parse(readText(p.root, r1.json.result_path));
+  assert.equal(sAfterInvalid.attempts.length, 1);
+
+  // 同周期复检仍阻断：计第 2 次
+  mutateDoc(p.root, p.docs.DELIVERY, (s) => s.replace('总结改动模块', '总结改动模块（复检）'));
+  const pack2 = packReview(p.root, p.docs.DELIVERY);
+  const r2 = submitReport(p.root, p.docs.DELIVERY, makeCriticReport(pack2.json, {
+    findings: [{ severity: 'blocker', summary: '原问题未关闭', evidence: '§1', suggestion: '修复' }],
+  }), 'attempt-2.json');
+  assert.equal(r2.code, 1, r2.out);
+  assert.equal(r2.json.attempt, 2);
+  const s2 = JSON.parse(readText(p.root, r2.json.result_path));
+  assert.equal(s2.attempts.length, 2);
+  assert.equal(s2.attempts[1].target_hash, pack2.json.target_hash);
+
+  // 修复后通过：计第 3 次（同周期仍未 pass 过）
+  mutateDoc(p.root, p.docs.DELIVERY, (s) => s.replace('总结改动模块（复检）', '总结改动模块（已完成）'));
+  const pack3 = packReview(p.root, p.docs.DELIVERY);
+  const r3 = submitReport(p.root, p.docs.DELIVERY, makeCriticReport(pack3.json, {
+    findings: [{ severity: 'minor', summary: '小问题', evidence: '§1', suggestion: '优化' }],
+  }), 'attempt-3.json');
+  assert.equal(r3.code, 0, r3.out);
+  assert.equal(r3.json.attempt, 3);
+  const s3 = JSON.parse(readText(p.root, r3.json.result_path));
+  assert.equal(s3.attempts.length, 3);
+  assert.equal(s3.attempts[2].verdict, 'pass');
+
+  // pass 之后的新提交开启新周期，attempts 重置
+  const pack4 = packReview(p.root, p.docs.DELIVERY);
+  const r4 = submitReport(p.root, p.docs.DELIVERY, makeCriticReport(pack4.json, {
+    findings: [{ severity: 'major', summary: '新版本问题', evidence: '§1', suggestion: '修复' }],
+  }), 'attempt-4.json');
+  assert.equal(r4.code, 1, r4.out);
+  assert.equal(r4.json.attempt, 1);
+  const s4 = JSON.parse(readText(p.root, r4.json.result_path));
+  assert.equal(s4.attempts.length, 1);
+  assert.equal(s4.attempts[0].target_hash, pack4.json.target_hash);
+});
+
+test('review submit：兼容旧版无 attempts 的阻断记录并计为当前周期第 1 次', () => {
+  const p = cloneProject(base);
+  const pack1 = packReview(p.root, p.docs.DELIVERY);
+  const r1 = submitReport(p.root, p.docs.DELIVERY, makeCriticReport(pack1.json, {
+    findings: [{ severity: 'major', summary: '旧记录阻断', evidence: '§1', suggestion: '修复' }],
+  }), 'legacy-1.json');
+  assert.equal(r1.code, 1, r1.out);
+  // 模拟旧版本记录：删除 attempts
+  const old = JSON.parse(readText(p.root, r1.json.result_path));
+  delete old.attempts;
+  writeText(p.root, r1.json.result_path, JSON.stringify(old, null, 2) + '\n');
+
+  mutateDoc(p.root, p.docs.DELIVERY, (s) => s.replace('总结改动模块', '总结改动模块（兼容）'));
+  const pack2 = packReview(p.root, p.docs.DELIVERY);
+  const r2 = submitReport(p.root, p.docs.DELIVERY, makeCriticReport(pack2.json, {
+    findings: [{ severity: 'major', summary: '仍阻断', evidence: '§1', suggestion: '修复' }],
+  }), 'legacy-2.json');
+  assert.equal(r2.code, 1, r2.out);
+  assert.equal(r2.json.attempt, 2);
+  const stored = JSON.parse(readText(p.root, r2.json.result_path));
+  assert.equal(stored.attempts.length, 2);
 });

@@ -141,17 +141,20 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
 
 ```powershell
 node docs/00-governance/scripts/sdlc-gate.cjs review pack --file docs/requirements/auth/auth-mod.md --json
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --file docs/requirements/auth/auth-mod.md --recheck --json
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file docs/requirements/auth/auth-mod.md --report critic-report.json --json
 ```
 
-- `review pack --file <文档> [--json]`：输出只读审查材料，不修改文件；文本模式直接打印可交给 Critic 的提示词。
-  - 材料含目标路径、类型、标题、`target_hash`、审查维度与标准、输出模板与目标内容。
-  - `--json` 字段：`ok`、`exitCode`、`command`、`target`、`target_hash`、`doc_type`、`title`。
+- `review pack --file <文档> [--recheck] [--json]`：输出只读审查材料，不修改文件；文本模式直接打印可交给 Critic 的提示词。
+  - 材料含目标路径、类型、标题、`target_hash`、模式（`initial`/`recheck`）、审查维度与标准、输出模板与目标内容；`review_budget` 来自 `contracts/review/review.json`。
+  - `--recheck`：读取既有阻断审查记录，附带 `previous_target_hash` 与上一轮阻断 `previous_findings`，供全新只读 Critic 逐条核对关闭并检查修复改动区回归；无既有记录或上一轮已通过/无阻断时返回 exit 2 `GATE-ENV-NO-DOCS`。
+  - `--json` 字段：`ok`、`exitCode`、`command`、`target`、`target_hash`、`doc_type`、`title`、`mode`、`review_budget`。
   - 另含：`instructions`、`dimensions`、`severities`、`blocking_severities`。
-  - 另含：`report_schema`、`report_template`、`target_content`、`findings`。
-  - 退出码：`0` 成功；`2` 文档不存在（`GATE-ENV-NO-DOCS`）或不在 22 类受管文档内（`GATE-ENV-UNRECOGNIZED`）。
+  - 另含：`report_schema`、`report_template`、`target_content`、`findings`；`--recheck` 时另含 `previous_target_hash`、`previous_findings`。
+  - 退出码：`0` 成功；`2` 文档不存在（`GATE-ENV-NO-DOCS`）、不在 22 类受管文档内（`GATE-ENV-UNRECOGNIZED`）或 `--recheck` 无可用阻断记录。
 - `review submit --file <文档> --report <critic-report.json> [--json]`：校验 Critic 报告并写入审查记录。
-  - 记录路径：`.sdlc/reviews/<sha256(目标相对路径)前16位>.json`（`critic-result/v1`）。
+  - 记录路径：`.sdlc/reviews/<sha256(目标相对路径)前16位>.json`（`critic-result/v1`）；附加 `attempts` 数组记录当前审查周期内每次有效提交（`target_hash`/`verdict`/`blocking_count`/`finding_count`）。
+  - 预算计数：只统计通过 schema 与当前 `target_hash` 校验并写入记录的有效提交；`REVIEW-SCHEMA-INVALID`、哈希过期、文件缺失等拒绝提交不计数；上次结果 `pass` 后的下一次提交开启新周期（`attempts` 重置），同一周期内修复不重置；默认 1 轮全量 + 至多 1 次阻断复检，修复引入新阻断可级联 1 次（单周期≤3 次）；用尽仍阻断须停止上报，不得写通过（规则见 `review.json` 的 `reviewBudget`）。
   - 报告 Schema：`schema_version` 为 `critic-report/v1`。
   - 报告必填字段：`target`（文档相对路径）、`target_hash`、`verdict`（`pass`/`revise`）、`findings`。
   - finding 必填：`severity`（`blocker`/`major`/`minor`）、`summary`、`evidence`、`suggestion`。
@@ -161,7 +164,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs review submit --file docs/requirem
   - 阻断规则：严重级别 `blocker`/`major` 为阻断；有阻断时 `verdict` 必须为 `revise`，否则必须为 `pass`。
   - 过期或哈希不符的 `target_hash` 被拒绝（`REVIEW-SCHEMA-INVALID`）。
   - `--json` 字段：`ok`、`exitCode`、`command`、`target`、`target_hash`、`verdict`、`blocking_count`。
-  - 另含：`finding_count`、`result_path`、`message`、`findings`、`review_findings`。
+  - 另含：`finding_count`、`attempt`（当前周期第几次有效提交）、`result_path`、`message`、`findings`、`review_findings`。
   - 退出码：`0` 无阻断 finding；`1` 报告非法（`REVIEW-SCHEMA-INVALID`）或存在阻断 findings（`REVIEW-BLOCKING-FINDINGS`）。
   - 阻断时结果仍会记录，修复后须重新 pack + Critic + submit；`2` 为目标/报告文件不存在或参数错误。
 - 不要求人工派发、签卡或签名；技能自动派生只读新上下文 Critic 并直接使用结果。

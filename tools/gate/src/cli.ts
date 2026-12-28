@@ -19,7 +19,7 @@ const VALUE_KEYS = new Set([
   'repo-root', 'path', 'openapi', 'junit', 'phase', 'task', 'file', 'report',
   'filter-fr', 'filter-ac', 'filter-module'
 ]);
-const BOOL_KEYS = new Set(['json', 'all', 'help', 'version', 'clear-filter']);
+const BOOL_KEYS = new Set(['json', 'all', 'help', 'version', 'clear-filter', 'recheck']);
 const ALIAS_KEYS = new Map<string, string>([
   ['h', 'help'],
   ['v', 'version'],
@@ -31,7 +31,7 @@ const ALLOWED_BY_COMMAND: Record<string, string[]> = {
   trace: ['repo-root', 'path', 'junit'],
   docpack: ['repo-root', 'path', 'task', 'filter-fr', 'filter-ac', 'filter-module', 'clear-filter'],
   'stage-check': ['repo-root', 'phase', 'task', 'junit'],
-  review: ['repo-root', 'file', 'report'],
+  review: ['repo-root', 'file', 'report', 'recheck'],
 };
 
 interface ParsedArgs {
@@ -115,9 +115,9 @@ function helpText(): string {
     '                                                       追溯矩阵/结构化引用/AC-TC-JUnit 覆盖检查',
     '  stage-check --phase G0..G8 [--task <TASK编号>] [--junit <xml>]',
     '                                                       阶段交付物存在性与结果正确性检查',
-    '  review pack --file <文档>                            输出独立 Critic 审查材料（目标/哈希/维度/内容/报告模板）',
+    '  review pack --file <文档> [--recheck]                输出独立 Critic 审查材料（目标/哈希/维度/内容/报告模板；--recheck 附上一轮阻断 findings）',
     '  review submit --file <文档> --report <critic-report.json>',
-    '                                                       校验 Critic 结果（结构/哈希绑定/阻断 findings）并记录到 .sdlc/reviews/',
+    '                                                       校验 Critic 结果（结构/哈希绑定/阻断 findings）并记录到 .sdlc/reviews/（含周期 attempts 历史）',
     '',
     '退出码：0 通过；1 结果不正确/门禁不通过；2 参数或环境错误。',
   ].join('\n');
@@ -173,10 +173,19 @@ function reviewPackPrompt(res: any): string {
   lines.push(`- 类型：${res.doc_type}`);
   lines.push(`- 标题：${res.title}`);
   lines.push(`- 内容哈希：${res.target_hash}`);
+  lines.push(`- 模式：${res.mode === 'recheck' ? '复检（核对原阻断关闭与改动区回归）' : '初始审查'}`);
   lines.push('');
   lines.push('## 审查要求');
   for (const s of res.instructions || []) lines.push(`- ${s}`);
   lines.push('');
+  if (res.mode === 'recheck' && Array.isArray(res.previous_findings)) {
+    lines.push('## 上一轮阻断 findings（须逐条核对关闭）');
+    lines.push(`- 上一轮目标哈希：${res.previous_target_hash || ''}`);
+    lines.push('```json');
+    lines.push(JSON.stringify(res.previous_findings, null, 2));
+    lines.push('```');
+    lines.push('');
+  }
   lines.push('## 审查维度（逐维覆盖）');
   for (const d of res.dimensions || []) {
     lines.push(`### ${d.id} — ${d.title}`);
@@ -414,7 +423,7 @@ export function main(rawArgv?: string[]): number {
       if (!fileArg) return argsError(`review ${action} 需要 --file <文档>`, jsonMode);
       if (action === 'pack') {
         if (getVal('report')) return argsError('--report 仅用于 review submit', jsonMode);
-        const res = runReviewPack({ repoRoot, file: fileArg, cwd });
+        const res = runReviewPack({ repoRoot, file: fileArg, cwd, recheck: p.bools.has('recheck') });
         if (jsonMode) return emit(res, res.exitCode, '');
         if (res.ok) {
           process.stdout.write(reviewPackPrompt(res));
@@ -423,10 +432,11 @@ export function main(rawArgv?: string[]): number {
         process.stderr.write(`[sdlc-gate] review pack 失败：${res.message}\n`);
         return res.exitCode;
       }
+      if (p.bools.has('recheck')) return argsError('--recheck 仅用于 review pack', jsonMode);
       const reportArg = getVal('report');
       if (!reportArg) return argsError('review submit 需要 --report <critic-report.json>', jsonMode);
       const res = runReviewSubmit({ repoRoot, file: fileArg, report: reportArg, cwd });
-      const human = `[sdlc-gate] review submit: ok=${res.ok} exitCode=${res.exitCode} target=${res.target || ''} verdict=${res.verdict || ''} blocking=${res.blocking_count ?? 0}\n${res.message}\n` +
+      const human = `[sdlc-gate] review submit: ok=${res.ok} exitCode=${res.exitCode} target=${res.target || ''} verdict=${res.verdict || ''} blocking=${res.blocking_count ?? 0}${res.attempt ? ` attempt=${res.attempt}` : ''}\n${res.message}\n` +
         (res.result_path ? `结果：${res.result_path}\n` : '') +
         (res.findings || []).map(f => `  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`).join('\n') +
         ((res.findings || []).length ? '\n' : '');
