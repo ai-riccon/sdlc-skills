@@ -261,6 +261,13 @@
       "title": "记录的 Critic 结果与当前文档内容哈希不一致（目标已变更，须重新审查）"
     },
     {
+      "id": "BASELINE-IMMUTABLE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "已提交基线受管文档不得原地改写或未原样归档删除：Git 基线相对工作区/分支出现同路径修改或非原样归档即阻断"
+    },
+    {
       "id": "LINEAGE-ARCHIVE-TRACE",
       "severity": "error",
       "tier": "P0",

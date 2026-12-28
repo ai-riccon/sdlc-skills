@@ -40,7 +40,7 @@ Pop-Location
 ## v4.0.0 破坏性变更
 
 - 单一模式：不设分档、最小团队、角色权限、签批/终审卡/签名、交接与租约、例外/审计、试点与推广等流程机制；不再生成角色、执行器或审计配置及状态目录。
-- 结果正确性门禁保留 `version`、`lint`、`docpack`、`trace`、`stage-check`、`review` 6 组命令；其余流程命令已删除，调用返回 exit 2。
+- 结果正确性门禁保留 `version`、`lint`、`docpack`、`trace`、`stage-check`、`review`、`change impact` 7 组命令；其余流程命令已删除，调用返回 exit 2。`change impact --file <CR>` 自动计算 CR 实际变更文档与全部被引用关联文档/缺失影响评估行，尽量减少手工检索；`BASELINE-IMMUTABLE` 与 `CR-IMPACT-SYNC` 自动校验基线原地改写、归档原文一致性、关联文档覆盖与基线实际 diff 自洽，不引入人工审批。
 - 版本升级为 `4.0.0` / 模板 `v4.0`；保留 22 类文档模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）与 G0–G8 阶段产出，模板与技能清除流程字段。
 - 不提供旧版迁移、兼容层或自动状态迁移工具；v4 为不兼容重构版本。
 
@@ -56,6 +56,7 @@ Pop-Location
 | `trace --repo-root <dir> \| --junit <xml> [--json]` | 追溯矩阵、覆盖与测试证据校验 |
 | `stage-check --phase G0..G8 [--task <TASK编号>]` | 阶段产出完整性与正确性核对 |
 | `review pack --file <文档> [--recheck]` / `review submit --file <文档> --report <critic-report.json>` | 自动独立 Critic 评审/复检材料与结果校验（记录周期 `attempts` 历史） |
+| `change impact --file <CR> [--json]` | 自动计算 CR 实际变更文档、全部被引用关联文档与 `change-impact` 缺失评估行，输出待评估清单 |
 
 其余流程化命令已全部删除，调用返回 exit 2。
 详见 [cli-reference.md](docs/user-guide/cli-reference.md)。

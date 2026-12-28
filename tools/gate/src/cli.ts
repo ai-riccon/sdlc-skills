@@ -10,6 +10,7 @@ import {
 } from './docpack';
 import { runReviewPack, runReviewSubmit } from './review';
 import { stageCheck } from './stage';
+import { runChangeImpact } from './rules/cr-impact';
 
 export const EXIT_OK = 0;
 export const EXIT_VIOLATION = 1;
@@ -32,6 +33,7 @@ const ALLOWED_BY_COMMAND: Record<string, string[]> = {
   docpack: ['repo-root', 'path', 'task', 'filter-fr', 'filter-ac', 'filter-module', 'clear-filter'],
   'stage-check': ['repo-root', 'phase', 'task', 'junit'],
   review: ['repo-root', 'file', 'report', 'recheck'],
+  change: ['repo-root', 'file'],
 };
 
 interface ParsedArgs {
@@ -118,6 +120,7 @@ function helpText(): string {
     '  review pack --file <文档> [--recheck]                输出独立 Critic 审查材料（目标/哈希/维度/内容/报告模板；--recheck 附上一轮阻断 findings）',
     '  review submit --file <文档> --report <critic-report.json>',
     '                                                       校验 Critic 结果（结构/哈希绑定/阻断 findings）并记录到 .sdlc/reviews/（含周期 attempts 历史）',
+    '  change impact --file <CR> [--json]                   自动计算 CR 变更文档与全部关联文档，列出 change-impact 待评估/遗漏清单',
     '',
     '退出码：0 通过；1 结果不正确/门禁不通过；2 参数或环境错误。',
   ].join('\n');
@@ -226,7 +229,7 @@ export function main(rawArgv?: string[]): number {
   const firstLower = firstPos ? firstPos.toLowerCase() : '';
   if (firstLower && firstLower !== 'version' && !Object.prototype.hasOwnProperty.call(ALLOWED_BY_COMMAND, firstLower)
     && !p.bools.has('help') && !p.bools.has('version')) {
-    return argsError(`未知子命令：${firstPos}（命令不存在或已在 v4.0 移除；支持 version、lint、docpack、trace、stage-check、review）`, jsonHint);
+    return argsError(`未知子命令：${firstPos}（命令不存在或已在 v4.0 移除；支持 version、lint、docpack、trace、stage-check、review、change）`, jsonHint);
   }
   if (p.unknownFlags.length > 0) return argsError('未知参数（拒绝静默忽略）：' + p.unknownFlags.join(', '), jsonHint);
   if (p.missingValueFlags.length > 0) return argsError('值参数缺值（拒绝静默按空值处理）：' + p.missingValueFlags.join(', '), jsonHint);
@@ -256,7 +259,7 @@ export function main(rawArgv?: string[]): number {
   }
   if (p.bools.has('version')) return outputVersion();
   if (p.positionals.length === 0) {
-    if (jsonMode) return argsError('缺少子命令（支持 version、lint、docpack、trace、stage-check、review）', true);
+    if (jsonMode) return argsError('缺少子命令（支持 version、lint、docpack、trace、stage-check、review、change）', true);
     process.stdout.write(helpText() + '\n');
     return EXIT_ENV;
   }
@@ -270,7 +273,7 @@ export function main(rawArgv?: string[]): number {
     return outputVersion();
   }
   if (!Object.prototype.hasOwnProperty.call(ALLOWED_BY_COMMAND, sub)) {
-    return argsError(`未知子命令：${p.positionals[0]}（命令不存在或已在 v4.0 移除；支持 version、lint、docpack、trace、stage-check、review）`, jsonMode);
+    return argsError(`未知子命令：${p.positionals[0]}（命令不存在或已在 v4.0 移除；支持 version、lint、docpack、trace、stage-check、review、change）`, jsonMode);
   }
   const allowedFlags = new Set<string>(['json', ...ALLOWED_BY_COMMAND[sub]]);
   for (const k of [...p.values.keys(), ...p.bools]) {
@@ -413,6 +416,25 @@ export function main(rawArgv?: string[]): number {
         cwd,
       });
       return emit(res, res.exitCode, stageText(res));
+    }
+
+    if (sub === 'change') {
+      const action = (rest[0] || '').toLowerCase();
+      if (rest.length > 1) return argsError('change 仅接受一个子动作（impact）', jsonMode);
+      if (action !== 'impact') return argsError('change 需要子动作 impact', jsonMode);
+      const fileArg = getVal('file');
+      if (!fileArg) return argsError('change impact 需要 --file <CR 路径>', jsonMode);
+      const res = runChangeImpact({ repoRoot, file: fileArg, cwd });
+      const lines: string[] = [];
+      lines.push(`[sdlc-gate] change impact: ok=${res.ok} complete=${res.complete} cr=${res.cr_code || ''} changed=${res.changed.length} related=${res.related.length} missing=${res.missing.length}`);
+      lines.push(`- 目标文档：${res.targets.map((x) => `${x.code || x.relPath} (${x.active ? '活动' : '归档/非活动'})`).join(', ') || '(无)'}`);
+      lines.push(`- 实际变更文档：${res.changed.map((x) => `${x.relPath}[${x.disposition || '缺失，期望=' + x.expected}]`).join(', ') || '(无)'}`);
+      for (const r of res.related) {
+        lines.push(`  [${r.disposition ? '已登记:' + r.disposition : '缺失'}] ${r.code || r.relPath} ${r.relPath} <= ${r.relatedTo.join(', ')}`);
+      }
+      lines.push(res.message);
+      for (const f of res.findings) lines.push(`  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`);
+      return emit(res, res.exitCode, lines.join('\n') + '\n');
     }
 
     if (sub === 'review') {

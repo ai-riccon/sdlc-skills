@@ -222,8 +222,8 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     assert.equal(rule.severity, 'error', `${rid} 必须为 error`);
     assert.equal(rule.exitCode, 1, `${rid} exitCode 必须为 1`);
   }
-  assert.equal(rules.length, 40, 'rules.json 应登记 40 条规则');
-  for (const rid of ['CR-IMPACT-SYNC', 'TRACE-DIRECTION']) {
+  assert.equal(rules.length, 41, 'rules.json 应登记 41 条规则');
+  for (const rid of ['CR-IMPACT-SYNC', 'TRACE-DIRECTION', 'BASELINE-IMMUTABLE']) {
     const rule = rules.find((r) => r.id === rid);
     assert.ok(rule, `rules.json 必须登记 ${rid}`);
     assert.equal(rule.severity, 'error', `${rid} 必须为 error`);

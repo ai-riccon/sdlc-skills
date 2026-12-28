@@ -175,9 +175,9 @@ const SECTION_PROSE = {
   },
   CR: {
     '1. 问题': '说明目标文档/章节中存在的具体问题、触发场景与可核对依据。',
-    '2. 影响': '逐项列出受影响的下游/同级文档与处置（已同步/新增/活文档更新/核对无需修改/不适用），说明不同步的影响并填写 change-impact 表。',
-    '3. 建议': '给出建议修改内容、替代方案及取舍理由。',
-    '4. 处置': '| 项 | 内容 |\n| --- | --- |\n| 变更类型 | 填 新增（不冲突）/ 替代（已实现变更）/ 修正 / 缺陷修复 |\n| 处置方案 | 新增（不冲突）只新建新文档/新编号且原文档不动；替代或修正须新建新文件名并保留编号段，将原文档原样归档到 docs/.archive/ 下 YYYYMMDD 日期目录的原相对路径，在新文档 frontmatter 标注 version、原文档版本、变更来源、替代文档 并填写 change-map 版本归属标注表（沿用/新增/修改/废止） |\n| 新增文档 | 记录新增或替代文档的路径与编号 |\n| 归档文档 | 记录原文档相对路径与 docs/.archive/ 下归档路径；无归档写无 |\n| 验证证据 | 记录变更后通过的 lint/trace/stage-check 命令、退出码与证据路径 |\n| 处理结论 | 记录已实施或已拒绝及依据 |',
+    '2. 影响': '必须评估全部关联文档：先运行 `sdlc-gate change impact --file 本CR路径` 自动得到目标/实际变更文档、全部被引用关联文档与缺失/无效行，再在 change-impact 表逐项登记关系、处置与依据；CR-IMPACT-SYNC 同时按 Git 基线实际 diff 校验（核对无需修改/不适用 与实际改写冲突即报错）。',
+    '3. 建议': '简述替代/新增方案与取舍；替代版本的新文件名、原文档归档、frontmatter（version/原文档版本/变更来源/替代文档）与 change-map 由 LINEAGE-ARCHIVE-TRACE / BASELINE-IMMUTABLE 自动校验，无需在 CR 重复抄写。',
+    '4. 处置': '处置结论：已实施或无变更（依据：门禁退出码、`.sdlc/reviews/` 审查记录、归档/替代链路自动校验）。遗留项无则写「无」。',
     变更记录: CHANGE_TABLE,
   },
   REVIEW: {
@@ -277,7 +277,7 @@ function buildDefaultRowsByAnchor(ctx) {
     ],
     'bug-list': [],
     'change-impact': [
-      ['PRD-100', '本CR修订', '已同步', '新版本保留原编号段并在 frontmatter 写 变更来源: CR-20261223-001，change-map 标注齐全；lint 退出码 0'],
+      ['PRD-100', '本CR修订', '已同步', '替代版本保留原编号段、原文档归档、frontmatter 变更来源: CR-20261223-001 与 change-map；lint/trace 退出码 0'],
       ['MOD-AUTH', '下游', '核对无需修改', '核验 MOD-AUTH 所属总纲 PRD-100 与规则编号未变更、引用一致；lint/trace 退出码 0'],
     ],
     'release-scope': [
@@ -371,7 +371,7 @@ export function renderTemplateMarkdown(typeKey, contractsBundle, opts = {}) {
         : /开放问题/.test(sec) ? DEFAULT_PROSE.open
           : inferred);
     lines.push(prose, '');
-    if (/变更记录|修订记录/.test(sec)) {
+    if (/变更记录|修订记录/.test(sec) && typeKey !== 'CR') {
       lines.push(CHANGE_MAP_NOTE, '');
     }
 
@@ -446,7 +446,7 @@ export function renderTemplatesReadme(contractsBundle) {
     '5. 文档与代码的正确性由 `lint`、`docpack`、`trace`、`stage-check` 与独立 Critic 审查校验；模板只定义交付物结构、领域字段与示例数据。',
     '6. 已定稿并提交的受管文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更须新建新文件名（保留编号段使 code 与文件名编号一致，不覆盖原路径），将原文档原样归档到 docs/.archive/ 下 YYYYMMDD 日期目录的原相对路径，并在新文档 frontmatter 标注 `version`、`原文档版本`、`变更来源`、`替代文档`，在变更记录章节的 change-map 表逐项标注沿用/新增/修改/废止与原归属版本（由 LINEAGE-ARCHIVE-TRACE 校验）。',
     '7. `docs/tasks/task-list.md` 为 TASKLIST 活文档：列出全部有效 AC 的开发/测试状态与任务执行索引，开发与测试完成后及时更新；`TASKLIST-CONSISTENCY` 校验一致性，G3/G5/G6 阶段门禁要求存在且一致；大规模项目（上千任务）按项目 `docs/README.md`「大规模项目分片与归档策略」使用根 `清单模式: 总览` + `task-list-index` 并列明细分片（同一 FEAT 全部 AC 同分片）。',
-    '8. CR 的 §2 影响 使用 `change-impact` 表逐项列出受影响下游/同级文档（关系 下游/同级/新增/本CR修订；处置 已同步/新增/活文档更新/核对无需修改/不适用）与依据验证证据；无变更文档的样例 CR 不触发语义校验，有变更文档时由 `CR-IMPACT-SYNC` 校验全覆盖与处置自洽。',
+    '8. CR 的 §2 影响 使用 `change impact --file CR路径` 自动计算本 CR 实际变更文档与全部被引用关联文档，并在 `change-impact` 表逐项登记 关系（本CR修订/下游/同级/新增）与处置（已同步/新增/活文档更新/核对无需修改/不适用）及依据验证证据；`CR-IMPACT-SYNC` 校验全部关联文档覆盖、处置与 Git 基线实际 diff 自洽（核对无需修改/不适用 与实际改写冲突即报错；旧 CR 不因后续替代版本继承 `变更来源` 被追溯重算），`BASELINE-IMMUTABLE` 校验原地改写与归档原文一致。',
     '',
     '## 模板索引',
     '',

@@ -22,7 +22,7 @@ Pop-Location
 ```
 
 - `install-kit.ps1` 支持 `-Action init|check|upgrade`、`-BackupConflicts` 与 `-Json`。
-- 详细语义与退出码见 [cli-reference.md](cli-reference.md) §8。
+- 详细语义与退出码见 [cli-reference.md](cli-reference.md) §9。
 - 不需要创建人员名单、角色、公钥、审计锚点或引擎配置文件；`.sdlc/constitution.yaml` 是唯一项目级基线。
 - 不同 Agent 工具的接入见 `adapters/README.md`；接入层只影响技能发现，不改变工作流。
 
@@ -51,7 +51,7 @@ Pop-Location
 - 落位目录与文件名规则见项目内 `docs/README.md` 的「22 类交付物入口（原 21 类不删减 + 新增 TASKLIST 活清单）」与「受管文档子文件夹划分策略」：需求/设计/任务/测试按业务域/服务/模块子目录分组（单域小型项目兼容 PRD 根、tasks 根等现有布局）；`docs/tasks/task-list.md` 与追溯矩阵固定根单例；`project/`、`operations/` 项目级平铺；归档镜像原相对路径；文件名与编号规则不变。
 - TASK 任务包声明上游引用后，由 `sdlc-to-tasks` 自动执行 `docpack build` 生成 §3 切片；禁止手改生成区。`sdlc-to-tasks` 同时初始化 `docs/tasks/task-list.md`（列出全部有效 AC 的开发/测试状态、进度总览与自下而上任务索引）。
 - 大规模项目分片：任务清单上千任务时根 `docs/tasks/task-list.md` 用 `清单模式: 总览` + `task-list-index` 索引并列明细分片（`清单模式: 明细`，放域/服务目录，`task-list.md` 或 `task-list-<scope>.md`，同一 FEAT 全部 AC 必须在同一分片），G5 `--task`/G6 聚合全部明细分片；追溯矩阵 17 项检查固定根 `docs/00-governance/traceability-matrix.md`，大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md` 并在根填写 `traceability-index`；ITER/RELEASE、INCIDENT/SECURITY、CR/REVIEW 可按年份/迭代/发布分组，RUNBOOK 保持根单例 `ops-runbook.md`，BUG 可按周期 `<period>-bugs.md` 拆分，`error-codes.yaml` 项目级单文件不拆分（详见项目内 `docs/README.md`「大规模项目分片与归档策略」）。
-- 定稿变更：已通过阶段门禁并提交的受管文档/任务包不得原地改写；无冲突新增只建新文档/新编号（旧 PRD/MOD 清单为基线快照，无需回写，新文档写 `变更来源: CR-...` 并通过 CR、追溯矩阵与任务清单纳入追溯）；冲突或已实现变更用 `sdlc-change-request` 新建替代版本（新文件名保留编号段、原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`、新文档标注 `version`/`原文档版本`/`变更来源`/`替代文档` 与 `change-map` 变更标注表），不反向修改上游迁就下游。变更须自上而下：下游发现上游矛盾/缺口须先 CR 修订上游并关闭上游门禁，再同步下游/同级；CR §2 `change-impact` 表逐项列受影响下游/同级文档、关系、处置（已同步/新增/活文档更新/核对无需修改/不适用）与依据验证证据，`CR-IMPACT-SYNC` 清零；TASK §2 只引用 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游测试/发布/记录文档，测试口径取自 FEAT 的 FR/AC，测试执行不得刷新 TASK 迁就 TC 变更）；其他文档仅校验显式上游声明字段与指定关系表，普通目录/对照/证据表格引用不误判，`TRACE-DIRECTION` 清零。
+- 定稿变更：已通过阶段门禁并提交的受管文档/任务包不得原地改写（`BASELINE-IMMUTABLE` 按 Git 基线自动检测原地修改、删除/移走未原样归档）；无冲突新增只建新文档/新编号（旧 PRD/MOD 清单为基线快照，无需回写，新文档写 `变更来源: CR-...` 并通过 CR、追溯矩阵与任务清单纳入追溯）；冲突或已实现变更用 `sdlc-change-request` 新建替代版本（新文件名保留编号段、原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`、新文档标注 `version`/`原文档版本`/`变更来源`/`替代文档` 与 `change-map` 变更标注表），不反向修改上游迁就下游。变更须自上而下且 CR 为轻量历史快照：下游发现上游矛盾/缺口须先 CR 修订上游并关闭上游门禁，再同步下游/同级；CR §2 `change-impact` 必须评估全部关联文档（先运行 `change impact --file <CR>` 自动计算实际变更文档、全部被引用关联文档与缺失行，再逐项登记处置与依据），`CR-IMPACT-SYNC` 校验覆盖、处置与 Git 基线实际 diff 自洽（核对无需修改/不适用与实际改写冲突即报错），旧 CR 不因后续替代版本继承变更来源被追溯重算；已提交但缺 Critic 的存量文档只读补审留证，revise 须走 CR 替代版本；TASK §2 只引用 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游测试/发布/记录文档，测试口径取自 FEAT 的 FR/AC，测试执行不得刷新 TASK 迁就 TC 变更）；其他文档仅校验显式上游声明字段与指定关系表，普通目录/对照/证据表格引用不误判，`TRACE-DIRECTION` 清零。
 - 拆分粒度：中大型/多微服务项目可按业务域拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档；PRD 按业务域/产品线、MOD 按业务能力/限界上下文且只归一个 PRD、FEAT 只属一个 MOD（建议 ≤15–20 条 AC）、TASK 是垂直切片且通常只覆盖一个微服务/部署单元/模块的 `write_scope`；编号全库唯一，由追溯矩阵与任务清单统一覆盖。
 
 ## 4. 结果正确性门禁与自动独立 Critic
@@ -84,5 +84,5 @@ Pop-Location
 
 - 安装 kit 报 replace 冲突（exit 2）：确认后加 `-BackupConflicts` 重新执行，旧文件备份到 `.sdlc-backup/`。
 - 升级 kit：先 `pwsh -NoProfile -File install.ps1 -Force` 更新技能包，再 `install-kit.ps1 -Action upgrade -ProjectRoot <项目>`；升级保留项目活文档 `docs/00-governance/traceability-matrix.md`（含 `traceability/` 分片）、`docs/tasks/task-list.md`（含明细分片）与 `docs/.archive/`。
-- 定稿文档需变更：触发 `sdlc-change-request`，按新增（不冲突）或替代版本（新文件名+归档原文档到 `docs/.archive/YYYYMMDD/原相对路径`+`change-map` 变更标注表）处理，并重跑受影响阶段与 `LINEAGE-ARCHIVE-TRACE`/`TASKLIST-CONSISTENCY`。
+- 定稿文档需变更：触发 `sdlc-change-request`，按新增（不冲突）或替代版本（新文件名+归档原文档到 `docs/.archive/YYYYMMDD/原相对路径`+`change-map` 变更标注表）处理；CR 写完先运行 `change impact --file <CR> --json` 自动列出全部关联文档与缺失评估行，补齐 `change-impact` 后重跑受影响阶段与 `LINEAGE-ARCHIVE-TRACE`/`BASELINE-IMMUTABLE`/`CR-IMPACT-SYNC`/`TASKLIST-CONSISTENCY`/独立 Critic。
 - 需要理解内部结构或扩展规则/模板/技能：见 [architecture.md](../architecture.md) 与 [maintainers.md](../maintainers.md)。

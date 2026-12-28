@@ -109,17 +109,17 @@ var require_visit = __commonJS({
     visit2.BREAK = BREAK;
     visit2.SKIP = SKIP2;
     visit2.REMOVE = REMOVE;
-    function visit_(key, node2, visitor, path14) {
-      const ctrl = callVisitor(key, node2, visitor, path14);
+    function visit_(key, node2, visitor, path16) {
+      const ctrl = callVisitor(key, node2, visitor, path16);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path14, ctrl);
-        return visit_(key, ctrl, visitor, path14);
+        replaceNode(key, path16, ctrl);
+        return visit_(key, ctrl, visitor, path16);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path14 = Object.freeze(path14.concat(node2));
+          path16 = Object.freeze(path16.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = visit_(i, node2.items[i], visitor, path14);
+            const ci = visit_(i, node2.items[i], visitor, path16);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -130,13 +130,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path14 = Object.freeze(path14.concat(node2));
-          const ck = visit_("key", node2.key, visitor, path14);
+          path16 = Object.freeze(path16.concat(node2));
+          const ck = visit_("key", node2.key, visitor, path16);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = visit_("value", node2.value, visitor, path14);
+          const cv = visit_("value", node2.value, visitor, path16);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -157,17 +157,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP2;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node2, visitor, path14) {
-      const ctrl = await callVisitor(key, node2, visitor, path14);
+    async function visitAsync_(key, node2, visitor, path16) {
+      const ctrl = await callVisitor(key, node2, visitor, path16);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path14, ctrl);
-        return visitAsync_(key, ctrl, visitor, path14);
+        replaceNode(key, path16, ctrl);
+        return visitAsync_(key, ctrl, visitor, path16);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path14 = Object.freeze(path14.concat(node2));
+          path16 = Object.freeze(path16.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = await visitAsync_(i, node2.items[i], visitor, path14);
+            const ci = await visitAsync_(i, node2.items[i], visitor, path16);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -178,13 +178,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path14 = Object.freeze(path14.concat(node2));
-          const ck = await visitAsync_("key", node2.key, visitor, path14);
+          path16 = Object.freeze(path16.concat(node2));
+          const ck = await visitAsync_("key", node2.key, visitor, path16);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = await visitAsync_("value", node2.value, visitor, path14);
+          const cv = await visitAsync_("value", node2.value, visitor, path16);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -211,23 +211,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node2, visitor, path14) {
+    function callVisitor(key, node2, visitor, path16) {
       if (typeof visitor === "function")
-        return visitor(key, node2, path14);
+        return visitor(key, node2, path16);
       if (identity.isMap(node2))
-        return visitor.Map?.(key, node2, path14);
+        return visitor.Map?.(key, node2, path16);
       if (identity.isSeq(node2))
-        return visitor.Seq?.(key, node2, path14);
+        return visitor.Seq?.(key, node2, path16);
       if (identity.isPair(node2))
-        return visitor.Pair?.(key, node2, path14);
+        return visitor.Pair?.(key, node2, path16);
       if (identity.isScalar(node2))
-        return visitor.Scalar?.(key, node2, path14);
+        return visitor.Scalar?.(key, node2, path16);
       if (identity.isAlias(node2))
-        return visitor.Alias?.(key, node2, path14);
+        return visitor.Alias?.(key, node2, path16);
       return void 0;
     }
-    function replaceNode(key, path14, node2) {
-      const parent = path14[path14.length - 1];
+    function replaceNode(key, path16, node2) {
+      const parent = path16[path16.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node2;
       } else if (identity.isPair(parent)) {
@@ -839,10 +839,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path14, value) {
+    function collectionFromPath(schema, path16, value) {
       let v = value;
-      for (let i = path14.length - 1; i >= 0; --i) {
-        const k = path14[i];
+      for (let i = path16.length - 1; i >= 0; --i) {
+        const k = path16[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -861,7 +861,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path14) => path14 == null || typeof path14 === "object" && !!path14[Symbol.iterator]().next().done;
+    var isEmptyPath = (path16) => path16 == null || typeof path16 === "object" && !!path16[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -891,11 +891,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path14, value) {
-        if (isEmptyPath(path14))
+      addIn(path16, value) {
+        if (isEmptyPath(path16))
           this.add(value);
         else {
-          const [key, ...rest] = path14;
+          const [key, ...rest] = path16;
           const node2 = this.get(key, true);
           if (identity.isCollection(node2))
             node2.addIn(rest, value);
@@ -909,8 +909,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path14) {
-        const [key, ...rest] = path14;
+      deleteIn(path16) {
+        const [key, ...rest] = path16;
         if (rest.length === 0)
           return this.delete(key);
         const node2 = this.get(key, true);
@@ -924,8 +924,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path14, keepScalar) {
-        const [key, ...rest] = path14;
+      getIn(path16, keepScalar) {
+        const [key, ...rest] = path16;
         const node2 = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node2) ? node2.value : node2;
@@ -943,8 +943,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path14) {
-        const [key, ...rest] = path14;
+      hasIn(path16) {
+        const [key, ...rest] = path16;
         if (rest.length === 0)
           return this.has(key);
         const node2 = this.get(key, true);
@@ -954,8 +954,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path14, value) {
-        const [key, ...rest] = path14;
+      setIn(path16, value) {
+        const [key, ...rest] = path16;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3470,9 +3470,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path14, value) {
+      addIn(path16, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path14, value);
+          this.contents.addIn(path16, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3547,14 +3547,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path14) {
-        if (Collection.isEmptyPath(path14)) {
+      deleteIn(path16) {
+        if (Collection.isEmptyPath(path16)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path14) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path16) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3569,10 +3569,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path14, keepScalar) {
-        if (Collection.isEmptyPath(path14))
+      getIn(path16, keepScalar) {
+        if (Collection.isEmptyPath(path16))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path14, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path16, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3583,10 +3583,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path14) {
-        if (Collection.isEmptyPath(path14))
+      hasIn(path16) {
+        if (Collection.isEmptyPath(path16))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path14) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path16) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3603,13 +3603,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path14, value) {
-        if (Collection.isEmptyPath(path14)) {
+      setIn(path16, value) {
+        if (Collection.isEmptyPath(path16)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path14), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path16), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path14, value);
+          this.contents.setIn(path16, value);
         }
       }
       /**
@@ -5570,9 +5570,9 @@ var require_cst_visit = __commonJS({
     visit2.BREAK = BREAK;
     visit2.SKIP = SKIP2;
     visit2.REMOVE = REMOVE;
-    visit2.itemAtPath = (cst, path14) => {
+    visit2.itemAtPath = (cst, path16) => {
       let item = cst;
-      for (const [field, index2] of path14) {
+      for (const [field, index2] of path16) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index2];
@@ -5581,23 +5581,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit2.parentCollection = (cst, path14) => {
-      const parent = visit2.itemAtPath(cst, path14.slice(0, -1));
-      const field = path14[path14.length - 1][0];
+    visit2.parentCollection = (cst, path16) => {
+      const parent = visit2.itemAtPath(cst, path16.slice(0, -1));
+      const field = path16[path16.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path14, item, visitor) {
-      let ctrl = visitor(item, path14);
+    function _visit(path16, item, visitor) {
+      let ctrl = visitor(item, path16);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path14.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path16.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5608,10 +5608,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path14);
+            ctrl = ctrl(item, path16);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path14) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path16) : ctrl;
     }
     exports2.visit = visit2;
   }
@@ -6913,14 +6913,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs11 = this.flowScalar(this.type);
+              const fs13 = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map3.items.push({ start, key: fs11, sep: [] });
+                map3.items.push({ start, key: fs13, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
-                this.stack.push(fs11);
+                this.stack.push(fs13);
               } else {
-                Object.assign(it, { key: fs11, sep: [] });
+                Object.assign(it, { key: fs13, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -7048,13 +7048,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs11 = this.flowScalar(this.type);
+              const fs13 = this.flowScalar(this.type);
               if (!it || it.value)
-                fc.items.push({ start: [], key: fs11, sep: [] });
+                fc.items.push({ start: [], key: fs13, sep: [] });
               else if (it.sep)
-                this.stack.push(fs11);
+                this.stack.push(fs13);
               else
-                Object.assign(it, { key: fs11, sep: [] });
+                Object.assign(it, { key: fs13, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -7462,8 +7462,8 @@ __export(cli_exports, {
   main: () => main
 });
 module.exports = __toCommonJS(cli_exports);
-var import_node_fs10 = __toESM(require("node:fs"));
-var import_node_path13 = __toESM(require("node:path"));
+var import_node_fs12 = __toESM(require("node:fs"));
+var import_node_path15 = __toESM(require("node:path"));
 
 // contracts/meta.json
 var meta_default = {
@@ -8272,6 +8272,13 @@ var rules_default = {
       tier: "P0",
       exitCode: 1,
       title: "记录的 Critic 结果与当前文档内容哈希不一致（目标已变更，须重新审查）"
+    },
+    {
+      id: "BASELINE-IMMUTABLE",
+      severity: "error",
+      tier: "P0",
+      exitCode: 1,
+      title: "已提交基线受管文档不得原地改写或未原样归档删除：Git 基线相对工作区/分支出现同路径修改或非原样归档即阻断"
     },
     {
       id: "LINEAGE-ARCHIVE-TRACE",
@@ -10514,13 +10521,13 @@ var VFile = class {
    * @returns {undefined}
    *   Nothing.
    */
-  set path(path14) {
-    if (isUrl(path14)) {
-      path14 = (0, import_node_url.fileURLToPath)(path14);
+  set path(path16) {
+    if (isUrl(path16)) {
+      path16 = (0, import_node_url.fileURLToPath)(path16);
     }
-    assertNonEmpty(path14, "path");
-    if (this.path !== path14) {
-      this.history.push(path14);
+    assertNonEmpty(path16, "path");
+    if (this.path !== path16) {
+      this.history.push(path16);
     }
   }
   /**
@@ -10787,8 +10794,8 @@ function assertNonEmpty(part, name) {
     throw new Error("`" + name + "` cannot be empty");
   }
 }
-function assertPath(path14, name) {
-  if (!path14) {
+function assertPath(path16, name) {
+  if (!path16) {
     throw new Error("Setting `" + name + "` requires `path` to be set too");
   }
 }
@@ -19009,7 +19016,7 @@ function transformGfmAutolinkLiterals(tree) {
     { ignore: ["link", "linkReference"] }
   );
 }
-function findUrl(_, protocol, domain2, path14, match) {
+function findUrl(_, protocol, domain2, path16, match) {
   if (!previous2(match)) {
     return false;
   }
@@ -19022,7 +19029,7 @@ function findUrl(_, protocol, domain2, path14, match) {
   if (unicodePunctuation(domain2.charCodeAt(0)) || !isCorrectDomain(domain2)) {
     return false;
   }
-  const parts = splitUrl(domain2 + path14);
+  const parts = splitUrl(domain2 + path16);
   const result = {
     type: "link",
     title: null,
@@ -23068,8 +23075,8 @@ function validateConstitution(repoRoot) {
 }
 
 // tools/gate/src/engine.ts
-var import_node_fs7 = __toESM(require("node:fs"));
-var import_node_path10 = __toESM(require("node:path"));
+var import_node_fs9 = __toESM(require("node:fs"));
+var import_node_path12 = __toESM(require("node:path"));
 
 // tools/gate/src/finding.ts
 function finding(ruleId, target, line, message, extra = {}) {
@@ -25559,9 +25566,9 @@ function runReadabilityRules(_ctx, docsToCheck) {
 }
 
 // tools/gate/src/rules/cr-impact.ts
-var import_node_fs5 = __toESM(require("node:fs"));
-var import_node_path8 = __toESM(require("node:path"));
-var import_node_child_process = require("node:child_process");
+var import_node_fs6 = __toESM(require("node:fs"));
+var import_node_path9 = __toESM(require("node:path"));
+var import_node_child_process2 = require("node:child_process");
 
 // tools/gate/src/rules/references.ts
 var TOKEN_RE = /(?<![A-Za-z0-9-])((?:PRD|MOD|FEAT|FR|BR|GBR|AC|IF|MSG|TD|ADR|API|DB|UIUX|TASK|TP|TC|TR|BUG|CR|INC|SEC|REVIEW|ITER)-[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)(?![A-Za-z0-9-])/g;
@@ -25786,14 +25793,120 @@ function refLabel(doc) {
   return doc.code || doc.relPath;
 }
 
+// tools/gate/src/git-baseline.ts
+var import_node_fs5 = __toESM(require("node:fs"));
+var import_node_path8 = __toESM(require("node:path"));
+var import_node_child_process = require("node:child_process");
+function toPosix2(p) {
+  return String(p || "").replace(/\\/g, "/").replace(/^\.\//, "").trim();
+}
+function git(repoRoot, args, maxBuffer = 16 * 1024 * 1024) {
+  return (0, import_node_child_process.spawnSync)("git", ["-c", "core.quotepath=false", "-C", repoRoot, ...args], {
+    encoding: "utf8",
+    timeout: 1e4,
+    maxBuffer
+  });
+}
+function resolveBaseRef(repoRoot) {
+  const envRef = String(process.env.SDLC_BASE_REF || "").trim();
+  if (envRef) {
+    const r = git(repoRoot, ["rev-parse", "--verify", "--quiet", `${envRef}^{commit}`]);
+    return r.status === 0 && String(r.stdout || "").trim() ? envRef : null;
+  }
+  for (const ref of ["origin/main", "main", "origin/master", "master"]) {
+    const r = git(repoRoot, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+    if (r.status === 0 && String(r.stdout || "").trim()) return ref;
+  }
+  return null;
+}
+function getBaselineChanges(ctx) {
+  const cached = ctx.__baselineChanges;
+  if (cached) return cached;
+  const result = {
+    available: false,
+    modified: /* @__PURE__ */ new Set(),
+    added: /* @__PURE__ */ new Set(),
+    deleted: /* @__PURE__ */ new Set(),
+    renamed: [],
+    changed: /* @__PURE__ */ new Set()
+  };
+  const repoRoot = ctx.repoRoot;
+  if (!import_node_fs5.default.existsSync(import_node_path8.default.join(repoRoot, ".git"))) {
+    ctx.__baselineChanges = result;
+    return result;
+  }
+  const head = git(repoRoot, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+  if (head.status !== 0 || !String(head.stdout || "").trim()) {
+    ctx.__baselineChanges = result;
+    return result;
+  }
+  const baseRef = resolveBaseRef(repoRoot) || void 0;
+  let baseCommit = null;
+  if (baseRef) {
+    const mb = git(repoRoot, ["merge-base", baseRef, "HEAD"]);
+    if (mb.status === 0 && String(mb.stdout || "").trim()) baseCommit = String(mb.stdout).trim();
+  }
+  if (!baseCommit) {
+    const h = git(repoRoot, ["rev-parse", "HEAD"]);
+    if (h.status === 0 && String(h.stdout || "").trim()) baseCommit = String(h.stdout).trim();
+  }
+  if (!baseCommit) {
+    ctx.__baselineChanges = result;
+    return result;
+  }
+  const diff = git(repoRoot, ["diff", "--name-status", "-M", baseCommit]);
+  if (diff.status !== 0) {
+    ctx.__baselineChanges = result;
+    return result;
+  }
+  result.available = true;
+  result.baseRef = baseRef || "HEAD";
+  result.baseCommit = baseCommit;
+  for (const rawLine of String(diff.stdout || "").split(/\r?\n/)) {
+    const line = rawLine.trimEnd();
+    if (!line) continue;
+    const parts = line.split("	");
+    const status = parts[0] || "";
+    const code3 = status[0] || "";
+    if (code3 === "M" && parts[1]) {
+      const p = toPosix2(parts[1]);
+      result.modified.add(p);
+      result.changed.add(p);
+    } else if (code3 === "A" && parts[1]) {
+      const p = toPosix2(parts[1]);
+      result.added.add(p);
+      result.changed.add(p);
+    } else if (code3 === "D" && parts[1]) {
+      result.deleted.add(toPosix2(parts[1]));
+    } else if ((code3 === "R" || code3 === "C") && parts[1] && parts[2]) {
+      const from = toPosix2(parts[1]);
+      const to = toPosix2(parts[2]);
+      if (code3 === "R") {
+        result.renamed.push({ from, to });
+        result.deleted.add(from);
+      }
+      result.added.add(to);
+      result.changed.add(to);
+    }
+  }
+  ctx.__baselineChanges = result;
+  return result;
+}
+function readBaselineFile(repoRoot, baseCommit, relPath) {
+  if (!baseCommit) return null;
+  const r = git(repoRoot, ["show", `${baseCommit}:${toPosix2(relPath)}`]);
+  if (r.status !== 0) return null;
+  return String(r.stdout || "");
+}
+
 // tools/gate/src/rules/cr-impact.ts
 var GIT_UNTRACKED = "UNTRACKED";
 function gitFirstCommit(repoRoot, relPath, cache) {
-  if (!import_node_fs5.default.existsSync(import_node_path8.default.join(repoRoot, ".git"))) return null;
+  if (!import_node_fs6.default.existsSync(import_node_path9.default.join(repoRoot, ".git"))) return null;
   const key = String(relPath || "").replace(/\\/g, "/");
   if (cache.has(key)) return cache.get(key);
-  const git = (args) => (0, import_node_child_process.spawnSync)("git", ["-C", repoRoot, ...args], { encoding: "utf8", timeout: 5e3 });
-  const tracked = git(["ls-files", "--error-unmatch", "--", key]);
+  const git2 = (args) => (0, import_node_child_process2.spawnSync)("git", ["-C", repoRoot, ...args], { encoding: "utf8", timeout: 5e3 });
+  const tracked = git2(["ls-files", "--error-unmatch", "--", key]);
   if (tracked.error) {
     cache.set(key, null);
     return null;
@@ -25802,7 +25915,7 @@ function gitFirstCommit(repoRoot, relPath, cache) {
     cache.set(key, GIT_UNTRACKED);
     return GIT_UNTRACKED;
   }
-  const log = git(["log", "--format=%H", "--", key]);
+  const log = git2(["log", "--format=%H", "--", key]);
   if (log.error || log.status !== 0) {
     cache.set(key, null);
     return null;
@@ -25813,7 +25926,7 @@ function gitFirstCommit(repoRoot, relPath, cache) {
   return first;
 }
 function gitIsAncestor(repoRoot, ancestor, descendant) {
-  const r = (0, import_node_child_process.spawnSync)("git", ["-C", repoRoot, "merge-base", "--is-ancestor", ancestor, descendant], { encoding: "utf8", timeout: 5e3 });
+  const r = (0, import_node_child_process2.spawnSync)("git", ["-C", repoRoot, "merge-base", "--is-ancestor", ancestor, descendant], { encoding: "utf8", timeout: 5e3 });
   return !r.error && r.status === 0;
 }
 function docIntroducedAfterCr(repoRoot, crRel, depRel, cache) {
@@ -25869,6 +25982,10 @@ function changeSourceTokens(doc) {
 function hasChangeSource(doc, crCode) {
   return changeSourceTokens(doc).includes(crCode.toUpperCase());
 }
+function hasLaterChangeSource(doc, crCode) {
+  const current = crCode.toUpperCase();
+  return changeSourceTokens(doc).some((c) => c > current);
+}
 function hasReplacement(doc) {
   const v = doc.frontmatter?.["替代文档"];
   return Object.prototype.hasOwnProperty.call(doc.frontmatter || {}, "替代文档") && !isPlaceholderish(fieldString(v));
@@ -25877,22 +25994,25 @@ function runCrImpactRules(ctx) {
   const graph = getReferenceGraph(ctx);
   const activeSet = new Set(graph.activeDocs);
   const out = [];
+  const baseline = getBaselineChanges(ctx);
   const gitCommits = /* @__PURE__ */ new Map();
   const crDocs = graph.activeDocs.filter((d) => d.type === "CR" && d.code);
   for (const cr of crDocs) {
     const crCode = String(cr.code || "").trim();
     if (!crCode) continue;
-    const changedDocs = graph.activeDocs.filter((d) => d.type !== "CR" && d.type !== "REVIEW" && hasChangeSource(d, crCode));
-    if (changedDocs.length === 0) continue;
+    const changedDocs = graph.activeDocs.filter((d) => d.type !== "CR" && d.type !== "REVIEW" && hasChangeSource(d, crCode) && !hasLaterChangeSource(d, crCode));
+    const hasChangedDocs = changedDocs.length > 0;
     const push2 = (line, msg) => out.push(finding("CR-IMPACT-SYNC", cr, line, msg));
     const table = findImpactTable(cr);
     if (!table) {
+      if (!hasChangedDocs) continue;
       const hasAnchor = /<!--\s*table:change-impact\s*-->/.test(cr.raw);
-      push2(1, hasAnchor ? `change-impact 表缺少必需列或表格结构非法（需含 ${IMPACT_COLS.join("、")}）` : `CR ${crCode} 存在带 变更来源 的变更文档时，必须在 §2 影响 提供 change-impact 表（列：${IMPACT_COLS.join("、")}），逐项列出受影响下游/同级文档与处置证据`);
+      push2(1, hasAnchor ? `change-impact 表缺少必需列或表格结构非法（需含 ${IMPACT_COLS.join("、")}）` : `CR ${crCode} 存在带 变更来源 的变更文档时，必须在 §2 影响 提供 change-impact 表（列：${IMPACT_COLS.join("、")}），逐项列出本 CR 变更文档与全部被引用关联文档的处置与依据（可运行 change impact --file ${cr.relPath} 自动计算待评估清单）`);
       continue;
     }
     const missingCols = IMPACT_COLS.filter((c) => colIndex(table.headers, c) < 0);
     if (missingCols.length > 0) {
+      if (!hasChangedDocs) continue;
       push2(table.startLine, `change-impact 表缺少必需列：${missingCols.join("、")}（需含 ${IMPACT_COLS.join("、")}）`);
       continue;
     }
@@ -25927,19 +26047,30 @@ function runCrImpactRules(ctx) {
       const target = targets.length === 1 ? targets[0] : null;
       if (target) {
         const active = activeSet.has(target);
+        const superseded = active && hasLaterChangeSource(target, crCode);
         const changed = active && hasChangeSource(target, crCode);
         const replacement = hasReplacement(target);
-        if (disposal === "已同步") {
-          if (!active || !changed) {
-            push2(r.line, `change-impact 行 处置=已同步 要求 ${refLabel(target)} 是活动文档且 frontmatter 变更来源 含 ${crCode}（实际${active ? "缺少变更来源或指向未更新文档" : "指向归档/非活动文档"}）`);
+        if (!superseded) {
+          if (hasChangedDocs) {
+            if (disposal === "已同步") {
+              if (!active || !changed) {
+                push2(r.line, `change-impact 行 处置=已同步 要求 ${refLabel(target)} 是活动文档且 frontmatter 变更来源 含 ${crCode}（实际${active ? "缺少变更来源或指向未更新文档" : "指向归档/非活动文档"}）`);
+              }
+            } else if (disposal === "新增") {
+              if (!active || !changed || replacement) {
+                push2(r.line, `change-impact 行 处置=新增 只能用于本 CR 新增文档（活动文档且 frontmatter 变更来源 含 ${crCode} 且无 替代文档）：实际=${refLabel(target)}`);
+              }
+            } else if (disposal === "活文档更新") {
+              if (!active || target.type !== "TASKLIST") {
+                push2(r.line, `change-impact 行 处置=活文档更新 仅允许活动 TASKLIST 活文档（实际=${active ? target.type || "未知" : "归档/非活动文档"}：${refLabel(target)}）`);
+              }
+            }
           }
-        } else if (disposal === "新增") {
-          if (!active || !changed || replacement) {
-            push2(r.line, `change-impact 行 处置=新增 只能用于本 CR 新增文档（活动文档且 frontmatter 变更来源 含 ${crCode} 且无 替代文档）：实际=${refLabel(target)}`);
-          }
-        } else if (disposal === "活文档更新") {
-          if (!active || target.type !== "TASKLIST") {
-            push2(r.line, `change-impact 行 处置=活文档更新 仅允许活动 TASKLIST 活文档（实际=${active ? target.type || "未知" : "归档/非活动文档"}：${refLabel(target)}）`);
+          if (baseline.available && (disposal === "核对无需修改" || disposal === "不适用")) {
+            const rel = String(target.relPath || "").replace(/\\/g, "/");
+            if (active && baseline.changed.has(rel)) {
+              push2(r.line, `change-impact 行 处置=${disposal} 与基线实际改动不一致：${rel} 相对基线 ${baseline.baseRef || baseline.baseCommit} 已修改，不得声明无需修改/不适用；须改为 已同步/本CR修订 并走替代版本，或拆出新的 CR`);
+            }
           }
         }
       }
@@ -25959,8 +26090,9 @@ function runCrImpactRules(ctx) {
         rowsByKey.get(key).push(row);
       }
     }
+    if (!hasChangedDocs) continue;
     if (rows.length === 0) {
-      push2(table.startLine, `CR ${crCode} 的 change-impact 表为空：本 CR 存在变更文档，必须至少列出变更文档与受影响依赖方`);
+      push2(table.startLine, `CR ${crCode} 的 change-impact 表为空：本 CR 存在变更文档，必须至少列出变更文档与确有影响的依赖方`);
       continue;
     }
     for (const d of changedDocs) {
@@ -25985,9 +26117,223 @@ function runCrImpactRules(ctx) {
       const key = docKey(dep);
       const docRows = rowsByKey.get(key) || [];
       if (docIntroducedAfterCr(ctx.repoRoot, cr.relPath, dep.relPath, gitCommits)) continue;
+      if (hasLaterChangeSource(dep, crCode)) continue;
       if (docRows.length === 0) {
         const hint = dep.type === "TASKLIST" ? `活文档更新（仅 TASKLIST，须写更新证据）或 核对无需修改/不适用（须写依据）` : `已同步（若本 CR 已同步更新该文档且 frontmatter 变更来源 含 ${crCode}）或 核对无需修改/不适用（须写依据）`;
-        push2(table.startLine, `CR ${crCode} 的 change-impact 表遗漏受影响依赖方 ${refLabel(dep)}（${dep.type}，${dep.relPath}）；请补充一行并选择 处置=${hint}`);
+        push2(table.startLine, `CR ${crCode} 的 change-impact 表遗漏受影响依赖方 ${refLabel(dep)}（${dep.type}，${dep.relPath}）；请补充一行并选择 处置=${hint}；可先运行 change impact --file ${cr.relPath} 自动列出待评估文档`);
+      }
+    }
+  }
+  return out;
+}
+function runChangeImpact(opts) {
+  const repoRoot = import_node_path9.default.resolve(opts.repoRoot);
+  const cwd = import_node_path9.default.resolve(opts.cwd || process.cwd());
+  const ctx = buildRepoContext({ repoRoot, cwd });
+  const abs = import_node_path9.default.isAbsolute(opts.file) ? import_node_path9.default.resolve(opts.file) : import_node_fs6.default.existsSync(import_node_path9.default.resolve(cwd, opts.file)) ? import_node_path9.default.resolve(cwd, opts.file) : import_node_path9.default.resolve(repoRoot, opts.file);
+  const cr = ctx.docs.find((d) => import_node_path9.default.resolve(d.absPath) === abs);
+  if (!cr || cr.type !== "CR") {
+    const message2 = `未找到 CR 文档：${opts.file}`;
+    return { ok: false, exitCode: 2, command: "change impact", complete: false, targets: [], changed: [], related: [], missing: [], message: message2, findings: [finding("GATE-ENV-NO-DOCS", opts.file, 1, message2)] };
+  }
+  const crCode = String(cr.code || "").trim();
+  const graph = getReferenceGraph(ctx);
+  const activeSet = new Set(graph.activeDocs);
+  const targetsMap = /* @__PURE__ */ new Map();
+  const targetRaw = fieldString(cr.frontmatter?.["目标文档"]);
+  for (const tok of extractReferenceCandidates(targetRaw).tokens) {
+    const target = graph.resolveToken(tok);
+    if (target && target.type !== "CR" && target.type !== "REVIEW") targetsMap.set(docKey(target), target);
+  }
+  const targets = Array.from(targetsMap.values()).map((doc) => ({
+    relPath: doc.relPath,
+    type: doc.type || null,
+    code: doc.code || null,
+    active: activeSet.has(doc)
+  }));
+  const changedMap = /* @__PURE__ */ new Map();
+  for (const d of graph.activeDocs) {
+    if (d.type === "CR" || d.type === "REVIEW") continue;
+    if (crCode && hasChangeSource(d, crCode) && !hasLaterChangeSource(d, crCode)) changedMap.set(docKey(d), d);
+  }
+  const changedKeys = new Set(changedMap.keys());
+  const gitCommits = /* @__PURE__ */ new Map();
+  const relatedMap = /* @__PURE__ */ new Map();
+  for (const ref of graph.refs) {
+    if (!ref.doc || !ref.target) continue;
+    if (ref.doc.type === "CR" || ref.doc.type === "REVIEW") continue;
+    const tkey = docKey(ref.target);
+    if (!changedKeys.has(tkey)) continue;
+    const dkey = docKey(ref.doc);
+    if (changedKeys.has(dkey)) continue;
+    if (hasLaterChangeSource(ref.doc, crCode)) continue;
+    if (docIntroducedAfterCr(repoRoot, cr.relPath, ref.doc.relPath, gitCommits)) continue;
+    if (!relatedMap.has(dkey)) relatedMap.set(dkey, { doc: ref.doc, relatedTo: /* @__PURE__ */ new Set() });
+    relatedMap.get(dkey).relatedTo.add(ref.target.code || ref.target.relPath);
+  }
+  const table = findImpactTable(cr);
+  const rowsByKey = /* @__PURE__ */ new Map();
+  if (table) {
+    const iTarget = colIndex(table.headers, "受影响文档");
+    const iRel = colIndex(table.headers, "关系");
+    const iDisp = colIndex(table.headers, "处置");
+    const iEv = colIndex(table.headers, "依据与验证证据");
+    if (iTarget >= 0 && iDisp >= 0) {
+      for (const r of table.rows) {
+        if (!isMeaningfulRow(r.cells)) continue;
+        const rawTarget = cellText3(r.cells[iTarget]);
+        const relation = iRel >= 0 ? cellText3(r.cells[iRel]) : "";
+        const disposal = cellText3(r.cells[iDisp]);
+        const evidence = iEv >= 0 ? cellText3(r.cells[iEv]) : "";
+        if (!rawTarget) continue;
+        for (const t of graph.resolveDocumentRefCell(rawTarget)) {
+          const key = docKey(t);
+          if (!rowsByKey.has(key)) rowsByKey.set(key, []);
+          rowsByKey.get(key).push({ relation, disposition: disposal, evidence });
+        }
+      }
+    }
+  }
+  const baseline = getBaselineChanges(ctx);
+  const dispositionOfChanged = (doc, expected) => (rowsByKey.get(docKey(doc)) || []).find((r) => IMPACT_RELATIONS.includes(r.relation) && r.disposition === expected)?.disposition || null;
+  const dispositionOfRelated = (doc) => {
+    const rel = String(doc.relPath || "").replace(/\\/g, "/");
+    for (const r of rowsByKey.get(docKey(doc)) || []) {
+      if (!IMPACT_RELATIONS.includes(r.relation)) continue;
+      if (!IMPACT_DISPOSITIONS.includes(r.disposition)) continue;
+      if (EVIDENCE_REQUIRED.has(r.disposition) && isPlaceholderish(r.evidence)) continue;
+      if (r.disposition === "活文档更新") {
+        if (doc.type === "TASKLIST") return r.disposition;
+        continue;
+      }
+      if (r.disposition === "核对无需修改" || r.disposition === "不适用") {
+        if (baseline.available && baseline.changed.has(rel)) continue;
+        return r.disposition;
+      }
+    }
+    return null;
+  };
+  const changed = Array.from(changedMap.values()).map((doc) => {
+    const expected = hasReplacement(doc) ? "已同步" : "新增";
+    return {
+      relPath: doc.relPath,
+      type: doc.type || null,
+      code: doc.code || null,
+      expected,
+      disposition: dispositionOfChanged(doc, expected)
+    };
+  }).sort((a, b) => a.relPath.localeCompare(b.relPath, "en"));
+  const related = Array.from(relatedMap.values()).map(({ doc, relatedTo }) => ({
+    relPath: doc.relPath,
+    type: doc.type || null,
+    code: doc.code || null,
+    relatedTo: Array.from(relatedTo).sort(),
+    disposition: dispositionOfRelated(doc)
+  })).sort((a, b) => a.relPath.localeCompare(b.relPath, "en"));
+  const missing = [
+    ...changed.filter((x) => !x.disposition).map(({ relPath, type, code: code3 }) => ({
+      relPath,
+      type,
+      code: code3,
+      relatedTo: [],
+      kind: "changed"
+    })),
+    ...related.filter((x) => !x.disposition).map(({ relPath, type, code: code3, relatedTo }) => ({
+      relPath,
+      type,
+      code: code3,
+      relatedTo,
+      kind: "related"
+    }))
+  ].sort((a, b) => a.relPath.localeCompare(b.relPath, "en"));
+  const complete = missing.length === 0;
+  const missingChanged = missing.filter((x) => x.kind === "changed").length;
+  const missingRelated = missing.length - missingChanged;
+  const message = complete ? `CR ${crCode} 已登记全部 ${changed.length} 份变更文档与 ${related.length} 份关联文档的影响评估` : `CR ${crCode} 有 ${missing.length} 项变更影响评估缺失或无效（变更文档 ${missingChanged}，关联文档 ${missingRelated}/${related.length}）；请补齐 change-impact 表的关系、处置与依据`;
+  return {
+    ok: true,
+    exitCode: 0,
+    command: "change impact",
+    complete,
+    cr: cr.relPath,
+    cr_code: crCode,
+    targets,
+    changed,
+    related,
+    missing,
+    message,
+    findings: []
+  };
+}
+
+// tools/gate/src/rules/baseline.ts
+var import_node_path10 = __toESM(require("node:path"));
+var import_node_fs7 = __toESM(require("node:fs"));
+function posixRel(root2, abs) {
+  return import_node_path10.default.relative(root2, abs).replace(/\\/g, "/");
+}
+function isLivingManagedDoc(doc) {
+  return doc.type === "TASKLIST";
+}
+function runBaselineImmutableRule(ctx) {
+  const out = [];
+  const changes = getBaselineChanges(ctx);
+  if (!changes.available) return out;
+  const activeByRel = /* @__PURE__ */ new Map();
+  for (const d of ctx.docs) {
+    if (!d || d.unrecognized || !d.type || !d.spec || isLivingManagedDoc(d)) continue;
+    activeByRel.set(posixRel(ctx.repoRoot, d.absPath).toLowerCase(), d);
+  }
+  for (const changedPath of changes.modified) {
+    const doc = activeByRel.get(changedPath.toLowerCase());
+    if (!doc) continue;
+    out.push(finding(
+      "BASELINE-IMMUTABLE",
+      doc,
+      1,
+      `已提交基线文档被原地修改（相对基线 ${changes.baseRef || changes.baseCommit}）：${doc.relPath}；已定稿并提交的受管文档不得原地改写，须按 sdlc-change-request 新建 CR、替代版本（新文件名）并原样归档原文档；仅矩阵/task-list 活文档可原地更新`
+    ));
+  }
+  const archived = ctx.archivedDocs.filter((a) => a && !a.unrecognized && a.type && a.spec);
+  for (const deletedPath of changes.deleted) {
+    if (/^docs\/\.archive\//i.test(deletedPath)) continue;
+    if (!/^docs\/.+\.md$/i.test(deletedPath)) continue;
+    const baseRaw = readBaselineFile(ctx.repoRoot, changes.baseCommit, deletedPath);
+    if (baseRaw !== null) {
+      const baseDoc = parseDocFromRaw(import_node_path10.default.join(ctx.repoRoot, deletedPath), baseRaw, ctx.repoRoot, deletedPath);
+      if (baseDoc.unrecognized || !baseDoc.type || !baseDoc.spec || isLivingManagedDoc(baseDoc)) continue;
+    }
+    const archiveCandidates = archived.filter((a) => originalRelPathOfArchived(a.relPath).toLowerCase() === deletedPath.toLowerCase());
+    if (archiveCandidates.length === 0) {
+      out.push(finding(
+        "BASELINE-IMMUTABLE",
+        deletedPath,
+        1,
+        `已提交基线文档被删除/移走但未原样归档到 docs/.archive/YYYYMMDD/原相对路径：${deletedPath}；替代版本须保留原文档归档并填写 替代文档`
+      ));
+      continue;
+    }
+    if (baseRaw !== null) {
+      let matched = false;
+      for (const a of archiveCandidates) {
+        let archiveRaw = null;
+        try {
+          archiveRaw = import_node_fs7.default.readFileSync(a.absPath, "utf8");
+        } catch {
+          archiveRaw = null;
+        }
+        if (archiveRaw !== null && normalizeText(archiveRaw) === normalizeText(baseRaw)) {
+          matched = true;
+          break;
+        }
+      }
+      if (!matched) {
+        out.push(finding(
+          "BASELINE-IMMUTABLE",
+          archiveCandidates[0],
+          1,
+          `归档文档必须与基线原文原样一致（字节/内容未变）：${deletedPath} 的归档 ${archiveCandidates[0].relPath} 与基线 ${changes.baseRef || changes.baseCommit} 内容不一致`
+        ));
       }
     }
   }
@@ -26572,6 +26918,7 @@ function runLineageRules(ctx, docsToCheck) {
     validateSubstitution(d, ctx, out);
   }
   out.push(...runCrImpactRules(ctx));
+  out.push(...runBaselineImmutableRule(ctx));
   out.push(...runTraceDirectionRules(ctx));
   return out;
 }
@@ -27591,8 +27938,8 @@ function checkStageG6Tasklist(ctx) {
 }
 
 // tools/gate/src/docpack.ts
-var import_node_fs6 = __toESM(require("node:fs"));
-var import_node_path9 = __toESM(require("node:path"));
+var import_node_fs8 = __toESM(require("node:fs"));
+var import_node_path11 = __toESM(require("node:path"));
 var import_node_crypto2 = __toESM(require("node:crypto"));
 var GEN_BEGIN = "<!-- SDLC:GENERATED:BEGIN -->";
 var GEN_END = "<!-- SDLC:GENERATED:END -->";
@@ -27767,7 +28114,7 @@ function extractSliceContent(srcBody, selector, filter) {
 }
 function resolveExternalCachePath(repoRoot, loc) {
   const hash = sha256Hex(loc).slice(0, 16);
-  return import_node_path9.default.join(repoRoot, ".sdlc", "cache", "mcp", `${hash}.md`);
+  return import_node_path11.default.join(repoRoot, ".sdlc", "cache", "mcp", `${hash}.md`);
 }
 function stableJson(v) {
   if (v === null || typeof v !== "object") return JSON.stringify(v);
@@ -27776,10 +28123,10 @@ function stableJson(v) {
 }
 function verifyExternalCacheMeta(repoRoot, loc, cacheAbs, content3) {
   const metaAbs = cacheAbs.replace(/\.md$/i, ".meta.json");
-  if (!import_node_fs6.default.existsSync(metaAbs)) return `外部来源 ${loc} 缺少 metadata 文件 ${import_node_path9.default.relative(repoRoot, metaAbs)}（须记录 owner/source_uri/revision/content_sha256/fetched_at/ttl_seconds/key_id/signature）`;
+  if (!import_node_fs8.default.existsSync(metaAbs)) return `外部来源 ${loc} 缺少 metadata 文件 ${import_node_path11.default.relative(repoRoot, metaAbs)}（须记录 owner/source_uri/revision/content_sha256/fetched_at/ttl_seconds/key_id/signature）`;
   let meta;
   try {
-    meta = JSON.parse(import_node_fs6.default.readFileSync(metaAbs, "utf8"));
+    meta = JSON.parse(import_node_fs8.default.readFileSync(metaAbs, "utf8"));
   } catch (e) {
     return `外部来源 ${loc} metadata JSON 解析失败：${e.message}`;
   }
@@ -27793,11 +28140,11 @@ function verifyExternalCacheMeta(repoRoot, loc, cacheAbs, content3) {
   const ttl = Number(meta.ttl_seconds);
   if (!Number.isFinite(fetched) || !Number.isFinite(ttl) || ttl <= 0 || ttl > 7 * 24 * 3600) return `外部来源 ${loc} metadata.fetched_at/ttl_seconds 非法（ttl 必须在 1..604800 秒）`;
   if (Date.now() > fetched + ttl * 1e3) return `外部来源 ${loc} 缓存已超过 TTL（fetched_at=${meta.fetched_at}, ttl_seconds=${ttl}）；必须重新拉取，禁止继续使用过期缓存`;
-  const trustPath = import_node_path9.default.join(repoRoot, ".sdlc", "mcp-trust.json");
-  if (!import_node_fs6.default.existsSync(trustPath)) return `外部来源 ${loc} 缺少信任根 .sdlc/mcp-trust.json；无法验证 metadata 签名，拒绝采信缓存`;
+  const trustPath = import_node_path11.default.join(repoRoot, ".sdlc", "mcp-trust.json");
+  if (!import_node_fs8.default.existsSync(trustPath)) return `外部来源 ${loc} 缺少信任根 .sdlc/mcp-trust.json；无法验证 metadata 签名，拒绝采信缓存`;
   let trust;
   try {
-    trust = JSON.parse(import_node_fs6.default.readFileSync(trustPath, "utf8"));
+    trust = JSON.parse(import_node_fs8.default.readFileSync(trustPath, "utf8"));
   } catch (e) {
     return `外部来源 ${loc} 信任根解析失败：${e.message}`;
   }
@@ -27876,7 +28223,7 @@ function computeTaskDocpack(t, ctx, opts) {
           relPath = d.loc;
           const cache = ctx.exists(resolveExternalCachePath(ctx.repoRoot, d.loc)) ? resolveExternalCachePath(ctx.repoRoot, d.loc) : null;
           if (!cache) {
-            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${import_node_path9.default.relative(ctx.repoRoot, resolveExternalCachePath(ctx.repoRoot, d.loc))}，请先拉取缓存并记录拉取时间` });
+            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${import_node_path11.default.relative(ctx.repoRoot, resolveExternalCachePath(ctx.repoRoot, d.loc))}，请先拉取缓存并记录拉取时间` });
             continue;
           }
           contentRaw = ctx.readFile(cache) || "";
@@ -28219,11 +28566,11 @@ function refreshOrBuildTask(t, ctx, opts = {}) {
   return { raw: full, docpack: built.docpack };
 }
 function atomicWriteText(absPath, content3) {
-  const dir = import_node_path9.default.dirname(absPath);
-  import_node_fs6.default.mkdirSync(dir, { recursive: true });
-  const tmp = import_node_path9.default.join(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}.tmp`);
-  import_node_fs6.default.writeFileSync(tmp, content3, "utf8");
-  import_node_fs6.default.renameSync(tmp, absPath);
+  const dir = import_node_path11.default.dirname(absPath);
+  import_node_fs8.default.mkdirSync(dir, { recursive: true });
+  const tmp = import_node_path11.default.join(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}.tmp`);
+  import_node_fs8.default.writeFileSync(tmp, content3, "utf8");
+  import_node_fs8.default.renameSync(tmp, absPath);
 }
 function upstreamRefCellParts(rawRef) {
   const raw = String(rawRef || "").trim();
@@ -28257,7 +28604,7 @@ function docMatchesAbsOrRel(ctx, abs, relHint) {
   const relCands = /* @__PURE__ */ new Set();
   if (relLower) relCands.add(relLower);
   try {
-    const absRel = normRelForMatch(import_node_path9.default.relative(import_node_path9.default.resolve(ctx.repoRoot), import_node_path9.default.resolve(abs)));
+    const absRel = normRelForMatch(import_node_path11.default.relative(import_node_path11.default.resolve(ctx.repoRoot), import_node_path11.default.resolve(abs)));
     if (absRel && !absRel.startsWith("..")) relCands.add(absRel);
   } catch {
   }
@@ -28295,21 +28642,21 @@ function resolveGovernedPathDoc(ctx, taskDoc, rawLocation) {
   const norm = loc.replace(/\\/g, "/");
   if (/^[a-z]+:/i.test(norm) && !/^[A-Za-z]:[\\/]/.test(norm)) return void 0;
   const absCands = [];
-  if (import_node_path9.default.isAbsolute(norm)) absCands.push({ abs: import_node_path9.default.resolve(norm), rel: norm });
+  if (import_node_path11.default.isAbsolute(norm)) absCands.push({ abs: import_node_path11.default.resolve(norm), rel: norm });
   else {
-    absCands.push({ abs: import_node_path9.default.resolve(ctx.repoRoot, norm), rel: norm.replace(/^\.\//, "") });
-    absCands.push({ abs: import_node_path9.default.resolve(import_node_path9.default.dirname(taskDoc.absPath), norm), rel: "" });
+    absCands.push({ abs: import_node_path11.default.resolve(ctx.repoRoot, norm), rel: norm.replace(/^\.\//, "") });
+    absCands.push({ abs: import_node_path11.default.resolve(import_node_path11.default.dirname(taskDoc.absPath), norm), rel: "" });
   }
   for (const c of absCands) {
     const hit = docMatchesAbsOrRel(ctx, c.abs, c.rel);
     if (isGovernedDoc(hit)) return hit;
   }
   if (!/[\\/]/.test(norm)) {
-    const base = import_node_path9.default.basename(norm).toLowerCase();
+    const base = import_node_path11.default.basename(norm).toLowerCase();
     const stem = base.replace(/\.md$/i, "");
     const named = ctx.docs.filter((d) => {
       if (!isGovernedDoc(d)) return false;
-      const db = import_node_path9.default.basename(d.relPath).toLowerCase();
+      const db = import_node_path11.default.basename(d.relPath).toLowerCase();
       return db === base || db.replace(/\.md$/i, "") === stem;
     });
     if (named.length > 0) {
@@ -28415,10 +28762,10 @@ function tcIdPresentInRaw(raw, tcId) {
 // tools/gate/src/engine.ts
 var ENV_EXIT2_RULES = /* @__PURE__ */ new Set(["GATE-ENV-NO-DOCS", "GATE-ENV-UNRECOGNIZED", "GATE-ARGS-UNKNOWN"]);
 function resolveRepoRoot(start) {
-  let cur = import_node_path10.default.resolve(start);
+  let cur = import_node_path12.default.resolve(start);
   for (let i = 0; i < 30; i++) {
-    if (import_node_fs7.default.existsSync(import_node_path10.default.join(cur, "docs", "00-governance")) || import_node_fs7.default.existsSync(import_node_path10.default.join(cur, ".git"))) return cur;
-    const parent = import_node_path10.default.dirname(cur);
+    if (import_node_fs9.default.existsSync(import_node_path12.default.join(cur, "docs", "00-governance")) || import_node_fs9.default.existsSync(import_node_path12.default.join(cur, ".git"))) return cur;
+    const parent = import_node_path12.default.dirname(cur);
     if (parent === cur) break;
     cur = parent;
   }
@@ -28493,8 +28840,8 @@ function lintDocs(ctx, docs, opts = {}) {
 function runGate(opts) {
   const startMs = Date.now();
   const command = opts.command || "lint";
-  const repoRoot = import_node_path10.default.resolve(opts.repoRoot);
-  if (!import_node_fs7.default.existsSync(repoRoot)) {
+  const repoRoot = import_node_path12.default.resolve(opts.repoRoot);
+  if (!import_node_fs9.default.existsSync(repoRoot)) {
     return buildGateResult(command, repoRoot, [
       finding("GATE-ENV-NO-DOCS", "docs", 1, `项目根目录不存在：${repoRoot}`)
     ], [], startMs);
@@ -28539,8 +28886,8 @@ function runGate(opts) {
 }
 
 // tools/gate/src/review.ts
-var import_node_fs8 = __toESM(require("node:fs"));
-var import_node_path11 = __toESM(require("node:path"));
+var import_node_fs10 = __toESM(require("node:fs"));
+var import_node_path13 = __toESM(require("node:path"));
 
 // contracts/review/review.json
 var review_default = {
@@ -28679,28 +29026,28 @@ var review_default = {
 
 // tools/gate/src/review.ts
 var REVIEW_CONTRACT = review_default;
-function toPosix2(p) {
+function toPosix3(p) {
   return String(p || "").replace(/\\/g, "/").replace(/^\.\//, "").trim();
 }
 function isPlainObj3(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 function resolveInputPath(p, repoRoot, cwd) {
-  if (import_node_path11.default.isAbsolute(p)) return import_node_path11.default.resolve(p);
-  const fromCwd = import_node_path11.default.resolve(cwd, p);
-  if (import_node_fs8.default.existsSync(fromCwd)) return fromCwd;
-  return import_node_path11.default.resolve(repoRoot, p);
+  if (import_node_path13.default.isAbsolute(p)) return import_node_path13.default.resolve(p);
+  const fromCwd = import_node_path13.default.resolve(cwd, p);
+  if (import_node_fs10.default.existsSync(fromCwd)) return fromCwd;
+  return import_node_path13.default.resolve(repoRoot, p);
 }
 function loadTargetDoc(repoRoot, fileArg, cwd) {
   const ctx = buildRepoContext({ repoRoot, cwd });
   const abs = resolveInputPath(fileArg, repoRoot, cwd);
-  if (!import_node_fs8.default.existsSync(abs) || !import_node_fs8.default.statSync(abs).isFile()) {
+  if (!import_node_fs10.default.existsSync(abs) || !import_node_fs10.default.statSync(abs).isFile()) {
     const message = `目标文档不存在：${fileArg}`;
     return { ctx, error: { exitCode: 2, rule_id: "GATE-ENV-NO-DOCS", message, findings: [finding("GATE-ENV-NO-DOCS", fileArg, 1, message)] } };
   }
-  let doc = ctx.docs.find((d) => import_node_path11.default.resolve(d.absPath) === abs);
+  let doc = ctx.docs.find((d) => import_node_path13.default.resolve(d.absPath) === abs);
   if (!doc) {
-    const raw = import_node_fs8.default.readFileSync(abs, "utf8");
+    const raw = import_node_fs10.default.readFileSync(abs, "utf8");
     doc = parseDocFromRaw(abs, raw, repoRoot);
   }
   if (doc.unrecognized || !doc.type) {
@@ -28729,11 +29076,11 @@ function reportTemplateFor(targetRel, targetHash) {
 }
 function loadStoredReviewData(repoRoot, relPath) {
   const resultAbs = reviewResultPath(repoRoot, relPath);
-  if (!import_node_fs8.default.existsSync(resultAbs)) return null;
+  if (!import_node_fs10.default.existsSync(resultAbs)) return null;
   try {
-    const data = JSON.parse(import_node_fs8.default.readFileSync(resultAbs, "utf8"));
+    const data = JSON.parse(import_node_fs10.default.readFileSync(resultAbs, "utf8"));
     if (!isPlainObj3(data) || data.schema_version !== "critic-result/v1") return null;
-    if (typeof data.target === "string" && toPosix2(data.target) !== toPosix2(relPath)) return null;
+    if (typeof data.target === "string" && toPosix3(data.target) !== toPosix3(relPath)) return null;
     return data;
   } catch {
     return null;
@@ -28758,15 +29105,15 @@ function previousCycleAttempts(repoRoot, relPath) {
   return legacy ? [legacy] : [];
 }
 function runReviewPack(opts) {
-  const repoRoot = import_node_path11.default.resolve(opts.repoRoot);
-  const cwd = import_node_path11.default.resolve(opts.cwd || process.cwd());
+  const repoRoot = import_node_path13.default.resolve(opts.repoRoot);
+  const cwd = import_node_path13.default.resolve(opts.cwd || process.cwd());
   const loaded = loadTargetDoc(repoRoot, opts.file, cwd);
   if (loaded.error) {
     return { ok: false, exitCode: loaded.error.exitCode, command: "review pack", rule_id: loaded.error.rule_id, message: loaded.error.message, findings: loaded.error.findings };
   }
   const doc = loaded.doc;
   const targetHash = computeContentHash(doc.raw);
-  const title = String(doc.frontmatter?.title || doc.parsed.allHeadings.find((h) => h.level === 1)?.title || import_node_path11.default.basename(doc.relPath));
+  const title = String(doc.frontmatter?.title || doc.parsed.allHeadings.find((h) => h.level === 1)?.title || import_node_path13.default.basename(doc.relPath));
   const mode = opts.recheck ? "recheck" : "initial";
   const base = {
     ok: true,
@@ -28794,7 +29141,7 @@ function runReviewPack(opts) {
     };
   }
   const stored = loadStoredReviewData(repoRoot, doc.relPath);
-  const resultRel = import_node_path11.default.relative(repoRoot, reviewResultPath(repoRoot, doc.relPath)).replace(/\\/g, "/");
+  const resultRel = import_node_path13.default.relative(repoRoot, reviewResultPath(repoRoot, doc.relPath)).replace(/\\/g, "/");
   if (!stored) {
     const message = `复检需要既有审查记录 ${resultRel}（不存在、无法解析或与目标不一致）`;
     return { ok: false, exitCode: 2, command: "review pack", target: doc.relPath, target_hash: targetHash, rule_id: "GATE-ENV-NO-DOCS", message, findings: [finding("GATE-ENV-NO-DOCS", doc.relPath, 1, message)] };
@@ -28825,7 +29172,7 @@ function validateCriticReport(report, doc, currentHash) {
   const findingReq = schema.finding?.required || REVIEW_CONTRACT.findingRequiredFields || [];
   if (!isPlainObj3(report)) return { errors: ["Critic 报告必须是 JSON 对象"], blocking: [], expectedVerdict: "pass" };
   if (report.schema_version !== schema.schema_version) errors.push(`schema_version 必须为 ${schema.schema_version}，实际=${String(report.schema_version)}`);
-  if (typeof report.target !== "string" || toPosix2(report.target) !== toPosix2(doc.relPath)) {
+  if (typeof report.target !== "string" || toPosix3(report.target) !== toPosix3(doc.relPath)) {
     errors.push(`target 与目标文档不一致：报告=${String(report.target)}，实际=${doc.relPath}`);
   }
   if (typeof report.target_hash !== "string" || !new RegExp(schema.targetHashPattern || "^(sha256:)?[0-9a-f]{64}$").test(report.target_hash)) {
@@ -28866,12 +29213,12 @@ function validateCriticReport(report, doc, currentHash) {
   return { errors, blocking, expectedVerdict };
 }
 function reviewResultPath(repoRoot, relPath) {
-  const key = sha256Hex(toPosix2(relPath)).slice(0, 16);
-  return import_node_path11.default.join(import_node_path11.default.resolve(repoRoot), ".sdlc", "reviews", `${key}.json`);
+  const key = sha256Hex(toPosix3(relPath)).slice(0, 16);
+  return import_node_path13.default.join(import_node_path13.default.resolve(repoRoot), ".sdlc", "reviews", `${key}.json`);
 }
 function runReviewSubmit(opts) {
-  const repoRoot = import_node_path11.default.resolve(opts.repoRoot);
-  const cwd = import_node_path11.default.resolve(opts.cwd || process.cwd());
+  const repoRoot = import_node_path13.default.resolve(opts.repoRoot);
+  const cwd = import_node_path13.default.resolve(opts.cwd || process.cwd());
   const loaded = loadTargetDoc(repoRoot, opts.file, cwd);
   if (loaded.error) {
     return { ok: false, exitCode: loaded.error.exitCode, command: "review submit", rule_id: loaded.error.rule_id, message: loaded.error.message, findings: loaded.error.findings };
@@ -28879,13 +29226,13 @@ function runReviewSubmit(opts) {
   const doc = loaded.doc;
   const currentHash = computeContentHash(doc.raw);
   const reportAbs = resolveInputPath(opts.report, repoRoot, cwd);
-  if (!import_node_fs8.default.existsSync(reportAbs) || !import_node_fs8.default.statSync(reportAbs).isFile()) {
+  if (!import_node_fs10.default.existsSync(reportAbs) || !import_node_fs10.default.statSync(reportAbs).isFile()) {
     const message2 = `Critic 报告文件不存在：${opts.report}`;
     return { ok: false, exitCode: 2, command: "review submit", target: doc.relPath, target_hash: currentHash, rule_id: "GATE-ENV-NO-DOCS", message: message2, findings: [finding("GATE-ENV-NO-DOCS", opts.report, 1, message2)] };
   }
   let parsed;
   try {
-    parsed = JSON.parse(import_node_fs8.default.readFileSync(reportAbs, "utf8"));
+    parsed = JSON.parse(import_node_fs10.default.readFileSync(reportAbs, "utf8"));
   } catch (e) {
     const message2 = `Critic 报告 JSON 解析失败：${e.message}`;
     return { ok: false, exitCode: 1, command: "review submit", target: doc.relPath, target_hash: currentHash, rule_id: "REVIEW-SCHEMA-INVALID", message: message2, findings: [finding("REVIEW-SCHEMA-INVALID", doc.relPath, 1, message2)] };
@@ -28897,7 +29244,7 @@ function runReviewSubmit(opts) {
     return { ok: false, exitCode: 1, command: "review submit", target: doc.relPath, target_hash: currentHash, rule_id: "REVIEW-SCHEMA-INVALID", message: message2, findings };
   }
   const resultAbs = reviewResultPath(repoRoot, doc.relPath);
-  const resultRel = import_node_path11.default.relative(repoRoot, resultAbs).replace(/\\/g, "/");
+  const resultRel = import_node_path13.default.relative(repoRoot, resultAbs).replace(/\\/g, "/");
   const findingCount = Array.isArray(parsed.findings) ? parsed.findings.length : 0;
   const attempt = {
     target_hash: currentHash,
@@ -28957,13 +29304,13 @@ function runReviewSubmit(opts) {
 }
 function inspectStoredReview(repoRoot, doc) {
   const resultAbs = reviewResultPath(repoRoot, doc.relPath);
-  const pathRel = import_node_path11.default.relative(import_node_path11.default.resolve(repoRoot), resultAbs).replace(/\\/g, "/");
-  if (!import_node_fs8.default.existsSync(resultAbs)) {
+  const pathRel = import_node_path13.default.relative(import_node_path13.default.resolve(repoRoot), resultAbs).replace(/\\/g, "/");
+  if (!import_node_fs10.default.existsSync(resultAbs)) {
     return { exists: false, pathRel, ok: false, findings: [], message: `未找到 Critic 审查结果 ${pathRel}` };
   }
   let data;
   try {
-    data = JSON.parse(import_node_fs8.default.readFileSync(resultAbs, "utf8"));
+    data = JSON.parse(import_node_fs10.default.readFileSync(resultAbs, "utf8"));
   } catch (e) {
     const msg = `Critic 审查结果 JSON 解析失败（${pathRel}）：${e.message}`;
     return { exists: true, pathRel, ok: false, findings: [finding("REVIEW-SCHEMA-INVALID", doc.relPath, 1, msg)], message: msg };
@@ -28972,7 +29319,7 @@ function inspectStoredReview(repoRoot, doc) {
     const msg = `Critic 审查结果结构非法（${pathRel}）`;
     return { exists: true, pathRel, ok: false, findings: [finding("REVIEW-SCHEMA-INVALID", doc.relPath, 1, msg)], message: msg };
   }
-  if (toPosix2(data.target) !== toPosix2(doc.relPath)) {
+  if (toPosix3(data.target) !== toPosix3(doc.relPath)) {
     const msg = `Critic 审查结果 target=${data.target} 与当前文档 ${doc.relPath} 不一致`;
     return { exists: true, pathRel, ok: false, findings: [finding("REVIEW-SCHEMA-INVALID", doc.relPath, 1, msg)], message: msg };
   }
@@ -28989,8 +29336,8 @@ function inspectStoredReview(repoRoot, doc) {
 }
 
 // tools/gate/src/stage.ts
-var import_node_fs9 = __toESM(require("node:fs"));
-var import_node_path12 = __toESM(require("node:path"));
+var import_node_fs11 = __toESM(require("node:fs"));
+var import_node_path14 = __toESM(require("node:path"));
 
 // tools/gate/src/rules/open-questions.ts
 var CLOSED_STATUS_RE = /^(?:已关闭|已解决|已确认|已闭环|已答复|已完成|不适用|关闭)/;
@@ -29055,7 +29402,7 @@ function runOpenQuestionsRule(docs, phaseId) {
 // tools/gate/src/stage.ts
 function stageCheck(opts) {
   const startMs = Date.now();
-  const repoRoot = import_node_path12.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path14.default.resolve(opts.repoRoot);
   const phaseId = String(opts.phase || "").toUpperCase();
   const phase = (PHASES.phases || []).find((p) => p.id === phaseId);
   if (!phase) {
@@ -29074,7 +29421,7 @@ function stageCheck(opts) {
       notChecked: []
     };
   }
-  if (!import_node_fs9.default.existsSync(repoRoot)) {
+  if (!import_node_fs11.default.existsSync(repoRoot)) {
     return {
       ...buildGateResult("stage-check", repoRoot, [finding("GATE-ENV-NO-DOCS", `stage:${phaseId}`, 1, `项目根目录不存在：${repoRoot}`)], [], startMs),
       phase: phaseId,
@@ -29112,23 +29459,23 @@ function stageCheck(opts) {
       "docs/00-governance/scripts/sdlc-gate.cjs"
     ];
     for (const rel of kitFiles) {
-      const abs = import_node_path12.default.join(repoRoot, rel);
+      const abs = import_node_path14.default.join(repoRoot, rel);
       if (rel.endsWith(".json")) {
-        if (!import_node_fs9.default.existsSync(abs) || !import_node_fs9.default.statSync(abs).isFile()) {
+        if (!import_node_fs11.default.existsSync(abs) || !import_node_fs11.default.statSync(abs).isFile()) {
           findings.push(finding("STAGE-CHECK-GATE", `stage:G0`, 1, `G0 kit 基座缺失：${rel}`));
         } else {
           try {
-            JSON.parse(import_node_fs9.default.readFileSync(abs, "utf8"));
+            JSON.parse(import_node_fs11.default.readFileSync(abs, "utf8"));
             files.push(rel);
           } catch (e) {
             findings.push(finding("STAGE-CHECK-GATE", rel, 1, `G0 kit 基座文件 JSON 无法解析：${rel}（${e.message}）`));
           }
         }
       } else if (rel === "docs/00-governance/templates" || rel === "docs/standards") {
-        const okDir = import_node_fs9.default.existsSync(abs) && import_node_fs9.default.statSync(abs).isDirectory() && import_node_fs9.default.readdirSync(abs).some((f) => f.toLowerCase().endsWith(".md"));
+        const okDir = import_node_fs11.default.existsSync(abs) && import_node_fs11.default.statSync(abs).isDirectory() && import_node_fs11.default.readdirSync(abs).some((f) => f.toLowerCase().endsWith(".md"));
         if (!okDir) findings.push(finding("STAGE-CHECK-GATE", rel, 1, `G0 kit 基座缺失或为空：${rel}（应包含规范/模板 Markdown）`));
         else files.push(rel);
-      } else if (!import_node_fs9.default.existsSync(abs) || !import_node_fs9.default.statSync(abs).isFile()) {
+      } else if (!import_node_fs11.default.existsSync(abs) || !import_node_fs11.default.statSync(abs).isFile()) {
         findings.push(finding("STAGE-CHECK-GATE", rel, 1, `G0 kit 基座缺失：${rel}`));
       } else {
         files.push(rel);
@@ -29187,8 +29534,8 @@ function stageCheck(opts) {
         return;
       }
     } else {
-      const dir = import_node_path12.default.join(repoRoot, ".sdlc", "evidence");
-      junitFiles = import_node_fs9.default.existsSync(dir) ? import_node_fs9.default.readdirSync(dir).filter((f) => /\.xml$/i.test(f)).sort().map((f) => import_node_path12.default.join(dir, f)) : [];
+      const dir = import_node_path14.default.join(repoRoot, ".sdlc", "evidence");
+      junitFiles = import_node_fs11.default.existsSync(dir) ? import_node_fs11.default.readdirSync(dir).filter((f) => /\.xml$/i.test(f)).sort().map((f) => import_node_path14.default.join(dir, f)) : [];
       if (junitFiles.length === 0) {
         if (required) findings.push(finding("STAGE-CHECK-GATE", `stage:${stageId}`, 1, `${stageId} 要求真实 JUnit 证据：未在 .sdlc/evidence/ 找到 *.xml（可用 --junit 指定）`));
         return;
@@ -29201,7 +29548,7 @@ function stageCheck(opts) {
       findings.push(...res.findings);
     }
     if (okAll) {
-      const rels = junitFiles.map((f) => import_node_path12.default.relative(repoRoot, f).replace(/\\/g, "/"));
+      const rels = junitFiles.map((f) => import_node_path14.default.relative(repoRoot, f).replace(/\\/g, "/"));
       for (const r of rels) if (!files.includes(r)) files.push(r);
       evidence.push(`JUnit 证据（${stageId}）：${rels.join(", ")}（良构 XML 且 testcase 全部通过）`);
     }
@@ -29344,7 +29691,8 @@ var ALLOWED_BY_COMMAND = {
   trace: ["repo-root", "path", "junit"],
   docpack: ["repo-root", "path", "task", "filter-fr", "filter-ac", "filter-module", "clear-filter"],
   "stage-check": ["repo-root", "phase", "task", "junit"],
-  review: ["repo-root", "file", "report", "recheck"]
+  review: ["repo-root", "file", "report", "recheck"],
+  change: ["repo-root", "file"]
 };
 function parseArgs(argv) {
   const positionals = [];
@@ -29421,6 +29769,7 @@ function helpText() {
     "  review pack --file <文档> [--recheck]                输出独立 Critic 审查材料（目标/哈希/维度/内容/报告模板；--recheck 附上一轮阻断 findings）",
     "  review submit --file <文档> --report <critic-report.json>",
     "                                                       校验 Critic 结果（结构/哈希绑定/阻断 findings）并记录到 .sdlc/reviews/（含周期 attempts 历史）",
+    "  change impact --file <CR> [--json]                   自动计算 CR 变更文档与全部关联文档，列出 change-impact 待评估/遗漏清单",
     "",
     "退出码：0 通过；1 结果不正确/门禁不通过；2 参数或环境错误。"
   ].join("\n");
@@ -29435,14 +29784,14 @@ function argsError(message, jsonMode) {
   return EXIT_ENV;
 }
 function resolveRepoRootOpt(repoRootArg, cwd) {
-  if (repoRootArg) return import_node_path13.default.resolve(cwd, repoRootArg);
+  if (repoRootArg) return import_node_path15.default.resolve(cwd, repoRootArg);
   return resolveRepoRoot(cwd) || cwd;
 }
 function resolveInputPath2(p, repoRoot, cwd) {
-  if (import_node_path13.default.isAbsolute(p)) return import_node_path13.default.normalize(p);
-  const fromCwd = import_node_path13.default.resolve(cwd, p);
-  if (import_node_fs10.default.existsSync(fromCwd)) return fromCwd;
-  return import_node_path13.default.resolve(repoRoot, p);
+  if (import_node_path15.default.isAbsolute(p)) return import_node_path15.default.normalize(p);
+  const fromCwd = import_node_path15.default.resolve(cwd, p);
+  if (import_node_fs12.default.existsSync(fromCwd)) return fromCwd;
+  return import_node_path15.default.resolve(repoRoot, p);
 }
 function formatGateText(res) {
   const lines = [];
@@ -29521,7 +29870,7 @@ function main(rawArgv) {
   const firstPos = p.positionals[0];
   const firstLower = firstPos ? firstPos.toLowerCase() : "";
   if (firstLower && firstLower !== "version" && !Object.prototype.hasOwnProperty.call(ALLOWED_BY_COMMAND, firstLower) && !p.bools.has("help") && !p.bools.has("version")) {
-    return argsError(`未知子命令：${firstPos}（命令不存在或已在 v4.0 移除；支持 version、lint、docpack、trace、stage-check、review）`, jsonHint);
+    return argsError(`未知子命令：${firstPos}（命令不存在或已在 v4.0 移除；支持 version、lint、docpack、trace、stage-check、review、change）`, jsonHint);
   }
   if (p.unknownFlags.length > 0) return argsError("未知参数（拒绝静默忽略）：" + p.unknownFlags.join(", "), jsonHint);
   if (p.missingValueFlags.length > 0) return argsError("值参数缺值（拒绝静默按空值处理）：" + p.missingValueFlags.join(", "), jsonHint);
@@ -29550,7 +29899,7 @@ function main(rawArgv) {
   }
   if (p.bools.has("version")) return outputVersion();
   if (p.positionals.length === 0) {
-    if (jsonMode) return argsError("缺少子命令（支持 version、lint、docpack、trace、stage-check、review）", true);
+    if (jsonMode) return argsError("缺少子命令（支持 version、lint、docpack、trace、stage-check、review、change）", true);
     process.stdout.write(helpText() + "\n");
     return EXIT_ENV;
   }
@@ -29562,7 +29911,7 @@ function main(rawArgv) {
     return outputVersion();
   }
   if (!Object.prototype.hasOwnProperty.call(ALLOWED_BY_COMMAND, sub)) {
-    return argsError(`未知子命令：${p.positionals[0]}（命令不存在或已在 v4.0 移除；支持 version、lint、docpack、trace、stage-check、review）`, jsonMode);
+    return argsError(`未知子命令：${p.positionals[0]}（命令不存在或已在 v4.0 移除；支持 version、lint、docpack、trace、stage-check、review、change）`, jsonMode);
   }
   const allowedFlags = /* @__PURE__ */ new Set(["json", ...ALLOWED_BY_COMMAND[sub]]);
   for (const k of [...p.values.keys(), ...p.bools]) {
@@ -29601,14 +29950,14 @@ function main(rawArgv) {
       const taskCode = getVal("task");
       let taskDocs = [];
       if (inputPaths.length > 0) {
-        const absSet = new Set(inputPaths.map((pth) => import_node_path13.default.resolve(pth).toLowerCase()));
+        const absSet = new Set(inputPaths.map((pth) => import_node_path15.default.resolve(pth).toLowerCase()));
         taskDocs = ctx.docs.filter((d) => {
           if (d.type !== "TASK") return false;
-          const absLower = import_node_path13.default.resolve(d.absPath).toLowerCase();
+          const absLower = import_node_path15.default.resolve(d.absPath).toLowerCase();
           if (absSet.has(absLower)) return true;
           return inputPaths.some((pth) => {
             try {
-              return import_node_fs10.default.statSync(pth).isDirectory() && absLower.startsWith(import_node_path13.default.resolve(pth).toLowerCase() + import_node_path13.default.sep);
+              return import_node_fs12.default.statSync(pth).isDirectory() && absLower.startsWith(import_node_path15.default.resolve(pth).toLowerCase() + import_node_path15.default.sep);
             } catch {
               return false;
             }
@@ -29696,6 +30045,24 @@ function main(rawArgv) {
         cwd
       });
       return emit(res, res.exitCode, stageText(res));
+    }
+    if (sub === "change") {
+      const action = (rest[0] || "").toLowerCase();
+      if (rest.length > 1) return argsError("change 仅接受一个子动作（impact）", jsonMode);
+      if (action !== "impact") return argsError("change 需要子动作 impact", jsonMode);
+      const fileArg = getVal("file");
+      if (!fileArg) return argsError("change impact 需要 --file <CR 路径>", jsonMode);
+      const res = runChangeImpact({ repoRoot, file: fileArg, cwd });
+      const lines = [];
+      lines.push(`[sdlc-gate] change impact: ok=${res.ok} complete=${res.complete} cr=${res.cr_code || ""} changed=${res.changed.length} related=${res.related.length} missing=${res.missing.length}`);
+      lines.push(`- 目标文档：${res.targets.map((x) => `${x.code || x.relPath} (${x.active ? "活动" : "归档/非活动"})`).join(", ") || "(无)"}`);
+      lines.push(`- 实际变更文档：${res.changed.map((x) => `${x.relPath}[${x.disposition || "缺失，期望=" + x.expected}]`).join(", ") || "(无)"}`);
+      for (const r of res.related) {
+        lines.push(`  [${r.disposition ? "已登记:" + r.disposition : "缺失"}] ${r.code || r.relPath} ${r.relPath} <= ${r.relatedTo.join(", ")}`);
+      }
+      lines.push(res.message);
+      for (const f of res.findings) lines.push(`  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`);
+      return emit(res, res.exitCode, lines.join("\n") + "\n");
     }
     if (sub === "review") {
       const action = (rest[0] || "").toLowerCase();

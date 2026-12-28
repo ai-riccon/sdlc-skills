@@ -3,7 +3,8 @@ import { Doc, RepoContext, extractStructuredDefs, isArchivedRelPath } from '../d
 import { finding } from '../finding';
 import type { Finding } from '../types';
 import { runCrImpactRules } from './cr-impact';
-// CR-IMPACT-SYNC 与 TRACE-DIRECTION 由 runLineageRules 统一调用（lint/trace/stage 全量生效）。
+import { runBaselineImmutableRule } from './baseline';
+// CR-IMPACT-SYNC、BASELINE-IMMUTABLE 与 TRACE-DIRECTION 由 runLineageRules 统一调用（lint/trace/stage 全量生效）。
 import { runTraceDirectionRules } from './direction';
 
 const CHANGE_TYPES = ['沿用', '新增', '修改', '废止'];
@@ -317,6 +318,7 @@ export function runLineageRules(ctx: RepoContext, docsToCheck: Doc[]): Finding[]
     validateSubstitution(d, ctx, out);
   }
   out.push(...runCrImpactRules(ctx));
+  out.push(...runBaselineImmutableRule(ctx));
   out.push(...runTraceDirectionRules(ctx));
   return out;
 }

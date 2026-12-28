@@ -23,14 +23,14 @@ version: "4.0.0"
 - **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：requirements-design、document-knowledge-management、version-control、technical-design、api-design、mysql-database-design、ui-ux-design、testing、secure-development；契约入口 `contracts/`。
 
 **变更硬约束**：
-- CR 编号符合 `CR-\d{8}-\d{3}`，文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；处置表含 变更类型/处置方案/新增/归档文档/验证证据/结论。
-- 自上而下：下游发现上游矛盾/缺口须先 CR 修订上游并过上游门禁，再同步下游/同级；禁反向改写上游。范围不清或开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵/task-list 活文档可更新。
+- CR 编号符合 `CR-\d{8}-\d{3}`，文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；正文保持模板 4 节但只写本层事实：§1 问题、§2 change-impact 必须评估全部关联文档（先运行 `{gate} change impact --file <CR>` 自动计算变更文档与全部被引用关联文档/缺失行，再逐项登记 关系（本CR修订/下游/同级/新增）与处置（已同步/新增/活文档更新/核对无需修改/不适用）及依据证据）、§3 方案取舍、§4 结论/遗留项（无则写无）；归档/替代/frontmatter/change-map/验证证据由门禁自动校验，无需在 CR 中重复抄写替代字段与 change-map 表。
+- 自上而下：下游发现上游矛盾/缺口须先 CR 修订上游并过上游门禁，再同步下游/同级；禁反向改写上游。范围不清或开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵/task-list 活文档可更新，原地改写由 `BASELINE-IMMUTABLE` 阻断。补审已提交但缺 Critic 的存量文档时先只读 review pack/submit：pass 仅留证；revise 须按本 CR 流程建替代版本，不得以补审为名原地修改基线。
 - 新增（不冲突）只建新文档/新编号（写 变更来源:CR-...），原文档不动、旧清单为基线快照无需回写；新文档经 CR、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 docs/.archive/YYYYMMDD/原相对路径。
 - 替代文档 frontmatter 必含 version（异于原版本）、原文档版本、变更来源（≥1 CR）、替代文档；变更记录放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象），旧定义逐项注去向；PRD/MOD/FEAT 同适用。
-- 处置：旧 TASK 不改不删（归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 task-list（新增/修改 AC 行重置 未开始/未测试）；CR §2 change-impact 表列受影响下游/同级及处置证据；重跑门禁与 Critic；LINEAGE-ARCHIVE-TRACE、TASKLIST-CONSISTENCY、CR-IMPACT-SYNC、TRACE-DIRECTION 清零。
-- 同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。
+- 处置：旧 TASK 不改不删（归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 task-list（新增/修改 AC 行重置 未开始/未测试）；重跑门禁与 Critic；`change impact --file <CR>` 自动核对全部关联文档已评估，`CR-IMPACT-SYNC` 按 Git 基线实际 diff 核对处置（处置=核对无需修改/不适用 却被实际修改即报错）；LINEAGE-ARCHIVE-TRACE、TASKLIST-CONSISTENCY、CR-IMPACT-SYNC、BASELINE-IMMUTABLE、TRACE-DIRECTION 清零。
+- 同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。后续 CR 可引用/关闭旧 CR 遗留项，旧 CR 保持历史快照不原地改写；旧 CR 不因后续替代版本继承 `变更来源` 被追溯重算（CR-IMPACT-SYNC 以最新 CR 为准，旧 CR 由 BASELINE-IMMUTABLE 锁定）。
 - 目录按 docs/README.md 子文件夹策略（域/服务/模块分组，小型兼容；task-list/矩阵根固定；归档镜像）。
-- **上游缺口处理**：修订上游须加载对应领域 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-api/sdlc-to-database/sdlc-to-uiux）执行并过其门禁与独立 Critic；CR 与被修订交付物均须独立 Critic 通过记录，不得只写 CR 或由下游代写上游。
+- **上游缺口处理**：修订上游须加载对应领域 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-api/sdlc-to-database/sdlc-to-uiux）执行并过其门禁与独立 Critic；CR 与被修订交付物均须独立 Critic 通过记录，不得只写 CR 或由下游代写上游；CR 必须评估全部关联文档影响（change impact --file CR路径 自动计算清单，CR-IMPACT-SYNC 按基线实际 diff 校验），不引入额外人工环节。
 
 ## 3. 工作方式
 
@@ -41,6 +41,7 @@ version: "4.0.0"
 3. 产出或修改后运行门禁与独立 Critic（记录真实退出码）：
 
 ```bash
+node docs/00-governance/scripts/sdlc-gate.cjs change impact --file <CR 路径> --json
 node docs/00-governance/scripts/sdlc-gate.cjs lint --path <CR 路径>
 node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root .
 node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <交付物路径> --json

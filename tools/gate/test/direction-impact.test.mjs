@@ -203,7 +203,41 @@ test('CR-IMPACT-SYNC 负例：change-impact 表缺失/列缺失', () => {
   assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /change-impact 表缺少必需列：关系/.test(f.message)), r.out);
 });
 
-test('CR-IMPACT-SYNC 负例：遗漏下游/同级依赖（TD/API/同级 FEAT/TASKLIST）', () => {
+test('change impact：自动计算变更文档与全部关联文档并列出缺失评估行', () => {
+  const p = makeFeatRevisionProject('sdlc-change-impact-auto-');
+  setImpactRows(p.root, [
+    ['FEAT-AUTH-01', '本CR修订', '已同步', '替代版本保留原编号段、归档原文档、frontmatter 变更来源 与 change-map；lint 退出码 0'],
+  ]);
+  const r = runGate(p.root, ['change', 'impact', '--file', CR_REL]);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(r.json.command, 'change impact');
+  assert.equal(r.json.complete, false);
+  assert.ok(r.json.changed.some((x) => x.relPath.includes('auth-feat-01-login-revised.md')), r.out);
+  const missIds = r.json.missing.map((x) => x.code || x.relPath);
+  assert.ok(missIds.includes('TD-AUTH-001'), r.out);
+  assert.ok(missIds.includes('docs/testing/auth/auth-test-cases.md') || r.json.missing.some((x) => x.relPath.includes('auth-test-cases')), r.out);
+});
+
+test('change impact：变更文档行缺失、关联处置依据占位计入 missing；CR 不存在返回 exit 2', () => {
+  const p = makeFeatRevisionProject('sdlc-change-impact-invalid-');
+  const rows = makeImpactRows(['FEAT-AUTH-01'], ['FEAT-AUTH-02'])
+    .filter((r) => r[0] !== 'FEAT-AUTH-01' && r[0] !== 'TD-AUTH-001')
+    .concat([['TD-AUTH-001', '下游', '核对无需修改', '待补充']]);
+  setImpactRows(p.root, rows);
+  const r = runGate(p.root, ['change', 'impact', '--file', CR_REL]);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(r.json.complete, false, r.out);
+  assert.equal(r.json.changed[0].disposition, null, r.out);
+  assert.equal(r.json.changed[0].expected, '已同步', r.out);
+  assert.ok(r.json.missing.some((x) => x.kind === 'changed' && x.code === 'FEAT-AUTH-01'), r.out);
+  assert.ok(r.json.missing.some((x) => x.kind === 'related' && x.code === 'TD-AUTH-001'), r.out);
+
+  const missingCr = runGate(p.root, ['change', 'impact', '--file', 'docs/00-governance/changes/cr-20990101-001-missing.md']);
+  assert.equal(missingCr.code, 2, missingCr.out);
+  assert.equal(missingCr.json.findings[0].rule_id, 'GATE-ENV-NO-DOCS', missingCr.out);
+});
+
+test('CR-IMPACT-SYNC 负例：遗漏关联文档影响评估（TD/API/同级 FEAT/TASKLIST）', () => {
   const p = makeFeatRevisionProject('sdlc-impact-miss-');
   const rows = makeImpactRows(['FEAT-AUTH-01'], ['FEAT-AUTH-02'])
     .filter((r) => !['TD-AUTH-001', 'FEAT-AUTH-02', 'docs/tasks/task-list.md'].includes(r[0]));
@@ -214,6 +248,7 @@ test('CR-IMPACT-SYNC 负例：遗漏下游/同级依赖（TD/API/同级 FEAT/TAS
   assert.match(msgs, /遗漏受影响依赖方 TD-AUTH-001/);
   assert.match(msgs, /遗漏受影响依赖方 FEAT-AUTH-02/);
   assert.match(msgs, /遗漏受影响依赖方 docs\/tasks\/task-list\.md/);
+  assert.match(msgs, /change impact --file/);
 });
 
 test('CR-IMPACT-SYNC 负例：处置不实/依据占位/幽灵文档/非 TASKLIST 活文档更新/新增误用', () => {
@@ -258,7 +293,7 @@ test('CR-IMPACT-SYNC 负例：处置不实/依据占位/幽灵文档/非 TASKLIS
   assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /处置=新增 只能用于本 CR 新增文档/.test(f.message)), r.out);
 });
 
-test('CR-IMPACT-SYNC：变更传递链（FEAT v2 + TD v2 同 CR）仍要求 API 等依赖方列入', () => {
+test('CR-IMPACT-SYNC：变更传递链（FEAT v2 + TD v2 同 CR）仍要求 API 等关联文档列入', () => {
   const p = cloneProject(base, 'sdlc-impact-chain-');
   reviseDoc(p.root, 'docs/requirements/auth/auth-feat-01-login.md', 'docs/requirements/auth/auth-feat-01-login-revised.md');
   reviseDoc(p.root, 'docs/design/auth/auth-td-001-design.md', 'docs/design/auth/auth-td-001-design-revised.md');
@@ -269,47 +304,112 @@ test('CR-IMPACT-SYNC：变更传递链（FEAT v2 + TD v2 同 CR）仍要求 API 
   assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /遗漏受影响依赖方 API-AUTH-001/.test(f.message)), r.out);
 });
 
-test('CR-IMPACT-SYNC：Git 仓库中 CR 之后新增的依赖文档不追溯旧 CR；既有依赖仍需覆盖', () => {
-  const p = cloneProject(base, 'sdlc-impact-git-');
-  const newCrRel = 'docs/00-governance/changes/cr-20261227-001-git-skip.md';
-  const newCrCode = 'CR-20261227-001';
+test('BASELINE-IMMUTABLE：已提交基线文档原地修改被拦截；替代版本+原样归档不误报', () => {
+  const p = cloneProject(base, 'sdlc-baseline-');
   const git = (args) => {
     const r = spawnSync('git', ['-C', p.root, ...args], { encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`git ${args.join(' ')} 失败：${r.stderr || r.stdout}`);
+    return r.stdout;
   };
   git(['init']);
   git(['config', 'user.email', 'test@example.com']);
   git(['config', 'user.name', 'Tester']);
   git(['add', '-A']);
   git(['commit', '-m', 'baseline']);
+  const baseHash = String(git(['rev-parse', 'HEAD'])).trim();
 
-  // 新建 CR 文档并替代 FEAT（同一提交形成 CR 基线）
-  const newCrRaw = renderDoc('CR', { placementOverrides: { code: newCrCode, title: 'Git 时序测试变更' } });
-  writeText(p.root, newCrRel, newCrRaw);
-  setImpactRowsAt(p.root, newCrRel, makeImpactRows(['FEAT-AUTH-01'], []));
+  const apiRel = p.docs.API;
+  const apiRaw = readText(p.root, apiRel);
+  writeText(p.root, apiRel, apiRaw + '\n补充原地修改说明。\n');
+  let r = runGate(p.root, ['lint', '--path', apiRel], { env: { SDLC_BASE_REF: baseHash } });
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'BASELINE-IMMUTABLE').some((f) => f.file === apiRel && /原地修改/.test(f.message)), r.out);
+
+  writeText(p.root, apiRel, apiRaw);
+  const newCrRel = 'docs/00-governance/changes/cr-20261227-001-baseline.md';
+  const newCrCode = 'CR-20261227-001';
   const featRel = 'docs/requirements/auth/auth-feat-01-login.md';
   const featRaw = readText(p.root, featRel);
   const archiveRel = `docs/.archive/${ARCHIVE_DATE}/${featRel}`;
   writeText(p.root, archiveRel, featRaw);
   removeFile(p.root, featRel);
-  const revised = upsertFrontmatter(featRaw, {
+  writeText(p.root, 'docs/requirements/auth/auth-feat-01-login-revised.md', upsertFrontmatter(featRaw, {
     version: 'v2.0', 原文档版本: 'v1.0', 变更来源: newCrCode, 替代文档: archiveRel,
-  });
-  writeText(p.root, 'docs/requirements/auth/auth-feat-01-login-revised.md', revised);
-  git(['add', '-A']);
-  git(['commit', '-m', 'CR change']);
+  }));
+  writeText(p.root, newCrRel, renderDoc('CR', { placementOverrides: { code: newCrCode, title: '基线替代变更' } }));
+  setImpactRowsAt(p.root, newCrRel, makeImpactRows(['FEAT-AUTH-01']).map((row) => row[0] === 'FEAT-AUTH-01'
+    ? ['FEAT-AUTH-01', '本CR修订', '已同步', '替代版本保留原编号段、归档原文档、frontmatter 变更来源与 change-map；lint 退出码 0']
+    : row));
+  r = runGate(p.root, ['lint', '--path', newCrRel], { env: { SDLC_BASE_REF: baseHash } });
+  assert.equal(findingsOf(r, 'BASELINE-IMMUTABLE').length, 0, r.out);
+  assert.equal(r.code, 0, r.out);
+});
 
-  // CR 提交之后新增的 TC 文档引用被变更 FEAT 的 AC，不要求回填旧 CR 影响表
-  const newTc = renderDoc('TC', { placementOverrides: { title: 'CR 后新增用例集' } });
-  writeText(p.root, 'docs/testing/auth/auth-feat-02-test-cases.md', newTc);
-  let r = runGate(p.root, ['lint', '--path', newCrRel]);
+test('CR-IMPACT-SYNC 负例：Git 基线实际修改与 change-impact“核对无需修改”冲突', () => {
+  const p = cloneProject(base, 'sdlc-impact-diff-');
+  setImpactRowsAt(p.root, CR_REL, [
+    ['PRD-100', '本CR修订', '核对无需修改', '样例行'],
+    ['API-AUTH-001', '同级', '核对无需修改', '核验接口未受影响'],
+  ]);
+  const git = (args) => {
+    const r = spawnSync('git', ['-C', p.root, ...args], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')} 失败：${r.stderr || r.stdout}`);
+    return r.stdout;
+  };
+  git(['init']);
+  git(['config', 'user.email', 'test@example.com']);
+  git(['config', 'user.name', 'Tester']);
+  git(['add', '-A']);
+  git(['commit', '-m', 'baseline']);
+  const baseHash = String(git(['rev-parse', 'HEAD'])).trim();
+
+  const apiRel = p.docs.API;
+  writeText(p.root, apiRel, readText(p.root, apiRel) + '\n补充说明。\n');
+  const r = runGate(p.root, ['lint', '--path', CR_REL], { env: { SDLC_BASE_REF: baseHash } });
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) =>
+    /处置=核对无需修改 与基线实际改动不一致/.test(f.message) && f.message.includes(apiRel)), r.out);
+});
+
+test('CR-IMPACT-SYNC 正例：后续替代版本继承旧 CR 变更来源时，旧 CR 历史行不被追溯重算', () => {
+  const p = cloneProject(base, 'sdlc-impact-heritage-');
+  let featRaw = renderDoc('FEAT', {
+    placementOverrides: { code: 'FEAT-AUTH-02', title: '历史变更特性' },
+    fmOverrides: { 所属模块: 'MOD-AUTH' },
+  });
+  featRaw = featRaw
+    .replaceAll('FR-AUTH-01-01', 'FR-AUTH-02-01')
+    .replaceAll('AC-AUTH-01-01', 'AC-AUTH-02-01')
+    .replaceAll('FEAT-AUTH-01', 'FEAT-AUTH-02');
+  const featRel = 'docs/requirements/auth/auth-feat-02-history.md';
+  writeText(p.root, featRel, upsertFrontmatter(featRaw, { 变更来源: CR_CODE }));
+  setImpactRows(p.root, [
+    ['FEAT-AUTH-02', '新增', '新增', '本 CR 新增 FEAT-AUTH-02；frontmatter 变更来源含 CR-20261223-001；lint 退出码 0'],
+  ]);
+  let r = runGate(p.root, ['lint', '--path', CR_REL]);
+  assert.equal(r.code, 0, r.out);
   assert.equal(findingsOf(r, 'CR-IMPACT-SYNC').length, 0, r.out);
 
-  // 既有依赖（TD-AUTH-001 在 CR 提交前已存在）遗漏仍必须报错
-  setImpactRowsAt(p.root, newCrRel, makeImpactRows(['FEAT-AUTH-01'], []).filter((row) => row[0] !== 'TD-AUTH-001'));
+  const newCrRel = 'docs/00-governance/changes/cr-20261227-001-heritage.md';
+  const newCrCode = 'CR-20261227-001';
+  const oldRaw = readText(p.root, featRel);
+  const archiveRel = `docs/.archive/${ARCHIVE_DATE}/${featRel}`;
+  writeText(p.root, archiveRel, oldRaw);
+  removeFile(p.root, featRel);
+  writeText(p.root, 'docs/requirements/auth/auth-feat-02-history-revised.md', upsertFrontmatter(oldRaw, {
+    version: 'v2.0', 原文档版本: 'v1.0', 变更来源: `${CR_CODE}、${newCrCode}`, 替代文档: archiveRel,
+  }));
+  writeText(p.root, newCrRel, renderDoc('CR', { placementOverrides: { code: newCrCode, title: '后续替代变更' } }));
+  setImpactRowsAt(p.root, newCrRel, makeImpactRows(['FEAT-AUTH-02']).map((row) => row[0] === 'FEAT-AUTH-02'
+    ? ['FEAT-AUTH-02', '本CR修订', '已同步', '替代版本归档原文档、frontmatter 变更来源含 CR-20261223-001、CR-20261227-001 与 change-map；lint 退出码 0']
+    : row));
+
   r = runGate(p.root, ['lint', '--path', newCrRel]);
-  assert.equal(r.code, 1, r.out);
-  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) => /遗漏受影响依赖方 TD-AUTH-001/.test(f.message)), r.out);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(findingsOf(r, 'CR-IMPACT-SYNC').length, 0, r.out);
+  r = runGate(p.root, ['lint', '--path', CR_REL]);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(findingsOf(r, 'CR-IMPACT-SYNC').length, 0, r.out);
 });
 
 // ---------------------------------------------------------------- TRACE-DIRECTION

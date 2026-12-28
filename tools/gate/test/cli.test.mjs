@@ -22,10 +22,10 @@ test('version / --version 输出契约版本 4.0.0 / v4.0', () => {
   assert.match(human.stdout, /sdlc-gate 4\.0\.0 \(kit 4\.0\.0, template v4\.0\)/);
 });
 
-test('--help 只列出保留的 6 组核心命令，不暴露旧流程命令', () => {
+test('--help 只列出保留的 7 组核心命令，不暴露旧流程命令', () => {
   const res = runBundle(REPO_BUNDLE, ['--help']);
   assert.equal(res.code, 0, res.out);
-  for (const cmd of ['version', 'lint', 'docpack', 'trace', 'stage-check', 'review']) {
+  for (const cmd of ['version', 'lint', 'docpack', 'trace', 'stage-check', 'review', 'change impact']) {
     assert.ok(res.stdout.includes(cmd), `help 缺少命令 ${cmd}`);
   }
   for (const removed of ['approve', 'approval-payload', 'review-card', 'context', 'handoff', 'runners', 'metrics', 'migrate']) {
@@ -68,6 +68,9 @@ test('未知参数、缺值与非法子动作 fail-closed 返回 exit 2 GATE-ARG
     ['review', 'pack', '--json'],
     ['review', 'submit', '--file', 'docs/x.md', '--json'],
     ['review', 'pack', '--file', 'docs/x.md', '--report', 'r.json', '--json'],
+    ['change', '--json'],
+    ['change', 'other', '--json'],
+    ['change', 'impact', '--json'],
     ['docpack', 'bogus', '--json'],
     ['docpack', 'build', 'extra', '--json'],
     ['trace', 'extra', '--json'],

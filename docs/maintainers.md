@@ -54,7 +54,7 @@ node scripts/sync-kit-contracts.mjs --check
 | `tools/gate/test/open-questions.test.mjs` | `STAGE-OPEN-QUESTIONS`：G1/G2 未关闭开放问题 exit 1、关闭/不适用后通过、REVIEW 待确认项不误判、G0 有文档同样扫描 |
 | `tools/gate/test/lineage-tasklist.test.mjs` | `LINEAGE-ARCHIVE-TRACE`（PRD/MOD/FEAT 等替代版本正例与归档/CR/版本/change-map 负例、旧 TASK 归档切片解析）与 `TASKLIST-CONSISTENCY`（含共享 AC 多任务、开发/测试事实、进度计数与双向索引）及 G3/G5/G6 阻断 |
 | `tools/gate/test/sharding.test.mjs` | 大规模项目分片：TASKLIST 根总览 + 明细分片（多 FEAT/多 TASK）正例与漏列/幽灵/计数/跨分片重复/漏覆盖/缺进度/错用总览/多清单无总览根负例，G3/G5/G6 聚合；追溯矩阵根 17 项 + `traceability/` 分片索引与主表聚合正例及索引漏列/幽灵/计数/FEAT 重复/漏覆盖/检查项缺失负例 |
-| `tools/gate/test/direction-impact.test.mjs` | 自上而下门禁：`CR-IMPACT-SYNC` 无变更文档不误报、FEAT/TD 替代/新增文档与 `change-impact` 覆盖全部下游/同级依赖正例，缺表/缺列/漏依赖/假已同步/依据占位/幽灵文档/非 TASKLIST 活文档更新/新增误用/变更传递链负例；`TRACE-DIRECTION` 干净项目/TC→TP/同级 FEAT 正例与 TASK §2 引用 TC/TP/TR/BUG/DELIVERY/RELEASE/非受管路径（lint+docpack）、API/MOD/DELIVERY 下游引用、CR/REVIEW/TASKLIST 豁免用例 |
+| `tools/gate/test/direction-impact.test.mjs` | 自上而下门禁：`CR-IMPACT-SYNC` 无变更文档不误报、FEAT/TD 替代/新增文档与 `change-impact` 覆盖全部关联文档正例，缺表/缺列/漏依赖/假已同步/依据占位/幽灵文档/非 TASKLIST 活文档更新/新增误用/变更传递链/ Git 基线实际修改与“核对无需修改”冲突/旧 CR 后续替代版本继承来源不追溯重算负例；`change impact --file <CR>` 自动列出变更文档、关联文档与缺失行；`BASELINE-IMMUTABLE` Git 基线原地修改拦截与替代版本+原样归档正例；`TRACE-DIRECTION` 干净项目/TC→TP/同级 FEAT 正例与 TASK §2 引用 TC/TP/TR/BUG/DELIVERY/RELEASE/非受管路径（lint+docpack）、API/MOD/DELIVERY 下游引用、CR/REVIEW/TASKLIST 豁免用例 |
 | `tools/gate/test/source-health.test.mjs` | `tools/gate/src` 无旧流程模块/术语、契约 v4 最小形态、kit 卫生（仅 `sdlc-gate.cjs`、无旧模板/规范残留）、受管文档子文件夹 `pathMatchers` 契约（单域/多层嵌套、非分组类型不扩展、TASKLIST/task-list-scope/项目分组/BUG 周期）、kit 文档/规范/AGENTS/技能/模板分片与目录策略同步、16 SKILL 新约束（grilling/TDD/定稿归档/任务清单/拆分粒度/目录与分片策略）、规则登记含 `LINEAGE-ARCHIVE-TRACE` 与 `TASKLIST-CONSISTENCY`、已删旧脚本/评测资产不存在 |
 | `tools/gate/test/helpers/sandbox.mjs` | 共享夹具：临时目录真实 `install-kit.ps1 -Action init`、按 v4 模板渲染 22 类干净文档（含已完成状态 TASKLIST 与通过 TC 证据）、OpenAPI、追溯矩阵、JUnit、Critic 报告、克隆沙箱与清理 |
 
@@ -97,7 +97,7 @@ node scripts/verify-supply-chain.mjs
 
 ### 4.2 新增或修改规则
 
-1. 在 `tools/gate/src/rules/` 对应模块（如 `lineage.ts` 的 `LINEAGE-ARCHIVE-TRACE`、`tasklist.ts` 的 `TASKLIST-CONSISTENCY`、`cr-impact.ts` 的 `CR-IMPACT-SYNC`、`direction.ts` 的 `TRACE-DIRECTION`、`open-questions.ts` 的阶段级 `STAGE-OPEN-QUESTIONS`）实现规则；在 `contracts/rules.json` 注册 `id`、`severity`、`tier`、`exitCode`、`title`（当前 40 条）。
+1. 在 `tools/gate/src/rules/` 对应模块（如 `lineage.ts` 的 `LINEAGE-ARCHIVE-TRACE`、`baseline.ts` 的 `BASELINE-IMMUTABLE`、`tasklist.ts` 的 `TASKLIST-CONSISTENCY`、`cr-impact.ts` 的 `CR-IMPACT-SYNC`、`direction.ts` 的 `TRACE-DIRECTION`、`open-questions.ts` 的阶段级 `STAGE-OPEN-QUESTIONS`）实现规则；在 `contracts/rules.json` 注册 `id`、`severity`、`tier`、`exitCode`、`title`（当前 41 条）。
 2. 在 `tools/gate/test/` 添加正反例（覆盖具体分支消息与 `rule_id`）；不得加入仅检查角色/审批/流程的规则。
 3. 重新构建 bundle（`node tools/gate/scripts/build.mjs`）并同步 kit；运行 `node scripts/check-rule-registry.mjs` 与测试。
 4. 如属常用规则，更新 `docs/user-guide/cli-reference.md` 的常见 `rule_id`。

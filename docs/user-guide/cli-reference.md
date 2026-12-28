@@ -17,7 +17,7 @@
 - 支持 `--json` 的命令输出单一 JSON 对象（`ok`、`exitCode` 等），退出码不变。
 - `--repo-root <dir>` 指定项目根目录；省略时从当前目录向上查找 `.git` 或 `docs/00-governance`。
 - 未知命令、未知参数与已删除命令一律 fail-closed（exit 2），不会静默忽略。
-- 仅保留 6 组命令：`version`、`lint`、`docpack`、`trace`、`stage-check`、`review`。
+- 仅保留 7 组命令：`version`、`lint`、`docpack`、`trace`、`stage-check`、`review`、`change impact`（变更影响自动计算辅助）。
 
 ## 2. version
 
@@ -44,7 +44,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
 ```
 
 - 参数：`--path <文件或目录>`（可重复或逗号分隔；省略时扫描全仓受管文档）、`--all`、`--openapi <yaml>`、`--junit <xml>`、`--repo-root <dir>`、`--json`。
-- 行为：只读；检查模板版本、H2 章节、表格列、占位符、编号唯一与一致性、AC 模糊词、可读性填充句、安全凭据扫描、需求侧技术泄漏、API/OpenAPI 契约匹配、DB 逻辑删除索引、TASK 切片一致性、定稿变更/归档链（`LINEAGE-ARCHIVE-TRACE`）、任务清单一致性（`TASKLIST-CONSISTENCY`）、CR 影响同步（`CR-IMPACT-SYNC`）与结构化引用方向（`TRACE-DIRECTION`）等。
+- 行为：只读；检查模板版本、H2 章节、表格列、占位符、编号唯一与一致性、AC 模糊词、可读性填充句、安全凭据扫描、需求侧技术泄漏、API/OpenAPI 契约匹配、DB 逻辑删除索引、TASK 切片一致性、定稿变更/归档链（`LINEAGE-ARCHIVE-TRACE`）、基线不可变（`BASELINE-IMMUTABLE`，Git 仓库中对比基线检测原地改写与归档原文一致性）、任务清单一致性（`TASKLIST-CONSISTENCY`）、CR 影响同步（`CR-IMPACT-SYNC`）与结构化引用方向（`TRACE-DIRECTION`）等。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`checkedCount`、`findings`（每项含 `rule_id`、`severity`、`file`、`line`、`message`）等。
 - 退出码：`0` 无 error；`1` 存在 error 级 finding；`2` 参数/环境错误（如 `GATE-ENV-NO-DOCS`）。
 - 常见 `rule_id`：
@@ -56,11 +56,11 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
   - 安全：`SEC-CRED-SCAN`、`SEC-MCP-ISOLATION`
   - 任务切片：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`
   - 定稿变更与清单：`LINEAGE-ARCHIVE-TRACE`（替代版本/归档/CR 来源/`change-map` 标注与新旧结构化定义覆盖）、`TASKLIST-CONSISTENCY`（`docs/tasks/task-list.md` 覆盖/状态/计数/双向索引，含大项目总览索引与明细分片聚合）
-  - 变更与方向：`CR-IMPACT-SYNC`（CR §2 `change-impact` 表覆盖所有引用变更文档的下游/同级依赖方，处置与变更来源/证据自洽；无变更文档的样例行 CR 不强制；Git 仓库中旧 CR 只约束其生效时已存在的依赖方，CR 之后/同提交新增的文档不追溯旧 CR 影响表，非 Git 环境按严格模式校验全部活动依赖方）、`TRACE-DIRECTION`（禁止下游/执行/记录文档成为上游依赖或任务切片：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX；其他类型仅校验显式上游声明字段与指定关系表，普通目录/对照/证据表格引用不误判）
+  - 变更与方向：`BASELINE-IMMUTABLE`（Git 基线对比工作区/分支 diff：已提交受管文档原地修改、删除/移走未原样归档或归档内容与基线不一致即阻断；仅 TASKLIST/矩阵活文档豁免）、`CR-IMPACT-SYNC`（CR 必须评估全部关联文档：`change impact --file <CR>` 自动计算实际变更文档与全部被引用关联文档/缺失行；`change-impact` 表覆盖所有关联文档，处置与变更来源/证据自洽；Git 基线实际 diff 与 `核对无需修改/不适用` 冲突即报错；旧 CR 不因后续替代版本继承变更来源被追溯重算；无变更文档的样例行 CR 不强制）、`TRACE-DIRECTION`（禁止下游/执行/记录文档成为上游依赖或任务切片：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX；其他类型仅校验显式上游声明字段与指定关系表，普通目录/对照/证据表格引用不误判）
   - 追溯：`TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - 追溯（续）：`TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
   - 阶段与审查：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-SCHEMA-INVALID`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`
-  - 规则全集与严重级别以 `contracts/rules.json` 为准（共 40 条）。
+  - 规则全集与严重级别以 `contracts/rules.json` 为准（共 41 条）。
 
 ## 4. docpack
 
@@ -100,13 +100,13 @@ node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root . --junit .sdlc/
 
 - 参数：`--repo-root <dir>`、`--path <文件或目录>`（限定检查范围）、`--junit <xml>`、`--json`。
   - `--junit <xml>`：校验 JUnit 良构、存在实际 testcase、全部通过、与 TC/AC 映射。
-- 行为：只从结构化字段、关系表、矩阵抽取追溯边，散文提及不产生合法追溯边；矩阵引用的特性/模块/事件必须真实存在；CR `目标文档` 编号可存在于活动文档或归档文档；同时执行目标范围内文档的 `LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC` 与 `TRACE-DIRECTION`（`trace --repo-root .` 会覆盖全仓活动文档）。
+- 行为：只从结构化字段、关系表、矩阵抽取追溯边，散文提及不产生合法追溯边；矩阵引用的特性/模块/事件必须真实存在；CR `目标文档` 编号可存在于活动文档或归档文档；同时执行目标范围内文档的 `LINEAGE-ARCHIVE-TRACE`、`BASELINE-IMMUTABLE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC` 与 `TRACE-DIRECTION`（`trace --repo-root .` 会覆盖全仓活动文档）。
 - 输出（`--json`）：与 `lint` 相同的 GateResult 结构（`ok`、`exitCode`、`checkedCount`、`findings`）。
 - 退出码：`0` 无 error；`1` 追溯缺口或 JUnit 证据无效；`2` 环境/参数错误。
 - 常见 `rule_id`：
   - `TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - `TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
-  - `LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC`、`TRACE-DIRECTION`
+  - `LINEAGE-ARCHIVE-TRACE`、`BASELINE-IMMUTABLE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC`、`TRACE-DIRECTION`
 
 ## 6. stage-check
 
@@ -134,9 +134,22 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`phase`、`phaseName`、`evidence`、`notChecked`、`findings` 等。
 - 退出码：`0` 阶段交付物齐全且无 error；`1` 缺失或存在阻断问题；`2` 参数/环境错误。
 - 常见 `rule_id`：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`。
-  - 另含 `REVIEW-SCHEMA-INVALID`、`TRACE-COVERAGE-JUNIT`、`TASKLIST-CONSISTENCY`、`LINEAGE-ARCHIVE-TRACE`、`CR-IMPACT-SYNC`、`TRACE-DIRECTION` 与对应文档的 `lint` 规则。
+  - 另含 `REVIEW-SCHEMA-INVALID`、`TRACE-COVERAGE-JUNIT`、`TASKLIST-CONSISTENCY`、`LINEAGE-ARCHIVE-TRACE`、`BASELINE-IMMUTABLE`、`CR-IMPACT-SYNC`、`TRACE-DIRECTION` 与对应文档的 `lint` 规则。
 
-## 7. review pack / review submit
+## 7. change impact（变更影响自动计算）
+
+用途：自动计算一个 CR 的实际变更文档与全部被引用关联文档，输出 `change-impact` 缺失评估行，简化 CR 影响分析但不替代语义判断。
+
+```powershell
+node docs/00-governance/scripts/sdlc-gate.cjs change impact --file docs/00-governance/changes/cr-20261223-001.md --json
+```
+
+- 算法：`targets` 为 CR `目标文档` 解析到的文档（仅参考信息，区分为活动/归档）；`changed` 取活动文档中 `变更来源` 含该 CR 且未被后续 CR 替代的文档（与 `CR-IMPACT-SYNC` 一致，期望处置=已同步/新增）；`related` 取结构化引用图中引用 `changed` 的所有活动下游/同级文档（CR/REVIEW 除外，跳过本 CR 之后新增或已被后续 CR 替代的文档，与门禁覆盖规则一致）；并与 CR §2 `change-impact` 表比对得到 `missing`（缺失行、无有效处置、依据占位、活文档更新误用或与基线实际 diff 冲突导致无效）。
+- 输出（`--json`）：`ok`、`exitCode`、`command`、`complete`（变更文档与全部关联文档是否均已有效登记）、`cr`、`cr_code`、`targets`、`changed`（含 `expected` 与 `disposition`）、`related`（含 `disposition` 当前有效处置或 `null`、`relatedTo` 引用来源）、`missing`（含 `kind: changed|related`）、`message`、`findings`。
+- 退出码：`0` 报告生成成功（`complete=false` 表示仍需补齐 `missing` 行）；`2` 未找到 CR 文档或参数错误。
+- 自动化定位：CR 仍必须评估全部关联文档；本命令负责发现遗漏，`CR-IMPACT-SYNC` 在 `lint`/`trace`/`stage-check` 中硬阻断缺失行、与 Git 基线实际 diff 冲突的 `核对无需修改/不适用` 以及违背 `变更来源` 的处置。
+
+## 8. review pack / review submit
 
 用途：支撑轻量自动独立 Critic：`review pack` 输出只读审查材料，`review submit` 校验并记录 Critic 结果。
 
@@ -170,7 +183,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs review submit --file docs/requirem
   - 阻断时结果仍会记录，修复后须重新 pack + Critic + submit；`2` 为目标/报告文件不存在或参数错误。
 - 不要求人工派发、签卡或签名；技能自动派生只读新上下文 Critic 并直接使用结果。
 
-## 8. 配套安装器（非 gate 子命令）
+## 9. 配套安装器（非 gate 子命令）
 
 ```powershell
 pwsh -NoProfile -File install.ps1 [-Target <技能目录>] [-Check] [-Force]
@@ -188,7 +201,7 @@ pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action init|check|up
 - `-Action upgrade`：更新 replace 文件与托管块（覆盖前备份到 `.sdlc-backup/<时间戳>/`）。
   - 保留 living 与 seed 本地内容；移除本地未改动的旧托管文件（备份后）；写 manifest；成功 exit 0，环境错误 exit 2。
 
-## 9. 已删除的旧命令
+## 10. 已删除的旧命令
 
 以下旧流程命令已全部删除，调用会返回 exit 2（未知子命令）：
 
@@ -199,7 +212,7 @@ pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action init|check|up
 - 例外/审计/度量：`exception`、`exception-payload`、`audit`、`metrics`、`rework`、`rework-baseline`、`reflow`、`converge`、`retry`
 - 其他旧门禁：`check`、`matrix`、`pre-release`、`check-diff`、`inventory`、`dependency-index`、`sync-standards`、`migrate`、`gate`
 
-## 10. 定稿变更、归档与 TASKLIST 约定
+## 11. 定稿变更、归档与 TASKLIST 约定
 
 - 基线：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；活文档仅 `docs/00-governance/traceability-matrix.md` 与 `docs/tasks/task-list.md` 可随进度更新。已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照：新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 时无需回写旧 PRD/MOD 清单，新文档以 frontmatter `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯（新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）。
 - 新增（不冲突）：只新建新文档/新编号，原文档不动。替代/修订（与既有范围、全局规则、模块归属或已实现行为冲突）：基于原文档新建新文件名（保留原编号段与 `code`、不覆盖原路径），原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`（归档目录被门禁跳过活动文档校验但保留原文），新文档 frontmatter 必须含 `version`（不同于原文档版本）、`原文档版本`、`变更来源`（至少 1 个存在活动 CR 编号）、`替代文档`（归档路径），并在变更记录章节放 `<!-- table:change-map -->` 变更标注表（列：`编号/对象`、`原归属版本`、`变更类型`、`原编号/对象`、`说明`）；`变更类型` ∈ 沿用/新增/修改/废止；新旧结构化定义（AC/FR/BR/GBR/IF/API_ITEM/DB 表名）均须覆盖，旧编号不得标新增。PRD、MOD、FEAT 同等适用。无结构化定义项的文档（UIUX/ADR/TASK 等）也须至少 1 行可读对象（章节/页面/模块等）并校验类型与非占位。`LINEAGE-ARCHIVE-TRACE` 校验上述全部约束。
