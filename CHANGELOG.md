@@ -4,7 +4,7 @@
 
 ## v4.1.0（2026-12-29）
 
-在保持模板 `v4.0`、22 类受管文档与既有模板 H2/必填表列不变的前提下，补齐执行期护栏、证据绑定、行为评测、任务上下文编译器、维护闭环与**证据可信度**；pack/kit 版本由 `4.0.0` 升至 `4.1.0`。规则总数 41 → 53（P0 43 / P1 10），CLI 命令 7 → 8 组（原命令与失败码语义兼容），无 `slice_focus` 的存量 TASK 保持全量切片兼容；`slice_focus: focused` 升级为任务范围驱动的 compact 语义投影（旧 focused 任务需 `docpack refresh`）。
+在保持模板 `v4.0`、22 类受管文档与既有模板 H2/必填表列不变的前提下，补齐执行期护栏、证据绑定、行为评测、任务上下文编译器、维护闭环与**证据可信度**；pack/kit 版本由 `4.0.0` 升至 `4.1.0`。规则总数 40 → 53（P0 43 / P1 10；`pack-v4.0.0` 标签实测 40 条，其后未发布增强批次至 46 条，本版证据可信度新增 7 条至 53 条），CLI 命令 6 → 8 组（新增 `change impact` 与 `report`，`review` 新增 `--files` 与 `--author-session`；原命令与失败码语义兼容），无 `slice_focus` 的存量 TASK 保持全量切片兼容；`slice_focus: focused` 升级为任务范围驱动的 compact 语义投影（旧 focused 任务需 `docpack refresh`）。
 
 ### 任务上下文编译器（compact focused context，根因修复）
 
@@ -24,6 +24,12 @@
 - 批量 Critic：`review pack --files <doc1,doc2,...>` 输出 `critic-report-bundle/v1`（`bundle_hash`、`targets[]`、`evidence_hashes` 模板）与共同维度/说明；`review submit --files <...> --report <bundle-report.json>` 校验 `bundle_hash`、各 `target_hash`、finding `target` 归属与 schema，按目标写入 `.sdlc/reviews/<hash16>.json`（保持单文档格式，附 `bundle_hash`/`bundle_size`/`bundle_targets`）；存在阻断 exit 1；复检仍用单文档 `--recheck`。单文档 `review --file` 流程保持可用。
 - G6 测试执行回填修复：`BASELINE-IMMUTABLE` 允许 TC 原地更新测试结果/证据与执行统计（`sdlc-test-execution` 契约），测试设计内容变更仍需 CR 替代版本；其它基线受管文档保护不变。修复 G6 无法回填 TC 结果（被基线冻结拦截）而 `TASKLIST-CONSISTENCY` 又要求 TC 结果为通过才能将 AC 标记测试通过的流程矛盾；新增基线测试与文档口径同步。
 
+### 基线不可变与变更影响计算（标签后增强，随 v4.1.0 发布）
+
+- 轻量 CR 流程与变更自动化（结果正确性优先）：新增规则 `BASELINE-IMMUTABLE`（P0/error，规则总数 41）：Git 仓库中按基线（默认 `origin/main`/`main`/`origin/master`/`master`，可用 `SDLC_BASE_REF` 覆盖）对比工作区/分支 diff，已提交受管基线文档原地修改（TASKLIST/矩阵活文档除外）阻断；基线文档删除/移走须原样归档到 `docs/.archive/YYYYMMDD/原相对路径` 且归档内容与基线一致。`CR-IMPACT-SYNC` 继续强制 CR 评估全部关联文档（引用变更文档的活动下游/同级依赖须逐项登记处置与依据），并新增 Git 基线实际 diff 校验：`处置=核对无需修改/不适用` 与目标文档实际修改冲突即报错；修复旧 CR 被后续替代版本追溯重算的问题（后续 CR 继承旧 `变更来源` 时旧 CR 历史行不再要求改写，旧 CR 保持历史快照）。新增命令 `change impact --file <CR> [--json]` 自动计算实际变更文档、全部被引用关联文档与 `change-impact` 缺失评估行，减少手工检索。CR 模板/技能同步简化：§2 必须评估全部关联文档但可用命令自动发现清单，§4 不再强制手工填写重复处置表，归档/替代/frontmatter/change-map/验证证据由门禁与独立 Critic 自动校验；补充存量缺 Critic 文档的只读补审流程（pass 仅留证、revise 走 CR 替代版本，禁止以补审为名原地改写基线）；相关 kit AGENTS/README/docs README、文档管理/协作规范、架构/CLI/快速上手/维护文档同步，`direction-impact` 测试新增基线/旧 CR/change impact 用例，`cli` 测试覆盖新命令与 fail-closed。
+
+（本小节内容由标签 `pack-v4.0.0` 之后的提交 `9aa4490` 引入，v4.0.0 段不再记录；`pack-v4.0.0` 标签实测不含 `BASELINE-IMMUTABLE` 与 `change impact`。）
+
 ### OpenCode 执行期护栏与 kit seed
 
 - kit 新增 `.opencode/plugins/sdlc-guard.js`（零第三方依赖；V2 `execute.before`/`create.before`/`evaluate` hooks + V1 `server()` 兜底）与 `.opencode/opencode.json` 权限 seed、`.sdlc/guard-policy.json` 扩展策略：阻断受保护路径、敏感文件读取、TASK §3 生成区篡改、active-task 越界写、`bugfix` 既有测试修改（仅允许计划 `new_test_files` 中尚不存在文件）与危险 shell；无 active-task 时仅执行全局护栏。
@@ -31,7 +37,7 @@
 
 ### 上下文经济与流程文案
 
-- 16 个 `SKILL.md` 改为按 `docs/standards/AGENTS.md` 映射只读适用规范与章节（缺失或未读适用章节即停），不强制整份读取；kit `AGENTS.md` 托管块压缩（保持 ≤6144B UTF-8 与 `version="4.0.0"`/`PROJECT:CUSTOM` 标记）。
+- 16 个 `SKILL.md` 改为按 `docs/standards/AGENTS.md` 映射只读适用规范与章节（缺失或未读适用章节即停），不强制整份读取；kit `AGENTS.md` 托管块压缩（保持 ≤6144B UTF-8 与 `PROJECT:CUSTOM` 标记；托管块版本标记随 pack 版本，当前 `version="4.1.0"`）。
 - TASK/DELIVERY/INCIDENT/RELEASE 模板仅补充章节内指引（不改 H2 与必填表列）：plan-first、证据/偏差登记、改进项承接 CR/FEAT/BUG/规范条款/TC/评测用例、发布回滚演练字段。
 - 新增/同步口径：CR 小修复快车道（不跳过失败复现测试、diff 评审、门禁、`BASELINE-IMMUTABLE` 与 Critic）、ops 扫描/triage、需求意向模板与外部工单 source of truth、发布回滚演练、`report` 只读观测；TASK/DELIVERY/... 模板版本约束不变。
 
@@ -50,7 +56,7 @@
 
 ### 证据可信度、CI 门禁与发布治理（4.1.0）
 
-- 证据可信度加固（规则 46 → 53，新增 7 条）：`REVIEW-SESSION-MISSING`、`REVIEW-SESSION-NOT-ISOLATED`、`REVIEW-STANDARDS-EVIDENCE-INVALID`、`REVIEW-VERIFICATION-RUNS-MISSING`、`REVIEW-MANUAL-MISSING`、`REVIEW-RECORD-TAMPERED`（均 P0）与 `EVIDENCE-JUNIT-META`（P1）。`review submit` 在 schema 校验后执行完整性校验，失败即 exit 1 且**不写审查记录**；`review pack` 输出 `review_policy` 快照与完整性字段模板/指令。
+- 证据可信度加固（规则 46 → 53，新增 7 条；相对 `pack-v4.0.0` 标签为 40 → 53）：`REVIEW-SESSION-MISSING`、`REVIEW-SESSION-NOT-ISOLATED`、`REVIEW-STANDARDS-EVIDENCE-INVALID`、`REVIEW-VERIFICATION-RUNS-MISSING`、`REVIEW-MANUAL-MISSING`、`REVIEW-RECORD-TAMPERED`（均 P0）与 `EVIDENCE-JUNIT-META`（P1）。`review submit` 在 schema 校验后执行完整性校验，失败即 exit 1 且**不写审查记录**；`review pack` 输出 `review_policy` 快照与完整性字段模板/指令。
 - 项目策略 `.sdlc/review-policy.json`（kit seed，升级不覆盖）：默认 `sessionIsolation=enforce`、`requireStandardsEvidence=true`、`requireVerificationRuns=true`、`requireManualReview=false`、`junitMetadata=advisory`（Node 内置 junit reporter 输出不含 `timestamp`/`property`，故默认不阻断）；字段级 fail-safe 回退并累积 `warnings`；作者会话来自 `--author-session` 或 `SDLC_AUTHOR_SESSION`。
 - 规范条款引用真实性校验：`standards_checked[].standard` 必须是仓库内真实文件、`clause` 去空白后必须可在该文件内命中，`verdict` ∈ `compliant`/`deviation`/`not-applicable`，`evidence` 非空。
 - 抽样复跑与人工复核：DELIVERY 报告必须含 `verification_runs[]` 且 `exit_code === 0`；策略要求时需 `manual_review`。
@@ -61,7 +67,7 @@
 - CI 门禁补齐：kit `.github/workflows/sdlc-gate.yml` 与 `adapters/ci/gitlab-sdlc-gate.example.yml` 增加 G0 步骤、`SDLC_BASE_REF`（PR/MR 基线）与 DELIVERY 变更解析任务包后执行 `stage-check --phase G5 --task <TASK>`。
 - 生成文案修复：16 个 `SKILL.md` 命令块改为 PowerShell 7 兼容（`pwsh` 代码块 + `node $GATE ...`）；前置条件区分「无上游/需澄清/需门禁」，消除与 grilling/install/TDD 自相矛盾的前置文案；无受管交付物的技能不再注入 `review pack/submit`。
 - 发布治理：pack/kit 升至 `4.1.0`（模板仍 `v4.0`），`contracts/docs/section-specs.json`、`contracts/workflow/phases.json`、`contracts/review/review.json`、`contracts/rules.json`、`tools/gate/package.json` 与 lockfile 版本同步；CHANGELOG 由「未发布」转为正式 `v4.1.0`；恢复试点证据入仓（`docs/plans/` 原始记录 + `docs/user-guide/pilot-evidence-archive.md`），新增 `docs/user-guide/adoption-boundaries.md`、`docs/migration/v3-to-v4.md`、`docs/migration/v4.0-to-v4.1.md` 并解除对应文档禁令。
-- 兼容：模板、22 类受管文档、阶段产出、既有规则语义、8 组命令与退出码语义不变；审查记录为加法字段。**存量审查记录在默认策略下会因缺会话/规范/复跑证据被 `stage-check` 拦截**，过渡办法见 `docs/migration/v4.0-to-v4.1.md`。
+- 兼容：模板、22 类受管文档、阶段产出与既有规则语义不变；原 6 组命令与退出码语义兼容（`change impact` 与 `report` 为新增命令，当前共 8 组）；审查记录为加法字段。**存量审查记录在默认策略下会因缺会话/规范/复跑证据被 `stage-check` 拦截**，过渡办法见 `docs/migration/v4.0-to-v4.1.md`。
 - 验证：`npx tsc --noEmit` exit 0；`node --test --test-concurrency=1 test/*.test.mjs` 157/157 通过（新增 `tools/gate/test/integrity.test.mjs` 9 项）；`node examples/0to1-demo/run-demo.mjs` 26 项断言通过；`node evals/run-evals.mjs --self-test` 23/23；`node scripts/verify-all.mjs --full` 12/12 通过。
 
 ## v4.0.0（2026-12-28）
@@ -74,13 +80,12 @@
 - CLI 仅保留 `version`、`lint`、`docpack`、`trace`、`stage-check`、`review pack|submit` 6 组命令；其余流程化命令删除后返回 exit 2 `GATE-ARGS-UNKNOWN`。
 - 删除向下兼容能力与旧版迁移工具：旧参数别名、旧配置模板、旧包装脚本与迁移文档不再保留；`--version`/`-V` 仅作为 `version` 的普通别名。
 - 版本升级为 `4.0.0` / `templateVersion: v4.0`；保留 22 类文档模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）与 G0–G8 阶段产出，模板与技能清除流程字段。
+- 标签对齐说明：`pack-v4.0.0`（`70df73d`）实测规则 40 条、命令 6 组（`version`/`lint`/`docpack`/`trace`/`stage-check`/`review`）；本节不再记录标签之后引入的 `BASELINE-IMMUTABLE` 与 `change impact`（由提交 `9aa4490` 引入，已移至 v4.1.0「基线不可变与变更影响计算」小节）；本节其余条目与「验证结果」按 v4.1.0 发布时状态记录（如 64KB 软预算、bundle 体积），升级基线以标签实测为准。
 
 ### 修复与加固
 
 - TASK 切片聚焦与任务清单调度优化（质量与精简平衡）：新 TASK 模板默认 frontmatter `slice_focus: focused`（存量任务无此字段保持原全量切片，避免破坏既有已提交基线），设置后 `docpack build|refresh|verify` 按任务范围（`所属特性`/`所属模块`、AC/FR、任务正文中的页面编号/接口 ID 或路径/operationId/接口项、表名与模块表清单）自动聚焦裁剪 UIUX/API/DB 中与任务无关的页面、接口、数据结构和表（保留通用规则、任务关联内容与跨模块约束，不再把整份上游大节全量复制到每个任务包）；生成区明确标注聚焦切片，输出 `generatedBytes`/`generatedKB`/`totalBytes`/`totalKB`/`sizeWarning`（生成区超过软预算时提示收窄需读章节或拆分任务；软预算当前为 64KB）；补充集成测试覆盖 UIUX/API/DB 聚焦裁剪与相关上下文保留。
 - 任务清单与任务包同目录并可调度 Agent：TASKLIST 模板重构为 7 节（新增 `2. 任务执行顺序与并行调度` 含 `task-order` 表：`执行顺序|任务包|依赖任务|可并行任务|调度说明`，同执行顺序可并行、依赖取自 TASK frontmatter `blocked_by`、任务包列支持相对同目录文件链接、调度说明供开发人员调度 Agent），原进度/AC 清单/任务索引顺延为 §3/§4/§5；`TASKLIST-CONSISTENCY` 新增同目录校验（明细清单须与任务包同目录，跨目录报错；多任务目录根总览 + 各目录明细分片）、task-order 覆盖/幽灵/重复/依赖与 blocked_by 一致性/可并行集合/执行顺序连续与依赖先后/调度说明非占位校验；总览根要求 `task-order`/`task-progress`/`task-checklist`/`task-index` 四张明细表为空并将 `task-list-index` 放在 §3；同步 `contracts/docs/types.json`、`section-specs.json`、templates/SKILL、kit `AGENTS.md`/`README.md`/`docs/README.md`、文档管理/需求设计规范、架构/CLI/快速上手/维护文档与测试夹具；新增同目录正负例与 task-order 负例测试。
-
-- 轻量 CR 流程与变更自动化（结果正确性优先）：新增规则 `BASELINE-IMMUTABLE`（P0/error，规则总数 41）：Git 仓库中按基线（默认 `origin/main`/`main`/`origin/master`/`master`，可用 `SDLC_BASE_REF` 覆盖）对比工作区/分支 diff，已提交受管基线文档原地修改（TASKLIST/矩阵活文档除外）阻断；基线文档删除/移走须原样归档到 `docs/.archive/YYYYMMDD/原相对路径` 且归档内容与基线一致。`CR-IMPACT-SYNC` 继续强制 CR 评估全部关联文档（引用变更文档的活动下游/同级依赖须逐项登记处置与依据），并新增 Git 基线实际 diff 校验：`处置=核对无需修改/不适用` 与目标文档实际修改冲突即报错；修复旧 CR 被后续替代版本追溯重算的问题（后续 CR 继承旧 `变更来源` 时旧 CR 历史行不再要求改写，旧 CR 保持历史快照）。新增命令 `change impact --file <CR> [--json]` 自动计算实际变更文档、全部被引用关联文档与 `change-impact` 缺失评估行，减少手工检索。CR 模板/技能同步简化：§2 必须评估全部关联文档但可用命令自动发现清单，§4 不再强制手工填写重复处置表，归档/替代/frontmatter/change-map/验证证据由门禁与独立 Critic 自动校验；补充存量缺 Critic 文档的只读补审流程（pass 仅留证、revise 走 CR 替代版本，禁止以补审为名原地改写基线）；相关 kit AGENTS/README/docs README、文档管理/协作规范、架构/CLI/快速上手/维护文档同步，`direction-impact` 测试新增基线/旧 CR/change impact 用例，`cli` 测试覆盖新命令与 fail-closed。
 
 - 上游缺口处理与阶段 Critic 覆盖（封堵 UIUX 越权改 API / 仅审查 UIUX 的缺口）：`sdlc-to-requirements`、`sdlc-to-tech-design`、`sdlc-to-api`、`sdlc-to-database`、`sdlc-to-uiux`、`sdlc-to-tasks`、`sdlc-to-testing`、`sdlc-implement`、`sdlc-test-execution`、`sdlc-to-release`、`sdlc-to-operations`、`sdlc-change-request`、`sdlc-governance` 的生成 `SKILL.md` 新增「上游缺口处理」硬约束：必须先按 `sdlc-change-request` 发起 CR，由对应领域技能（requirements/tech-design/api/database/uiux）修订上游并过其门禁与独立 Critic 后再同步本层，禁止在下游 skill 内直接改上游或代写上游；`sdlc-change-request` 明确 CR 与被修订交付物均需独立 Critic 通过记录；`stage-check` G1–G8 按阶段核对本阶段交付物（G1 PRD/MOD/FEAT；G2 TD/ADR/API/DB/UIUX；G3 TP/TC/TASK；G4 TASK；G5 DELIVERY；G6 TR/BUG；G7 RELEASE/ITER/RUNBOOK/SECURITY；G8 REVIEW/INCIDENT/CR；TASKLIST 活文档除外）的 `.sdlc/reviews` 通过记录，缺失 `STAGE-CHECK-GATE`、过期 `REVIEW-RESULT-STALE`、阻断 `REVIEW-BLOCKING-FINDINGS` 均阻断；kit `AGENTS.md`/`README.md`、架构/维护/快速上手/CLI 文档与文档管理/协作规范同步；`SKILL.md` 体积上限由 6144B 调整为 8192B 以容纳缺口约束；`stage-e2e` 新增 G1–G8 Critic 覆盖负例与 TASKLIST 豁免断言，夹具预置各类型交付物通过记录；`contracts/review/review.json` 与技能/AGENTS 明确初始、复检、级联每轮 Critic 都必须新建只读子会话，不得复用上一轮上下文。
 - 分阶段规范加载（D-J5）：`tools/codegen/lib/skills-md.mjs` 为 16 个 `SKILL.md` 统一生成「必读规范」硬约束（`docs/standards/<名>-standard.md`，先实际读取，缺失或未读即停）：implement/TDD 必读 `java-backend-coding`、`frontend-coding`、`secure-development`、`testing`，需求/设计/测试/任务/CR/发布/运维/治理各列对应规范；DELIVERY 逐章自检须含适用编码/安全规范强制条款核对及偏差/遗留；`contracts/review/review.json` 指令要求独立 Critic 实际读取适用规范、引用条款核对且未核对不得 pass；kit `AGENTS.md` 同步规范加载与自检口径；`source-health.test.mjs` 校验每个技能的必读规范声明、规范文件存在性与 review 契约要求。

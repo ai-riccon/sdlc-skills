@@ -4,7 +4,7 @@
 
 ## 1. 定位（先明确它是什么、不是什么）
 
-- **是什么**：文档契约（22 类受管文档）+ 结果正确性门禁（`lint` / `trace` / `stage-check` / `review` / `report`，共 53 条规则）+ 16 个 `sdlc-*` 技能 + G0–G8 阶段产出约束。
+- **是什么**：文档契约（22 类受管文档）+ 结果正确性门禁（`version` / `lint` / `docpack` / `trace` / `stage-check` / `review` / `change impact` / `report` 共 8 组命令，53 条规则）+ 16 个 `sdlc-*` 技能 + G0–G8 阶段产出约束。
 - **不是什么**：不是流程合规系统。v4 已移除角色、签批、审批卡、流程状态机与审计锚点；门禁不校验"谁批准了""谁负责"，只校验交付物内容、编号与引用一致、AC 可测、追溯完整、证据存在且未过期。
 
 ## 2. 适用边界
@@ -23,7 +23,7 @@
 
 1. **kit 安装与 G0 通过**：`pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action init -ProjectRoot <项目根>`，随后 `stage-check --phase G0` 必须 exit 0（含 kit 漂移校验）。
 2. **审查策略显式确认**：项目 `.sdlc/review-policy.json`（kit seed，升级不覆盖）默认 `sessionIsolation=enforce`、`requireStandardsEvidence=true`、`requireVerificationRuns=true`、`requireManualReview=false`、`junitMetadata=advisory`。存量项目若暂不具备条件，可临时改为 `off`/`false`，`report` 会如实统计证据缺失覆盖率。
-3. **Critic 会话隔离**：作者会话通过 `review submit --author-session <id>` 或环境变量 `SDLC_AUTHOR_SESSION` 传入；Critic 必须使用不同会话，否则 `REVIEW-SESSION-NOT-ISOLATED` 阻断。
+3. **Critic 会话隔离**：作者会话通过 `review submit --author-session <id>` 或环境变量 `SDLC_AUTHOR_SESSION` 传入（`review pack` 亦可传，用于在材料中标注 `author_session` 并生成隔离指令，不校验）；Critic 必须使用不同会话，否则 `REVIEW-SESSION-NOT-ISOLATED` 阻断。
 4. **规范条款引用可核对**：Critic 报告 `standards_checked[]` 的 `standard` 必须是仓库内真实文件、`clause` 必须在该文件内可命中，否则 `REVIEW-STANDARDS-EVIDENCE-INVALID` 阻断。
 5. **DELIVERY 抽样复跑**：`verification_runs[]` 必填且 `exit_code` 必须为 0，否则 `REVIEW-VERIFICATION-RUNS-MISSING` 阻断。
 6. **JUnit 执行元数据**：Node 内置 `--test-reporter=junit` 输出不含 `timestamp`/`property`，因此 `junitMetadata` 默认 `advisory`；若 CI 能注入 `testsuite/@timestamp` 或 `<property name="sdlc.executed_at">` 与 `sdlc.ci_run_url`，可改为 `required` 强制。

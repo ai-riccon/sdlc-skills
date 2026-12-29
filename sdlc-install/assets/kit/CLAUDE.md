@@ -9,6 +9,7 @@
 - 架构边界：按项目填写模块/服务/部署单元、关键目录、依赖与外部服务入口。
 - 领域约定：按项目填写编码、接口、数据库、前端、测试与运维的关键约定索引（指向 `docs/standards/` 对应章节）。
 - 计划与证据：任务计划 `.sdlc/plans/`（task-plan/v1）、活动任务 `.sdlc/active-task.json`、证据 `.sdlc/evidence/`、审查记录 `.sdlc/reviews/`。
+- 审查策略与证据可信度：`.sdlc/review-policy.json`（seed，默认 `sessionIsolation=enforce`）；`review submit` 须带 `--author-session <id>`（或 `SDLC_AUTHOR_SESSION`），Critic 报告须含 `critic_session`、`standards_checked[]` 与 DELIVERY 的 `verification_runs[]`，字段级说明见 `REVIEW.md`「证据可信度字段（v4.1）」。
 
 ## 2. 常用命令
 

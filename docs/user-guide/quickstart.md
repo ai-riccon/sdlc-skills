@@ -1,4 +1,4 @@
-# 快速开始（v4.0）
+# 快速开始（v4.1.0）
 
 > 读完能做什么：装好技能包与项目 kit，触发 `sdlc-*` 技能从 0 走到交付，并理解门禁与自动独立 Critic 的用法。
 
@@ -22,7 +22,7 @@ Pop-Location
 ```
 
 - `install-kit.ps1` 支持 `-Action init|check|upgrade`、`-BackupConflicts` 与 `-Json`。
-- init 同时带入 seed：OpenCode guard 插件与权限规则（`.opencode/plugins/sdlc-guard.js`、`.opencode/opencode.json`）、`.sdlc/guard-policy.json`、计划/维护 seed（`docs/00-governance/plans/`、`docs/00-governance/seed/`）、`CLAUDE.md`、`REVIEW.md` 与 CI seed（kit 内 `sdlc-install/assets/kit/.github/workflows/sdlc-gate.yml`、GitLab 示例 `adapters/ci/gitlab-sdlc-gate.example.yml`）；seed 首次安装后归项目所有，升级保留本地并补齐缺失文件，已有 `.opencode/opencode.json` 不覆盖（需人工合并权限规则）。
+- init 同时带入 seed：OpenCode guard 插件与权限规则（`.opencode/plugins/sdlc-guard.js`、`.opencode/opencode.json`）、`.sdlc/guard-policy.json`、审查策略 seed（`.sdlc/review-policy.json`）、计划/维护 seed（`docs/00-governance/plans/`、`docs/00-governance/seed/`）、`CLAUDE.md`、`REVIEW.md` 与 CI seed（kit 内 `sdlc-install/assets/kit/.github/workflows/sdlc-gate.yml`、GitLab 示例 `adapters/ci/gitlab-sdlc-gate.example.yml`）；seed 首次安装后归项目所有，升级保留本地并补齐缺失文件，已有 `.opencode/opencode.json` 不覆盖（需人工合并权限规则）。
 - 详细语义与退出码见 [cli-reference.md](cli-reference.md) §10。
 - 不需要创建人员名单、角色、公钥、审计锚点或引擎配置文件；`.sdlc/constitution.yaml` 是唯一项目级基线。
 - 不同 Agent 工具的接入见 [adapters/README.md](../../adapters/README.md)；执行期 guard 以 OpenCode 为首选接入，接入与实测步骤见 [adapters/opencode/README.md](../../adapters/opencode/README.md)；接入层只影响技能发现与护栏，不改变工作流。
@@ -80,11 +80,18 @@ Pop-Location
 
 自动独立 Critic 流程（技能内自动完成，人类无需派发或签名）：
 
-1. 技能先运行适用机器门禁至零 error，再调用 `review pack --file <文档>` 生成只读审查材料（当前快照与检查项；DELIVERY 另含 `delivery_evidence` 与 `evidence_hash`）。
+1. 技能先运行适用机器门禁至零 error，再调用 `review pack --file <文档>` 生成只读审查材料（当前快照与检查项；DELIVERY 另含 `delivery_evidence` 与 `evidence_hash`；v4.1 起材料含 `review_policy` 快照与完整性字段模板/指令，建议同时传 `--author-session <作者会话>` 或设置 `SDLC_AUTHOR_SESSION`）。
 2. 技能派生只读、全新上下文的 Critic 子会话，只审查结果正确性（内容、一致性、可测性、可追溯、安全、测试证据、代码缺陷）；首轮须一次列全全部阻断 findings；变更集可批量 `review pack --files <doc1,doc2,...>`（`critic-report-bundle/v1`、`bundle_hash`、`targets[]`）。
-3. Critic 输出 `critic-report.json`（含 target/target_hash/verdict/findings；DELIVERY 另含 `evidence_hash`）；技能调用 `review submit` 校验并记录（含当前周期 `attempts` 历史、`provenance`；批量用 `review submit --files ... --report <bundle-report.json>` 逐文档写入）。
+3. Critic 输出 `critic-report.json`（含 target/target_hash/verdict/findings；DELIVERY 另含 `evidence_hash`；v4.1 起另须含 `critic_session`、`standards_checked[]` 与 DELIVERY 的 `verification_runs[]`）；技能调用 `review submit --author-session <作者会话>`（或环境变量 `SDLC_AUTHOR_SESSION`）校验并记录（含当前周期 `attempts` 历史、`provenance`；批量用 `review submit --files ... --report <bundle-report.json>` 逐文档写入）；证据可信度校验失败即 exit 1 且不写审查记录。
 4. 阻断级 findings 全部修复并重跑门禁后，用 `review pack --file <文档> --recheck` 取上一轮阻断 findings 复检；每审查周期默认 1 轮全量 + 至多 1 次阻断复检，修复引入新阻断可级联 1 次（单周期≤3 次）；无效提交不计数，通过/新版本/CR 重置周期；超限仍阻断须停止并如实上报，不得写通过。未实际执行的检查不得写为通过。
 5. 修改已审查文档会改变 `target_hash`，修改代码/JUnit/计划会改变 G5 `evidence_hash`，均使旧记录失效：须重新 `review pack` + Critic + `review submit`；`stage-check` G1–G8 会按阶段核对本阶段交付物的 `.sdlc/reviews` 通过记录（缺失/过期/阻断即阻断，TASKLIST 活文档除外），G5 另校验证据哈希、写域与计划一致性。
+
+证据可信度（v4.1）：
+
+- 策略文件 `.sdlc/review-policy.json`（kit seed，升级不覆盖）默认 `sessionIsolation=enforce`、`requireStandardsEvidence=true`、`requireVerificationRuns=true`、`requireManualReview=false`、`junitMetadata=advisory`；字段非法时回退默认并继续强制（fail-safe）。
+- 作者会话来自 `--author-session <id>` 或环境变量 `SDLC_AUTHOR_SESSION`；报告须由独立只读 Critic 子会话产出并填写 `critic_session`（`isolated: true` 且与作者会话不同），`standards_checked[]` 须引用仓库内真实规范文件与可命中条款，DELIVERY 须含 `exit_code=0` 的 `verification_runs[]`；字段由 Critic 如实填写，不得由作者代填。
+- 相关规则：`REVIEW-SESSION-MISSING`、`REVIEW-SESSION-NOT-ISOLATED`、`REVIEW-STANDARDS-EVIDENCE-INVALID`、`REVIEW-VERIFICATION-RUNS-MISSING`、`REVIEW-MANUAL-MISSING`、`REVIEW-RECORD-TAMPERED`（P0）与 `EVIDENCE-JUNIT-META`（P1）。
+- 字段级说明与存量项目过渡办法见 [review-reference.md](review-reference.md) §2 与 [v4.0 → v4.1 升级说明](../migration/v4.0-to-v4.1.md)。
 
 完整命令参数、退出码与常见 `rule_id` 见 [cli-reference.md](cli-reference.md)。
 
@@ -93,5 +100,6 @@ Pop-Location
 - 安装 kit 报 replace 冲突（exit 2）：确认后加 `-BackupConflicts` 重新执行，旧文件备份到 `.sdlc-backup/`。
 - 升级 kit：先 `pwsh -NoProfile -File install.ps1 -Force` 更新技能包，再 `install-kit.ps1 -Action upgrade -ProjectRoot <项目>`；升级保留项目活文档 `docs/00-governance/traceability-matrix.md`（含 `traceability/` 分片）、任务清单 `task-list.md`（含根总览与各目录明细分片）、`docs/.archive/` 与已有 seed（含 `CLAUDE.md`/`REVIEW.md`/`.opencode/opencode.json`），并补齐新版缺失的 seed 文件；若旧版已有 `.opencode/opencode.json`，需按 [adapters/opencode/README.md](../../adapters/opencode/README.md) 人工合并权限规则。
 - 旧 G5 审查记录缺 `evidence_hash`：`stage-check --phase G5 --task <TASK>` 会报 `G5-EVIDENCE-STALE`，须补齐 `.sdlc/plans/<TASK>.json` 并重新 `review pack --file <DELIVERY>` → 独立 Critic → `review submit`；无 `slice_focus` 的存量 TASK 保持全量切片兼容，`slice_focus: focused` 已升级为 compact 语义投影，旧 focused 任务须补 `covers_ac` 并 `docpack refresh`（`TASK-CONTEXT-INCOMPLETE` 清零）；单文档 `review --file` 流程保持可用。
+- 存量审查记录缺 `critic_session` / `standards_checked` / `verification_runs`（含 4.0 时期记录）：默认策略下 `stage-check` 会以 `REVIEW-SESSION-MISSING` / `REVIEW-SESSION-NOT-ISOLATED` / `REVIEW-STANDARDS-EVIDENCE-INVALID` / `REVIEW-VERIFICATION-RUNS-MISSING` 阻断；处理办法为补证据重审（重新 `review pack` → 独立 Critic → `review submit --author-session <id>`）或临时把 `.sdlc/review-policy.json` 的 `sessionIsolation` 设为 `off`、`requireStandardsEvidence` / `requireVerificationRuns` 设为 `false`（`report` 的 integrity 段会如实统计缺失覆盖率），详见 [v4.0 → v4.1 升级说明](../migration/v4.0-to-v4.1.md)。
 - 定稿文档需变更：触发 `sdlc-change-request`，按新增（不冲突）或替代版本（新文件名+归档原文档到 `docs/.archive/YYYYMMDD/原相对路径`+`change-map` 变更标注表）处理；CR 写完先运行 `change impact --file <CR> --json` 自动列出全部关联文档与缺失评估行，补齐 `change-impact` 后重跑受影响阶段与 `LINEAGE-ARCHIVE-TRACE`/`BASELINE-IMMUTABLE`/`CR-IMPACT-SYNC`/`TASKLIST-CONSISTENCY`/独立 Critic。
 - 需要理解内部结构或扩展规则/模板/技能/evals：见 [architecture.md](../architecture.md) 与 [maintainers.md](../maintainers.md)。

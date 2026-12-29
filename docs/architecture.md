@@ -1,4 +1,4 @@
-# 架构与扩展指南（v4.0）
+# 架构与扩展指南（v4.1.0）
 
 > 读完能做什么：理解 v4 的单一事实源、门禁、技能与自动独立 Critic 如何协作，并知道如何新增文档类型、规则、技能与模板。
 
@@ -58,7 +58,7 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► plan (.sdlc/plans/<TASK
 | 模块 | 命令 | 职责 |
 |---|---|---|
 | 版本 | `version [--json]` | 输出 pack / kit / 模板版本 |
-| 内容规则 | `lint` | 模板结构、编号唯一、占位零容忍、AC 可测、需求分层、API/DB 契约、安全扫描、上游新鲜度；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/`change-map` 标注，`BASELINE-IMMUTABLE` 按 Git 基线 diff 校验已提交基线文档原地改写（仅 TASKLIST/矩阵活文档与 TC 执行结果/证据回填豁免）与归档原文一致性，`TASKLIST-CONSISTENCY` 校验 `task-list.md`（同目录；含 task-order 顺序/并行/依赖、状态/计数/双向索引与总览+明细分片，拒绝同序任务 `write_scope`/`doc_scope` 重叠）；`CR-IMPACT-SYNC` 校验 CR 全部关联文档影响评估覆盖、显式声明行与 Git 基线实际 diff 自洽（不追溯旧 CR 的后续替代版本）；`TRACE-DIRECTION` 校验结构化引用方向（TASK §2 仅允许上游需求/设计文档，禁止下游/执行/记录文档作上游依赖）；规则共 46 条 |
+| 内容规则 | `lint` | 模板结构、编号唯一、占位零容忍、AC 可测、需求分层、API/DB 契约、安全扫描、上游新鲜度；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/`change-map` 标注，`BASELINE-IMMUTABLE` 按 Git 基线 diff 校验已提交基线文档原地改写（仅 TASKLIST/矩阵活文档与 TC 执行结果/证据回填豁免）与归档原文一致性，`TASKLIST-CONSISTENCY` 校验 `task-list.md`（同目录；含 task-order 顺序/并行/依赖、状态/计数/双向索引与总览+明细分片，拒绝同序任务 `write_scope`/`doc_scope` 重叠）；`CR-IMPACT-SYNC` 校验 CR 全部关联文档影响评估覆盖、显式声明行与 Git 基线实际 diff 自洽（不追溯旧 CR 的后续替代版本）；`TRACE-DIRECTION` 校验结构化引用方向（TASK §2 仅允许上游需求/设计文档，禁止下游/执行/记录文档作上游依赖）；规则共 53 条 |
 | 切片 | `docpack build\|refresh\|verify` | TASK §2 引用与 §3 生成区一致性；`slice_focus: focused`（新模板默认，frontmatter `covers_ac`）按任务范围对 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 做语义投影（仅实现必需内容、去重去噪、紧凑标记 + 头部来源清单，输出 `contextCoverage`/`contextBytesBySource`），软预算 64KB（>64KB `sizeWarning` 提示收窄/拆分），`TASK-CONTEXT-INCOMPLETE` 校验覆盖；无 `slice_focus` 存量保持全量兼容，旧 focused 需 refresh；活动文档未命中时回退归档原路径（旧 TASK 解析归档旧版本切片） |
 | 追溯 | `trace` | 矩阵、覆盖检查、引用有效性（CR 目标文档允许活动或归档编号）与 JUnit 证据；同时暴露 `LINEAGE-ARCHIVE-TRACE`、`BASELINE-IMMUTABLE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC` 与 `TRACE-DIRECTION` |
 | 变更辅助 | `change impact --file <CR>` | 自动计算 CR 目标文档、实际变更文档、引用变更文档的全部活动下游/同级关联文档与 `change-impact` 缺失评估行，输出待评估清单；减少手工检索，不替代语义判断 |
@@ -146,7 +146,7 @@ v4 彻底删除（不留可选开关）：
   - `governance-seeds` 配置模板（成员/执行器/引擎配置）、7 个旧 `.ps1` 包装脚本、`sdlc-context.cjs`。
   - 旧 CLI 命令：`approve`、`review-card*`、`review-self`、`review-prepare`、`context`、`exec` 等。
   - 其余已删除命令清单见 `docs/user-guide/cli-reference.md` §11。
-- 仅检查流程合规的规则与流程字段已从 `contracts/` 与模板中移除；v4.0.0 破坏性变更与 v4.1.0 证据可信度加固记录见 [CHANGELOG.md](../CHANGELOG.md)。
+- 流程合规类规则与流程字段已从 `contracts/` 与模板中移除；v4.1 证据可信度与可见化机制（策略、记录哈希链、基线降级、G0 kit 漂移）见 [maintainers.md](maintainers.md) §4.6，变更记录见 [CHANGELOG.md](../CHANGELOG.md)。
 
 ## 8. 扩展指南
 
@@ -161,7 +161,7 @@ v4 彻底删除（不留可选开关）：
 
 ### 8.2 新增/修改规则
 
-1. 在 `tools/gate/src/rules/*.ts` 或 `tools/gate/src/evidence.ts`/`stage.ts` 实现或修改规则逻辑（如 `lineage.ts`、`tasklist.ts`、`cr-impact.ts`、`direction.ts`、`evidence.ts` 的 G5 证据/计划/写域校验、`report.ts` 观测、docpack 的 `TASK-CONTEXT-INCOMPLETE` 覆盖校验），并在 `contracts/rules.json` 登记规则 ID、严重级别、说明（当前 46 条）。
+1. 在 `tools/gate/src/rules/*.ts` 或 `tools/gate/src/evidence.ts`/`stage.ts` 实现或修改规则逻辑（如 `lineage.ts`、`tasklist.ts`、`cr-impact.ts`、`direction.ts`、`evidence.ts` 的 G5 证据/计划/写域校验、`report.ts` 观测、docpack 的 `TASK-CONTEXT-INCOMPLETE` 覆盖校验），并在 `contracts/rules.json` 登记规则 ID、严重级别、说明（当前 53 条：P0 43 / P1 10）。
    - `scripts/check-rule-registry.mjs` 校验规则注册与引擎发射一致。
 2. 补充行为测试（正例不误报、反例命中目标 `rule_id`）；上下文投影/覆盖规则变更须同步模板/技能/CLI 文档与覆盖测试；避免恢复仅检查流程合规的规则。
 3. 重新构建：`node tools/gate/scripts/build.mjs`（同步更新 kit 内 `sdlc-gate.cjs`）。

@@ -27,9 +27,10 @@
 | `docs/README.md` | 文档地图与索引 | 本文件 |
 | `docs/user-guide/quickstart.md` | 操作指南 | `docs/user-guide/cli-reference.md` |
 | `docs/user-guide/cli-reference.md` | 命令参考 | `tools/gate/src/cli.ts` |
-| `docs/user-guide/review-reference.md` | review pack/submit 展开参考（Schema、记录、预算、证据可信度） | `tools/gate/src/review.ts` 与 `contracts/review/review.json` |
+| `docs/user-guide/review-reference.md` | review pack/submit 展开参考（Schema、记录、预算、证据可信度） | `tools/gate/src/review.ts`、`tools/gate/src/review-policy.ts` 与 `contracts/review/review.json` |
 | `docs/user-guide/adoption-boundaries.md` | 适用边界、推广前置条件与主要风险 | 本文件与 [pilot-evidence-archive.md](user-guide/pilot-evidence-archive.md) |
 | `docs/user-guide/pilot-evidence-archive.md` | 真实试点证据归档与结论边界 | `docs/plans/2026-12-29-pilot-log.md` 等原始记录 |
+| `docs/plans/` | 过程记录（2026-12-29 真实试点原始记录：brief / protocol / log / GOALS；非活动文档，不参与 `check-docs`，不随版本更新） | 各文件自身（历史快照） |
 | `docs/migration/v3-to-v4.md` | v3 → v4 不兼容升级说明 | [CHANGELOG.md](../CHANGELOG.md) |
 | `docs/migration/v4.0-to-v4.1.md` | v4.0 → v4.1 升级说明与影响范围 | [CHANGELOG.md](../CHANGELOG.md) |
 | `docs/architecture.md` | 架构与扩展指南 | `contracts/` 与 `tools/` |

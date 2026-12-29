@@ -1,20 +1,20 @@
 # review pack / review submit 参考
 
-本文档是 [cli-reference.md](cli-reference.md) §8 的展开说明：单文档与批量 Critic 的审查材料、报告 Schema、审查记录、预算计数、证据可信度与退出码。其它命令与全局退出码约定见 [cli-reference.md](cli-reference.md)；审查契约事实源为 `contracts/review/review.json`。
+本文档是 [cli-reference.md](cli-reference.md) §8 的展开说明：单文档与批量 Critic 的审查材料、报告 Schema、审查记录、预算计数、证据可信度与退出码。其它命令与全局退出码约定见 [cli-reference.md](cli-reference.md)；审查契约事实源为 `contracts/review/review.json`，策略加载与 fail-safe 事实源为 `tools/gate/src/review-policy.ts`（项目策略文件 `.sdlc/review-policy.json`）。
 
 用途：支撑轻量自动独立 Critic：`review pack` 输出只读审查材料，`review submit` 校验并记录 Critic 结果。
 
 ```powershell
-node docs/00-governance/scripts/sdlc-gate.cjs review pack --file docs/requirements/auth/auth-mod.md --json
-node docs/00-governance/scripts/sdlc-gate.cjs review pack --file docs/requirements/auth/auth-mod.md --recheck --json
-node docs/00-governance/scripts/sdlc-gate.cjs review submit --file docs/requirements/auth/auth-mod.md --report critic-report.json --json
-node docs/00-governance/scripts/sdlc-gate.cjs review pack --files docs/requirements/auth/auth-mod.md,docs/design/auth/auth-td-001-design.md --json
-node docs/00-governance/scripts/sdlc-gate.cjs review submit --files docs/requirements/auth/auth-mod.md,docs/design/auth/auth-td-001-design.md --report bundle-report.json --json
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --file docs/requirements/auth/auth-mod.md --author-session <作者会话> --json
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --file docs/requirements/auth/auth-mod.md --recheck --author-session <作者会话> --json
+node docs/00-governance/scripts/sdlc-gate.cjs review submit --file docs/requirements/auth/auth-mod.md --report critic-report.json --author-session <作者会话> --json
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --files docs/requirements/auth/auth-mod.md,docs/design/auth/auth-td-001-design.md --author-session <作者会话> --json
+node docs/00-governance/scripts/sdlc-gate.cjs review submit --files docs/requirements/auth/auth-mod.md,docs/design/auth/auth-td-001-design.md --report bundle-report.json --author-session <作者会话> --json
 ```
 
 ## 1. 通用约束
 
-- `--file` 与 `--files` 互斥（单文档或批量二选一）；批量 `--files` 可重复或逗号分隔；`--recheck` 仅支持单文档 `review pack --file`；`--report` 仅用于 `submit`；`--author-session <id>` 仅用于 `submit`（回退环境变量 `SDLC_AUTHOR_SESSION`）。
+- `--file` 与 `--files` 互斥（单文档或批量二选一）；批量 `--files` 可重复或逗号分隔；`--recheck` 仅支持单文档 `review pack --file`；`--report` 仅用于 `submit`；`--author-session <id>`（回退环境变量 `SDLC_AUTHOR_SESSION`）在 `pack` 与 `submit` 均可传：`pack` 仅用于在材料中标注 `author_session` 并生成会话隔离指令（不校验、不阻断），`submit` 在 `sessionIsolation=enforce` 时必填，缺失即 `REVIEW-SESSION-MISSING` exit 1 且不写审查记录。
 - 批量目标重复报 `GATE-ARGS-UNKNOWN`（exit 2）；目标缺失/不在 22 类受管文档内报 `GATE-ENV-NO-DOCS` / `GATE-ENV-UNRECOGNIZED`。
 - 不要求人工派发、签卡或签名；技能自动派生只读新上下文 Critic 并直接使用结果。
 

@@ -8,8 +8,8 @@
 |---|---|---|
 | 流程模型 | 角色 + 签批 + 审批卡 + 流程状态机 | 无角色/无签批；G0–G8 阶段产出 + 独立 Critic 记录 |
 | 文档类型 | 21 类交付物 | 21 类交付物不删减 + 新增 TASKLIST 活清单 = 22 类模板 |
-| 门禁命令 | 含 `approve` / `review-card` / `context` / `handoff` / `metrics` / `migrate` | 仅 8 组命令（`version`/`lint`/`docpack`/`trace`/`review`/`stage-check`/`report`/`evals`）；已删命令返回 exit 2 `GATE-ARGS-UNKNOWN` |
-| 规则 | 流程合规 + 内容规则混合 | 53 条结果正确性规则（P0 43 / P1 10），登记于 `contracts/rules.json` |
+| 门禁命令 | 含 `approve` / `review-card` / `context` / `handoff` / `metrics` / `migrate` | `v4.0.0` 保留 6 组（`version`/`lint`/`docpack`/`trace`/`stage-check`/`review`），`v4.1.0` 新增 `change impact` 与 `report`（当前共 8 组）；已删命令返回 exit 2 `GATE-ARGS-UNKNOWN` |
+| 规则 | 流程合规 + 内容规则混合 | 53 条结果正确性规则（P0 43 / P1 10；`pack-v4.0.0` 标签为 40 条），登记于 `contracts/rules.json` |
 | 单一事实源 | 多份配置 | `contracts/`（文档类型、章节规范、编号、API/DB/UIUX/安全、阶段产出、规则注册、审查契约） |
 | 证据 | 弱绑定 | DELIVERY 绑定 `delivery-evidence/v1`、`evidence_hash`、任务计划 `.sdlc/plans/<TASK>.json`、JUnit XML、Critic 记录哈希链 |
 

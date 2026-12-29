@@ -29,16 +29,17 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path <文档路径>
 node docs/00-governance/scripts/sdlc-gate.cjs docpack build|refresh|verify --task <TASK编号>
 node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root . [--junit <xml>]
 node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task <TASK编号>
-node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档> [--recheck]
-node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --report <critic-report.json>
-node docs/00-governance/scripts/sdlc-gate.cjs review pack --files <doc1,doc2,...>
-node docs/00-governance/scripts/sdlc-gate.cjs review submit --files <doc1,doc2,...> --report <bundle-report.json>
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档> [--recheck] [--author-session <作者会话>]
+node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --report <critic-report.json> --author-session <作者会话>
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --files <doc1,doc2,...> [--author-session <作者会话>]
+node docs/00-governance/scripts/sdlc-gate.cjs review submit --files <doc1,doc2,...> --report <bundle-report.json> --author-session <作者会话>
 node docs/00-governance/scripts/sdlc-gate.cjs change impact --file <CR> --json
 node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
 ```
 
 退出码：`0` 通过，`1` 规则/审查阻断，`2` 环境或参数错误（`report` 只读聚合成功 exit 0，不写文件、不阻断）。JUnit 证据归档到 `.sdlc/evidence/*.xml`。轻量自动独立 Critic 由技能自动触发，只审查结果正确性，不要求人工派发；默认每审查周期 1 轮全量 + 至多 1 次阻断复检（修复引入新阻断可级联 1 次，单周期≤3 次），无效提交不计数，通过/新版本/CR 重置周期，超限仍阻断须停止并如实上报、不得写通过；批量审查使用 `critic-report-bundle/v1`（`bundle_hash`/`targets[]`），按目标写入 `.sdlc/reviews/<hash16>.json`，复检仍用单文档 `--recheck`。`stage-check` 在 G0–G8 全阶段执行开放问题门禁 `STAGE-OPEN-QUESTIONS`：任一受管文档开放问题表存在未关闭行即 exit 1；按阶段核对本阶段交付物（G1 PRD/MOD/FEAT；G2 TD/ADR/API/DB/UIUX；G3 TP/TC/TASK；G4 TASK；G5 DELIVERY；G6 TR/BUG；G7 RELEASE/ITER/RUNBOOK/SECURITY；G8 REVIEW/INCIDENT/CR；TASKLIST 活文档除外）的 `.sdlc/reviews` Critic 通过记录，缺失/过期/阻断即 exit 1；G3/G5/G6 要求任务清单 task-list.md（与任务包同目录；多任务目录含根总览与各目录明细分片）存在且通过 `TASKLIST-CONSISTENCY`（含同目录、task-order 执行顺序/并行/依赖顺序与同执行顺序任务 `write_scope`/`doc_scope` 不重叠校验）；G5 带 `--task` 另校验实现计划 `.sdlc/plans/<TASK>.json`（`task-plan/v1`，否则 `TASK-PLAN-MISSING`）、DELIVERY 审查绑定的 `evidence_hash` 与当前代码/JUnit/计划一致（否则 `G5-EVIDENCE-STALE`，旧无证据记录须重新 `review pack`/`submit`）、改动文件在 `write_scope`/`doc_scope` 且不触碰 kit 受保护路径（否则 `TASK-SCOPE-DIFF`）、计划外代码文件已在 DELIVERY §3 登记偏差（否则 `TASK-PLAN-MISMATCH`）；G6 校验全部有效 AC 开发完成且测试通过/不适用，大项目聚合全部明细分片；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/变更标注链；`BASELINE-IMMUTABLE` 校验已提交基线文档不得原地改写、归档原文与基线一致；`CR-IMPACT-SYNC` 自动校验 CR 全部关联文档影响评估覆盖、变更来源/处置与 Git 基线实际 diff 自洽（`change impact --file <CR>` 自动计算待评估关联文档与缺失行；不追溯旧 CR 的后续替代版本；下游发现上游矛盾/缺口须先 CR 并加载对应领域 skill 修订上游、过门禁与独立 Critic 后再同步下游/同级）；`TRACE-DIRECTION` 校验结构化引用方向（TASK §2 task-refs 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX，禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等下游/执行/记录文档，测试执行不得刷新 TASK 迁就 TC 变更）；上游未齐备/未通过门禁时技能必须停止并提示需补充项与解锁下游。
 
+- 证据可信度（v4.1）：`review submit` 须带 `--author-session <id>`（或环境变量 `SDLC_AUTHOR_SESSION`），Critic 报告须含 `critic_session`（`isolated=true` 且与作者会话不同）、`standards_checked[]`（规范文件与条款可在仓库内命中）、DELIVERY 的 `verification_runs[]`（`exit_code=0`），策略要求时另需 `manual_review`；`review pack` 传 `--author-session` 仅在材料中标注作者会话并生成隔离指令，不校验。审查记录写入 `record_hash`/`prev_record_hash` 哈希链，手工改写记录在 `stage-check` 报 `REVIEW-RECORD-TAMPERED`（须重新 `review pack`/`submit`）；策略默认值与 fail-safe 见 `.sdlc/review-policy.json`（seed，升级不覆盖）与 `REVIEW.md`「证据可信度字段（v4.1）」。
 - 任务上下文编译器（compact focused context）：新 TASK frontmatter 填 `covers_ac`（FEAT AC 编号数组，与 task-list 映射一致）；`slice_focus: focused` 时 docpack 按任务范围对 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 做语义投影（仅保留相关 AC/FR/规则/契约/约束，去重去噪，紧凑标记 + 头部来源清单），输出 `generatedBytes`/`contextCoverage`/`contextBytesBySource`，软预算 64KB（`sizeWarning` 提示收窄需读范围或拆分任务，不得删必需上下文），`TASK-CONTEXT-INCOMPLETE` 校验任务范围覆盖（`covers_ac` 非法/上游不存在亦报错）；无 `slice_focus` 的存量 TASK 保持全量切片兼容，旧 `slice_focus: focused` 任务须 `docpack refresh` 重建。`sdlc-to-tasks` 构建后清零 `TASK-CONTEXT-INCOMPLETE`/`TASK-SLICE-SET-MATCH`；`sdlc-implement` 默认只读 §3 compact 上下文，缺信息按 §2 引用追读或 refresh，不得臆测。
 - 计划与证据：实现前按 `docs/00-governance/plans/README.md` 与 `docs/00-governance/plans/task-plan-template.json` 创建 `.sdlc/plans/<TASK>.json` 并经人类确认；`sdlc-implement` 写 `.sdlc/active-task.json`、结束清理；`delivery-evidence/v1` 绑定代码 diff/JUnit/计划哈希并随审查记录保存。
 - 执行期护栏：`.opencode/plugins/sdlc-guard.js`（replace 托管，随 kit 升级覆盖并备份）的 hooks 阻断受保护路径、敏感文件、TASK §3 生成区、越界写、bugfix 既有测试与危险 shell（`read`/`edit` 路径另由 `.opencode/opencode.json` 权限 seed 限制，不配置 shell deny 规则以免 portable scanner 误伤复杂命令）；`.sdlc/guard-policy.json` 为策略 seed；无 active-task 时仅全局护栏。
@@ -54,6 +55,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
 | `.opencode/plugins/sdlc-guard.js` | OpenCode 执行期 guard 插件（V2 hooks + V1 兜底、零依赖；replace 托管，随 kit 升级覆盖并备份） |
 | `.opencode/opencode.json` | OpenCode V2 权限规则 seed（敏感读取/受保护路径编辑；不配置 shell 规则，shell 护栏由插件 hooks 负责）；已有 `opencode.json` 升级保留 |
 | `.sdlc/guard-policy.json` | guard 扩展策略 seed（`extraDenyPaths`/`extraDenyShell`，默认开启；升级不覆盖） |
+| `.sdlc/review-policy.json` | 审查策略 seed（`sessionIsolation`/`requireStandardsEvidence`/`requireVerificationRuns`/`requireManualReview`/`junitMetadata`；默认强制会话隔离与规范/复跑证据，升级不覆盖） |
 | `.sdlc/plans/`、`docs/00-governance/plans/` | 任务实现计划（`task-plan/v1`）与计划模板/说明（非受管文档） |
 | `docs/00-governance/seed/` | 维护改进 seed：intent、scan-triage、外部工单 source of truth 映射（非受管文档） |
 | `.github/workflows/sdlc-gate.yml` | GitHub Actions 门禁 seed（另见仓库 `adapters/ci/gitlab-sdlc-gate.example.yml`） |
@@ -72,7 +74,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
 
 ## 升级与保护
 
-kit 文件策略见 `docs/00-governance/kit-manifest.json`：`replace`（模板/脚本/规范/契约副本/OpenCode guard 插件 `.opencode/plugins/`）随 kit 覆盖并按需备份；`managed`（`AGENTS.md` 托管块）只合并托管块并保留项目自定义；`living`（追溯矩阵）与 `seed`（本 README、`docs/README.md`、`CLAUDE.md`、`REVIEW.md`、`.opencode/opencode.json`、`.sdlc/guard-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`.github/workflows/sdlc-gate.yml` 等）首次安装后归项目所有，升级不覆盖已有内容、自动补齐缺失的新 seed 文件；已有 `.opencode/opencode.json` 保留本地，采用新版 permissions seed 需人工合并；任务清单 `task-list.md`（含根总览与明细分片）与 `docs/.archive/` 属于项目文档，升级不覆盖。
+kit 文件策略见 `docs/00-governance/kit-manifest.json`：`replace`（模板/脚本/规范/契约副本/OpenCode guard 插件 `.opencode/plugins/`）随 kit 覆盖并按需备份；`managed`（`AGENTS.md` 托管块）只合并托管块并保留项目自定义；`living`（追溯矩阵）与 `seed`（本 README、`docs/README.md`、`CLAUDE.md`、`REVIEW.md`、`.opencode/opencode.json`、`.sdlc/guard-policy.json`、`.sdlc/review-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`.github/workflows/sdlc-gate.yml` 等）首次安装后归项目所有，升级不覆盖已有内容、自动补齐缺失的新 seed 文件；已有 `.opencode/opencode.json` 保留本地，采用新版 permissions seed 需人工合并；任务清单 `task-list.md`（含根总览与明细分片）与 `docs/.archive/` 属于项目文档，升级不覆盖。
 
 ```powershell
 pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action check -ProjectRoot .

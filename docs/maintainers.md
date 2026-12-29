@@ -1,4 +1,4 @@
-# 仓库维护与测试指南（v4.0）
+# 仓库维护与测试指南（v4.1.0）
 
 > 读完能做什么：按目录找到源码/生成物/kit/测试，按正确顺序运行构建、测试与零漂移验证，并按扩展清单新增规则、模板、技能或 kit 资产。
 
@@ -8,8 +8,8 @@
 |---|---|
 | `contracts/` | 单一事实源：`meta.json`、`docs/{types,section-specs,matrix}.json`、`conventions/`、`api/`、`db/`、`uiux/`、`security/`、`grilling/`、`readability/`、`review/`、`workflow/phases.json`、`rules.json` |
 | `tools/codegen/` | Codegen：`tools/codegen/generate.mjs`、`tools/codegen/check-consistency.mjs` 与 `tools/codegen/lib/*.mjs`（模板、SKILL、契约一致性） |
-| `tools/gate/` | 门禁 TypeScript 源码 `tools/gate/src/`（含 `evidence.ts`、`report.ts`、`review.ts` 与规则模块）、构建脚本 `tools/gate/scripts/build.mjs`、测试 `tools/gate/test/`、打包 `tools/gate/package.json` |
-| `sdlc-install/` | 项目 kit `sdlc-install/assets/kit/`（含 `.opencode` guard/权限 seed、`.sdlc/guard-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`CLAUDE.md`/`REVIEW.md`、`sdlc-install/assets/kit/.github/workflows/sdlc-gate.yml`）、`sdlc-install/assets/kit-policy.json`、安装脚本 `sdlc-install/scripts/install-kit.ps1` |
+| `tools/gate/` | 门禁 TypeScript 源码 `tools/gate/src/`（含 `evidence.ts`、`report.ts`、`review.ts`、`review-policy.ts` 与规则模块）、构建脚本 `tools/gate/scripts/build.mjs`、测试 `tools/gate/test/`、打包 `tools/gate/package.json` |
+| `sdlc-install/` | 项目 kit `sdlc-install/assets/kit/`（含 `.opencode` guard/权限 seed、`.sdlc/guard-policy.json`、`.sdlc/review-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`CLAUDE.md`/`REVIEW.md`、`sdlc-install/assets/kit/.github/workflows/sdlc-gate.yml`）、`sdlc-install/assets/kit-policy.json`、安装脚本 `sdlc-install/scripts/install-kit.ps1` |
 | `sdlc-*/` | 16 个技能的 `sdlc-*/SKILL.md`（生成物，含按需规范章节映射） |
 | `scripts/` | 开发验证脚本：`scripts/verify-all.mjs`、`scripts/verify-kit.ps1`、`scripts/test-pack.ps1`、`scripts/check-docs.mjs`、`scripts/check-rule-registry.mjs`、`scripts/verify-dist-src.mjs`、`scripts/verify-supply-chain.mjs`、`scripts/sync-kit-contracts.mjs` |
 | `docs/` | 人类文档：用户指南、架构、维护；文档地图在 `docs/README.md` |
@@ -106,7 +106,7 @@ node scripts/verify-supply-chain.mjs
 
 ### 4.2 新增或修改规则
 
-1. 在 `tools/gate/src/rules/` 对应模块（如 `lineage.ts` 的 `LINEAGE-ARCHIVE-TRACE`、`baseline.ts` 的 `BASELINE-IMMUTABLE`、`tasklist.ts` 的 `TASKLIST-CONSISTENCY`、`cr-impact.ts` 的 `CR-IMPACT-SYNC`、`direction.ts` 的 `TRACE-DIRECTION`、`open-questions.ts` 的阶段级 `STAGE-OPEN-QUESTIONS`）或 `tools/gate/src/evidence.ts`/`stage.ts`（G5 证据绑定规则 `G5-EVIDENCE-STALE`/`TASK-SCOPE-DIFF`/`TASK-PLAN-MISSING`/`TASK-PLAN-MISMATCH`、docpack 上下文覆盖 `TASK-CONTEXT-INCOMPLETE`）实现规则；在 `contracts/rules.json` 注册 `id`、`severity`、`tier`、`exitCode`、`title`（当前 46 条，以注册表实际数量为准）。
+1. 在 `tools/gate/src/rules/` 对应模块（如 `lineage.ts` 的 `LINEAGE-ARCHIVE-TRACE`、`baseline.ts` 的 `BASELINE-IMMUTABLE`、`tasklist.ts` 的 `TASKLIST-CONSISTENCY`、`cr-impact.ts` 的 `CR-IMPACT-SYNC`、`direction.ts` 的 `TRACE-DIRECTION`、`open-questions.ts` 的阶段级 `STAGE-OPEN-QUESTIONS`）或 `tools/gate/src/evidence.ts`/`stage.ts`（G5 证据绑定规则 `G5-EVIDENCE-STALE`/`TASK-SCOPE-DIFF`/`TASK-PLAN-MISSING`/`TASK-PLAN-MISMATCH`、docpack 上下文覆盖 `TASK-CONTEXT-INCOMPLETE`）实现规则；在 `contracts/rules.json` 注册 `id`、`severity`、`tier`、`exitCode`、`title`（当前 53 条：P0 43 / P1 10，以注册表实际数量为准）。
 2. 在 `tools/gate/test/` 添加正反例（覆盖具体分支消息与 `rule_id`）；不得加入仅检查角色/审批/流程的规则。
 3. 重新构建 bundle（`node tools/gate/scripts/build.mjs`）并同步 kit；运行 `node scripts/check-rule-registry.mjs` 与测试。
 4. 如属常用规则，更新 `docs/user-guide/cli-reference.md` 的常见 `rule_id`。
@@ -121,7 +121,7 @@ node scripts/verify-supply-chain.mjs
 ### 4.4 新增或修改 kit 文件
 
 1. 生成物通过 Codegen 产出；静态资产（`sdlc-install/assets/kit/docs/standards/`、模板辅助文件等）直接在 `sdlc-install/assets/kit/` 维护。
-2. 更新 `sdlc-install/assets/kit-policy.json`（`replacePrefixes`、`livingFiles`、`managedBlockFiles`），不引用已删除文件；未列入策略的文件均按 seed 处理（首次安装归项目、升级保留已有、补齐缺失），新增 seed 如 `.opencode/plugins/sdlc-guard.js`、`.opencode/opencode.json`、`.sdlc/guard-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`CLAUDE.md`、`REVIEW.md`、`sdlc-install/assets/kit/.github/workflows/sdlc-gate.yml` 须在 `install-kit.ps1 init` 后验证落位与“已有配置不覆盖”。
+2. 更新 `sdlc-install/assets/kit-policy.json`（`replacePrefixes`、`livingFiles`、`managedBlockFiles`），不引用已删除文件；未列入策略的文件均按 seed 处理（首次安装归项目、升级保留已有、补齐缺失），新增 seed 如 `.opencode/plugins/sdlc-guard.js`、`.opencode/opencode.json`、`.sdlc/guard-policy.json`、`.sdlc/review-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`CLAUDE.md`、`REVIEW.md`、`sdlc-install/assets/kit/.github/workflows/sdlc-gate.yml` 须在 `install-kit.ps1 init` 后验证落位与“已有配置不覆盖”。
 3. 如模板/契约变化，通过 `node scripts/sync-kit-contracts.mjs` 同步 `sdlc-install/assets/kit/contracts/`（18 个镜像文件须与 `contracts/` 一致，`--check` 零漂移），并由 `tools/gate/scripts/build.mjs` 同步 bundle。
 4. 修改 `sdlc-install/assets/kit/AGENTS.md` 托管块须保持 `version="4.1.0"` 与 `PROJECT:CUSTOM` 标记、托管块 ≤6144B UTF-8（`source-health.test.mjs` 校验），并同步 compact 任务上下文/`covers_ac`/`TASK-CONTEXT-INCOMPLETE`/64KB 口径；kit `README.md` 与 `docs/README.md` 同步；修改 `.opencode/plugins/sdlc-guard.js` 后运行 `opencode-guard.test.mjs` 并确认零第三方依赖。
 5. 运行 `pwsh -NoProfile -File scripts/verify-kit.ps1`、`node tools/codegen/generate.mjs --check`、`node scripts/verify-all.mjs --full`。
@@ -131,6 +131,14 @@ node scripts/verify-supply-chain.mjs
 1. 计划 seed：`docs/00-governance/plans/README.md` 与 `task-plan-template.json` 为 kit seed（非受管文档）；`task-plan/v1` 字段变化须同步 `tools/gate/src/evidence.ts`、`contracts/review/review.json`、G5 测试与 `docs/architecture.md`/`cli-reference.md`；保持无 `slice_focus` 存量 TASK 全量切片兼容，`slice_focus: focused` 为任务范围 compact 语义投影（变更须同步上下文覆盖规则/测试/模板技能文档），不新增受管文档类型。
 2. 评测语料：`evals/corpus/`（`task-NN-<slug>.json`）与 `evals/run-evals.mjs` 检查器配套维护；新增/修改后运行 `node evals/run-evals.mjs --self-test` 与 `node --test tools/gate/test/evals-harness.test.mjs`；`verify-all --full` 固定执行 `evals-self-test`。
 3. 事故驱动：INCIDENT 复盘/试点缺陷的改进项写入新语料或强化检查器，并在 `tests-evidence`/`CLAUDE.md` 常见错误区沉淀；不得向仓库提交默认评测报告（仅显式 `--out`）。
+
+### 4.6 证据可信度与可见化（v4.1）扩展约定
+
+1. 策略加载：`tools/gate/src/review-policy.ts`（`loadReviewPolicy`/`defaultReviewPolicy`/`policySnapshot`）读取项目 `.sdlc/review-policy.json`（`REVIEW_POLICY_REL`，kit seed，升级不覆盖）；字段级 fail-safe（非法/缺失字段回退默认并写 `warnings`，不静默放行），默认 `sessionIsolation=enforce`、`requireStandardsEvidence=true`、`requireVerificationRuns=true`、`requireManualReview=false`、`junitMetadata=advisory`。新增策略字段须同步默认策略、`policySnapshot` 输出、kit seed、`review submit` 校验、`report` 统计、`docs/user-guide/review-reference.md` 与 `review`/`source-health` 测试。
+2. 会话隔离与证据校验：`validateCriticIntegrity`（`tools/gate/src/review.ts`）仅在 `review submit`（单文档与批量）调用，校验 `author_session`/`critic_session`/`isolated`、`standards_checked[]` 规范文件与条款可命中、DELIVERY `verification_runs[]`（`exit_code=0`）与策略要求时的 `manual_review`；`review pack` 只输出 `author_session`/`review_policy`/`integrityInstructions`，不校验、不阻断。新增校验项必须落在 submit 侧并补 `REVIEW-*` 规则与负例测试。
+3. 记录哈希链与完整性：审查记录写入 `record_hash`（覆盖除自身外整条记录）与 `prev_record_hash`；`inspectStoredReview` 在 `stage-check` 侧复算，手工改写记录报 `REVIEW-RECORD-TAMPERED`（须重新 `review pack`/`submit`）。改动记录字段须同步哈希覆盖范围与 `review`/`stage-check` 测试。
+4. 可见化与降级：`report` 只读聚合（含证据完整性统计与证据缺失覆盖率）；基线保护在无 `.git`、无 HEAD 或基线不可解析时不静默跳过，而在 `notChecked` 显式标注「基线保护未执行/已降级」（`SDLC_BASE_REF` 可覆盖基线）；`EVIDENCE-JUNIT-META`（P1）仅在 `junitMetadata=required` 时阻断。扩展可见化字段须同步 `docs/user-guide/cli-reference.md` §9 与 `report` 测试。
+5. G0 与 CI：kit GitHub Actions seed 与 `adapters/ci/gitlab-sdlc-gate.example.yml` 在 G0 校验 kit 漂移；DELIVERY 变更须先解析任务包再执行 `stage-check --phase G5 --task`。改动 kit 受管/seed 文件后须跑 `pwsh -NoProfile -File scripts/verify-kit.ps1` 与 `pwsh -NoProfile -File scripts/test-pack.ps1`。
 
 ## 5. 零漂移检查清单
 

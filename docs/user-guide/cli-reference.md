@@ -1,4 +1,4 @@
-# CLI 参考（sdlc-gate v4.0）
+# CLI 参考（sdlc-gate v4.1）
 
 > 读完能做什么：查到 v4 保留命令的用途、参数、退出码、示例与常见 `rule_id`，并知道旧命令已删除。
 
@@ -138,6 +138,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
 - 退出码：`0` 阶段交付物齐全且无 error；`1` 缺失或存在阻断问题；`2` 参数/环境错误。
 - 常见 `rule_id`：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`、`G5-EVIDENCE-STALE`、`TASK-SCOPE-DIFF`、`TASK-PLAN-MISSING`、`TASK-PLAN-MISMATCH`。
   - 另含 `REVIEW-SCHEMA-INVALID`、`REVIEW-RECORD-TAMPERED`、`TRACE-COVERAGE-JUNIT`、`TASKLIST-CONSISTENCY`、`LINEAGE-ARCHIVE-TRACE`、`BASELINE-IMMUTABLE`、`CR-IMPACT-SYNC`、`TRACE-DIRECTION` 与对应文档的 `lint` 规则。
+  - 证据可信度（v4.1）：`REVIEW-SESSION-MISSING`、`REVIEW-SESSION-NOT-ISOLATED`、`REVIEW-STANDARDS-EVIDENCE-INVALID`、`REVIEW-VERIFICATION-RUNS-MISSING`、`REVIEW-MANUAL-MISSING`（`review submit` 侧校验）与 `REVIEW-RECORD-TAMPERED`（记录 `record_hash` 与内容不一致，`stage-check` 侧校验，须重新 `review pack`/`submit`）；`EVIDENCE-JUNIT-META` 为 P1（`junitMetadata=required` 时 JUnit 缺执行时间/CI 运行链接或时间戳非法，默认 `advisory` 不阻断）。
 
 ## 7. change impact（变更影响自动计算）
 
@@ -157,11 +158,11 @@ node docs/00-governance/scripts/sdlc-gate.cjs change impact --file docs/00-gover
 用途：支撑轻量自动独立 Critic：`review pack` 输出只读审查材料，`review submit` 校验并记录 Critic 结果。
 
 ```powershell
-node docs/00-governance/scripts/sdlc-gate.cjs review pack --file docs/requirements/auth/auth-mod.md --json
-node docs/00-governance/scripts/sdlc-gate.cjs review submit --file docs/requirements/auth/auth-mod.md --report critic-report.json --json
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --file docs/requirements/auth/auth-mod.md --author-session <作者会话> --json
+node docs/00-governance/scripts/sdlc-gate.cjs review submit --file docs/requirements/auth/auth-mod.md --report critic-report.json --author-session <作者会话> --json
 ```
 
-- 参数：`--file <文档>` 与 `--files <doc1,doc2,...>` 互斥；批量 `--files` 可重复或逗号分隔；`--recheck` 仅支持单文档 `review pack --file`；`--report` 仅用于 `submit`；`--author-session <id>` 仅用于 `submit`（回退 `SDLC_AUTHOR_SESSION`）。
+- 参数：`--file <文档>` 与 `--files <doc1,doc2,...>` 互斥；批量 `--files` 可重复或逗号分隔；`--recheck` 仅支持单文档 `review pack --file`；`--report` 仅用于 `submit`；`--author-session <id>`（回退 `SDLC_AUTHOR_SESSION`）在 `pack` 与 `submit` 均可传：`pack` 用于在材料中标注 `author_session` 并生成会话隔离指令（不校验、不阻断），`submit` 在 `sessionIsolation=enforce` 时必填，缺失即 `REVIEW-SESSION-MISSING` exit 1 且不写审查记录。
 - 退出码：`0` 无阻断；`1` 报告非法（`REVIEW-SCHEMA-INVALID`）、证据可信度校验失败或存在阻断 findings（`REVIEW-BLOCKING-FINDINGS`）；`2` 目标/报告不存在、参数错误或批量目标重复（`GATE-ARGS-UNKNOWN`）。
 - 报告 Schema、审查记录字段、预算计数、批量 `bundle_hash`/`targets[]` 与证据可信度（会话隔离、规范条款引用、DELIVERY 抽样复跑、记录哈希链、`.sdlc/review-policy.json` 策略）详见 [review-reference.md](review-reference.md)。
 - 不要求人工派发、签卡或签名；技能自动派生只读新上下文 Critic 并直接使用结果。

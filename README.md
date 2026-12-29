@@ -49,7 +49,7 @@ Pop-Location
 
 ## v4.1.0 变更（2026-12-29）
 
-- **证据可信度**（规则 46 → 53）：`REVIEW-SESSION-MISSING`、`REVIEW-SESSION-NOT-ISOLATED`、`REVIEW-STANDARDS-EVIDENCE-INVALID`、`REVIEW-VERIFICATION-RUNS-MISSING`、`REVIEW-MANUAL-MISSING`、`REVIEW-RECORD-TAMPERED`（P0）与 `EVIDENCE-JUNIT-META`（P1）；项目策略 `.sdlc/review-policy.json`（kit seed，升级不覆盖）；`report` 新增 integrity 统计。
+- **证据可信度**（规则 46 → 53，新增 7 条；相对 `pack-v4.0.0` 标签为 40 → 53）：`REVIEW-SESSION-MISSING`、`REVIEW-SESSION-NOT-ISOLATED`、`REVIEW-STANDARDS-EVIDENCE-INVALID`、`REVIEW-VERIFICATION-RUNS-MISSING`、`REVIEW-MANUAL-MISSING`、`REVIEW-RECORD-TAMPERED`（P0）与 `EVIDENCE-JUNIT-META`（P1）；项目策略 `.sdlc/review-policy.json`（kit seed，升级不覆盖）；`report` 新增 integrity 统计。
 - **CI 门禁**：kit GitHub Actions seed 与 GitLab 示例增加 G0（含 kit 漂移）、`SDLC_BASE_REF` 与 DELIVERY 变更解析任务包后执行 `stage-check --phase G5 --task <TASK>`。
 - **生成文案**：16 个 `SKILL.md` 命令块改为 PowerShell 7 兼容；前置条件区分「无上游/需澄清/需门禁」；无受管交付物的技能不再注入 `review pack/submit`。
 - **基线降级可见化**：无 Git 或基线不可解析时不再静默跳过，`notChecked` 显式标注并提示 `SDLC_BASE_REF`。
@@ -58,8 +58,8 @@ Pop-Location
 ## v4.0.0 破坏性变更
 
 - 单一模式：不设分档、最小团队、角色权限、签批/终审卡/签名、交接与租约、例外/审计、试点与推广等流程机制；不再生成角色、执行器或审计配置及状态目录。
-- 结果正确性门禁保留 `version`、`lint`、`docpack`、`trace`、`stage-check`、`review`、`change impact`、`report` 8 组命令；其余流程命令已删除，调用返回 exit 2。`change impact --file <CR>` 自动计算 CR 实际变更文档与全部被引用关联文档/缺失影响评估行；`BASELINE-IMMUTABLE` 与 `CR-IMPACT-SYNC` 自动校验基线原地改写、归档原文一致性、关联文档覆盖与基线实际 diff 自洽，不引入人工审批。
-- `v4.1.0`（2026-12-29）在 v4.0.0 基础上补齐执行期护栏、证据绑定、任务上下文编译器与证据可信度（规则 41→53、命令 7→8 组；模板与 22 类受管文档不变；无 `slice_focus` 的存量 TASK 保持全量切片兼容，`slice_focus: focused` 升级为 compact 语义投影且旧 focused 任务需 `docpack refresh`；单文档 `review` 兼容）；新增 G5 证据绑定与 Critic 证据可信度要求，旧 DELIVERY 审查记录缺 `evidence_hash` 或缺会话/规范条款/复跑证据需重审，kit seed 升级策略见 [CHANGELOG.md](CHANGELOG.md)。
+- 结果正确性门禁在 `pack-v4.0.0` 标签保留 `version`、`lint`、`docpack`、`trace`、`stage-check`、`review` 6 组命令，其余流程命令已删除、调用返回 exit 2；`change impact` 与 `report` 由标签之后的提交引入并随 v4.1.0 发布（当前共 8 组，见「保留的 gate 命令」）。v4.1.0 起 `change impact --file <CR>` 自动计算 CR 实际变更文档与全部被引用关联文档/缺失影响评估行，`BASELINE-IMMUTABLE` 与 `CR-IMPACT-SYNC` 自动校验基线原地改写、归档原文一致性、关联文档覆盖与基线实际 diff 自洽，不引入人工审批。
+- `v4.1.0`（2026-12-29）在 v4.0.0 基础上补齐执行期护栏、证据绑定、任务上下文编译器与证据可信度（规则 40→53、命令 6→8 组；`pack-v4.0.0` 标签实测 40 条规则 / 6 组命令；模板与 22 类受管文档不变；无 `slice_focus` 的存量 TASK 保持全量切片兼容，`slice_focus: focused` 升级为 compact 语义投影且旧 focused 任务需 `docpack refresh`；单文档 `review` 兼容）；新增 G5 证据绑定与 Critic 证据可信度要求，旧 DELIVERY 审查记录缺 `evidence_hash` 或缺会话/规范条款/复跑证据需重审，kit seed 升级策略见 [CHANGELOG.md](CHANGELOG.md)。
 - 版本升级为 `4.0.0` / 模板 `v4.0`；保留 22 类文档模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）与 G0–G8 阶段产出，模板与技能清除流程字段。
 - 不提供旧版迁移、兼容层或自动状态迁移工具；v4 为不兼容重构版本。
 
@@ -93,4 +93,4 @@ Pop-Location
 | `scripts/` | 开发验证与一致性脚本（verify-all、verify-kit、test-pack、check-docs 等） |
 | `evals/` | Agent 行为评测 harness：`evals/run-evals.mjs`、8 个语料任务 `evals/corpus/`、seeded-kit 与 `evals/README.md` |
 | `adapters/` | 宿主接入说明：OpenCode guard 接入 `adapters/opencode/README.md`、GitLab CI 示例 `adapters/ci/gitlab-sdlc-gate.example.yml` 与 `adapters/README.md` |
-| `docs/` | 用户指南、架构、维护文档与内部实施计划 |
+| `docs/` | 用户指南、架构、维护文档与试点原始记录（`docs/plans/`，过程记录，非活动文档） |
