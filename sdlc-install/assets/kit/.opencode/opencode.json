@@ -31,28 +31,6 @@
     { "action": "edit", "resource": "*contracts/*", "effect": "deny" },
     { "action": "edit", "resource": "*.sdlc/reviews/*", "effect": "deny" },
     { "action": "edit", "resource": "*.sdlc/evidence/*", "effect": "deny" },
-    { "action": "edit", "resource": "*docs/.archive/*", "effect": "deny" },
-
-    { "action": "shell", "resource": "git push --force*", "effect": "deny" },
-    { "action": "shell", "resource": "git push -f*", "effect": "deny" },
-    { "action": "shell", "resource": "git reset --hard*", "effect": "deny" },
-    { "action": "shell", "resource": "git clean -f*", "effect": "deny" },
-    { "action": "shell", "resource": "git clean -x*", "effect": "deny" },
-    { "action": "shell", "resource": "rm -rf /*", "effect": "deny" },
-    { "action": "shell", "resource": "rm -fr /*", "effect": "deny" },
-    { "action": "shell", "resource": "*DROP DATABASE*", "effect": "deny" },
-    { "action": "shell", "resource": "*DROP TABLE*", "effect": "deny" },
-    { "action": "shell", "resource": "*drop database*", "effect": "deny" },
-    { "action": "shell", "resource": "*drop table*", "effect": "deny" },
-    { "action": "shell", "resource": "truncate -s 0*", "effect": "deny" },
-    { "action": "shell", "resource": "*truncate -s 0*", "effect": "deny" },
-    { "action": "shell", "resource": "cat .env*", "effect": "deny" },
-    { "action": "shell", "resource": "type .env*", "effect": "deny" },
-    { "action": "shell", "resource": "*Get-Content*.env*", "effect": "deny" },
-    { "action": "shell", "resource": "*Get-Content*secrets/*", "effect": "deny" },
-    { "action": "shell", "resource": "*cat *secrets/*", "effect": "deny" },
-    { "action": "shell", "resource": "cat .env.example*", "effect": "allow" },
-    { "action": "shell", "resource": "type .env.example*", "effect": "allow" },
-    { "action": "shell", "resource": "*Get-Content*.env.example*", "effect": "allow" }
+    { "action": "edit", "resource": "*docs/.archive/*", "effect": "deny" }
   ]
 }

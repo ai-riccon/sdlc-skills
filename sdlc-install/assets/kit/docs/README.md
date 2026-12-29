@@ -10,7 +10,7 @@
 ├── CLAUDE.md                          # 项目级 Agent 速记与常见错误（seed，升级不覆盖）
 ├── REVIEW.md                          # PR 审查策略与 severity tally（seed，升级不覆盖）
 ├── README.md                          # 仓库说明
-├── .opencode/                         # OpenCode guard 接入（plugins/sdlc-guard.js 插件 replace 托管 + opencode.json 权限 seed）
+├── .opencode/                         # OpenCode guard 接入（plugins/sdlc-guard.js 插件 replace 托管 + opencode.json read/edit 权限 seed）
 ├── .github/workflows/sdlc-gate.yml    # CI 门禁 seed（PR lint/trace + 变更文档阶段 stage-check）
 ├── contracts/                         # 契约只读副本（随 kit 替换）
 ├── .sdlc/
@@ -241,7 +241,7 @@ docs/
 
 - `CLAUDE.md`：项目入口说明、构建/测试/lint/门禁命令、架构与约定索引、常见错误沉淀（PROJECT 维护）；与 `AGENTS.md` 托管块分工清晰，不重复托管规则。
 - `REVIEW.md`：自动 Critic 与人工 PR 审查策略（通过条件、Important vs Nit、Do not report、机器可读 severity tally、问题回流到 `CLAUDE.md`/规范/评测用例）。
-- OpenCode 执行期护栏：`.opencode/plugins/sdlc-guard.js`（V2 hooks 主路径 + V1 `server()` 兜底、零第三方依赖；`replace` 托管，随 kit 升级覆盖并先备份）与 `.opencode/opencode.json` 权限规则 seed、`.sdlc/guard-policy.json` 扩展策略 seed；阻断受保护路径/敏感文件/TASK §3 生成区篡改/active-task 越界写/bugfix 既有测试修改/危险 shell，接入与实测见技能包 `adapters/opencode/README.md`。已有 `.opencode/opencode.json` 与 `.sdlc/guard-policy.json` 升级保留，不覆盖本地内容；采用新版权限规则需人工合并。
+- OpenCode 执行期护栏：`.opencode/plugins/sdlc-guard.js`（V2 hooks 主路径 + V1 `server()` 兜底、零第三方依赖；`replace` 托管，随 kit 升级覆盖并先备份）与 `.opencode/opencode.json` 权限规则 seed、`.sdlc/guard-policy.json` 扩展策略 seed；插件 hooks 阻断受保护路径/敏感文件/TASK §3 生成区篡改/active-task 越界写/bugfix 既有测试修改/危险 shell，`.opencode/opencode.json` 仅负责 `read`/`edit` 的敏感与受保护路径（不配置 shell 规则，避免 OpenCode portable shell scanner 对复杂合法命令 fail-closed），接入与实测见技能包 `adapters/opencode/README.md`。已有 `.opencode/opencode.json` 与 `.sdlc/guard-policy.json` 升级保留，不覆盖本地内容；采用新版权限规则需人工合并。
 - 计划 seed：`docs/00-governance/plans/README.md` 与 `task-plan-template.json`（非受管文档）说明 `.sdlc/plans/<TASK>.json`（`task-plan/v1`）与 `.sdlc/active-task.json` 约定；实现前经人类确认计划，G5 `stage-check --task` 校验计划合法、代码/JUnit/计划 `evidence_hash` 绑定、`write_scope`/`doc_scope` 与 DELIVERY §3 偏差登记。
 - 维护 seed：`docs/00-governance/seed/`（`intent-template.md` 需求意向入口、`scan-triage-template.md` 周期扫描/triage 闭环、外部工单 source of truth 映射；不新增受管文档）。
 - CI seed：`.github/workflows/sdlc-gate.yml`（PR 运行 `version`/`lint`/`trace` 与按变更文档映射阶段 `stage-check`，支持手动 dispatch 阶段/TASK）；GitLab 等价示例见技能包仓库 `adapters/ci/gitlab-sdlc-gate.example.yml`。`report --repo-root . --json` 可只读聚合审查/证据/计划/体积统计。

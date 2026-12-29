@@ -968,32 +968,21 @@ test('OpenCode 权限 seed：JSON 可解析、含插件加载与关键 deny/allo
     assert.equal(permissionEffect(rules, 'edit', resource), 'allow', resource);
   }
 
-  // 危险 shell deny；正常 git/node/test/读取 .env.example 允许
+  // 权限 seed 不配置任何 shell 规则：避免 OpenCode portable shell scanner 对复杂合法命令
+  // fail-closed；shell 安全由 sdlc-guard 插件的 ctx.shell.hook("create.before") 承担。
+  assert.deepEqual(rules.filter((r) => r.action === 'shell'), [], '权限 seed 不应包含 action=shell 规则');
   for (const command of [
     'git push --force origin main',
-    'git push -f',
-    'git reset --hard HEAD~1',
     'rm -rf /',
     'cat .env',
-    'DROP TABLE users',
-    'truncate -s 0 data.db',
-  ]) {
-    assert.equal(permissionEffect(rules, 'shell', command), 'deny', command);
-  }
-  for (const command of [
-    'git status --short',
-    'git diff --stat',
-    'git add src/main/java/auth/CardFreezeHandler.java',
-    'git commit -m "fix: handler"',
-    'git push origin main',
-    'npm test',
+    `node -e "const re=/\\d+/; console.log(re.test('1'))"`,
     'node docs/00-governance/scripts/sdlc-gate.cjs lint --repo-root .',
-    'node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root .',
-    'node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK-AUTH-02-01',
-    'cat .env.example',
+    'npm test',
   ]) {
-    assert.equal(permissionEffect(rules, 'shell', command), 'allow', command);
+    assert.equal(permissionEffect(rules, 'shell', command), 'allow', '权限层不重复 shell deny，交由插件钩子检查：' + command);
   }
+  // 插件层仍独立拦截危险 shell（与权限 seed 解耦）
+  assert.equal(createGuard(os.tmpdir()).checkShell('git push --force origin main', os.tmpdir()).allowed, false);
 
   const policy = JSON.parse(fs.readFileSync(GUARD_POLICY, 'utf8'));
   assert.equal(policy.schema_version, 1);

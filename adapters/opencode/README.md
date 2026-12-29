@@ -9,7 +9,7 @@
 | kit 内路径 | 作用 | 安装/升级策略 |
 | --- | --- | --- |
 | `.opencode/plugins/sdlc-guard.js` | OpenCode 项目级 guard 插件，零第三方依赖（仅 `node:fs`/`node:path`） | kit `replace` 托管（`.opencode/plugins/`）：init 时创建（目标已有不同内容需 `-BackupConflicts`）；`upgrade` 覆盖更新并先备份到 `.sdlc-backup/` |
-| `.opencode/opencode.json` | V2 配置：自动加载 `./plugins` + `permissions` 规则（敏感读取/受保护路径编辑/危险 shell） | kit seed：仅缺失时创建；已存在则保留，不覆盖用户配置 |
+| `.opencode/opencode.json` | V2 配置：自动加载 `./plugins` + `permissions` 规则（敏感读取/受保护路径编辑；不配置 shell 规则，shell 护栏由插件钩子负责） | kit seed：仅缺失时创建；已存在则保留，不覆盖用户配置 |
 | `.sdlc/guard-policy.json` | guard 扩展策略（默认开启，最小空策略） | kit seed：仅缺失时创建；首次安装后归项目所有，升级不覆盖 |
 
 在已安装 kit 的业务项目中，`.opencode/opencode.json` 通过 `"plugins": ["./plugins"]` 显式列出同目录下的 `plugins/`，与 V2 的自动发现形成双保险；相对路径以 `.opencode/opencode.json` 所在目录为基准（若把配置放到项目根 `opencode.json`，对应写法为 `"./.opencode/plugins"`）。
@@ -60,7 +60,7 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
 
 - `extraDenyPaths`：字符串数组，项目相对 glob/路径；扩展受保护写入路径（`read` 仍允许，除非同时命中敏感规则）；按 glob 语义（`*` 不跨目录，`**` 跨目录）。例如 `["generated/**", "**/*.secret.md"]`。
 - `extraDenyShell`：字符串或 `{ "pattern": "...", "reason": "..." }` 数组，按不区分大小写的正则匹配 shell 命令文本；例如 `["curl .*evil\\.example"]`。非法正则会被忽略，不影响默认红线。
-- `enabled: false` 或 `disabled: true`：**仅用于紧急排障**，会关闭插件所有 hooks（包括核心红线）；默认必须保持开启。即使显式关闭，`.opencode/opencode.json` 的权限规则仍是独立的第二层限制（除非用户同时改掉权限配置）。
+- `enabled: false` 或 `disabled: true`：**仅用于紧急排障**，会关闭插件所有 hooks（包括核心红线）；默认必须保持开启。即使显式关闭，`.opencode/opencode.json` 的 read/edit 路径权限仍有效，但 shell 护栏会随插件关闭，需人工避免高风险命令。
 - 策略文件缺失或 JSON 非法时回退为默认策略且保持开启（fail-safe）；插件不使用策略做任何写盘操作。
 
 ## 5. OpenCode 权限 seed（`.opencode/opencode.json`）
@@ -70,8 +70,8 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
   1. 首条 `{ "action": "*", "resource": "*", "effect": "allow" }` 默认放行；
   2. `read`/`edit` 拒绝 `.env*`、`secrets`、`*.pem/*.key/*.p12/*.pfx`、`.npmrc`、`.aws`、`.ssh` 等；
   3. `edit` 拒绝受保护路径（templates/scripts/contracts/reviews/evidence/archive）；
-  4. `shell` 拒绝 `git push --force*`、`git push -f*`、`git reset --hard*`、`git clean -f*`、`rm -rf /*`、`DROP DATABASE/TABLE`、`truncate -s 0` 及敏感读取命令；
-  5. 末尾 `.env.example` 的 `read`/`edit`/`cat`/`type`/`Get-Content` 放行规则覆盖前面的通配 deny。
+  4. 末尾 `.env.example` 的 `read`/`edit` 放行规则覆盖前面的通配 deny。
+- **不配置任何 `{"action":"shell",...}` 规则**：OpenCode 的 portable shell scanner 在存在 shell deny 规则时，会对复杂但合法的命令（如含内联 Node 正则/引号的 `node -e ...` 验收脚本）fail-closed 报 `Portable shell scanner cannot analyze command: invalid-structure...`；因此 shell 危险命令/敏感读取/受保护写入统一由 `sdlc-guard` 插件的 `ctx.shell.hook("create.before")`（及可用时的 permission evaluate hook）确定性检查。权限 seed 只负责 `read`/`edit` 的敏感与受保护路径，避免权限层重复 shell deny 阻断合法复杂命令。
 - 不阻止正常编辑文档/代码、运行 `node`/`pwsh` 门禁与测试；`external_directory` 未强制收紧（权限默认允许，可由项目自定）。
 - seed 只用于新项目 init 或升级时缺失补齐：**已有 `.opencode/opencode.json` 会保留**，不会被覆盖（kit seed 策略）；如需采用 seed，请人工合并权限规则。
 
