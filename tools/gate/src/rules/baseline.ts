@@ -11,7 +11,8 @@ function posixRel(root: string, abs: string): string {
 }
 
 function isLivingManagedDoc(doc: Doc): boolean {
-  return doc.type === 'TASKLIST';
+  // TASKLIST 为活文档；TC 允许测试执行（G6 sdlc-test-execution）原地更新结果/证据与执行统计（测试设计变更仍须 CR 替代版本）
+  return doc.type === 'TASKLIST' || doc.type === 'TC';
 }
 
 /**
@@ -32,7 +33,7 @@ export function runBaselineImmutableRule(ctx: RepoContext): Finding[] {
     const doc = activeByRel.get(changedPath.toLowerCase());
     if (!doc) continue;
     out.push(finding('BASELINE-IMMUTABLE', doc, 1,
-      `已提交基线文档被原地修改（相对基线 ${changes.baseRef || changes.baseCommit}）：${doc.relPath}；已定稿并提交的受管文档不得原地改写，须按 sdlc-change-request 新建 CR、替代版本（新文件名）并原样归档原文档；仅矩阵/task-list 活文档可原地更新`,
+      `已提交基线文档被原地修改（相对基线 ${changes.baseRef || changes.baseCommit}）：${doc.relPath}；已定稿并提交的受管文档不得原地改写，须按 sdlc-change-request 新建 CR、替代版本（新文件名）并原样归档原文档；仅矩阵/task-list 活文档与 TC 测试执行结果/证据更新可原地更新`,
     ));
   }
 

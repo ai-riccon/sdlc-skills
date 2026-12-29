@@ -440,7 +440,7 @@ const SKILLS = {
     owned: ['CR'],
     rules: [
       'CR 编号 `{CR}`、文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；正文保持模板 4 节只写本层事实：§1 问题、§2 change-impact（先 `{gate} change impact --file <CR>` 自动计算变更文档、全部被引用关联文档与缺失行，再逐项登记 关系（本CR修订/下游/同级/新增）与处置（已同步/新增/活文档更新/核对无需修改/不适用）及依据证据）、§3 方案取舍、§4 结论/遗留项（无则写无）；归档/替代/frontmatter/change-map/验证证据由门禁自动校验，不重复抄写。',
-      '自上而下：下游发现上游矛盾/缺口先 CR 修订上游过上游门禁，再同步下游/同级；禁反向改写上游。范围不清/开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵/task-list 活文档可更新，原地改写由 `BASELINE-IMMUTABLE` 阻断。补审已提交缺 Critic 文档：先只读 review pack/submit，pass 仅留证；revise 须按 CR 建替代版本，不得借补审原地改基线。',
+      '自上而下：下游发现上游矛盾/缺口先 CR 修订上游过上游门禁，再同步下游/同级；禁反向改写上游。范围不清/开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写（矩阵/task-list 活文档与 G6 TC 结果/证据回填除外，测试设计变更仍须 CR），原地改写由 `BASELINE-IMMUTABLE` 阻断。补审已提交缺 Critic 文档：先只读 review pack/submit，pass 仅留证；revise 须按 CR 建替代版本，不得借补审原地改基线。',
       '新增（不冲突）只建新文档/新编号（写 `变更来源:CR-...`），原文档不动、旧清单为基线快照无需回写；经 CR、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 `docs/.archive/YYYYMMDD/原相对路径`。',
       '替代文档 frontmatter 必含 version（异于原版本）、原文档版本、变更来源（≥1 CR）、替代文档；变更记录放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象），旧定义逐项注去向；PRD/MOD/FEAT 同适用。',
       '处置：旧 TASK 不改不删（归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 task-list（新增/修改 AC 行重置 未开始/未测试）；重跑门禁与 Critic；`change impact --file <CR>` 核对全部关联文档已评估，`CR-IMPACT-SYNC` 按 Git 基线实际 diff 核对处置（核对无需修改/不适用却被实际修改即报错）；`LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC`、`BASELINE-IMMUTABLE`、`TRACE-DIRECTION` 清零。',

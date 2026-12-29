@@ -56,7 +56,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
   - 安全：`SEC-CRED-SCAN`、`SEC-MCP-ISOLATION`
   - 任务上下文与切片：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`、`TASK-CONTEXT-INCOMPLETE`（focused 任务范围 AC/FR/规则/端点/表/页面覆盖与 `covers_ac` 合法性）
   - 定稿变更与清单：`LINEAGE-ARCHIVE-TRACE`（替代版本/归档/CR 来源/`change-map` 标注与新旧结构化定义覆盖）、`TASKLIST-CONSISTENCY`（任务清单与任务包同目录、task-order 执行顺序/并行/依赖顺序、同执行顺序任务 `write_scope`/`doc_scope` 不重叠（write/write、doc/doc、交叉；共享活文档 `task-list.md`/`task-list-*.md`/`traceability-matrix.md`/`traceability-*.md` 与 `docs/00-governance/traceability/**` 在 doc_scope 中允许并行任务重合，宽泛 glob 仍保守按重叠处理）、覆盖/状态/计数/双向索引，含多任务目录总览索引与明细分片聚合）
-  - 变更与方向：`BASELINE-IMMUTABLE`（Git 基线 diff：已提交受管文档原地修改、删除/移走未原样归档或归档不一致即阻断；仅 TASKLIST/矩阵活文档豁免）、`CR-IMPACT-SYNC`（CR 评估全部关联文档：`change impact --file <CR>` 自动计算实际变更与关联文档/缺失行；`change-impact` 处置与变更来源/证据自洽且与基线 diff 冲突即报错；旧 CR 不被后续替代重追溯；无变更文档 CR 不强制）、`TRACE-DIRECTION`（禁下游/执行/记录文档作上游或切片：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX；其他类型仅校验显式字段与指定关系表，普通目录/对照/证据表格引用不误判）
+  - 变更与方向：`BASELINE-IMMUTABLE`（Git 基线 diff：已提交受管文档原地修改、删除/移走未原样归档或归档不一致即阻断；仅 TASKLIST/矩阵活文档与 TC 执行回填豁免）、`CR-IMPACT-SYNC`（CR 评估全部关联文档：`change impact --file <CR>` 自动计算实际变更与关联文档/缺失行；`change-impact` 处置与变更来源/证据自洽且与基线 diff 冲突即报错；旧 CR 不被后续替代重追溯；无变更文档 CR 不强制）、`TRACE-DIRECTION`（禁下游/执行/记录文档作上游或切片：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX；其他类型仅校验显式字段与指定关系表，普通目录/对照/证据表格引用不误判）
   - 追溯：`TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - 追溯（续）：`TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
   - 阶段与审查：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-SCHEMA-INVALID`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`
@@ -228,7 +228,7 @@ pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action init|check|up
 
 ## 12. 定稿变更、归档与 TASKLIST 约定
 
-- 基线：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；活文档仅 `docs/00-governance/traceability-matrix.md` 与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片）。已定稿 PRD/MOD 清单为基线快照，新增不冲突时新建 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD（新文档写 `变更来源: CR-...`，新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）。
+- 基线：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；活文档仅 `docs/00-governance/traceability-matrix.md` 与任务清单 `task-list.md`（同目录；多目录含根总览+分片）；G6 可原地回填 TC 结果/证据（设计变更仍须 CR）。已定稿 PRD/MOD 清单为快照，不冲突新增 MOD/FEAT/TD/API/DB/UIUX/TASK 不回写旧文档（新文档写 `变更来源: CR-...`，新 FEAT/MOD 声明所属模块或总纲）。
 - 替代/修订：新建新文件名（保留原编号段与 `code`、不覆盖原路径），原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`（跳过活动校验但保留原文），新文档 frontmatter 含 `version`、`原文档版本`、`变更来源`（活动 CR 编号）、`替代文档`（归档路径）及变更记录章节 `change-map` 表（列：`编号/对象`、`原归属版本`、`变更类型`、`原编号/对象`、`说明`；类型 ∈ 沿用/新增/修改/废止；覆盖新旧结构化定义 AC/FR/BR/GBR/IF/API_ITEM/DB 表名，旧编号不得标新增；无结构化定义文档至少 1 行）。PRD/MOD/FEAT 同等适用，`LINEAGE-ARCHIVE-TRACE` 校验。
 - 拆分粒度：按业务域/产品线拆 PRD、按能力/限界上下文拆 MOD（只归一个 PRD）、FEAT 只属一个 MOD（约 ≤15–20 条 AC）、TASK 为垂直切片（通常单服务/部署单元/模块 `write_scope`，跨服务用 `blocked_by` 拆分）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，每服务数据主权不共享表（不按技术层拆 MOD）。编号全库唯一，由矩阵与任务清单统一覆盖。
 - TASKLIST：与任务包同目录维护 `task-list.md`（平铺根 `docs/tasks/task-list.md`；域目录 `task-list.md` 或 `task-list-<scope>.md`；多任务目录根 `清单模式: 总览` + §3 `task-list-index` + 各目录明细分片 `清单模式: 明细`）；开发状态 `未开始/开发中/开发完成/阻塞/不适用`，测试状态 `未测试/测试中/测试通过/测试失败/阻塞/不适用`。§2 `task-order` 列 `执行顺序|任务包|依赖任务|可并行任务|调度说明`：同序可并行、顺序从 1 连续、依赖与 `blocked_by` 一致且更早、说明非占位、任务包可写同目录链接。`TASKLIST-CONSISTENCY` 校验同目录、每活动 TASK 恰一行（缺行/幽灵/重复等报错）、同序任务 `write_scope`/`doc_scope` 不重叠（write/write、doc/doc、交叉；共享活文档 `task-list*.md`/`traceability*.md` 与 `docs/00-governance/traceability/**` 在 doc_scope 豁免，宽泛 glob 保守按重叠处理）、FEAT/AC 覆盖无幽灵、开发/测试状态与活动 DELIVERY/TC/TR 证据一致、进度计数严格一致、`task-index` 与 checklist 双向一致且 FR/FEAT/MOD 推导一致。

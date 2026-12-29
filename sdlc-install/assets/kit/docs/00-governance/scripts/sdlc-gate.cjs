@@ -26324,7 +26324,7 @@ function posixRel(root2, abs) {
   return import_node_path10.default.relative(root2, abs).replace(/\\/g, "/");
 }
 function isLivingManagedDoc(doc) {
-  return doc.type === "TASKLIST";
+  return doc.type === "TASKLIST" || doc.type === "TC";
 }
 function runBaselineImmutableRule(ctx) {
   const out = [];
@@ -26342,7 +26342,7 @@ function runBaselineImmutableRule(ctx) {
       "BASELINE-IMMUTABLE",
       doc,
       1,
-      `已提交基线文档被原地修改（相对基线 ${changes.baseRef || changes.baseCommit}）：${doc.relPath}；已定稿并提交的受管文档不得原地改写，须按 sdlc-change-request 新建 CR、替代版本（新文件名）并原样归档原文档；仅矩阵/task-list 活文档可原地更新`
+      `已提交基线文档被原地修改（相对基线 ${changes.baseRef || changes.baseCommit}）：${doc.relPath}；已定稿并提交的受管文档不得原地改写，须按 sdlc-change-request 新建 CR、替代版本（新文件名）并原样归档原文档；仅矩阵/task-list 活文档与 TC 测试执行结果/证据更新可原地更新`
     ));
   }
   const archived = ctx.archivedDocs.filter((a) => a && !a.unrecognized && a.type && a.spec);

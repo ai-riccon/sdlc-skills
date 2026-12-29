@@ -345,6 +345,37 @@ test('BASELINE-IMMUTABLE：已提交基线文档原地修改被拦截；替代�
   assert.equal(r.code, 0, r.out);
 });
 
+test('BASELINE-IMMUTABLE：TC 测试执行结果/证据原地更新允许（G6 执行回填），其它基线文档仍受保护', () => {
+  const p = cloneProject(base, 'sdlc-baseline-tc-');
+  const git = (args) => {
+    const r = spawnSync('git', ['-C', p.root, ...args], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')} 失败：${r.stderr || r.stdout}`);
+    return r.stdout;
+  };
+  const tcRel = p.docs.TC;
+  const baseTc = readText(p.root, tcRel).replace('.sdlc/evidence/junit.xml', '.sdlc/evidence/junit-old.xml');
+  writeText(p.root, tcRel, baseTc);
+  git(['init']);
+  git(['config', 'user.email', 'test@example.com']);
+  git(['config', 'user.name', 'Tester']);
+  git(['add', '-A']);
+  git(['commit', '-m', 'baseline']);
+  const baseHash = String(git(['rev-parse', 'HEAD'])).trim();
+
+  // G6 测试执行回填：仅更新 TC 结果/证据，基线文档不应被 BASELINE-IMMUTABLE 拦截
+  writeText(p.root, tcRel, baseTc.replace('.sdlc/evidence/junit-old.xml', '.sdlc/evidence/junit-full.xml'));
+  let r = runGate(p.root, ['lint', '--path', tcRel], { env: { SDLC_BASE_REF: baseHash } });
+  assert.equal(findingsOf(r, 'BASELINE-IMMUTABLE').length, 0, r.out);
+  assert.equal(r.code, 0, r.out);
+
+  // 其它受管基线文档（API）原地更新仍被拦截
+  const apiRel = p.docs.API;
+  writeText(p.root, apiRel, readText(p.root, apiRel) + '\n补充原地修改说明。\n');
+  r = runGate(p.root, ['lint', '--path', apiRel], { env: { SDLC_BASE_REF: baseHash } });
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'BASELINE-IMMUTABLE').some((f) => f.file === apiRel), r.out);
+});
+
 test('CR-IMPACT-SYNC 负例：Git 基线实际修改与 change-impact“核对无需修改”冲突', () => {
   const p = cloneProject(base, 'sdlc-impact-diff-');
   setImpactRowsAt(p.root, CR_REL, [
