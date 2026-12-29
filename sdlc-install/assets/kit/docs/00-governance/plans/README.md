@@ -74,7 +74,7 @@
 `stage-check --phase G5 --task <TASK编号>` 会核对：
 
 1. `.sdlc/plans/<TASK编号>.json` 存在且为合法 `task-plan/v1`（否则 `TASK-PLAN-MISSING`）；
-2. 审查材料/记录中的 `delivery_evidence` 哈希与当前代码 diff、计划、计划声明的 JUnit 证据（无 XML 声明时回退 `.sdlc/evidence/*.xml`）一致，且声明的 XML 文件真实存在（否则 `G5-EVIDENCE-STALE`）；
+2. 审查材料/记录中的 `delivery_evidence` 哈希与当前代码 diff、计划、计划声明的 JUnit 证据（无 XML 声明时回退 `.sdlc/evidence/*.xml`）一致，且声明的 XML 文件真实存在（否则 `G5-EVIDENCE-STALE`）；Git 模式下验收后提交到分支不会使已通过证据失效：复核按审查记录冻结的 `changed_files` 集合重新计算代码/计划/JUnit 内容哈希，提交后篡改已审查代码、JUnit、计划或审查后新增代码文件仍判 `G5-EVIDENCE-STALE`；
 3. 实际改动文件均在计划 `files`、TASK `write_scope`/`doc_scope` 与允许的 `.sdlc` 目录内，且未触碰受保护路径（否则 `TASK-SCOPE-DIFF`）；
 4. 实现与计划一致，计划外改动已在 DELIVERY §3 登记偏差（否则 `TASK-PLAN-MISMATCH`）。
 

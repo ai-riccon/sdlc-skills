@@ -20,7 +20,7 @@
 
 - 新增 `.sdlc/plans/<TASK>.json`（`task-plan/v1`）：`schema_version`/`task`/`mode`（`feature`|`bugfix`）/`files`/`steps`/`risks`/`verification`，可选 `new_test_files`；实现前经人类确认，`sdlc-implement` 开始任务写 `.sdlc/active-task.json`、结束清理。
 - DELIVERY 审查绑定 `delivery-evidence/v1`：`review pack` 自动收集代码文件/JUnit/计划哈希与 `evidence_hash`（Git 模式基于基线 commit 与工作区/未跟踪改动；非 Git 回退 `declared` 模式）；`review submit` 校验 `report.evidence_hash` 并保存 `evidence`/`evidence_hash`/`provenance`（pack/kit/template 版本、gate bundle sha256、Node 版本、时间戳）。
-- `stage-check --phase G5 --task <TASK>` 新增校验与规则：`G5-EVIDENCE-STALE`（记录缺 `evidence_hash` 或证据已变化）、`TASK-SCOPE-DIFF`（改动超出 `write_scope`/`doc_scope`、触碰 kit 受保护路径或非法路径）、`TASK-PLAN-MISSING`（计划缺失或结构/路径非法）、`TASK-PLAN-MISMATCH`（计划外代码文件未在 DELIVERY §3 登记偏差）；所有测试/示例夹具改为真实计划与证据。
+- `stage-check --phase G5 --task <TASK>` 新增校验与规则：`G5-EVIDENCE-STALE`（记录缺 `evidence_hash` 或证据已变化；Git 模式验收提交后按审查记录冻结的 `changed_files` 重算内容哈希保持跨提交稳定，提交后篡改已审查代码/JUnit/计划或审查后新增代码文件仍判过期）、`TASK-SCOPE-DIFF`（改动超出 `write_scope`/`doc_scope`、触碰 kit 受保护路径或非法路径）、`TASK-PLAN-MISSING`（计划缺失或结构/路径非法）、`TASK-PLAN-MISMATCH`（计划外代码文件未在 DELIVERY §3 登记偏差）；所有测试/示例夹具改为真实计划与证据。
 - 批量 Critic：`review pack --files <doc1,doc2,...>` 输出 `critic-report-bundle/v1`（`bundle_hash`、`targets[]`、`evidence_hashes` 模板）与共同维度/说明；`review submit --files <...> --report <bundle-report.json>` 校验 `bundle_hash`、各 `target_hash`、finding `target` 归属与 schema，按目标写入 `.sdlc/reviews/<hash16>.json`（保持单文档格式，附 `bundle_hash`/`bundle_size`/`bundle_targets`）；存在阻断 exit 1；复检仍用单文档 `--recheck`。单文档 `review --file` 流程保持可用。
 
 ### OpenCode 执行期护栏与 kit seed

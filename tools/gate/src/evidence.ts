@@ -509,7 +509,11 @@ function collectJunitFiles(repoRoot: string, plan: any): EvidenceFileHash[] {
 export function collectDeliveryEvidence(
   repoRootInput: string,
   deliveryDoc: Doc,
-  opts: { task?: string } = {},
+  opts: {
+    task?: string;
+    /** G5 复核时按审查记录冻结的 git 变更文件集合重算，使证据哈希在验收提交后保持稳定 */
+    changedFilesOverride?: { base_commit?: string | null; changed_files: string[] };
+  } = {},
 ): DeliveryEvidenceResult {
   const repoRoot = path.resolve(repoRootInput);
   const task = String(opts.task || deliveryTaskCode(deliveryDoc) || '').trim();
@@ -518,14 +522,22 @@ export function collectDeliveryEvidence(
   const newTestFiles = isPlainObj(planLoad.plan) ? uniqueSorted(normalizeRelList(planLoad.plan.new_test_files)) : [];
   const junitFiles = collectJunitFiles(repoRoot, planLoad.plan);
   const gitBase = resolveGitBase(repoRoot);
-  let evidence: DeliveryEvidence;
   if (gitBase.available && gitBase.baseCommit) {
-    const changed = uniqueSorted(gitChangedFiles(repoRoot, gitBase.baseCommit));
-    evidence = {
+    const changed = opts.changedFilesOverride
+      ? uniqueSorted(
+          normalizeRelList(opts.changedFilesOverride.changed_files).filter(
+            (rel) => rel && !isAllowedSdlcPath(rel),
+          ),
+        )
+      : uniqueSorted(gitChangedFiles(repoRoot, gitBase.baseCommit));
+    const baseCommit = opts.changedFilesOverride
+      ? (opts.changedFilesOverride.base_commit ?? null)
+      : gitBase.baseCommit;
+    const evidence: DeliveryEvidence = {
       schema_version: DELIVERY_EVIDENCE_SCHEMA_VERSION,
       mode: 'git',
       task,
-      base_commit: gitBase.baseCommit,
+      base_commit: baseCommit,
       changed_files: changed,
       code_files: hashFileEntries(repoRoot, changed.filter((rel) => !isDocLikePath(rel))),
       junit_files: junitFiles,
@@ -533,25 +545,24 @@ export function collectDeliveryEvidence(
       plan_hash: planLoad.plan_hash,
       plan_files: planFiles,
     };
-  } else {
-    const declaredScope = parseDeclaredScope(deliveryDoc);
-    const changed = uniqueSorted([...declaredScope, ...planFiles, ...newTestFiles]);
-    evidence = {
-      schema_version: DELIVERY_EVIDENCE_SCHEMA_VERSION,
-      mode: 'declared',
-      task,
-      base_commit: null,
-      declared_scope: declaredScope,
-      changed_files: changed,
-      code_files: hashFileEntries(repoRoot, changed.filter((rel) => !isDocLikePath(rel))),
-      junit_files: junitFiles,
-      plan_path: planLoad.planRel,
-      plan_hash: planLoad.plan_hash,
-      plan_files: planFiles,
-    };
+    return { evidence, evidence_hash: hashCanonicalJson(evidence), task, plan: planLoad };
   }
-  const evidence_hash = hashCanonicalJson(evidence);
-  return { evidence, evidence_hash, task, plan: planLoad };
+  const declaredScope = parseDeclaredScope(deliveryDoc);
+  const changed = uniqueSorted([...declaredScope, ...planFiles, ...newTestFiles]);
+  const evidence: DeliveryEvidence = {
+    schema_version: DELIVERY_EVIDENCE_SCHEMA_VERSION,
+    mode: 'declared',
+    task,
+    base_commit: null,
+    declared_scope: declaredScope,
+    changed_files: changed,
+    code_files: hashFileEntries(repoRoot, changed.filter((rel) => !isDocLikePath(rel))),
+    junit_files: junitFiles,
+    plan_path: planLoad.planRel,
+    plan_hash: planLoad.plan_hash,
+    plan_files: planFiles,
+  };
+  return { evidence, evidence_hash: hashCanonicalJson(evidence), task, plan: planLoad };
 }
 
 function extractDeviationSection(deliveryDoc: Doc): string {
@@ -622,25 +633,63 @@ export function validateG5Evidence(opts: G5ValidationOptions): G5ValidationResul
   let evidenceHash: string | undefined;
   if (deliveryDoc) {
     const ev = collectDeliveryEvidence(repoRoot, deliveryDoc, { task: taskCode });
-    evidence = ev.evidence;
+    const freshEvidence = ev.evidence;
+    evidence = freshEvidence;
     evidenceHash = ev.evidence_hash;
-    checked.push(`证据收集：mode=${evidence.mode}，changed_files=${evidence.changed_files.length}，evidence_hash=${evidenceHash}`);
+    checked.push(`证据收集：mode=${freshEvidence.mode}，changed_files=${freshEvidence.changed_files.length}，evidence_hash=${ev.evidence_hash}`);
 
     if (opts.storedReview) {
       const recHash = typeof opts.storedReview.evidence_hash === 'string' ? opts.storedReview.evidence_hash : '';
+      const storedEv = isPlainObj(opts.storedReview.evidence) ? opts.storedReview.evidence : null;
       if (!recHash) {
         findings.push(finding('G5-EVIDENCE-STALE', deliveryDoc.relPath, 1,
           `Critic 审查记录缺少 evidence_hash（旧记录）；须重新执行 review pack --file ${deliveryDoc.relPath} 与 review submit 绑定当前交付证据`));
-      } else if (stripHashPrefix(recHash) !== stripHashPrefix(evidenceHash)) {
-        findings.push(finding('G5-EVIDENCE-STALE', deliveryDoc.relPath, 1,
-          `交付证据已变化：审查记录 evidence_hash=${recHash}，当前 evidence_hash=${evidenceHash}；审查后修改代码/JUnit/计划或证据文件均会失效，须重新 review pack 与 submit`));
+      } else {
+        let currentEvidence = freshEvidence;
+        let currentHash = ev.evidence_hash;
+        if (
+          freshEvidence.mode === 'git' &&
+          storedEv &&
+          storedEv.mode === 'git' &&
+          Array.isArray(storedEv.changed_files) &&
+          storedEv.changed_files.every((x: any) => typeof x === 'string')
+        ) {
+          // 验收提交/后续提交会推进分支基线；按审查时冻结的变更文件集合复核内容哈希，保持证据在提交后稳定
+          const cmp = collectDeliveryEvidence(repoRoot, deliveryDoc, {
+            task: taskCode,
+            changedFilesOverride: {
+              base_commit: typeof storedEv.base_commit === 'string' ? storedEv.base_commit : null,
+              changed_files: storedEv.changed_files,
+            },
+          });
+          currentEvidence = cmp.evidence;
+          currentHash = cmp.evidence_hash;
+        }
+        const storedChanged = new Set<string>(
+          storedEv && Array.isArray(storedEv.changed_files)
+            ? normalizeRelList(storedEv.changed_files).map((x) => normalizeRel(x))
+            : [],
+        );
+        const extraCode = freshEvidence.changed_files.filter(
+          (rel) => isCodeChangedPath(rel) && !storedChanged.has(normalizeRel(rel)),
+        );
+        if (stripHashPrefix(recHash) !== stripHashPrefix(currentHash)) {
+          findings.push(finding('G5-EVIDENCE-STALE', deliveryDoc.relPath, 1,
+            `交付证据已变化：审查记录 evidence_hash=${recHash}，当前 evidence_hash=${currentHash}；审查后修改代码/JUnit/计划或证据文件均会失效，须重新 review pack 与 submit`));
+        } else if (extraCode.length > 0) {
+          findings.push(finding('G5-EVIDENCE-STALE', deliveryDoc.relPath, 1,
+            `交付证据已变化：审查后新增/改动未纳入原审查证据的代码文件 ${extraCode.join(', ')}；须重新 review pack 与 submit`));
+        } else {
+          evidence = currentEvidence;
+          evidenceHash = currentHash;
+        }
       }
     }
 
     if (!taskDoc) {
       findings.push(finding('TASK-SCOPE-DIFF', '.sdlc/plans', 1, `G5 无法校验写域：未找到活动 TASK ${taskCode}`));
     } else {
-      for (const rel of evidence.changed_files) {
+      for (const rel of freshEvidence.changed_files) {
         const relNorm = normalizeRel(rel);
         if (!isSafeRelPath(relNorm)) {
           findings.push(finding('TASK-SCOPE-DIFF', relNorm || String(rel || 'unknown'), 1, `G5 改动路径非法或越界：${rel}`));
@@ -665,7 +714,7 @@ export function validateG5Evidence(opts: G5ValidationOptions): G5ValidationResul
         ...normalizeRelList(planInfo.plan.new_test_files),
       ]);
       const deviationText = extractDeviationSection(deliveryDoc);
-      for (const rel of evidence.changed_files) {
+      for (const rel of freshEvidence.changed_files) {
         const relNorm = normalizeRel(rel);
         if (!isSafeRelPath(relNorm) || isAllowedSdlcPath(relNorm) || !isCodeChangedPath(relNorm)) continue;
         if (planAllowed.has(relNorm)) continue;

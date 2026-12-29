@@ -293,6 +293,40 @@ test('Git 模式证据：base_commit/工作区与未跟踪文件/代码与 JUnit
   assert.ok(findingsOf(g5, 'G5-EVIDENCE-STALE').length >= 1, g5.out);
 });
 
+test('Git 模式证据跨提交稳定：验收提交后与后续无关提交后 G5 仍通过，提交后篡改任务文件仍判 stale', () => {
+  const p = cloneProject(base);
+  writeText(p.root, CODE_REL, 'class CardFreezeHandler { /* committed baseline */ }\n');
+  initGitBaseline(p.root);
+  writeText(p.root, CODE_REL, 'class CardFreezeHandler { /* task delivered */ }\n');
+  const pack = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(pack.code, 0, pack.out);
+  assert.equal(pack.json.delivery_evidence.mode, 'git');
+  const submitted = submitReport(p.root, p.docs.DELIVERY, makeCriticReport(pack.json), 'git-committed-review.json');
+  assert.equal(submitted.code, 0, submitted.out);
+
+  // 作者交付后 Leader 在工作区提交本任务 → 基线前进到包含交付内容的 commit
+  git(p.root, ['add', '-A']);
+  git(p.root, ['commit', '-m', 'deliver task']);
+  let g5 = runGate(p.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 0, g5.out);
+  assert.equal(findingsOf(g5, 'G5-EVIDENCE-STALE').length, 0, g5.out);
+
+  // 后续无关提交仍不影响本任务证据稳定性
+  writeText(p.root, 'notes-unrelated.txt', 'unrelated\n');
+  git(p.root, ['add', '-A']);
+  git(p.root, ['commit', '-m', 'unrelated']);
+  g5 = runGate(p.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 0, g5.out);
+
+  // 提交后篡改已交付代码并再次提交 → 仍应识别为证据过期
+  writeText(p.root, CODE_REL, 'class CardFreezeHandler { /* tampered */ }\n');
+  git(p.root, ['add', '-A']);
+  git(p.root, ['commit', '-m', 'tamper']);
+  g5 = runGate(p.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 1, g5.out);
+  assert.ok(findingsOf(g5, 'G5-EVIDENCE-STALE').length >= 1, g5.out);
+});
+
 test('Git 模式负例：未跟踪计划外文件、越界文件与受保护路径被 G5 拒绝', () => {
   const extra = cloneProject(base);
   writeText(extra.root, CODE_REL, 'class CardFreezeHandler {}\n');
