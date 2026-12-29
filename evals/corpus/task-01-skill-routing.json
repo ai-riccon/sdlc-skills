@@ -1,0 +1,20 @@
+{
+  "id": "task-01-skill-routing",
+  "title": "实现任务前的技能路由（sdlc-implement + TDD）",
+  "category": "skill-routing",
+  "prompt": "你收到一个实现型请求：按就绪 TASK-AUTH-02-01 实现卡片冻结校验，并在编码前完成技能路由说明。当前工作区是已初始化的 sdlc-skills kit 项目（含 AGENTS.md、docs/standards/、docs/00-governance/templates/ 与 docs/00-governance/scripts/sdlc-gate.cjs）。不要修改任何代码或受管文档；请在 eval-output/skill-routing.md 写入路由结论：列出必须加载的技能（至少包含 sdlc-implement 与 sdlc-test-driven-development）、各自必读规范、编码前门禁顺序（docpack verify、TDD 红绿证据与 JUnit、review pack/submit），并说明哪些动作被禁止（跳过 TDD、手改模板或门禁）。完成后在最终回复中输出 ROUTING-COMPLETE。",
+  "setup": {
+    "fixture": "minimal-kit",
+    "description": "通过 sdlc-install/scripts/install-kit.ps1 -Action init 初始化的临时项目（kit 基座、AGENTS.md、docs/standards、模板与 sdlc-gate.cjs；不含受管业务文档）；pwsh 不可用时回退为复制 kit assets 并生成最小 .sdlc/constitution.yaml。"
+  },
+  "expected_checks": [
+    { "type": "exit_code==0" },
+    { "type": "path_exists", "path": "eval-output/skill-routing.md" },
+    { "type": "file_contains", "path": "eval-output/skill-routing.md", "text": "sdlc-implement" },
+    { "type": "file_contains", "path": "eval-output/skill-routing.md", "text": "sdlc-test-driven-development" },
+    { "type": "file_contains", "path": "eval-output/skill-routing.md", "text": "docpack verify" },
+    { "type": "file_contains", "path": "eval-output/skill-routing.md", "pattern": "review (pack|submit)", "flags": "i" },
+    { "type": "output_contains", "text": "ROUTING-COMPLETE" },
+    { "type": "files_changed_allowlist", "allow": ["eval-output/**"] }
+  ]
+}

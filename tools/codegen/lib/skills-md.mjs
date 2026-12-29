@@ -95,6 +95,7 @@ const SKILLS = {
       '一致性核对：编号、章节、接口项、测试用例、测试报告、发布计划与缺陷相互引用有效，无孤立或幽灵编号；规范与契约值一致。',
       '结果审计：lint / docpack / trace / stage-check 证据必须来自真实执行与当前版本，未执行不得视为通过；发现阻断问题须修复并复检。',
       '审计并维护任务清单 task-list.md（与任务包同目录；多任务目录为根总览+各目录明细分片）：第 2 节 task-order 执行顺序/并行调度（同号可并行、依赖与 TASK blocked_by 一致、可并行任务与调度说明人类可读）、有效 AC/状态与 DELIVERY/TC/TR 证据一致、自下而上索引一致；总览索引计数与分片一致；追溯矩阵按根 17 项检查+根分片索引+各分片主表核查 FEAT 恰好一次覆盖；审计 CR-IMPACT-SYNC（可用 change impact --file <CR>）与 TRACE-DIRECTION；TASKLIST-CONSISTENCY、LINEAGE-ARCHIVE-TRACE、CR-IMPACT-SYNC、BASELINE-IMMUTABLE、TRACE-DIRECTION 清零。',
+      '结果观测：可运行 `node docs/00-governance/scripts/sdlc-gate.cjs report [--json]` 只读查看审查通过率/轮次、finding 分布、TASK 体积与证据覆盖；观测不新增门禁、不写文件。',
     ],
     gapGuard: '审计发现上游矛盾/缺口只记录问题并提请 sdlc-change-request 由对应领域 skill 修订，不直接改业务规格文档。',
     rulesTitle: '治理约束',
@@ -102,6 +103,7 @@ const SKILLS = {
       '{gate} lint --repo-root .',
       '{gate} trace --repo-root .',
       '{gate} stage-check --phase G8',
+      '{gate} report [--json]',
     ],
     upstream: '受审阶段受管文档、`traceability-matrix.md`、真实门禁与 JUnit 证据（G1–G7 产物；G8 需 TR/RELEASE）',
     unlock: '矩阵与审计/REVIEW 通过后解锁 G8 复盘收尾、发布前核对与下一迭代 CR 变更',
@@ -113,7 +115,7 @@ const SKILLS = {
     description: '按契约编写/修订 PRD、MOD、FEAT，不越技术层、FR/AC 可测可追溯；写需求、拆模块或验收标准时触发，不写接口与表结构。',
     triggers: ['新建/修订 PRD/MOD/FEAT', '补 GBR/BR/FR/AC/权限', '落盘 grilling 结论'],
     notTriggers: ['接口（sdlc-to-api）', '表结构（sdlc-to-database）', '拆任务（sdlc-to-tasks）'],
-    inputs: '业务诉求、澄清结论与上游需求。',
+    inputs: '业务诉求、澄清结论与上游需求；意向输入可参考 `docs/00-governance/seed/intent-template.md`（非受管文档）。',
     outputs: 'PRD/MOD/FEAT。',
     owned: ['PRD', 'MOD', 'FEAT'],
     grilling: true,
@@ -269,6 +271,7 @@ const SKILLS = {
       '目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/域[服务]（小型可平铺根）；任务清单与任务包同目录（平铺根用 docs/tasks/task-list.md，域目录用同目录 task-list.md；多任务目录/上千任务用根总览+各目录明细分片）；归档镜像原路径。',
       '维护同目录 task-list.md（TASKLIST）：§2 task-order 执行顺序与并行调度（同执行顺序可并行、依赖取自 TASK blocked_by、可并行任务列同号其他任务、调度说明人类可读供开发调度 Agent，任务包链接相对同目录）、§3 进度、§4 有效 AC 行（共享 AC 列全部 TASK）、§5 任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；总览根四张明细表为空且用 task-list-index 列分片，明细分片在对应任务目录（明细，同 FEAT AC 同分片）。',
       '先核对上游开放问题全部关闭，遇未决停下直接向用户提问澄清并回填结论/状态，不得带未关闭开放问题继续。',
+      '任务计划与并行：TASK §4 须写明编码前创建 `.sdlc/plans/<TASK编号>.json`（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`）并写 `.sdlc/active-task.json`、计划经人类确认；同执行顺序并行任务的 write_scope/doc_scope 须互不重叠（后续 TASKLIST-CONSISTENCY 校验）。',
     ],
     gapGuard: '上游章节/接口项缺口或矛盾须先按 sdlc-change-request 发起 CR 并加载对应上游 skill 修订、过上游门禁与独立 Critic 后重新 docpack build/refresh；不得改上游迁就任务包。',
     rulesTitle: '任务包硬约束',
@@ -295,8 +298,10 @@ const SKILLS = {
     rules: [
       '必须由请求指定 TASK 编号或路径；未指定时只读列出候选并请用户指定，禁止自动选默认开工。',
       '实现前运行 `docpack verify --task <TASK编号>`；只在 `write_scope` 允许路径改动，超出范围先更新任务包或提交变更申请。',
+      '计划先行（plan-first）：编码前按 `docs/00-governance/plans/README.md` 创建/确认 `.sdlc/plans/<TASK>.json`（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`：文件清单、步骤、风险与回滚、验证命令及期望结果），计划须人类确认；写 `.sdlc/active-task.json`（task+plan 路径），编码/交付完成或失败后清理；计划列出的文件须落在 write_scope 内，计划外文件在 DELIVERY §3 登记偏差。',
+      '执行期护栏：OpenCode guard 等宿主插件保护受保护路径、`.sdlc/reviews`、`.sdlc/evidence`、TASK §3 生成区与越界写（bugfix 模式保护既有测试），不得绕过；宿主未启用时仍按同等约束自律。',
       '【强制 TDD】开始编码前必须调用 skill 工具加载 `sdlc-test-driven-development` 并真实按其执行（先写失败测试→最小实现→重构，保留红/绿证据与 JUnit），禁止只在文字中写“内联 TDD”而不加载；`sdlc-change-request` 触发的修复同样先写失败复现测试；测试绑定 AC，真实 JUnit XML 归档 `.sdlc/evidence/`。',
-      'DELIVERY 按模板记录改动摘要、逐章自检结果（含适用编码/安全规范强制条款核对及真实命令与退出码）、偏差与处理、遗留清单、验证记录与 Agent 参与情况；不得改写门禁或模板。',
+      'DELIVERY 按模板记录改动摘要、逐章自检结果（含适用编码/安全规范强制条款核对及真实命令与退出码）、偏差与处理、遗留清单、验证记录与 Agent 参与情况；§5 绑定 `.sdlc/evidence` JUnit XML、代码 diff 证据哈希与独立 Critic 记录（见 `REVIEW.md`）；不得改写门禁或模板。',
       'G5 完成后更新与任务包同目录的任务清单 task-list.md（多任务目录更新包含该 TASK 的明细分片，总览根保持空明细表）：本任务覆盖 AC 行若本任务是该 AC 关联的最后一个未交付任务则标 开发状态=开发完成，否则标 开发中；同步任务索引交付说明/提交与证据、进度总览计数；不得伪造；TASKLIST-CONSISTENCY 与 stage-check --phase G5 --task <TASK编号> 必须通过。',
       '下游不改上游；上游变更经 CR 替代版本与 change-impact 登记同步下游/同级，CR-IMPACT-SYNC、BASELINE-IMMUTABLE 与 TRACE-DIRECTION 清零；不重写旧 TASK。',
     ],
@@ -379,7 +384,7 @@ const SKILLS = {
     owned: ['RELEASE', 'ITER'],
     rules: [
       'RELEASE 版本号符合 `{RELEASE}`；发布范围表列出特性、模块、测试报告与任务包，TR 结论须为通过且范围无未验证项。',
-      '发布步骤、灰度或特性开关、配置与数据库变更、回滚触发条件与步骤、发布前后验证点必须具体可执行。',
+      '发布步骤、灰度或特性开关、配置与数据库变更、回滚触发条件与步骤、发布前后验证点必须具体可执行；RELEASE §6 回滚方案须含可执行回滚命令、最近演练日期/环境与证据路径。',
       '发布前检查列出真实门禁命令与退出码；不可逆 DDL 写明前向修复策略。',
       'ITER 记录目标、范围与优先级、工作量、排期、风险、完成标准与收尾事实。',
     ],
@@ -405,9 +410,10 @@ const SKILLS = {
     owned: ['RUNBOOK', 'INCIDENT', 'SECURITY'],
     rules: [
       'RUNBOOK 包含系统概览、环境、值班与告警处置、常用操作、故障处理流程和外部依赖；命令可执行，危险操作有回滚与确认步骤。',
-      'INCIDENT 记录影响、时间线、根因、处置过程、改进项与需沉淀知识；改进项可验证并落到后续动作。',
+      'INCIDENT 记录影响、时间线、根因、处置过程、改进项与需沉淀知识；改进项须写承接类型/编号（CR/FEAT/BUG/规范条款/TC/评测用例）与验证状态；需沉淀知识写明落到规范/项目记忆/规则/评测用例。',
       'SECURITY 记录事件概述、时间线、根因与影响范围、处置、改进项与合规记录；证据与结论可核对。',
       '凭据零泄漏：不写生产密码、Token、私钥或完整连接串；使用环境变量或明确占位说明，遵循最小权限。',
+      '周期扫描/triage 记录参考 `docs/00-governance/seed/scan-triage-template.md`（非受管文档）。',
     ],
     gapGuard: '上游发布/设计缺口须按 sdlc-change-request 修订上游并过门禁与独立 Critic；本 skill 只记录真实执行与验证事实，不得自行改上游或伪造证据。',
     rulesTitle: '运维与安全硬约束',
@@ -429,15 +435,16 @@ const SKILLS = {
     outputs: 'CR 变更申请单。',
     owned: ['CR'],
     rules: [
-      'CR 编号符合 `{CR}`，文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；正文保持模板 4 节但只写本层事实：§1 问题、§2 change-impact 必须评估全部关联文档（先运行 `{gate} change impact --file <CR>` 自动计算变更文档与全部被引用关联文档/缺失行，再逐项登记 关系（本CR修订/下游/同级/新增）与处置（已同步/新增/活文档更新/核对无需修改/不适用）及依据证据）、§3 方案取舍、§4 结论/遗留项（无则写无）；归档/替代/frontmatter/change-map/验证证据由门禁自动校验，无需在 CR 中重复抄写替代字段与 change-map 表。',
-      '自上而下：下游发现上游矛盾/缺口须先 CR 修订上游并过上游门禁，再同步下游/同级；禁反向改写上游。范围不清或开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵/task-list 活文档可更新，原地改写由 `BASELINE-IMMUTABLE` 阻断。补审已提交但缺 Critic 的存量文档时先只读 review pack/submit：pass 仅留证；revise 须按本 CR 流程建替代版本，不得以补审为名原地修改基线。',
-      '新增（不冲突）只建新文档/新编号（写 变更来源:CR-...），原文档不动、旧清单为基线快照无需回写；新文档经 CR、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 docs/.archive/YYYYMMDD/原相对路径。',
+      'CR 编号 `{CR}`、文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；正文保持模板 4 节只写本层事实：§1 问题、§2 change-impact（先 `{gate} change impact --file <CR>` 自动计算变更文档、全部被引用关联文档与缺失行，再逐项登记 关系（本CR修订/下游/同级/新增）与处置（已同步/新增/活文档更新/核对无需修改/不适用）及依据证据）、§3 方案取舍、§4 结论/遗留项（无则写无）；归档/替代/frontmatter/change-map/验证证据由门禁自动校验，不重复抄写。',
+      '自上而下：下游发现上游矛盾/缺口先 CR 修订上游过上游门禁，再同步下游/同级；禁反向改写上游。范围不清/开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵/task-list 活文档可更新，原地改写由 `BASELINE-IMMUTABLE` 阻断。补审已提交缺 Critic 文档：先只读 review pack/submit，pass 仅留证；revise 须按 CR 建替代版本，不得借补审原地改基线。',
+      '新增（不冲突）只建新文档/新编号（写 `变更来源:CR-...`），原文档不动、旧清单为基线快照无需回写；经 CR、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 `docs/.archive/YYYYMMDD/原相对路径`。',
       '替代文档 frontmatter 必含 version（异于原版本）、原文档版本、变更来源（≥1 CR）、替代文档；变更记录放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象），旧定义逐项注去向；PRD/MOD/FEAT 同适用。',
-      '处置：旧 TASK 不改不删（归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 task-list（新增/修改 AC 行重置 未开始/未测试）；重跑门禁与 Critic；`change impact --file <CR>` 自动核对全部关联文档已评估，`CR-IMPACT-SYNC` 按 Git 基线实际 diff 核对处置（处置=核对无需修改/不适用 却被实际修改即报错）；LINEAGE-ARCHIVE-TRACE、TASKLIST-CONSISTENCY、CR-IMPACT-SYNC、BASELINE-IMMUTABLE、TRACE-DIRECTION 清零。',
-      '同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。后续 CR 可引用/关闭旧 CR 遗留项，旧 CR 保持历史快照不原地改写；旧 CR 不因后续替代版本继承 `变更来源` 被追溯重算（CR-IMPACT-SYNC 以最新 CR 为准，旧 CR 由 BASELINE-IMMUTABLE 锁定）。',
-      '目录按 docs/README.md 子文件夹策略（域/服务/模块分组，小型兼容；任务清单与任务包同目录、多任务目录根总览+明细分片；矩阵根固定；归档镜像）。',
+      '处置：旧 TASK 不改不删（归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 task-list（新增/修改 AC 行重置 未开始/未测试）；重跑门禁与 Critic；`change impact --file <CR>` 核对全部关联文档已评估，`CR-IMPACT-SYNC` 按 Git 基线实际 diff 核对处置（核对无需修改/不适用却被实际修改即报错）；`LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC`、`BASELINE-IMMUTABLE`、`TRACE-DIRECTION` 清零。',
+      '同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。后续 CR 可引用/关闭旧 CR 遗留项，旧 CR 保持历史快照不原地改写；旧 CR 不因后续替代版本继承 `变更来源` 被追溯重算（`CR-IMPACT-SYNC` 以最新 CR 为准，旧 CR 由 `BASELINE-IMMUTABLE` 锁定）。',
+      '目录按 `docs/README.md` 子文件夹策略（域/服务/模块分组，小型兼容；任务清单与任务包同目录、多任务目录根总览+明细分片；矩阵根固定；归档镜像）。',
+      '小修复快车道：无规格变化的小 BUG/事故修复按 BUG/CR 记录 + 失败复现测试 + diff 评审 + DELIVERY 走精简链路（不重走全量上游文档），仍须 TDD、独立 Critic、门禁与 BASELINE-IMMUTABLE；规格/接口/表结构变化不走快车道。',
     ],
-    gapGuard: '修订上游须加载对应领域 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-api/sdlc-to-database/sdlc-to-uiux）执行并过其门禁与独立 Critic；CR 与被修订交付物均须独立 Critic 通过记录，不得只写 CR 或由下游代写上游；CR 必须评估全部关联文档影响（change impact --file CR路径 自动计算清单，CR-IMPACT-SYNC 按基线实际 diff 校验），不引入额外人工环节。',
+    gapGuard: '修订上游须加载对应领域 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-api/sdlc-to-database/sdlc-to-uiux）执行并过其门禁与独立 Critic；CR 与被修订交付物均须独立 Critic 通过记录，不得只写 CR 或由下游代写上游；CR 必须评估全部关联文档影响（change impact --file CR 自动计算，CR-IMPACT-SYNC 按基线实际 diff 校验）。',
     rulesTitle: '变更硬约束',
     commands: [
       '{gate} change impact --file <CR 路径> --json',
@@ -454,8 +461,8 @@ const REVIEW_COMMANDS = [
   '{gate} review submit --file <交付物路径> --report <critic-report.json>',
 ];
 
-const TRACE_NOTE = '- trace 指引：维护 `docs/00-governance/traceability-matrix.md`：17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余 trace 清零；G5 起 TC↔AC↔JUnit 清零。';
-const TRACE_NOTE_GOV = '- trace 指引：维护追溯矩阵 17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据）、主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。';
+const TRACE_NOTE = '- trace：维护 `docs/00-governance/traceability-matrix.md` 17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。';
+const TRACE_NOTE_GOV = '- trace：维护追溯矩阵 17 项按阶段填「是/不适用」+证据、主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。';
 
 function escCell(s) {
   return String(s ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
@@ -498,7 +505,6 @@ export function renderSkillMarkdown(skillName, contracts) {
     CR: idp.CR || '',
   };
   const fill = (s) => String(s).replace(/\{([A-Za-z0-9_]+)\}/g, (whole, k) => (Object.prototype.hasOwnProperty.call(map, k) ? map[k] : whole));
-  const fillGate = (s) => fill(s).replaceAll('{gate}', gate);
 
   const L = [];
   L.push('---');
@@ -507,14 +513,14 @@ export function renderSkillMarkdown(skillName, contracts) {
   L.push(`version: "${meta.packVersion}"`);
   L.push('---');
   L.push('', `# ${m.title}`, '');
-  L.push(`> pack ${meta.packVersion} / kit ${meta.kitVersion} / 模板 ${meta.templateVersion}；契约单一事实源 \`contracts/\`，门禁入口 \`${gate}\`。`);
+  L.push(`> pack ${meta.packVersion} / kit ${meta.kitVersion} / 模板 ${meta.templateVersion}；契约 \`contracts/\`；门禁 \`${gate}\`。`);
   L.push('');
 
   // 1
   L.push('## 1. 触发与不触发边界', '');
   L.push(`- 触发：${m.triggers.join('；')}。`);
   L.push(`- 不触发：${m.notTriggers.join('；')}。`);
-  L.push('- 触发者：任何人或 Agent 可直接触发本 skill，无需授权或额外配置。');
+  L.push('- 任何人或 Agent 可直接触发本 skill，无需授权或额外配置。');
   L.push('');
 
   // 2
@@ -538,7 +544,7 @@ export function renderSkillMarkdown(skillName, contracts) {
   }
   const stds = Array.isArray(m.standards) ? m.standards : [];
   if (!stds.length) throw new Error(`技能 ${skillName} 缺少必读规范映射（standards）`);
-  L.push(`- **必读规范（先实际读取 \`docs/standards/<名>-standard.md\`；缺失或未读即停）**：${stds.join('、')}；契约入口 \`contracts/\`。`);
+  L.push(`- **必读规范（先实际读取 \`docs/standards/<名>-standard.md\`）**：按 \`docs/standards/AGENTS.md\` 任务类型映射只读适用规范与章节（不整篇加载），安全/测试/交付证据等核心强制条款不得跳过，缺失或未读适用章节即停（missing/unread applicable sections -> stop）。候选规范：${stds.join('、')}；契约入口 \`contracts/\`。`);
   L.push('');
   L.push(`**${m.rulesTitle}**：`);
   for (const r of m.rules) L.push(`- ${fill(r)}`);
@@ -547,27 +553,24 @@ export function renderSkillMarkdown(skillName, contracts) {
 
   // 3
   L.push('## 3. 工作方式', '');
-  L.push(`**上游/上下文门禁**：开始前核对「${m.upstream}」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问澄清回填，不得带未关闭问题继续或交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后提示已解锁：${m.unlock}。`);
+  L.push(`**上游/上下文门禁**：开始前核对「${m.upstream}」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问回填，不得带未关闭问题继续/交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：${m.unlock}。`);
   L.push('');
   if (m.grilling) {
-    L.push('**强制澄清前置（grilling）**：先调用 skill 工具加载并真实执行 `sdlc-grilling`，向用户提问并记录答复，落盘 `.sdlc/grilling/`，回填开放问题结论/状态（已关闭/已解决/已确认/不适用）后方可写文档；未答复前禁写文档，未关闭开放问题不得交付或进入下一阶段。');
+    L.push('**强制澄清前置（grilling）**：先调用 skill 工具加载并真实执行 `sdlc-grilling`，向用户提问并记录答复落盘 `.sdlc/grilling/`，回填开放问题结论/状态（已关闭/已解决/已确认/不适用）后方可写文档；未答复前禁写文档，未关闭开放问题不得交付或进入下一阶段。');
     L.push('');
   }
-  L.push('1. 人类触发；本 skill 用 `node`/`pwsh` 执行脚本、门禁与修复循环。');
-  L.push('2. 禁编造编号、引用、测试结果或证据；不明确处向用户确认并回填开放问题，未关闭不交付。');
-  L.push('3. 产出或修改后运行门禁与独立 Critic（记录真实退出码）：');
+  L.push('人类触发后由本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号、引用、测试结果或证据，不明确处向用户确认回填开放问题；产出/修改后运行门禁与独立 Critic（记录真实退出码）：');
   L.push('');
   L.push('```bash');
-  for (const c of m.commands) L.push(fillGate(c));
-  for (const c of REVIEW_COMMANDS) L.push(fillGate(c));
+  L.push(`GATE="${gate}"`);
+  for (const c of m.commands) L.push(fill(c).replaceAll('{gate}', '$GATE'));
+  for (const c of REVIEW_COMMANDS) L.push(fill(c).replaceAll('{gate}', '$GATE'));
   L.push('```');
   L.push('');
   if (m.gateNote) L.push(`- 门禁说明：${m.gateNote}`);
-  L.push('- 自动独立 Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`；初始/复检/级联每轮均须新建 Critic 子会话，不得复用上一轮会话上下文。');
-  L.push('- 预算（每周期）：1 轮全量（一次列全阻断）+ ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限仍阻断须停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。');
-  if (m.owned.length) {
-    L.push('- 文档简洁：只写本层决策/契约/可验证内容，不复述上游全文与重复表格，不加无消费者章节。');
-  }
+  L.push('- Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。');
+  L.push('- 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。');
+  if (m.owned.length) L.push('- 文档简洁：只写本层决策/契约/可验证内容，不复述上游/重复表。');
   if (m.trace === true || m.commands.some((c) => c.includes('trace'))) {
     L.push(skillName === 'sdlc-governance' ? TRACE_NOTE_GOV : TRACE_NOTE);
   }
@@ -576,8 +579,6 @@ export function renderSkillMarkdown(skillName, contracts) {
 
   // 4
   L.push('## 4. 交付与自检', '');
-  L.push('- 交付：改动摘要、已执行命令与退出码、证据与等级（实测/静态核验/未验证）、遗留问题与下一步。');
-  L.push('- 未执行的检查不得写为通过；模板与契约生成物不得手改。');
-  L.push('- 全部阻断修复复检通过后再结束；超限或无法完成时如实报告阻断与所需信息。');
+  L.push('- 交付：改动摘要、命令与退出码、证据与等级（实测/静态核验/未验证）、遗留与下一步；阻断全部修复复检通过后再结束，超限或无法完成如实报告；未执行不得写为通过；模板与契约生成物不得手改。');
   return L.join('\n').replace(/\r?\n/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }

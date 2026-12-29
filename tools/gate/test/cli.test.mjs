@@ -22,10 +22,10 @@ test('version / --version 输出契约版本 4.0.0 / v4.0', () => {
   assert.match(human.stdout, /sdlc-gate 4\.0\.0 \(kit 4\.0\.0, template v4\.0\)/);
 });
 
-test('--help 只列出保留的 7 组核心命令，不暴露旧流程命令', () => {
+test('--help 只列出保留的 8 组核心命令，不暴露旧流程命令', () => {
   const res = runBundle(REPO_BUNDLE, ['--help']);
   assert.equal(res.code, 0, res.out);
-  for (const cmd of ['version', 'lint', 'docpack', 'trace', 'stage-check', 'review', 'change impact']) {
+  for (const cmd of ['version', 'lint', 'docpack', 'trace', 'stage-check', 'review', 'change impact', 'report [--repo-root <dir>] [--json]']) {
     assert.ok(res.stdout.includes(cmd), `help 缺少命令 ${cmd}`);
   }
   for (const removed of ['approve', 'approval-payload', 'review-card', 'context', 'handoff', 'runners', 'metrics', 'migrate']) {
@@ -74,6 +74,10 @@ test('未知参数、缺值与非法子动作 fail-closed 返回 exit 2 GATE-ARG
     ['docpack', 'bogus', '--json'],
     ['docpack', 'build', 'extra', '--json'],
     ['trace', 'extra', '--json'],
+    ['report', 'extra', '--json'],
+    ['report', '--path', 'docs/x.md', '--json'],
+    ['report', '--file', 'docs/x.md', '--json'],
+    ['report', '--repo-root', '--json'],
   ];
   for (const args of cases) {
     const res = runRepoCli(args);
@@ -81,6 +85,30 @@ test('未知参数、缺值与非法子动作 fail-closed 返回 exit 2 GATE-ARG
     assert.ok(res.json, `${args.join(' ')} 应输出 JSON：${res.out}`);
     assert.equal(res.json.rule_id, 'GATE-ARGS-UNKNOWN', `${args.join(' ')} rule_id：${res.out}`);
   }
+});
+
+test('report 只读观测：空项目 --json 输出 summary 且 exit 0，human 文本包含聚合摘要', () => {
+  const empty = makeTempDir('sdlc-cli-report-');
+  const res = runGate(empty, ['report', '--json']);
+  assert.equal(res.code, 0, res.out);
+  assert.ok(res.json, res.out);
+  assert.equal(res.json.ok, true);
+  assert.equal(res.json.exitCode, 0);
+  assert.equal(res.json.command, 'report');
+  assert.equal(res.json.readOnly, true);
+  assert.equal(res.json.summary.reviews.total, 0);
+  assert.equal(res.json.summary.tasks.count, 0);
+  assert.equal(res.json.summary.deliveries.count, 0);
+  assert.equal(res.json.summary.documents.total, 0);
+  assert.equal(res.json.evals.available, false);
+
+  const human = runGate(empty, ['report'], { json: false });
+  assert.equal(human.code, 0, human.out);
+  assert.match(human.stdout, /\[sdlc-gate\] report/);
+  assert.match(human.stdout, /reviews:/);
+  assert.match(human.stdout, /tasks:/);
+  assert.match(human.stdout, /deliveries:/);
+  assert.match(human.stdout, /documents:/);
 });
 
 test('环境与输入错误 fail-closed：空项目、缺失路径、无法归类文档', () => {

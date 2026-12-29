@@ -1,0 +1,104 @@
+name: sdlc-gate
+
+# 业务项目 PR 门禁 seed：直接使用 kit 自带的单文件 sdlc-gate.cjs（无第三方运行依赖），
+# 不需要 package.json/package-lock，也不需要 npm install；Node.js >= 20。
+# - pull_request：运行 version / lint --repo-root . / trace --repo-root .，并按变更文档映射执行对应阶段 stage-check。
+# - workflow_dispatch：可手工填写 phase（G0-G8）与可选 task（G4/G5 等）执行 stage-check。
+# 若项目文档目录或阶段推进节奏不同，可调整下方阶段映射或改为只保留 lint/trace。
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "手工 stage-check 阶段（G0-G8；留空则跳过程序化 stage-check）"
+        required: false
+        default: ""
+      task:
+        description: "可选 TASK 编号（G4/G5 等，如 TASK-AUTH-02-01）"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    env:
+      SDLC_GATE: docs/00-governance/scripts/sdlc-gate.cjs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Gate version
+        run: node "$SDLC_GATE" version
+
+      - name: Lint managed docs
+        run: node "$SDLC_GATE" lint --repo-root .
+
+      - name: Traceability
+        run: node "$SDLC_GATE" trace --repo-root .
+
+      - name: Stage check (workflow_dispatch phase)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.phase != '' }}
+        env:
+          PHASE: ${{ inputs.phase }}
+          TASK: ${{ inputs.task }}
+        run: |
+          set -euo pipefail
+          if [ -n "$TASK" ]; then
+            node "$SDLC_GATE" stage-check --phase "$PHASE" --task "$TASK" --repo-root .
+          else
+            node "$SDLC_GATE" stage-check --phase "$PHASE" --repo-root .
+          fi
+
+      - name: Stage check phases for changed docs
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" -- 'docs/' > .sdlc-changed-docs.txt
+          PHASES=$(node -e '
+            const fs = require("fs");
+            const files = fs.readFileSync(".sdlc-changed-docs.txt", "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+            const phases = new Set();
+            for (const file of files) {
+              const p = file.replace(/\\/g, "/");
+              if (/^docs\/requirements\/.+\.md$/.test(p)) phases.add("G1");
+              else if (/^docs\/design\/.+\.md$/.test(p)) phases.add("G2");
+              else if (/^docs\/testing\/.+\.md$/.test(p)) {
+                if (/(?:^|\/)[^/]*tr[^/]*\.md$|(?:^|\/)[^/]*bugs?[^/]*\.md$/i.test(p)) phases.add("G6");
+                else phases.add("G3");
+              } else if (/^docs\/tasks\/.+\.md$/.test(p)) {
+                if (/delivery\.md$/i.test(p)) phases.add("G5");
+                else if (/task-list/i.test(p)) { phases.add("G3"); phases.add("G4"); phases.add("G5"); }
+                else { phases.add("G3"); phases.add("G4"); }
+              } else if (/^docs\/project\/.+\.md$/.test(p)) phases.add("G7");
+              else if (/^docs\/operations\/.+\.md$/.test(p)) {
+                if (/(?:^|\/)[^/]*(?:inc|incident)[^/]*\.md$/i.test(p)) phases.add("G8");
+                else phases.add("G7");
+              } else if (/^docs\/00-governance\/reviews\/.+\.md$/.test(p)) phases.add("G8");
+              else if (/^docs\/00-governance\/changes\/.+\.md$/.test(p)) phases.add("G8");
+            }
+            const order = ["G0", "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"];
+            console.log(order.filter((phase) => phases.has(phase)).join(" "));
+          ')
+          rm -f .sdlc-changed-docs.txt
+          if [ -z "$PHASES" ]; then
+            echo "No stage-mapped managed docs changed; lint/trace already passed."
+            exit 0
+          fi
+          for PHASE in $PHASES; do
+            echo "== stage-check $PHASE =="
+            node "$SDLC_GATE" stage-check --phase "$PHASE" --repo-root .
+          done

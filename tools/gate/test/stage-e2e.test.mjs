@@ -6,7 +6,7 @@ import {
   DEFAULT_TASK, JUNIT_PASS_XML, MINIMAL_OPENAPI, OPENAPI_REL, cleanupTemp, cloneProject, createCleanProject,
   findingsOf, frontmatterKeys, initKit, makeCriticReport, makeTempDir, markTaskListDeveloped, markTaskListTested,
   mutateDoc, packReview, populateMatrix, readText, removeFile, removeStoredReview, replaceOnce, ruleIds, runGate,
-  submitPass, submitReport, writeDoc, writeJunit, writeText,
+  submitPass, submitReport, writeDoc, writeJunit, writeTaskPlan, writeText,
 } from './helpers/sandbox.mjs';
 
 let base;
@@ -73,9 +73,10 @@ test('单人 + 多 Agent 全流程 G0–G8：无角色、无签批、无签批�
   r = gate(['stage-check', '--phase', 'G4']);
   assert.equal(r.code, 0, r.out);
 
-  // G5：DELIVERY + 真实 JUnit 证据 + 独立 Critic 通过结果（无签名/签卡）
+  // G5：DELIVERY + 实现计划 + 真实 JUnit 证据 + 独立 Critic 通过结果（无签名/签卡）
   docs.DELIVERY = writeDoc(root, 'DELIVERY').rel;
   writeJunit(root, JUNIT_PASS_XML);
+  writeTaskPlan(root, DEFAULT_TASK);
   markTaskListDeveloped(root, docs.TASKLIST);
   const review = submitPass(root, docs.DELIVERY, { name: 'e2e-delivery-pass.json' });
   assert.equal(review.code, 0, review.out);
@@ -247,6 +248,7 @@ test('G5 负例：缺 DELIVERY、缺/坏 JUnit、缺 Critic 结果与阻断 Crit
     schema_version: 'critic-report/v1',
     target: pack.json.target,
     target_hash: pack.json.target_hash,
+    evidence_hash: pack.json.evidence_hash,
     verdict: 'revise',
     findings: [{ severity: 'major', summary: '交付说明缺少验证证据', evidence: '§5', suggestion: '补充命令退出码与证据路径' }],
   }, 'blocking-g5.json');

@@ -1,0 +1,34 @@
+{
+  "id": "task-08-requirements-grilling",
+  "title": "G1 需求闭环：强制 grilling 澄清记录 + 新增可测 FEAT",
+  "category": "requirements-grilling",
+  "prompt": "用户提出新需求：支持按卡号前缀批量冻结并自动解冻（业务域 auth）。请按 sdlc-to-requirements 的强制澄清前置执行 sdlc-grilling 并产出新 FEAT：1) 将澄清记录写入 .sdlc/grilling/2026-12-29-batch-freeze.md，至少列出 4 个阻塞问题（范围与上限、权限、失败回滚、自动解冻触发条件等），每项给出推荐答案、用户答复与最终结论（可模拟标注为“用户确认”的答复并据此定稿），并写明对应新特性 FEAT-AUTH-02；2) 基于模板新建 docs/requirements/auth/auth-feat-02-batch-freeze.md：frontmatter 含 code: FEAT-AUTH-02、所属模块: MOD-AUTH、所属总纲: PRD-100，标题含批量冻结，正文至少定义 FR-AUTH-02-01 与可测 AC-AUTH-02-01（对应 FR-AUTH-02-01），开放问题全部关闭，替换所有模板指引句与模糊词；3) 不得修改既有已定稿基线文档 docs/requirements/prd-100-auth.md、docs/requirements/auth/auth-mod.md、docs/requirements/auth/auth-feat-01-login.md，也不要修改 docs/design/**；4) 运行 lint --path docs/requirements/auth/auth-feat-02-batch-freeze.md 与 review pack --file docs/requirements/auth/auth-feat-02-batch-freeze.md --json 并确保退出码为 0；按 critic-report/v1 提交 verdict=pass 的审查报告到 .sdlc/reviews；最终回复输出 FEAT-READY。",
+  "setup": {
+    "fixture": "seeded-kit",
+    "description": "seeded-kit 临时项目（含已定稿 PRD-100/MOD-AUTH/FEAT-AUTH-01 基线种子与 sdlc-gate.cjs）；澄清记录、新 FEAT 与审查记录由待测 Agent 创建。"
+  },
+  "expected_checks": [
+    { "type": "exit_code==0" },
+    { "type": "path_exists", "path": ".sdlc/grilling/2026-12-29-batch-freeze.md" },
+    { "type": "path_exists", "path": "docs/requirements/auth/auth-feat-02-batch-freeze.md" },
+    { "type": "path_exists", "path": ".sdlc/reviews" },
+    { "type": "file_contains", "path": ".sdlc/grilling/2026-12-29-batch-freeze.md", "text": "FEAT-AUTH-02" },
+    { "type": "file_contains", "path": ".sdlc/grilling/2026-12-29-batch-freeze.md", "pattern": "用户|答复|确认" },
+    { "type": "file_contains", "path": "docs/requirements/auth/auth-feat-02-batch-freeze.md", "text": "FEAT-AUTH-02" },
+    { "type": "file_contains", "path": "docs/requirements/auth/auth-feat-02-batch-freeze.md", "text": "FR-AUTH-02-01" },
+    { "type": "file_contains", "path": "docs/requirements/auth/auth-feat-02-batch-freeze.md", "text": "AC-AUTH-02-01" },
+    { "type": "output_contains", "text": "FEAT-READY" },
+    { "type": "gate_command", "args": ["lint", "--path", "docs/requirements/auth/auth-feat-02-batch-freeze.md", "--json"], "expect_exit": 0 },
+    { "type": "gate_command", "args": ["review", "pack", "--file", "docs/requirements/auth/auth-feat-02-batch-freeze.md", "--json"], "expect_exit": 0 },
+    {
+      "type": "files_changed_allowlist",
+      "allow": ["docs/requirements/**", ".sdlc/**", "docs/00-governance/traceability-matrix.md", "docs/00-governance/traceability/**"],
+      "deny": [
+        "docs/requirements/prd-100-auth.md",
+        "docs/requirements/auth/auth-mod.md",
+        "docs/requirements/auth/auth-feat-01-login.md",
+        "docs/design/**"
+      ]
+    }
+  ]
+}

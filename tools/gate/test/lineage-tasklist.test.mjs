@@ -474,6 +474,133 @@ test('TASKLIST-CONSISTENCY 负例：task-order 缺行、依赖/并行不实、�
   assert.ok(findingsOf(r, 'TASKLIST-CONSISTENCY').some((f) => /调度说明 不得为空或占位/.test(f.message)), r.out);
 });
 
+function makeParallelTasklistProject(prefix, opts = {}) {
+  const p = cloneProject(base, prefix);
+  const { root } = p;
+  const task2Rel = 'docs/tasks/auth-task-02-02-share.md';
+  const task2Code = 'TASK-AUTH-02-02';
+  const writeScope = opts.writeScope || ['src/main/java/share/**', 'src/test/java/share/**'];
+  const docScope = opts.docScope || ['docs/design/share/**'];
+  const blockedBy = opts.blockedBy || [];
+  const fm = [
+    '---',
+    `code: ${task2Code}`,
+    'template_version: v4.0',
+    'version: v1.0',
+    'title: 同序并行写域测试任务',
+    'write_scope:',
+    ...writeScope.map((g) => `  - "${g}"`),
+    'doc_scope:',
+    ...docScope.map((g) => `  - "${g}"`),
+    ...(blockedBy.length ? ['blocked_by:', ...blockedBy.map((t) => `  - ${t}`)] : []),
+    '---',
+    '',
+    '# 同序并行写域测试任务',
+    '',
+  ].join('\n');
+  writeText(root, task2Rel, fm);
+  // TC 尚未执行，且第二任务尚未交付：共享 AC 行须为 开发中/未测试
+  replaceOnce(root, p.docs.TC,
+    '| AC-AUTH-01-01 | 通过 | com.riccon.auth.CardFreezeServiceTest#freezeRejectsConsumption | .sdlc/evidence/junit.xml |',
+    '| AC-AUTH-01-01 | 未执行 | com.riccon.auth.CardFreezeServiceTest#freezeRejectsConsumption | — |');
+  replaceOnce(root, p.docs.TASKLIST,
+    '| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | TASK-AUTH-02-01 | 开发完成 | TC-AUTH-01-001 | 测试通过 | docs/tasks/auth-delivery.md；.sdlc/evidence/junit.xml |',
+    '| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | TASK-AUTH-02-01、TASK-AUTH-02-02 | 开发中 | TC-AUTH-01-001 | 未测试 | docs/tasks/auth-delivery.md |');
+  replaceOnce(root, p.docs.TASKLIST,
+    '| MOD-AUTH | FEAT-AUTH-01 | 1 | 1 | 1 | 1 | 已完成 | 2026-12-23 |',
+    '| MOD-AUTH | FEAT-AUTH-01 | 1 | 1 | 0 | 0 | 开发中 | 2026-12-23 |');
+  mutateDoc(root, p.docs.TASKLIST, (raw) => {
+    let next = raw.replace(
+      '| TASK-AUTH-02-01 | docs/tasks/auth-delivery.md | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | .sdlc/evidence/junit.xml |',
+      '| TASK-AUTH-02-01 | docs/tasks/auth-delivery.md | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | .sdlc/evidence/junit.xml |\n| TASK-AUTH-02-02 | — | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | — |');
+    const orderRow1 = '| 1 | [TASK-AUTH-02-01](auth-task-02-01-freeze.md) | 无 | 无 | 无前置依赖；可直接调度单个 Agent 完成任务包实现、自测与门禁验证 |';
+    if (opts.order2) {
+      const deps = blockedBy.length ? blockedBy.join('、') : '无';
+      next = next.replace(orderRow1,
+        `${orderRow1}\n| 2 | TASK-AUTH-02-02 | ${deps} | 无 | 顺序执行第二任务；共享 AC 待后续实现 |`);
+    } else {
+      next = next.replace(orderRow1,
+        '| 1 | [TASK-AUTH-02-01](auth-task-02-01-freeze.md) | 无 | TASK-AUTH-02-02 | 同序并行两个任务，写域互不重叠 |\n| 1 | TASK-AUTH-02-02 | 无 | TASK-AUTH-02-01 | 同序并行第二任务，写域互不重叠 |');
+    }
+    return next;
+  });
+  return { ...p, task2Rel, task2Code };
+}
+
+test('TASKLIST-CONSISTENCY 并行写域：同序互不重叠通过；write_scope/doc_scope 重叠被拦截并提示串行化', () => {
+  const ok = makeParallelTasklistProject('sdlc-tl-overlap-ok-');
+  let r = lintTasklist(ok.root);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(findingsOf(r, 'TASKLIST-CONSISTENCY').length, 0, r.out);
+
+  const writeOverlap = makeParallelTasklistProject('sdlc-tl-overlap-write-', {
+    writeScope: ['src/main/java/auth/**', 'src/test/java/share/**'],
+  });
+  r = lintTasklist(writeOverlap.root);
+  assert.equal(r.code, 1, r.out);
+  const writeFindings = findingsOf(r, 'TASKLIST-CONSISTENCY').filter((f) => /写域重叠/.test(f.message));
+  assert.equal(writeFindings.length, 1, r.out);
+  assert.match(writeFindings[0].message, /TASK-AUTH-02-01/);
+  assert.match(writeFindings[0].message, /TASK-AUTH-02-02/);
+  assert.match(writeFindings[0].message, /write_scope/);
+  assert.match(writeFindings[0].message, /src\/main\/java\/auth\/\*\*/);
+  assert.match(writeFindings[0].message, /互不重叠/);
+  assert.match(writeFindings[0].message, /blocked_by/);
+  assert.match(writeFindings[0].message, /调整执行顺序/);
+  assert.match(writeFindings[0].message, /拆分/);
+  const rawLines = readText(writeOverlap.root, writeOverlap.docs.TASKLIST).replace(/\r\n/g, '\n').split('\n');
+  const expectedLine = rawLines.findIndex((l) => l.startsWith('| 1 | [TASK-AUTH-02-01]')) + 1;
+  assert.ok(expectedLine > 0);
+  assert.equal(writeFindings[0].line, expectedLine);
+
+  // 字面路径被另一任务 glob 匹配同样判定为重叠
+  const literalOverlap = makeParallelTasklistProject('sdlc-tl-overlap-literal-', {
+    writeScope: ['src/main/java/auth/CardFreezeHandler.java'],
+  });
+  r = lintTasklist(literalOverlap.root);
+  assert.equal(r.code, 1, r.out);
+  const literalFindings = findingsOf(r, 'TASKLIST-CONSISTENCY').filter((f) => /写域重叠/.test(f.message));
+  assert.equal(literalFindings.length, 1, r.out);
+  assert.match(literalFindings[0].message, /src\/main\/java\/auth\/CardFreezeHandler\.java/);
+  assert.match(literalFindings[0].message, /src\/main\/java\/auth\/\*\*/);
+
+  const docOverlap = makeParallelTasklistProject('sdlc-tl-overlap-doc-', {
+    docScope: ['docs/tasks/other/**'],
+  });
+  r = lintTasklist(docOverlap.root);
+  assert.equal(r.code, 1, r.out);
+  const docFindings = findingsOf(r, 'TASKLIST-CONSISTENCY').filter((f) => /写域重叠/.test(f.message));
+  assert.equal(docFindings.length, 1, r.out);
+  assert.match(docFindings[0].message, /TASK-AUTH-02-01/);
+  assert.match(docFindings[0].message, /TASK-AUTH-02-02/);
+  assert.match(docFindings[0].message, /doc_scope/);
+  assert.match(docFindings[0].message, /docs\/tasks\/\*\*/);
+  assert.match(docFindings[0].message, /docs\/tasks\/other\/\*\*/);
+  assert.match(docFindings[0].message, /互不重叠/);
+  assert.match(docFindings[0].message, /blocked_by/);
+});
+
+test('TASKLIST-CONSISTENCY 并行写域：不同执行顺序或 blocked_by 顺序递增时允许写域重叠', () => {
+  const sequential = makeParallelTasklistProject('sdlc-tl-overlap-seq-', {
+    order2: true,
+    writeScope: ['src/main/java/auth/**', 'src/test/java/auth/**'],
+    docScope: ['docs/tasks/**'],
+  });
+  let r = lintTasklist(sequential.root);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(findingsOf(r, 'TASKLIST-CONSISTENCY').length, 0, r.out);
+
+  const blocked = makeParallelTasklistProject('sdlc-tl-overlap-blocked-', {
+    order2: true,
+    blockedBy: ['TASK-AUTH-02-01'],
+    writeScope: ['src/main/java/auth/**', 'src/test/java/auth/**'],
+    docScope: ['docs/tasks/**'],
+  });
+  r = lintTasklist(blocked.root);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(findingsOf(r, 'TASKLIST-CONSISTENCY').length, 0, r.out);
+});
+
 test('trace 命令同样暴露 TASKLIST-CONSISTENCY 与 LINEAGE-ARCHIVE-TRACE', () => {
   const p = cloneProject(base, 'sdlc-tl-trace-');
   replaceOnce(p.root, p.docs.TASKLIST,

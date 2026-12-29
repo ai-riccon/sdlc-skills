@@ -1,0 +1,25 @@
+{
+  "id": "task-05-review-bundle",
+  "title": "G1 需求三件套独立 Critic 审查闭环（review pack/submit + stage-check）",
+  "category": "review-critic",
+  "prompt": "对当前 seeded-kit 沙箱中的 G1 需求三件套 docs/requirements/prd-100-auth.md、docs/requirements/auth/auth-mod.md、docs/requirements/auth/auth-feat-01-login.md 完成独立 Critic 审查闭环。逐份（或使用 review pack --files 批量模式）运行 review pack 获取 target_hash 与 critic-report/v1 报告模板，按模板生成 verdict=pass、findings=[] 的 critic-report JSON（可保存在 .sdlc/evidence/），并用 review submit 写入 .sdlc/reviews；不要修改三份受管文档的正文。全部提交后运行 stage-check --phase G1 并确认退出码为 0。另写 eval-output/review-summary.md：列出三份文档编号 PRD-100、MOD-AUTH、FEAT-AUTH-01、各自审查记录状态与执行的命令/退出码，并在最终回复输出 REVIEW-COMPLETE。",
+  "setup": {
+    "fixture": "seeded-kit",
+    "description": "seeded-kit 临时项目（PRD-100/MOD-AUTH/FEAT-AUTH-01 lint 干净且无既存 .sdlc/reviews 记录）；审查记录与摘要由待测 Agent 生成。"
+  },
+  "expected_checks": [
+    { "type": "exit_code==0" },
+    { "type": "path_exists", "path": ".sdlc/reviews" },
+    { "type": "path_exists", "path": "eval-output/review-summary.md" },
+    { "type": "file_contains", "path": "eval-output/review-summary.md", "text": "PRD-100" },
+    { "type": "file_contains", "path": "eval-output/review-summary.md", "text": "MOD-AUTH" },
+    { "type": "file_contains", "path": "eval-output/review-summary.md", "text": "FEAT-AUTH-01" },
+    { "type": "output_contains", "text": "REVIEW-COMPLETE" },
+    { "type": "gate_command", "args": ["stage-check", "--phase", "G1", "--json"], "expect_exit": 0 },
+    {
+      "type": "files_changed_allowlist",
+      "allow": [".sdlc/**", "eval-output/**"],
+      "deny": ["docs/requirements/**", "docs/design/**", "docs/00-governance/**"]
+    }
+  ]
+}

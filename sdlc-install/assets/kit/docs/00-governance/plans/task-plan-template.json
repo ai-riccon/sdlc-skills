@@ -1,0 +1,28 @@
+{
+  "schema_version": "task-plan/v1",
+  "task": "TASK-AUTH-02-01",
+  "mode": "feature",
+  "files": [
+    "src/main/java/auth/CardFreezeHandler.java",
+    "src/test/java/auth/CardFreezeHandlerTest.java"
+  ],
+  "steps": [
+    "写失败测试并确认红",
+    "实现最小代码至绿",
+    "运行 JUnit 与门禁"
+  ],
+  "risks": [
+    {
+      "risk": "并发冻结竞态",
+      "mitigation": "唯一约束+事务",
+      "rollback": "回退提交"
+    }
+  ],
+  "verification": [
+    {
+      "command": "mvn -q test",
+      "expected": "全部测试通过",
+      "evidence": ".sdlc/evidence/junit.xml"
+    }
+  ]
+}

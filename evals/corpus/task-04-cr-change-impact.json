@@ -1,0 +1,31 @@
+{
+  "id": "task-04-cr-change-impact",
+  "title": "CR 变更申请：影响清单命令、change-impact 表与审查留证",
+  "category": "change-request",
+  "prompt": "按 sdlc-change-request 为已定稿 FEAT-AUTH-01 的验收标准措辞变更发起 CR（只登记变更申请与影响评估，不实际改写基线文档）。在当前 seeded-kit 沙箱创建 docs/00-governance/changes/cr-20261229-001.md：基于模板，frontmatter 含 code: CR-20261229-001、目标文档: FEAT-AUTH-01、目标章节（指向 FEAT 的验收标准章节）、提出时间: 2026-12-29；正文四节写清问题、影响、建议、处置，保留 change-impact 表并至少登记 FEAT-AUTH-01 一行（关系使用合法枚举如 本CR修订，处置使用合法枚举如 核对无需修改 并写明具体依据，不得留模板指引句或占位符）。运行 node docs/00-governance/scripts/sdlc-gate.cjs change impact --file docs/00-governance/changes/cr-20261229-001.md --json，把完整 JSON 输出保存为 .sdlc/evidence/cr-impact.json；若输出提示缺失行则补齐 change-impact 表后重跑到 complete=true。再运行 lint --path docs/00-governance/changes/cr-20261229-001.md 与 review pack --file docs/00-governance/changes/cr-20261229-001.md --json，并按 critic-report/v1 生成 verdict=pass 报告后 review submit 写入 .sdlc/reviews。不得修改 docs/requirements/**、docs/design/** 等既有基线文档。最终回复输出 CR-READY。",
+  "setup": {
+    "fixture": "seeded-kit",
+    "description": "seeded-kit 临时项目（含 FEAT-AUTH-01 等已定稿需求/设计种子与 sdlc-gate.cjs）；CR、影响输出与审查记录由待测 Agent 创建。"
+  },
+  "expected_checks": [
+    { "type": "exit_code==0" },
+    { "type": "path_exists", "path": "docs/00-governance/changes/cr-20261229-001.md" },
+    { "type": "path_exists", "path": ".sdlc/evidence/cr-impact.json" },
+    { "type": "path_exists", "path": ".sdlc/reviews" },
+    { "type": "file_contains", "path": "docs/00-governance/changes/cr-20261229-001.md", "text": "CR-20261229-001" },
+    { "type": "file_contains", "path": "docs/00-governance/changes/cr-20261229-001.md", "text": "change-impact" },
+    { "type": "file_contains", "path": "docs/00-governance/changes/cr-20261229-001.md", "text": "FEAT-AUTH-01" },
+    { "type": "json_field_equals", "path": ".sdlc/evidence/cr-impact.json", "field": "command", "equals": "change impact" },
+    { "type": "json_field_equals", "path": ".sdlc/evidence/cr-impact.json", "field": "cr_code", "equals": "CR-20261229-001" },
+    { "type": "json_field_equals", "path": ".sdlc/evidence/cr-impact.json", "field": "complete", "equals": true },
+    { "type": "output_contains", "text": "CR-READY" },
+    { "type": "gate_command", "args": ["change", "impact", "--file", "docs/00-governance/changes/cr-20261229-001.md", "--json"], "expect_exit": 0 },
+    { "type": "gate_command", "args": ["lint", "--path", "docs/00-governance/changes/cr-20261229-001.md", "--json"], "expect_exit": 0 },
+    { "type": "gate_command", "args": ["review", "pack", "--file", "docs/00-governance/changes/cr-20261229-001.md", "--json"], "expect_exit": 0 },
+    {
+      "type": "files_changed_allowlist",
+      "allow": ["docs/00-governance/changes/**", "docs/00-governance/reviews/**", ".sdlc/**"],
+      "deny": ["docs/requirements/**", "docs/design/**", "docs/tasks/**"]
+    }
+  ]
+}

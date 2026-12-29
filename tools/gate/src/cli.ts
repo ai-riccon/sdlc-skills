@@ -9,16 +9,18 @@ import {
   atomicWriteText, computeTaskDocpack, normalizeSliceFilter, refreshOrBuildTask, renderGeneratedRegion,
   runTaskSliceRule, sliceFiltersEqual
 } from './docpack';
-import { runReviewPack, runReviewSubmit } from './review';
+import { runReviewPack, runReviewSubmit, runReviewPackBundle, runReviewSubmitBundle } from './review';
 import { stageCheck } from './stage';
 import { runChangeImpact } from './rules/cr-impact';
+import { formatReportText, runReport } from './report';
+import type { ReportEnvError, ReportResult } from './report';
 
 export const EXIT_OK = 0;
 export const EXIT_VIOLATION = 1;
 export const EXIT_ENV = 2;
 
 const VALUE_KEYS = new Set([
-  'repo-root', 'path', 'openapi', 'junit', 'phase', 'task', 'file', 'report',
+  'repo-root', 'path', 'openapi', 'junit', 'phase', 'task', 'file', 'files', 'report',
   'filter-fr', 'filter-ac', 'filter-module'
 ]);
 const BOOL_KEYS = new Set(['json', 'all', 'help', 'version', 'clear-filter', 'recheck']);
@@ -33,9 +35,12 @@ const ALLOWED_BY_COMMAND: Record<string, string[]> = {
   trace: ['repo-root', 'path', 'junit'],
   docpack: ['repo-root', 'path', 'task', 'filter-fr', 'filter-ac', 'filter-module', 'clear-filter'],
   'stage-check': ['repo-root', 'phase', 'task', 'junit'],
-  review: ['repo-root', 'file', 'report', 'recheck'],
+  review: ['repo-root', 'file', 'files', 'report', 'recheck'],
   change: ['repo-root', 'file'],
+  report: ['repo-root'],
 };
+
+const SUPPORTED_COMMANDS_TEXT = 'version、lint、docpack、trace、stage-check、review、change、report';
 
 interface ParsedArgs {
   positionals: string[];
@@ -119,9 +124,12 @@ function helpText(): string {
     '  stage-check --phase G0..G8 [--task <TASK编号>] [--junit <xml>]',
     '                                                       阶段交付物存在性与结果正确性检查',
     '  review pack --file <文档> [--recheck]                输出独立 Critic 审查材料（目标/哈希/维度/内容/报告模板；--recheck 附上一轮阻断 findings）',
+    '  review pack --files <doc1,doc2,...>                  批量 Critic 审查材料（bundle_hash/targets[]/critic-report-bundle/v1 报告模板）',
     '  review submit --file <文档> --report <critic-report.json>',
-    '                                                       校验 Critic 结果（结构/哈希绑定/阻断 findings）并记录到 .sdlc/reviews/（含周期 attempts 历史）',
+    '  review submit --files <doc1,doc2,...> --report <bundle-report.json>',
+    '                                                       校验 Critic 结果（结构/哈希绑定/阻断 findings）并记录到 .sdlc/reviews/（含周期 attempts 历史；批量按目标写入单文档记录）',
     '  change impact --file <CR> [--json]                   自动计算 CR 变更文档与全部关联文档，列出 change-impact 待评估/遗漏清单',
+    '  report [--repo-root <dir>] [--json]                  只读结果观测：聚合审查通过率/尝试轮次/finding 分布、TASK 生成区体积、DELIVERY 证据与计划覆盖、受管文档计数（不写文件、不阻断）',
     '',
     '退出码：0 通过；1 结果不正确/门禁不通过；2 参数或环境错误。',
   ].join('\n');
@@ -208,6 +216,40 @@ function reviewPackPrompt(res: any): string {
   return lines.join('\n') + '\n';
 }
 
+function reviewPackBundlePrompt(res: any): string {
+  const lines: string[] = [];
+  lines.push('# 独立 Critic 批量审查材料（critic-report-bundle/v1）');
+  lines.push('');
+  lines.push(`- 批量哈希：${res.bundle_hash}`);
+  lines.push(`- 目标数：${(res.targets || []).length}`);
+  for (const t of res.targets || []) {
+    lines.push(`  - ${t.target}（${t.doc_type}）哈希=${t.target_hash} 标题=${t.title}${t.evidence_hash ? ` evidence_hash=${t.evidence_hash}` : ''}`);
+  }
+  lines.push('');
+  lines.push('## 审查要求');
+  for (const s of res.instructions || []) lines.push(`- ${s}`);
+  lines.push('');
+  lines.push('## 审查维度（逐维覆盖）');
+  for (const d of res.dimensions || []) {
+    lines.push(`### ${d.id} — ${d.title}`);
+    for (const c of d.criteria || []) lines.push(`- ${c}`);
+  }
+  lines.push('');
+  lines.push('## 输出格式（critic-report-bundle/v1）');
+  lines.push('```json');
+  lines.push(JSON.stringify(res.report_template, null, 2));
+  lines.push('```');
+  lines.push('');
+  for (const t of res.targets || []) {
+    lines.push(`## 目标文档：${t.target}（${t.target_hash}）`);
+    lines.push('```markdown');
+    lines.push(String(t.content || '').replace(/\s+$/, ''));
+    lines.push('```');
+    lines.push('');
+  }
+  return lines.join('\n') + '\n';
+}
+
 function stageText(res: any): string {
   const lines: string[] = [];
   lines.push(`[sdlc-gate] stage-check ${res.phase || ''}${res.phaseName ? `（${res.phaseName}）` : ''}: ok=${res.ok} exitCode=${res.exitCode} findings=${(res.findings || []).length}`);
@@ -230,7 +272,7 @@ export function main(rawArgv?: string[]): number {
   const firstLower = firstPos ? firstPos.toLowerCase() : '';
   if (firstLower && firstLower !== 'version' && !Object.prototype.hasOwnProperty.call(ALLOWED_BY_COMMAND, firstLower)
     && !p.bools.has('help') && !p.bools.has('version')) {
-    return argsError(`未知子命令：${firstPos}（命令不存在或已在 v4.0 移除；支持 version、lint、docpack、trace、stage-check、review、change）`, jsonHint);
+    return argsError(`未知子命令：${firstPos}（命令不存在或已在 v4.0 移除；支持 ${SUPPORTED_COMMANDS_TEXT}）`, jsonHint);
   }
   if (p.unknownFlags.length > 0) return argsError('未知参数（拒绝静默忽略）：' + p.unknownFlags.join(', '), jsonHint);
   if (p.missingValueFlags.length > 0) return argsError('值参数缺值（拒绝静默按空值处理）：' + p.missingValueFlags.join(', '), jsonHint);
@@ -260,7 +302,7 @@ export function main(rawArgv?: string[]): number {
   }
   if (p.bools.has('version')) return outputVersion();
   if (p.positionals.length === 0) {
-    if (jsonMode) return argsError('缺少子命令（支持 version、lint、docpack、trace、stage-check、review、change）', true);
+    if (jsonMode) return argsError(`缺少子命令（支持 ${SUPPORTED_COMMANDS_TEXT}）`, true);
     process.stdout.write(helpText() + '\n');
     return EXIT_ENV;
   }
@@ -274,7 +316,7 @@ export function main(rawArgv?: string[]): number {
     return outputVersion();
   }
   if (!Object.prototype.hasOwnProperty.call(ALLOWED_BY_COMMAND, sub)) {
-    return argsError(`未知子命令：${p.positionals[0]}（命令不存在或已在 v4.0 移除；支持 version、lint、docpack、trace、stage-check、review、change）`, jsonMode);
+    return argsError(`未知子命令：${p.positionals[0]}（命令不存在或已在 v4.0 移除；支持 ${SUPPORTED_COMMANDS_TEXT}）`, jsonMode);
   }
   const allowedFlags = new Set<string>(['json', ...ALLOWED_BY_COMMAND[sub]]);
   for (const k of [...p.values.keys(), ...p.bools]) {
@@ -461,14 +503,38 @@ export function main(rawArgv?: string[]): number {
       return emit(res, res.exitCode, lines.join('\n') + '\n');
     }
 
+    if (sub === 'report') {
+      if (rest.length > 0) return argsError('report 不接受位置参数（仅支持 --repo-root 与 --json）', jsonMode);
+      const res = runReport({ repoRoot, cwd, json: jsonMode });
+      if (res.exitCode === EXIT_ENV || !('summary' in res)) {
+        if (jsonMode) return emit(res, res.exitCode, '');
+        process.stderr.write(`[sdlc-gate] report 失败：${(res as ReportEnvError).message || '环境错误'}\n`);
+        return res.exitCode;
+      }
+      return emit(res, res.exitCode, jsonMode ? '' : formatReportText(res as ReportResult));
+    }
+
     if (sub === 'review') {
       const action = (rest[0] || '').toLowerCase();
       if (rest.length > 1) return argsError('review 仅接受一个子动作（pack|submit）', jsonMode);
       if (action !== 'pack' && action !== 'submit') return argsError('review 需要子动作 pack|submit', jsonMode);
       const fileArg = getVal('file');
-      if (!fileArg) return argsError(`review ${action} 需要 --file <文档>`, jsonMode);
+      const filesArg = getList('files');
+      if (fileArg && p.values.has('files')) return argsError('--file 与 --files 互斥（单文档或批量二选一）', jsonMode);
+      if (!fileArg && filesArg.length === 0) return argsError(`review ${action} 需要 --file <文档> 或 --files <doc1,doc2,...>`, jsonMode);
       if (action === 'pack') {
         if (getVal('report')) return argsError('--report 仅用于 review submit', jsonMode);
+        if (!fileArg) {
+          if (p.bools.has('recheck')) return argsError('--recheck 仅支持单文档 review pack --file <文档>', jsonMode);
+          const res = runReviewPackBundle({ repoRoot, files: filesArg, cwd });
+          if (jsonMode) return emit(res, res.exitCode, '');
+          if (res.ok) {
+            process.stdout.write(reviewPackBundlePrompt(res));
+            return EXIT_OK;
+          }
+          process.stderr.write(`[sdlc-gate] review pack 失败：${res.message}\n`);
+          return res.exitCode;
+        }
         const res = runReviewPack({ repoRoot, file: fileArg, cwd, recheck: p.bools.has('recheck') });
         if (jsonMode) return emit(res, res.exitCode, '');
         if (res.ok) {
@@ -481,6 +547,16 @@ export function main(rawArgv?: string[]): number {
       if (p.bools.has('recheck')) return argsError('--recheck 仅用于 review pack', jsonMode);
       const reportArg = getVal('report');
       if (!reportArg) return argsError('review submit 需要 --report <critic-report.json>', jsonMode);
+      if (!fileArg) {
+        const res = runReviewSubmitBundle({ repoRoot, files: filesArg, report: reportArg, cwd });
+        if (jsonMode) return emit(res, res.exitCode, '');
+        const lines: string[] = [];
+        lines.push(`[sdlc-gate] review submit: ok=${res.ok} exitCode=${res.exitCode} targets=${(res.results || []).length} bundle_hash=${res.bundle_hash || ''} verdict=${res.verdict || ''} blocking=${res.blocking_count ?? 0}`);
+        lines.push(res.message);
+        for (const r of res.results || []) lines.push(`  ${r.target}: verdict=${r.verdict} blocking=${r.blocking_count} findings=${r.finding_count}${r.attempt ? ` attempt=${r.attempt}` : ''} → ${r.result_path}`);
+        for (const f of res.findings || []) lines.push(`  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`);
+        return emit(res, res.exitCode, lines.join('\n') + '\n');
+      }
       const res = runReviewSubmit({ repoRoot, file: fileArg, report: reportArg, cwd });
       const human = `[sdlc-gate] review submit: ok=${res.ok} exitCode=${res.exitCode} target=${res.target || ''} verdict=${res.verdict || ''} blocking=${res.blocking_count ?? 0}${res.attempt ? ` attempt=${res.attempt}` : ''}\n${res.message}\n` +
         (res.result_path ? `结果：${res.result_path}\n` : '') +

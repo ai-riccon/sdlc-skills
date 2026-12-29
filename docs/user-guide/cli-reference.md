@@ -17,7 +17,7 @@
 - 支持 `--json` 的命令输出单一 JSON 对象（`ok`、`exitCode` 等），退出码不变。
 - `--repo-root <dir>` 指定项目根目录；省略时从当前目录向上查找 `.git` 或 `docs/00-governance`。
 - 未知命令、未知参数与已删除命令一律 fail-closed（exit 2），不会静默忽略。
-- 仅保留 7 组命令：`version`、`lint`、`docpack`、`trace`、`stage-check`、`review`、`change impact`（变更影响自动计算辅助）。
+- 仅保留 8 组命令：`version`、`lint`、`docpack`、`trace`、`stage-check`、`review`、`change impact`（变更影响自动计算辅助）、`report`（只读结果观测）。
 
 ## 2. version
 
@@ -55,12 +55,13 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
   - 领域契约：`REQ-LAYERING-AST`、`API-OPENAPI-PARSE`、`API-CONTRACT-MATCH`、`API-IF-IN-TD`、`DB-LOGIC-DELETE`
   - 安全：`SEC-CRED-SCAN`、`SEC-MCP-ISOLATION`
   - 任务切片：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`
-  - 定稿变更与清单：`LINEAGE-ARCHIVE-TRACE`（替代版本/归档/CR 来源/`change-map` 标注与新旧结构化定义覆盖）、`TASKLIST-CONSISTENCY`（任务清单与任务包同目录、task-order 执行顺序/并行/依赖顺序、覆盖/状态/计数/双向索引，含多任务目录总览索引与明细分片聚合）
+  - 定稿变更与清单：`LINEAGE-ARCHIVE-TRACE`（替代版本/归档/CR 来源/`change-map` 标注与新旧结构化定义覆盖）、`TASKLIST-CONSISTENCY`（任务清单与任务包同目录、task-order 执行顺序/并行/依赖顺序、同执行顺序任务 `write_scope`/`doc_scope` 不重叠（write/write、doc/doc、交叉）、覆盖/状态/计数/双向索引，含多任务目录总览索引与明细分片聚合）
   - 变更与方向：`BASELINE-IMMUTABLE`（Git 基线对比工作区/分支 diff：已提交受管文档原地修改、删除/移走未原样归档或归档内容与基线不一致即阻断；仅 TASKLIST/矩阵活文档豁免）、`CR-IMPACT-SYNC`（CR 必须评估全部关联文档：`change impact --file <CR>` 自动计算实际变更文档与全部被引用关联文档/缺失行；`change-impact` 表覆盖所有关联文档，处置与变更来源/证据自洽；Git 基线实际 diff 与 `核对无需修改/不适用` 冲突即报错；旧 CR 不因后续替代版本继承变更来源被追溯重算；无变更文档的样例行 CR 不强制）、`TRACE-DIRECTION`（禁止下游/执行/记录文档成为上游依赖或任务切片：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX；其他类型仅校验显式上游声明字段与指定关系表，普通目录/对照/证据表格引用不误判）
   - 追溯：`TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - 追溯（续）：`TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
   - 阶段与审查：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-SCHEMA-INVALID`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`
-  - 规则全集与严重级别以 `contracts/rules.json` 为准（共 41 条）。
+  - G5 证据绑定（`stage-check --phase G5 --task` 发射）：`G5-EVIDENCE-STALE`、`TASK-SCOPE-DIFF`、`TASK-PLAN-MISSING`、`TASK-PLAN-MISMATCH`
+  - 规则全集与严重级别以 `contracts/rules.json` 为准（共 45 条）；`report` 不新增规则。
 
 ## 4. docpack
 
@@ -124,7 +125,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
   - G0 Constitution：结构可解析、`project` / `principles` 非占位。
   - G1：PRD、MOD、FEAT；G2：TD、ADR（API/DB/UIUX 条件性不阻断）。
   - G3：TP、TC、TASK 与 TASKLIST（任务清单 task-list.md 必须存在且与任务包同目录，并通过 `TASKLIST-CONSISTENCY`）；G4：TASK 就绪（引用切片/生成区哈希、`write_scope`、lint）。
-  - G5：TASKLIST 存在并 lint；DELIVERY（按 `--task` 匹配 `任务包` 字段）、通过校验的 JUnit 证据、已存储且无阻断的 Critic 审查结果（由 `review submit` 写入 `.sdlc/reviews/`）。指定 `--task` 时还校验该 TASK 出现在 `task-index`（`覆盖 AC` 非空、FR/FEAT/MOD 映射正确、`交付说明/提交` 非占位）、被至少一条 checklist 行引用、存在活动 DELIVERY；共享 AC 多任务场景下由 `TASKLIST-CONSISTENCY` 按已交付事实要求 `开发完成/开发中`，不额外要求共享 AC 全部任务完成。
+  - G5：TASKLIST 存在并 lint；DELIVERY（按 `--task` 匹配 `任务包`）、JUnit 证据、已存储且无阻断的 Critic 审查结果。指定 `--task` 时还校验：TASK 出现在 `task-index`/checklist 且存在活动 DELIVERY（共享 AC 多任务不要求全部完成，按已交付事实判定 `开发完成/开发中`）；`.sdlc/plans/<TASK>.json` 存在且为合法 `task-plan/v1`（否则 `TASK-PLAN-MISSING`）；审查记录 `evidence_hash` 与当前交付证据一致（否则 `G5-EVIDENCE-STALE`；`delivery-evidence/v1` 在 Git 仓库取基线 commit 到工作区/未跟踪改动与代码/JUnit/计划哈希，非 Git 回退 `declared` 模式，缺 `evidence_hash` 的旧记录须重新 `review pack`/`submit`）；改动文件均在 TASK `write_scope`/`doc_scope` 且不触碰 kit 受保护路径（否则 `TASK-SCOPE-DIFF`；允许 `.sdlc/evidence/`、`.sdlc/plans/`、`.sdlc/reviews/`）；计划外代码文件未在 DELIVERY §3 `偏差与处理` 登记（否则 `TASK-PLAN-MISMATCH`）。
   - G6：TR、TASKLIST（全部活动 FEAT 的全部有效 AC 在 checklist 中存在且 `开发状态` ∈ 开发完成/不适用、`测试状态` ∈ 测试通过/不适用，否则 `STAGE-CHECK-GATE` 列出未完成 AC）、JUnit 证据；BUG 零缺陷时不强制建档。
   - G7：RELEASE、ITER、RUNBOOK（SECURITY 条件性）。
   - G8：REVIEW 质量复盘/审查记录（INCIDENT、CR 条件性）。
@@ -133,7 +134,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
   - 开放问题门禁（G0–G8 全阶段，规则 `STAGE-OPEN-QUESTIONS`）：扫描所有受治理文档的 `open-questions` 表；存在未关闭行（状态不属于 `已关闭`/`已解决`/`已确认`/`不适用`/`关闭` 等明确关闭值，或结论为空/仍为 `待确认`/`待定`/`待讨论`/`—`/占位）即报 error 并 exit 1，提示先经 `sdlc-grilling` 向用户澄清并回填结论/关闭状态后重跑；表为空、全部已关闭/不适用或无该表则通过；REVIEW 的「待确认项」章节不误判。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`phase`、`phaseName`、`evidence`、`notChecked`、`findings` 等。
 - 退出码：`0` 阶段交付物齐全且无 error；`1` 缺失或存在阻断问题；`2` 参数/环境错误。
-- 常见 `rule_id`：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`。
+- 常见 `rule_id`：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`、`G5-EVIDENCE-STALE`、`TASK-SCOPE-DIFF`、`TASK-PLAN-MISSING`、`TASK-PLAN-MISMATCH`。
   - 另含 `REVIEW-SCHEMA-INVALID`、`TRACE-COVERAGE-JUNIT`、`TASKLIST-CONSISTENCY`、`LINEAGE-ARCHIVE-TRACE`、`BASELINE-IMMUTABLE`、`CR-IMPACT-SYNC`、`TRACE-DIRECTION` 与对应文档的 `lint` 规则。
 
 ## 7. change impact（变更影响自动计算）
@@ -157,33 +158,53 @@ node docs/00-governance/scripts/sdlc-gate.cjs change impact --file docs/00-gover
 node docs/00-governance/scripts/sdlc-gate.cjs review pack --file docs/requirements/auth/auth-mod.md --json
 node docs/00-governance/scripts/sdlc-gate.cjs review pack --file docs/requirements/auth/auth-mod.md --recheck --json
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file docs/requirements/auth/auth-mod.md --report critic-report.json --json
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --files docs/requirements/auth/auth-mod.md,docs/design/auth/auth-td-001-design.md --json
+node docs/00-governance/scripts/sdlc-gate.cjs review submit --files docs/requirements/auth/auth-mod.md,docs/design/auth/auth-td-001-design.md --report bundle-report.json --json
 ```
 
+- 通用约束：`--file` 与 `--files` 互斥（单文档或批量二选一）；批量 `--files` 可重复或逗号分隔；`--recheck` 仅支持单文档 `review pack --file`；`--report` 仅用于 `submit`；批量目标重复报 `GATE-ARGS-UNKNOWN`（exit 2），目标缺失/不在 22 类内报 `GATE-ENV-NO-DOCS`/`GATE-ENV-UNRECOGNIZED`。
 - `review pack --file <文档> [--recheck] [--json]`：输出只读审查材料，不修改文件；文本模式直接打印可交给 Critic 的提示词。
   - 材料含目标路径、类型、标题、`target_hash`、模式（`initial`/`recheck`）、审查维度与标准、输出模板与目标内容；`review_budget` 来自 `contracts/review/review.json`。
+  - DELIVERY 目标额外输出 `delivery_evidence`（`delivery-evidence/v1`）与 `evidence_hash`，`report_template` 预置 `evidence_hash`，指令要求审查报告原样带回。
   - `--recheck`：读取既有阻断审查记录，附带 `previous_target_hash` 与上一轮阻断 `previous_findings`，供全新只读 Critic 逐条核对关闭并检查修复改动区回归；无既有记录或上一轮已通过/无阻断时返回 exit 2 `GATE-ENV-NO-DOCS`。
-  - `--json` 字段：`ok`、`exitCode`、`command`、`target`、`target_hash`、`doc_type`、`title`、`mode`、`review_budget`。
-  - 另含：`instructions`、`dimensions`、`severities`、`blocking_severities`。
-  - 另含：`report_schema`、`report_template`、`target_content`、`findings`；`--recheck` 时另含 `previous_target_hash`、`previous_findings`。
+  - `--json` 字段：`ok`、`exitCode`、`command`、`target`、`target_hash`、`doc_type`、`title`、`mode`、`review_budget`、`instructions`、`dimensions`、`severities`、`blocking_severities`、`report_schema`、`report_template`、`target_content`、`findings`；DELIVERY 另含 `delivery_evidence`、`evidence_hash`；`--recheck` 另含 `previous_target_hash`、`previous_findings`。
   - 退出码：`0` 成功；`2` 文档不存在（`GATE-ENV-NO-DOCS`）、不在 22 类受管文档内（`GATE-ENV-UNRECOGNIZED`）或 `--recheck` 无可用阻断记录。
+- `review pack --files <doc1,doc2,...>`：批量只读审查材料（`--json` 字段同下；文本模式打印 `critic-report-bundle/v1` 材料）。
+  - `--json` 字段：`ok`、`exitCode`、`command`、`mode:"bundle"`、`bundle_hash`、`targets[]`、`review_budget`、`dimensions`、`severities`、`blocking_severities`、`report_schema`（`bundleReportSchema`）、`report_template`、`instructions`、`findings`。
+  - `bundle_hash` = 按 `target` 排序后的 `[{target,target_hash}]` 规范化 JSON 的 sha256（`sha256:` 前缀）；任一目标内容变化都会使其过期。`targets[]` 每项含 `target`、`target_hash`、`doc_type`、`title`、`content`，DELIVERY 目标另含 `delivery_evidence`、`evidence_hash`。
+  - 批量报告 Schema：`critic-report-bundle/v1`，必填 `schema_version`、`bundle_hash`、`verdict`、`findings`；可选 `targets`（每项 `target`+`target_hash`，建议原样带回）与 `evidence_hashes`（DELIVERY 目标的 `evidence_hash` 映射）。finding 必填 `target`（须精确匹配 `targets[]` 之一）、`severity`、`summary`、`evidence`、`suggestion`，可选 `dimension`、`location`。
 - `review submit --file <文档> --report <critic-report.json> [--json]`：校验 Critic 报告并写入审查记录。
-  - 记录路径：`.sdlc/reviews/<sha256(目标相对路径)前16位>.json`（`critic-result/v1`）；附加 `attempts` 数组记录当前审查周期内每次有效提交（`target_hash`/`verdict`/`blocking_count`/`finding_count`）。
-  - 预算计数：只统计通过 schema 与当前 `target_hash` 校验并写入记录的有效提交；`REVIEW-SCHEMA-INVALID`、哈希过期、文件缺失等拒绝提交不计数；上次结果 `pass` 后的下一次提交开启新周期（`attempts` 重置），同一周期内修复不重置；默认 1 轮全量 + 至多 1 次阻断复检，修复引入新阻断可级联 1 次（单周期≤3 次）；用尽仍阻断须停止上报，不得写通过（规则见 `review.json` 的 `reviewBudget`）。
-  - 报告 Schema：`schema_version` 为 `critic-report/v1`。
-  - 报告必填字段：`target`（文档相对路径）、`target_hash`、`verdict`（`pass`/`revise`）、`findings`。
-  - finding 必填：`severity`（`blocker`/`major`/`minor`）、`summary`、`evidence`、`suggestion`。
-  - finding 可选：`dimension`、`location`；`dimension` 取值见下。
-  - 维度：`spec-correctness`、`consistency-traceability`、`api-db-uiux`。
-  - 维度（续）：`implementation-correctness`、`tests-evidence`、`security-readability`。
-  - 阻断规则：严重级别 `blocker`/`major` 为阻断；有阻断时 `verdict` 必须为 `revise`，否则必须为 `pass`。
-  - 过期或哈希不符的 `target_hash` 被拒绝（`REVIEW-SCHEMA-INVALID`）。
-  - `--json` 字段：`ok`、`exitCode`、`command`、`target`、`target_hash`、`verdict`、`blocking_count`。
-  - 另含：`finding_count`、`attempt`（当前周期第几次有效提交）、`result_path`、`message`、`findings`、`review_findings`。
-  - 退出码：`0` 无阻断 finding；`1` 报告非法（`REVIEW-SCHEMA-INVALID`）或存在阻断 findings（`REVIEW-BLOCKING-FINDINGS`）。
-  - 阻断时结果仍会记录，修复后须重新 pack + Critic + submit；`2` 为目标/报告文件不存在或参数错误。
+  - 报告 Schema：`schema_version` 为 `critic-report/v1`；必填 `target`（文档相对路径）、`target_hash`、`verdict`（`pass`/`revise`）、`findings`；DELIVERY 另必填 `evidence_hash`（须等于当前 `delivery-evidence/v1` 哈希）。
+  - finding 必填：`severity`（`blocker`/`major`/`minor`）、`summary`、`evidence`、`suggestion`；可选 `dimension`（`spec-correctness`/`consistency-traceability`/`api-db-uiux`/`implementation-correctness`/`tests-evidence`/`security-readability`）、`location`。
+  - 阻断规则：`blocker`/`major` 为阻断；有阻断时 `verdict` 必须为 `revise`，否则必须为 `pass`；过期/哈希不符的 `target_hash`、缺失/不符的 `evidence_hash` 与 schema 错误均拒绝（`REVIEW-SCHEMA-INVALID`）。
+  - 记录路径：`.sdlc/reviews/<sha256(目标相对路径)前16位>.json`（`critic-result/v1`）；`attempts[]` 记录当前周期内每次有效提交（`target_hash`/`verdict`/`blocking_count`/`finding_count`）；`provenance` 记录 pack/kit/template 版本、gate bundle sha256、Node 版本与时间戳；DELIVERY 记录另存 `evidence`、`evidence_hash`。
+  - 预算计数：只统计通过 schema 与当前 `target_hash`/证据校验并写入记录的有效提交；`REVIEW-SCHEMA-INVALID`、哈希过期、文件缺失等拒绝提交不计数；上次结果 `pass` 后的下一次提交开启新周期（`attempts` 重置），同一周期内修复不重置；默认 1 轮全量 + 至多 1 次阻断复检，修复引入新阻断可级联 1 次（单周期≤3 次）；用尽仍阻断须停止上报，不得写通过（规则见 `review.json` 的 `reviewBudget`）。
+  - `--json` 字段：`ok`、`exitCode`、`command`、`target`、`target_hash`、`verdict`、`blocking_count`、`finding_count`、`attempt`、`result_path`、`evidence_hash`（DELIVERY）、`message`、`findings`、`review_findings`。
+  - 退出码：`0` 无阻断 finding；`1` 报告非法（`REVIEW-SCHEMA-INVALID`）或存在阻断 findings（`REVIEW-BLOCKING-FINDINGS`）；`2` 目标/报告文件不存在或参数错误。阻断时结果仍会记录，修复后须重新 pack + Critic + submit。
+- `review submit --files <doc1,doc2,...> --report <bundle-report.json> [--json]`：校验 `bundle_hash`、`targets[].target_hash`、`evidence_hashes`（如提供）、finding 的 `target` 归属与 schema；按目标分别写 `.sdlc/reviews/<hash16>.json`（保持单文档格式，附 `bundle_hash`、`bundle_size`、`bundle_targets`，各目标 `verdict`/`blocking_count` 仅统计归属该目标的 findings）。
+  - `--json` 字段：`ok`、`exitCode`、`command`、`mode:"bundle"`、`bundle_hash`、`verdict`、`blocking_count`、`finding_count`、`results[]`（每项含 `target`/`target_hash`/`verdict`/`blocking_count`/`finding_count`/`attempt`/`result_path`，DELIVERY 含 `evidence_hash`）、`result_paths`、`message`、`rule_id`、`findings`、`review_findings`。
+  - 退出码：`0` 全部目标无阻断；`1` 批量报告非法（`REVIEW-SCHEMA-INVALID`）或任一目标存在阻断（`REVIEW-BLOCKING-FINDINGS`，仍逐目标写记录）；`2` 目标/报告不存在或参数错误。批量阻断修复后按单文档 `review pack --file <文档> --recheck` 复检。
 - 不要求人工派发、签卡或签名；技能自动派生只读新上下文 Critic 并直接使用结果。
 
-## 9. 配套安装器（非 gate 子命令）
+## 9. report（只读结果观测）
+
+用途：从仓库现有记录只读聚合结果观测指标，不写文件、不新增规则或阻断。
+
+```powershell
+node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
+```
+
+- 参数：`--repo-root <dir>`、`--json`；不接受位置参数或其他参数（未知参数 fail-closed exit 2）。
+- 聚合范围：`.sdlc/reviews/*.json`（审查数、通过/阻断/非法记录、`attempts` 分布、通过率与首轮通过率、finding 维度/严重度分布、`withEvidenceHash`、`bundleHashRecords`/`uniqueBundleHashes`、每条记录摘要）、活动 TASK 生成区体积（复用 docpack 计算字节，>200KB 计数与提示）、DELIVERY 证据与计划覆盖（关联 `.sdlc/reviews` 的 `reviewedPassed`、`evidenceHash`、`.sdlc/plans/<TASK>.json` 是否存在）、受管文档计数（总数/未识别/按类型/CR/TR/BUG）、可选 `.sdlc/evals/summary.json`（须 `schema_version: eval-report/v1`，输出 `passRate`/`ok`/`generatedAt`/`summary`）。
+- `--json` 顶层字段：`ok`、`exitCode`、`command:"report"`、`readOnly:true`、`repoRoot`、`durationMs`、`findings`（成功时为空数组）、`reviews`、`tasks`、`deliveries`、`documents`、`evals`、`summary`。
+  - `reviews`：`available`、`directory`、`total`、`passed`、`blocking`、`invalidCount`、`totalAttempts`、`attemptsHistogram`（`1`/`2`/`3+`）、`passRate`、`firstPassRate`、`totalFindings`、`findingsByDimension`、`findingsBySeverity`、`withEvidenceHash`、`bundleHashRecords`、`uniqueBundleHashes`、`records[]`（`file`/`target`/`verdict`/`passed`/`blocking_count`/`finding_count`/`attempts`/`bundle_hash`/`has_evidence_hash`）。
+  - `tasks`：`available`、`count`、`averageGeneratedBytes`、`maxGeneratedBytes`、`over200KB`、`perTask[]`（`code`/`file`/`generatedBytes`/`totalBytes`/`sizeWarning`/可选 `error`）。
+  - `deliveries`：`available`、`count`、`reviewedPassed`、`withEvidenceHash`、`withPlan`、`perDelivery[]`（`code`/`file`/`task`/`reviewFile`/`reviewedPassed`/`hasEvidenceHash`/`planExists`/`planPath`）。
+  - `documents`：`available`、`total`、`unrecognized`、`byType`、`cr`、`tr`、`bug`；`evals`：`available`、`path`、`schema_version`、`passRate`、`ok`、`generatedAt`、`summary` 或 `reason`；`summary` 为各段关键计数/比率的聚合对象。
+- 退出码：`0` 聚合成功（即使无文档/审查记录，`summary` 仍输出且 `ok:true`）；`2` 项目根不存在/不是目录（`GATE-ENV-NO-DOCS`）或内部异常（`GATE-ENV-INTERNAL`），JSON 模式输出 `ok:false`/`exitCode:2`/`rule_id`/`message`。
+- 只读保证：不写文件、不修改审查记录/TASK/证据，不参与门禁阻断；`report` 不属于 `lint`/`trace`/`stage-check` 的检查项。
+
+## 10. 配套安装器（非 gate 子命令）
 
 ```powershell
 pwsh -NoProfile -File install.ps1 [-Target <技能目录>] [-Check] [-Force]
@@ -201,20 +222,13 @@ pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action init|check|up
 - `-Action upgrade`：更新 replace 文件与托管块（覆盖前备份到 `.sdlc-backup/<时间戳>/`）。
   - 保留 living 与 seed 本地内容；移除本地未改动的旧托管文件（备份后）；写 manifest；成功 exit 0，环境错误 exit 2。
 
-## 10. 已删除的旧命令
+## 11. 已删除的旧命令
 
-以下旧流程命令已全部删除，调用会返回 exit 2（未知子命令）：
+以下旧流程命令已全部删除，调用返回 exit 2（未知子命令）：角色/授权/上下文/租约（旧 `context`、`exec`、`handoff`、`runners`）；签批/评审卡（`approve`、`approval-payload`、`review-self`、`review-prepare`、旧 `review-submit`、`review-card*`、`review-pack`、`review-status`、`obligations`）；例外/审计/度量（`exception*`、`audit`、`metrics`、`rework*`、`reflow`、`converge`、`retry`）；其他旧门禁（`check`、`matrix`、`pre-release`、`check-diff`、`inventory`、`dependency-index`、`sync-standards`、`migrate`、`gate`）。
 
-- 角色/授权/上下文/租约：旧 `context build` / `context complete`、`exec preflight`、`handoff`、`runners`
-- 签批/评审卡/终审：
-  - `approve`、`approval-payload`、`review-self`、`review-prepare`、`review-submit`（旧形态）
-  - `review-card`、`review-card-payload`、`review-card-sign`、`review-pack`、`review-status`、`obligations`
-- 例外/审计/度量：`exception`、`exception-payload`、`audit`、`metrics`、`rework`、`rework-baseline`、`reflow`、`converge`、`retry`
-- 其他旧门禁：`check`、`matrix`、`pre-release`、`check-diff`、`inventory`、`dependency-index`、`sync-standards`、`migrate`、`gate`
+## 12. 定稿变更、归档与 TASKLIST 约定
 
-## 11. 定稿变更、归档与 TASKLIST 约定
-
-- 基线：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；活文档仅 `docs/00-governance/traceability-matrix.md` 与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片）可随进度更新。已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照：新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 时无需回写旧 PRD/MOD 清单，新文档以 frontmatter `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯（新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）。
-- 新增（不冲突）：只新建新文档/新编号，原文档不动。替代/修订（与既有范围、全局规则、模块归属或已实现行为冲突）：基于原文档新建新文件名（保留原编号段与 `code`、不覆盖原路径），原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`（归档目录被门禁跳过活动文档校验但保留原文），新文档 frontmatter 必须含 `version`（不同于原文档版本）、`原文档版本`、`变更来源`（至少 1 个存在活动 CR 编号）、`替代文档`（归档路径），并在变更记录章节放 `<!-- table:change-map -->` 变更标注表（列：`编号/对象`、`原归属版本`、`变更类型`、`原编号/对象`、`说明`）；`变更类型` ∈ 沿用/新增/修改/废止；新旧结构化定义（AC/FR/BR/GBR/IF/API_ITEM/DB 表名）均须覆盖，旧编号不得标新增。PRD、MOD、FEAT 同等适用。无结构化定义项的文档（UIUX/ADR/TASK 等）也须至少 1 行可读对象（章节/页面/模块等）并校验类型与非占位。`LINEAGE-ARCHIVE-TRACE` 校验上述全部约束。
-- 拆分粒度：大型/多微服务项目可按业务域/产品线拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文件，以追溯矩阵与任务清单 task-list.md（与任务包同目录；多任务目录含根总览与各目录明细分片）作为全项目活索引；每个 PRD/MOD/FEAT/TASK 编号全库唯一且归属单一。PRD 按业务域拆分（不按技术层/每微服务接口拆）；MOD 按业务能力/限界上下文拆且只归一个 PRD（`所属总纲`）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，不按 Controller/Service/DAO 拆 MOD，每个可独立部署服务可有独立 TD/API/DB/ADR（每服务数据主权、不共享表）；FEAT 是可独立验收切片、只属一个 MOD（建议约 ≤15–20 条 AC，不跨多端/多服务，规则只写一次：PRD GBR/MOD BR/FEAT FR/AC）；TASK 是垂直切片，通常只覆盖一个微服务/部署单元/模块的 `write_scope`，跨服务拆多个 TASK 用 `blocked_by` 与集成验证任务衔接。
-- TASKLIST：与任务包同目录维护 `task-list.md`（平铺根用 `docs/tasks/task-list.md`；域目录用同目录 `task-list.md` 或 `task-list-<scope>.md`；多任务目录根 `docs/tasks/task-list.md` 为 `清单模式: 总览` + §3 `task-list-index` + 各目录明细分片），按 TASKLIST 模板维护（`1. 使用说明`、`2. 任务执行顺序与并行调度`、`3. 进度总览`、`4. 需求开发与测试清单`、`5. 任务执行索引（自下而上）`、`6. 遗漏与差异`、`变更记录`）；开发状态枚举 `未开始/开发中/开发完成/阻塞/不适用`，测试状态枚举 `未测试/测试中/测试通过/测试失败/阻塞/不适用`。第 2 节 `task-order` 列出 `执行顺序|任务包|依赖任务|可并行任务|调度说明`：同执行顺序可并行调度多个 Agent、执行顺序从 1 连续编号、依赖任务与 TASK frontmatter `blocked_by` 一致且位于更小执行顺序、可并行任务列出同号其他任务、调度说明人类可读非占位；任务包列可写相对同目录的任务包链接。`TASKLIST-CONSISTENCY` 校验：任务清单与任务包同目录且 task-order 每活动 TASK 恰好一行，缺行/幽灵/重复/依赖与并行不实/顺序不连续均报错；清单覆盖全部活动 FEAT/AC 且无幽灵编号；开发状态与活动 DELIVERY 事实一致（列出的 TASK 全部已交付则须 `开发完成` 且证据非占位；部分已交付则 `开发中` 或 `阻塞`；均未交付不得写 `开发完成`）；测试状态与 TC 结果/证据/TR 事实一致（全部 TC 通过且证据完整并有活动 TR 须 `测试通过`；`测试通过` 缺 TC/未通过/证据占位/无 TR 必报错；`测试失败` 至少关联一个非全部通过的 TC）；进度总览计数与状态严格一致（`开发完成 AC 数` 只统计 `开发完成` 行、`测试通过 AC 数` 只统计 `测试通过` 行，`已完成` 要求全部 AC 开发完成/不适用且测试通过/不适用，`未开始` 要求两计数为 0 且无开发中/已完成/测试中行）；task-index 与 checklist 双向一致且 FR/FEAT/MOD 集合由覆盖 AC 推导一致。
+- 基线：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；活文档仅 `docs/00-governance/traceability-matrix.md` 与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片）。已定稿 PRD/MOD 清单为基线快照，新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD（新文档写 `变更来源: CR-...`，新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）。
+- 替代/修订：新建新文件名（保留原编号段与 `code`、不覆盖原路径），原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`（归档跳过活动校验但保留原文），新文档 frontmatter 含 `version`（不同于原版本）、`原文档版本`、`变更来源`（活动 CR 编号）、`替代文档`（归档路径）及变更记录章节 `<!-- table:change-map -->` 表（列：`编号/对象`、`原归属版本`、`变更类型`、`原编号/对象`、`说明`；类型 ∈ 沿用/新增/修改/废止；覆盖新旧结构化定义 AC/FR/BR/GBR/IF/API_ITEM/DB 表名，旧编号不得标新增；无结构化定义文档至少 1 行可读对象）。PRD/MOD/FEAT 同等适用，`LINEAGE-ARCHIVE-TRACE` 校验。
+- 拆分粒度：按业务域/产品线拆 PRD、按能力/限界上下文拆 MOD（只归一个 PRD）、FEAT 只属一个 MOD（约 ≤15–20 条 AC）、TASK 为垂直切片（通常单服务/部署单元/模块 `write_scope`，跨服务用 `blocked_by` 拆分）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，每服务数据主权不共享表（不按 Controller/Service/DAO 拆 MOD）。编号全库唯一，由矩阵与任务清单统一覆盖。
+- TASKLIST：与任务包同目录维护 `task-list.md`（平铺根 `docs/tasks/task-list.md`；域目录 `task-list.md` 或 `task-list-<scope>.md`；多任务目录根 `清单模式: 总览` + §3 `task-list-index` + 各目录明细分片 `清单模式: 明细`），按模板 6 节 + 变更记录维护；开发状态 `未开始/开发中/开发完成/阻塞/不适用`，测试状态 `未测试/测试中/测试通过/测试失败/阻塞/不适用`。§2 `task-order` 列 `执行顺序|任务包|依赖任务|可并行任务|调度说明`：同执行顺序可并行、顺序从 1 连续、依赖与 TASK `blocked_by` 一致且更早、可并行列出同号其他任务、说明非占位、任务包可写同目录链接。`TASKLIST-CONSISTENCY` 校验同目录、每活动 TASK 恰好一行（缺行/幽灵/重复/依赖与并行不实/顺序不连续均报错）、同执行顺序任务 `write_scope`/`doc_scope` 不重叠（write/write、doc/doc、交叉）、FEAT/AC 覆盖无幽灵、开发状态与活动 DELIVERY 事实一致（全部已交付须 `开发完成` 且证据非占位，部分已交付为 `开发中`/`阻塞`）、测试状态与 TC/TR 证据一致、进度计数严格一致（`开发完成 AC 数`/`测试通过 AC 数` 仅统计对应行；已完成/未开始定义），task-index 与 checklist 双向一致且 FR/FEAT/MOD 推导一致。

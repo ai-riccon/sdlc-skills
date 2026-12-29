@@ -6,13 +6,13 @@ version: "4.0.0"
 
 # 变更申请与处置（CR）
 
-> pack 4.0.0 / kit 4.0.0 / 模板 v4.0；契约单一事实源 `contracts/`，门禁入口 `node docs/00-governance/scripts/sdlc-gate.cjs`。
+> pack 4.0.0 / kit 4.0.0 / 模板 v4.0；契约 `contracts/`；门禁 `node docs/00-governance/scripts/sdlc-gate.cjs`。
 
 ## 1. 触发与不触发边界
 
 - 触发：对受管文档提出变更；记录问题/影响/建议与结论；改上游先记变更范围。
 - 不触发：直接改目标文档不记变更（纯笔误除外）；写普通任务包（sdlc-to-tasks）。
-- 触发者：任何人或 Agent 可直接触发本 skill，无需授权或额外配置。
+- 任何人或 Agent 可直接触发本 skill，无需授权或额外配置。
 
 ## 2. 输入、交付物与模板入口
 
@@ -20,42 +20,40 @@ version: "4.0.0"
 - 交付物：CR 变更申请单。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - CR：`docs/00-governance/templates/change-request-template.md`（`docs/00-governance/changes/`；编号 `CR-\d{8}-\d{3}`；必填：目标文档、目标章节、提出时间）
-- **必读规范（先实际读取 `docs/standards/<名>-standard.md`；缺失或未读即停）**：requirements-design、document-knowledge-management、version-control、technical-design、api-design、mysql-database-design、ui-ux-design、testing、secure-development；契约入口 `contracts/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），安全/测试/交付证据等核心强制条款不得跳过，缺失或未读适用章节即停（missing/unread applicable sections -> stop）。候选规范：requirements-design、document-knowledge-management、version-control、technical-design、api-design、mysql-database-design、ui-ux-design、testing、secure-development；契约入口 `contracts/`。
 
 **变更硬约束**：
-- CR 编号符合 `CR-\d{8}-\d{3}`，文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；正文保持模板 4 节但只写本层事实：§1 问题、§2 change-impact 必须评估全部关联文档（先运行 `{gate} change impact --file <CR>` 自动计算变更文档与全部被引用关联文档/缺失行，再逐项登记 关系（本CR修订/下游/同级/新增）与处置（已同步/新增/活文档更新/核对无需修改/不适用）及依据证据）、§3 方案取舍、§4 结论/遗留项（无则写无）；归档/替代/frontmatter/change-map/验证证据由门禁自动校验，无需在 CR 中重复抄写替代字段与 change-map 表。
-- 自上而下：下游发现上游矛盾/缺口须先 CR 修订上游并过上游门禁，再同步下游/同级；禁反向改写上游。范围不清或开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵/task-list 活文档可更新，原地改写由 `BASELINE-IMMUTABLE` 阻断。补审已提交但缺 Critic 的存量文档时先只读 review pack/submit：pass 仅留证；revise 须按本 CR 流程建替代版本，不得以补审为名原地修改基线。
-- 新增（不冲突）只建新文档/新编号（写 变更来源:CR-...），原文档不动、旧清单为基线快照无需回写；新文档经 CR、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 docs/.archive/YYYYMMDD/原相对路径。
+- CR 编号 `CR-\d{8}-\d{3}`、文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；正文保持模板 4 节只写本层事实：§1 问题、§2 change-impact（先 `{gate} change impact --file <CR>` 自动计算变更文档、全部被引用关联文档与缺失行，再逐项登记 关系（本CR修订/下游/同级/新增）与处置（已同步/新增/活文档更新/核对无需修改/不适用）及依据证据）、§3 方案取舍、§4 结论/遗留项（无则写无）；归档/替代/frontmatter/change-map/验证证据由门禁自动校验，不重复抄写。
+- 自上而下：下游发现上游矛盾/缺口先 CR 修订上游过上游门禁，再同步下游/同级；禁反向改写上游。范围不清/开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写，仅矩阵/task-list 活文档可更新，原地改写由 `BASELINE-IMMUTABLE` 阻断。补审已提交缺 Critic 文档：先只读 review pack/submit，pass 仅留证；revise 须按 CR 建替代版本，不得借补审原地改基线。
+- 新增（不冲突）只建新文档/新编号（写 `变更来源:CR-...`），原文档不动、旧清单为基线快照无需回写；经 CR、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 `docs/.archive/YYYYMMDD/原相对路径`。
 - 替代文档 frontmatter 必含 version（异于原版本）、原文档版本、变更来源（≥1 CR）、替代文档；变更记录放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象），旧定义逐项注去向；PRD/MOD/FEAT 同适用。
-- 处置：旧 TASK 不改不删（归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 task-list（新增/修改 AC 行重置 未开始/未测试）；重跑门禁与 Critic；`change impact --file <CR>` 自动核对全部关联文档已评估，`CR-IMPACT-SYNC` 按 Git 基线实际 diff 核对处置（处置=核对无需修改/不适用 却被实际修改即报错）；LINEAGE-ARCHIVE-TRACE、TASKLIST-CONSISTENCY、CR-IMPACT-SYNC、BASELINE-IMMUTABLE、TRACE-DIRECTION 清零。
-- 同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。后续 CR 可引用/关闭旧 CR 遗留项，旧 CR 保持历史快照不原地改写；旧 CR 不因后续替代版本继承 `变更来源` 被追溯重算（CR-IMPACT-SYNC 以最新 CR 为准，旧 CR 由 BASELINE-IMMUTABLE 锁定）。
-- 目录按 docs/README.md 子文件夹策略（域/服务/模块分组，小型兼容；任务清单与任务包同目录、多任务目录根总览+明细分片；矩阵根固定；归档镜像）。
-- **上游缺口处理**：修订上游须加载对应领域 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-api/sdlc-to-database/sdlc-to-uiux）执行并过其门禁与独立 Critic；CR 与被修订交付物均须独立 Critic 通过记录，不得只写 CR 或由下游代写上游；CR 必须评估全部关联文档影响（change impact --file CR路径 自动计算清单，CR-IMPACT-SYNC 按基线实际 diff 校验），不引入额外人工环节。
+- 处置：旧 TASK 不改不删（归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 task-list（新增/修改 AC 行重置 未开始/未测试）；重跑门禁与 Critic；`change impact --file <CR>` 核对全部关联文档已评估，`CR-IMPACT-SYNC` 按 Git 基线实际 diff 核对处置（核对无需修改/不适用却被实际修改即报错）；`LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC`、`BASELINE-IMMUTABLE`、`TRACE-DIRECTION` 清零。
+- 同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。后续 CR 可引用/关闭旧 CR 遗留项，旧 CR 保持历史快照不原地改写；旧 CR 不因后续替代版本继承 `变更来源` 被追溯重算（`CR-IMPACT-SYNC` 以最新 CR 为准，旧 CR 由 `BASELINE-IMMUTABLE` 锁定）。
+- 目录按 `docs/README.md` 子文件夹策略（域/服务/模块分组，小型兼容；任务清单与任务包同目录、多任务目录根总览+明细分片；矩阵根固定；归档镜像）。
+- 小修复快车道：无规格变化的小 BUG/事故修复按 BUG/CR 记录 + 失败复现测试 + diff 评审 + DELIVERY 走精简链路（不重走全量上游文档），仍须 TDD、独立 Critic、门禁与 BASELINE-IMMUTABLE；规格/接口/表结构变化不走快车道。
+- **上游缺口处理**：修订上游须加载对应领域 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-api/sdlc-to-database/sdlc-to-uiux）执行并过其门禁与独立 Critic；CR 与被修订交付物均须独立 Critic 通过记录，不得只写 CR 或由下游代写上游；CR 必须评估全部关联文档影响（change impact --file CR 自动计算，CR-IMPACT-SYNC 按基线实际 diff 校验）。
 
 ## 3. 工作方式
 
-**上游/上下文门禁**：开始前核对「目标文档现行版本、变更依据与下游清单（上游已通过）」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问澄清回填，不得带未关闭问题继续或交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后提示已解锁：处置并重跑门禁后解锁对应阶段（需求→sdlc-to-requirements；代码修复→sdlc-implement+TDD）。
+**上游/上下文门禁**：开始前核对「目标文档现行版本、变更依据与下游清单（上游已通过）」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问回填，不得带未关闭问题继续/交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：处置并重跑门禁后解锁对应阶段（需求→sdlc-to-requirements；代码修复→sdlc-implement+TDD）。
 
-1. 人类触发；本 skill 用 `node`/`pwsh` 执行脚本、门禁与修复循环。
-2. 禁编造编号、引用、测试结果或证据；不明确处向用户确认并回填开放问题，未关闭不交付。
-3. 产出或修改后运行门禁与独立 Critic（记录真实退出码）：
+人类触发后由本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号、引用、测试结果或证据，不明确处向用户确认回填开放问题；产出/修改后运行门禁与独立 Critic（记录真实退出码）：
 
 ```bash
-node docs/00-governance/scripts/sdlc-gate.cjs change impact --file <CR 路径> --json
-node docs/00-governance/scripts/sdlc-gate.cjs lint --path <CR 路径>
-node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root .
-node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <交付物路径> --json
-node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <交付物路径> --report <critic-report.json>
+GATE="node docs/00-governance/scripts/sdlc-gate.cjs"
+$GATE change impact --file <CR 路径> --json
+$GATE lint --path <CR 路径>
+$GATE trace --repo-root .
+$GATE review pack --file <交付物路径> --json
+$GATE review submit --file <交付物路径> --report <critic-report.json>
 ```
 
-- 自动独立 Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit --file <交付物> --report <critic-report.json>` 校验并记入 `.sdlc/reviews/<hash16>.json`；初始/复检/级联每轮均须新建 Critic 子会话，不得复用上一轮会话上下文。
-- 预算（每周期）：1 轮全量（一次列全阻断）+ ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限仍阻断须停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。
-- 文档简洁：只写本层决策/契约/可验证内容，不复述上游全文与重复表格，不加无消费者章节。
-- trace 指引：维护 `docs/00-governance/traceability-matrix.md`：17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余 trace 清零；G5 起 TC↔AC↔JUnit 清零。
+- Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。
+- 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。
+- 文档简洁：只写本层决策/契约/可验证内容，不复述上游/重复表。
+- trace：维护 `docs/00-governance/traceability-matrix.md` 17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。
 - 质量优先：门禁或 Critic 报错须修复；不得改门禁、契约、模板生成物、删失败测试或伪造证据。
 
 ## 4. 交付与自检
 
-- 交付：改动摘要、已执行命令与退出码、证据与等级（实测/静态核验/未验证）、遗留问题与下一步。
-- 未执行的检查不得写为通过；模板与契约生成物不得手改。
-- 全部阻断修复复检通过后再结束；超限或无法完成时如实报告阻断与所需信息。
+- 交付：改动摘要、命令与退出码、证据与等级（实测/静态核验/未验证）、遗留与下一步；阻断全部修复复检通过后再结束，超限或无法完成如实报告；未执行不得写为通过；模板与契约生成物不得手改。

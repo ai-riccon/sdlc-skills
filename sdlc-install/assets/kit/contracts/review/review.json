@@ -108,6 +108,67 @@
     },
     "verdictRule": "存在 blockingSeverities（blocker/major）finding 时 verdict 必须为 revise；无阻断 finding 时为 pass。"
   },
+  "bundleReportSchema": {
+    "schema_version": "critic-report-bundle/v1",
+    "required": [
+      "schema_version",
+      "bundle_hash",
+      "verdict",
+      "findings"
+    ],
+    "optional": [
+      "targets",
+      "evidence_hashes"
+    ],
+    "bundleHashPattern": "^(sha256:)?[0-9a-f]{64}$",
+    "targetHashPattern": "^(sha256:)?[0-9a-f]{64}$",
+    "targets": {
+      "description": "可选但建议由 report_template 原样带回；每项含 target 与 target_hash，target 必须属于 review pack --files 的 targets[]，target_hash 须与当前文档内容一致。",
+      "required": [
+        "target",
+        "target_hash"
+      ]
+    },
+    "evidence_hashes": {
+      "description": "可选；当 targets[] 含 DELIVERY 时，按目标路径记录 review pack 输出的 evidence_hash，提交时须与当前交付证据一致。"
+    },
+    "finding": {
+      "required": [
+        "target",
+        "severity",
+        "summary",
+        "evidence",
+        "suggestion"
+      ],
+      "optional": [
+        "dimension",
+        "location"
+      ],
+      "targetRule": "findings[].target 必须精确匹配 targets[] 中某个目标路径（禁止缺失、猜测或不属于本次批量审查的目标）。",
+      "severityEnum": [
+        "blocker",
+        "major",
+        "minor"
+      ],
+      "dimensionEnum": [
+        "spec-correctness",
+        "consistency-traceability",
+        "api-db-uiux",
+        "implementation-correctness",
+        "tests-evidence",
+        "security-readability"
+      ]
+    },
+    "verdictRule": "存在 blockingSeverities（blocker/major）finding 时整体 verdict 必须为 revise；无阻断 finding 时为 pass；review submit 按目标分别写入 critic-result/v1 记录（各目标 verdict/blocking_count 仅统计归属该目标的 findings）。",
+    "bundleHashRule": "bundle_hash = 规范化 JSON（targets 按 target 排序后的 [{target, target_hash}]）的 sha256；任一目标内容变化都会使 bundle_hash 过期。"
+  },
+  "notReportingBoundaries": [
+    "只报告正确性问题（可验证的规格/实现/测试/证据/安全缺陷与不一致）；不报告纯风格偏好、命名口味、格式化建议、无证据推测或脱离文档与 diff 依据的重构意见。",
+    "每条 finding 必须给出可核对证据（文件:行/章节/命令输出）与可执行修复建议；不得虚构命令输出、测试结果或规范条款依据。",
+    "minor 仅用于不影响正确性的小问题；存在 blocker/major 必须判 revise，不得以“整体尚可”给出 pass。",
+    "批量审查 findings 必须归属单个合法 target；跨文档一致性问题归入被审查目标之一并在 evidence 指明两侧位置。",
+    "Critic 只读审查，不得修改被审查文档、证据或代码文件。"
+  ],
   "instructions": [
     "独立 Critic 在只读新上下文中读取 review pack 给出的目标内容、哈希与维度要点，只报告正确性问题。",
     "每条 finding 必须给出 severity、summary、evidence（文件:行/章节/命令输出）、suggestion；可附 dimension 与 location。",
@@ -116,7 +177,9 @@
     "审查前必须实际读取目标适用的 docs/standards/<名>-standard.md 规范（代码交付至少核对 java-backend-coding、frontend-coding、secure-development，文档按类型核对对应规范），按其中强制条款检查并在 findings.evidence 引用规范/条款；未实际核对规范不得给出 pass。",
     "首次审查前须先运行适用机器门禁（lint/docpack/trace/stage-check）至零 error；首轮 Critic 必须一次列全全部 blocker/major findings，不得只报首个，也不逐字挑剔。",
     "复检使用 review pack --recheck 给出的上一轮阻断 findings：逐条核对每个原 finding 是否已关闭并给出证据，同时检查修复改动区与受影响关联项无回归；原阻断未全部关闭不得 pass。",
-    "每个交付物每个审查周期默认 1 轮全量审查 + 至多 1 次阻断复检；复检确认原阻断全关但发现修复引入的新阻断可再级联复检 1 次（单周期 Critic 调用≤3 次）；预算用尽仍阻断须停止并如实报告剩余 findings，不得给出 pass，由人决定追加一轮或走 CR/重做。"
+    "每个交付物每个审查周期默认 1 轮全量审查 + 至多 1 次阻断复检；复检确认原阻断全关但发现修复引入的新阻断可再级联复检 1 次（单周期 Critic 调用≤3 次）；预算用尽仍阻断须停止并如实报告剩余 findings，不得给出 pass，由人决定追加一轮或走 CR/重做。",
+    "批量审查使用 review pack --files <doc1,doc2,...> 获取 bundle_hash 与 targets[]，按 critic-report-bundle/v1 输出每条带合法 target 归属的 findings，并用 review submit --files <...> --report <bundle-report.json> 提交；结果按目标写入 .sdlc/reviews/<hash16>.json。",
+    "DELIVERY 审查必须绑定 delivery_evidence 与 evidence_hash：review pack 自动附带交付证据哈希，review submit 校验 report.evidence_hash 与当前证据一致；审查后代码/JUnit/计划变化须重新 pack 并审查；G5 由机器校验证据绑定、write_scope/doc_scope 与计划一致性。"
   ],
   "reviewBudget": {
     "initialRounds": 1,

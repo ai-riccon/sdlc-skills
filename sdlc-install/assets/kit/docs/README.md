@@ -7,17 +7,27 @@
 ```text
 <repo>/
 ├── AGENTS.md                          # Agent 入口（托管块 + 项目自定义块）
+├── CLAUDE.md                          # 项目级 Agent 速记与常见错误（seed，升级不覆盖）
+├── REVIEW.md                          # PR 审查策略与 severity tally（seed，升级不覆盖）
 ├── README.md                          # 仓库说明
+├── .opencode/                         # OpenCode guard seed（plugins/sdlc-guard.js 插件 + opencode.json 权限规则）
+├── .github/workflows/sdlc-gate.yml    # CI 门禁 seed（PR lint/trace + 变更文档阶段 stage-check）
 ├── contracts/                         # 契约只读副本（随 kit 替换）
 ├── .sdlc/
 │   ├── constitution.yaml              # 项目原则与安全红线
-│   └── evidence/                      # JUnit 与验证证据归档
+│   ├── guard-policy.json              # guard 扩展策略（seed，默认开启）
+│   ├── plans/                         # 任务计划（task-plan/v1，按 TASK 编号）
+│   ├── active-task.json               # 当前活动任务与计划路径（任务结束清理）
+│   ├── evidence/                      # JUnit 与验证证据归档
+│   └── reviews/                       # Critic 审查记录（critic-result/v1，门禁生成禁手改）
 └── docs/
     ├── README.md                      # 本文件
     ├── standards/                     # 17 份工程规范 + AGENTS.md 选读索引
     ├── 00-governance/
     │   ├── traceability-matrix.md     # 追溯矩阵根总览（活文档，升级不覆盖；17 项检查固定在此）
     │   ├── traceability/              # 可选：大项目矩阵分片（<domain>/[<service>/]traceability-matrix.md 或 traceability-<scope>.md）
+    │   ├── plans/                     # 任务计划模板与说明（docs/00-governance/plans/README.md、task-plan-template.json；seed）
+    │   ├── seed/                      # 维护改进 seed（intent/scan-triage/外部工单映射；非受管文档）
     │   ├── templates/                 # 22 类模板（原 21 类 + TASKLIST）与模板索引（生成物，禁止手改）
     │   ├── scripts/sdlc-gate.cjs      # 结果正确性门禁（禁止手改）
     │   ├── changes/                   # 变更请求 CR（可按年份/迭代/发布分组）
@@ -227,6 +237,16 @@ docs/
 
 不涉及的文档类型不创建空文档；追溯矩阵对应检查项填写 `不适用` 并写明理由。规范示例落位与模板索引以 `00-governance/templates/README.md` 为准。
 
+## 项目记忆、执行期护栏与维护 seed
+
+- `CLAUDE.md`：项目入口说明、构建/测试/lint/门禁命令、架构与约定索引、常见错误沉淀（PROJECT 维护）；与 `AGENTS.md` 托管块分工清晰，不重复托管规则。
+- `REVIEW.md`：自动 Critic 与人工 PR 审查策略（通过条件、Important vs Nit、Do not report、机器可读 severity tally、问题回流到 `CLAUDE.md`/规范/评测用例）。
+- OpenCode 执行期护栏 seed：`.opencode/plugins/sdlc-guard.js`（V2 hooks 主路径 + V1 `server()` 兜底、零第三方依赖）与 `.opencode/opencode.json` 权限规则、`.sdlc/guard-policy.json` 扩展策略；阻断受保护路径/敏感文件/TASK §3 生成区篡改/active-task 越界写/bugfix 既有测试修改/危险 shell，接入与实测见技能包 `adapters/opencode/README.md`。已有 `.opencode/opencode.json` 升级保留，需人工合并新权限规则。
+- 计划 seed：`docs/00-governance/plans/README.md` 与 `task-plan-template.json`（非受管文档）说明 `.sdlc/plans/<TASK>.json`（`task-plan/v1`）与 `.sdlc/active-task.json` 约定；实现前经人类确认计划，G5 `stage-check --task` 校验计划合法、代码/JUnit/计划 `evidence_hash` 绑定、`write_scope`/`doc_scope` 与 DELIVERY §3 偏差登记。
+- 维护 seed：`docs/00-governance/seed/`（`intent-template.md` 需求意向入口、`scan-triage-template.md` 周期扫描/triage 闭环、外部工单 source of truth 映射；不新增受管文档）。
+- CI seed：`.github/workflows/sdlc-gate.yml`（PR 运行 `version`/`lint`/`trace` 与按变更文档映射阶段 `stage-check`，支持手动 dispatch 阶段/TASK）；GitLab 等价示例见技能包仓库 `adapters/ci/gitlab-sdlc-gate.example.yml`。`report --repo-root . --json` 可只读聚合审查/证据/计划/体积统计。
+- 以上均为 seed：首次安装后归项目维护，kit 升级保留本地并补齐缺失文件，不覆盖已有内容。
+
 ## 文档约定
 
 - 命名：文件名小写英文与连字符；`code` 与文件名一致（适用类型）；`version: v1.0`（替代/修订版本递增）、`template_version: v4.0`；不写流程性字段。
@@ -251,6 +271,9 @@ node docs/00-governance/scripts/sdlc-gate.cjs trace --repo-root .
 node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G3
 node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档路径> [--recheck]
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档路径> --report <critic-report.json>
+node docs/00-governance/scripts/sdlc-gate.cjs review pack --files <doc1,doc2,...>
+node docs/00-governance/scripts/sdlc-gate.cjs review submit --files <doc1,doc2,...> --report <bundle-report.json>
+node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
 ```
 
-文档以通过结果正确性门禁与预算内的独立 Critic 审查/复检为可用标准：每审查周期默认 1 轮全量 + 至多 1 次阻断复检，修复引入新阻断可级联 1 次（单周期≤3 次）；超限仍阻断须停止并如实上报，不得写成通过；未实际执行的检查不得写成通过。`stage-check` G1–G8 按阶段核对本阶段交付物（G1 PRD/MOD/FEAT；G2 TD/ADR/API/DB/UIUX；G3 TP/TC/TASK；G4 TASK；G5 DELIVERY；G6 TR/BUG；G7 RELEASE/ITER/RUNBOOK/SECURITY；G8 REVIEW/INCIDENT/CR；TASKLIST 活文档除外）的 `.sdlc/reviews` 通过记录，缺失/过期/阻断即阻断；`BASELINE-IMMUTABLE` 按 Git 基线检测原地修改与归档原文一致性；`CR-IMPACT-SYNC` 校验全部关联文档影响评估与基线实际 diff 自洽（`change impact --file <CR>` 自动计算待评估清单）。完整命令与退出码见技能包 `docs/user-guide/cli-reference.md`。
+文档以通过结果正确性门禁与预算内的独立 Critic 审查/复检为可用标准：每审查周期默认 1 轮全量 + 至多 1 次阻断复检，修复引入新阻断可级联 1 次（单周期≤3 次）；超限仍阻断须停止并如实上报，不得写成通过；未实际执行的检查不得写成通过。DELIVERY 审查绑定 `delivery-evidence/v1` 与 `evidence_hash`，G5 `stage-check --task` 校验证据新鲜度（`G5-EVIDENCE-STALE`）、写域/受保护路径（`TASK-SCOPE-DIFF`）、计划存在合法（`TASK-PLAN-MISSING`）与计划外改动偏差登记（`TASK-PLAN-MISMATCH`）；旧无 `evidence_hash` 记录须重新 review pack/submit。批量 Critic 使用 `critic-report-bundle/v1`（`bundle_hash`/`targets[]`）并逐文档写入 `.sdlc/reviews/<hash16>.json`，复检仍用单文档 `--recheck`。`stage-check` G1–G8 按阶段核对本阶段交付物（G1 PRD/MOD/FEAT；G2 TD/ADR/API/DB/UIUX；G3 TP/TC/TASK；G4 TASK；G5 DELIVERY；G6 TR/BUG；G7 RELEASE/ITER/RUNBOOK/SECURITY；G8 REVIEW/INCIDENT/CR；TASKLIST 活文档除外）的 `.sdlc/reviews` 通过记录，缺失/过期/阻断即阻断；`BASELINE-IMMUTABLE` 按 Git 基线检测原地修改与归档原文一致性；`CR-IMPACT-SYNC` 校验全部关联文档影响评估与基线实际 diff 自洽（`change impact --file <CR>` 自动计算待评估清单）。完整命令与退出码见技能包 `docs/user-guide/cli-reference.md`。

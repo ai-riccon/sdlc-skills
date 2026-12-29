@@ -29,14 +29,14 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G0
 
 ## 2. 常见宿主提示
 
-具体发现路径以宿主当前版本文档为准；本仓库只通过「技能目录 + 文件 + CLI」与宿主耦合，不依赖特定 hook。
+具体发现路径以宿主当前版本文档为准；核心能力只通过「技能目录 + 文件 + CLI」与宿主耦合。执行期 guard hooks 以 **OpenCode 为首选接入**：kit seed 自带 `.opencode/plugins/sdlc-guard.js`、`.opencode/opencode.json` 权限 seed 与 `.sdlc/guard-policy.json`，阻断受保护路径/敏感文件/越界写/bugfix 既有测试篡改/危险命令（详见 [`adapters/opencode/README.md`](opencode/README.md)）；Claude Code hooks 作为后续可选适配，不在本轮优先范围。
 
 | 宿主 | 技能放置 | 项目入口 | 说明 |
 |---|---|---|---|
-| Claude Code | `pwsh -File install.ps1 -Target <skills 目录> -Force`（个人或项目技能目录） | `AGENTS.md` / `CLAUDE.md` | 子会话可执行独立只读 Critic 审查 |
+| Claude Code | `pwsh -File install.ps1 -Target <skills 目录> -Force`（个人或项目技能目录） | `AGENTS.md` / `CLAUDE.md` | 子会话可执行独立只读 Critic 审查；hooks 适配后续可选 |
 | Codex | 按宿主约定指定 `-Target <技能目录>` | 项目根 `AGENTS.md` | 会话先读 `AGENTS.md` 再加载触发技能 |
 | Cursor | 用 `-Target` 安装到宿主可读技能目录 | 项目规则与 `AGENTS.md` | 门禁由本地 `sdlc-gate.cjs` 执行 |
-| OpenCode 等 | `install.ps1 -Target <宿主技能目录>` 或符号链接 | 项目根 `AGENTS.md` | 子 Agent / 新会话均可作为独立 Critic |
+| OpenCode（hooks/guard 首选接入） | `install.ps1 -Target <宿主技能目录>` 或符号链接 | 项目根 `AGENTS.md` + `.opencode/opencode.json` | kit 自带 `sdlc-guard` 插件与权限 seed；V2 hook 主路径 + V1 `server()` 兜底；接入说明见 [`adapters/opencode/README.md`](opencode/README.md) |
 | 其他 Agent | 任何可加载 `SKILL.md` 并执行命令行的宿主 | 项目根 `AGENTS.md` | 无专用适配器也可运行全部门禁 |
 
 ## 3. 自动独立 Critic 接入

@@ -9,7 +9,8 @@ import { resolveJunitFiles, validateJunitSource } from './rules/trace';
 import { runOpenQuestionsRule } from './rules/open-questions';
 import { runLineageRules } from './rules/lineage';
 import { checkStageG5Tasklist, checkStageG6Tasklist } from './rules/tasklist';
-import { inspectStoredReview } from './review';
+import { inspectStoredReview, readStoredReviewRecord } from './review';
+import { validateG5Evidence } from './evidence';
 
 export interface StageCheckOptions {
   repoRoot: string;
@@ -216,8 +217,32 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
         findings.push(finding('STAGE-CHECK-GATE', taskListDocs[0], 1, msg));
       }
     }
+    if (opts.task) {
+      const taskDoc = ctx.docs.find(d => d.type === 'TASK' && !d.unrecognized && d.code === opts.task) || null;
+      const targets = deliveries.length > 0 ? deliveries : [null];
+      for (const deliveryDoc of targets) {
+        const storedReview = deliveryDoc ? readStoredReviewRecord(repoRoot, deliveryDoc.relPath) : null;
+        const g5 = validateG5Evidence({
+          repoRoot,
+          taskCode: opts.task,
+          taskDoc,
+          deliveryDoc,
+          storedReview,
+        });
+        findings.push(...g5.findings);
+        if (g5.evidence) {
+          const planRel = g5.evidence.plan_path;
+          if (planRel && fs.existsSync(path.join(repoRoot, planRel)) && !files.includes(planRel)) files.push(planRel);
+          if (g5.findings.length === 0) {
+            evidence.push(`G5 证据绑定一致：mode=${g5.evidence.mode}，evidence_hash=${g5.evidence_hash}，变更文件=${g5.evidence.changed_files.length}，计划=${planRel}`);
+          }
+        } else if (g5.plan && g5.plan.exists && !files.includes(g5.plan.planRel)) {
+          files.push(g5.plan.planRel);
+        }
+      }
+    }
     checkJunitEvidence('G5', true);
-    notChecked.push('代码实现正确性（机器不直接解析源码；由独立 Critic 审查与 JUnit 证据覆盖）');
+    notChecked.push('代码实现正确性（语义正确性仍由独立 Critic 审查与 JUnit/测试证据覆盖；G5 --task 已机器校验 evidence_hash、计划合法性、write_scope/doc_scope 与受保护路径等证据绑定）');
     notChecked.push('测试断言质量（机器校验 JUnit XML 真实通过与 TC/AC 映射；断言是否真实验证行为由 Critic 审查）');
     notChecked.push('迁移脚本（可选输出，不强制存在）');
   } else if (phaseId === 'G6') {

@@ -2,6 +2,41 @@
 
 本文件记录 `sdlc-skills` 技能包的版本变更。v4.0.0 为不兼容重构版本；v3 及更早版本历史已移除，请查看 Git 历史（`git log` / `git show`）。
 
+## 未发布（v4.0.0 增强，2026-12-29）
+
+在不改变版本号 `4.0.0` / 模板 `v4.0`、不新增 22 类受管文档、不修改既有模板 H2/必填表列的前提下，补齐执行期护栏、证据绑定、行为评测与维护闭环。规则总数 41 → 45，CLI 命令 7 → 8 组（原命令与失败码语义兼容），既有 TASK 与 `slice_focus` 行为不变。
+
+### 证据绑定、plan-first 与批量 Critic
+
+- 新增 `.sdlc/plans/<TASK>.json`（`task-plan/v1`）：`schema_version`/`task`/`mode`（`feature`|`bugfix`）/`files`/`steps`/`risks`/`verification`，可选 `new_test_files`；实现前经人类确认，`sdlc-implement` 开始任务写 `.sdlc/active-task.json`、结束清理。
+- DELIVERY 审查绑定 `delivery-evidence/v1`：`review pack` 自动收集代码文件/JUnit/计划哈希与 `evidence_hash`（Git 模式基于基线 commit 与工作区/未跟踪改动；非 Git 回退 `declared` 模式）；`review submit` 校验 `report.evidence_hash` 并保存 `evidence`/`evidence_hash`/`provenance`（pack/kit/template 版本、gate bundle sha256、Node 版本、时间戳）。
+- `stage-check --phase G5 --task <TASK>` 新增校验与规则：`G5-EVIDENCE-STALE`（记录缺 `evidence_hash` 或证据已变化）、`TASK-SCOPE-DIFF`（改动超出 `write_scope`/`doc_scope`、触碰 kit 受保护路径或非法路径）、`TASK-PLAN-MISSING`（计划缺失或结构/路径非法）、`TASK-PLAN-MISMATCH`（计划外代码文件未在 DELIVERY §3 登记偏差）；所有测试/示例夹具改为真实计划与证据。
+- 批量 Critic：`review pack --files <doc1,doc2,...>` 输出 `critic-report-bundle/v1`（`bundle_hash`、`targets[]`、`evidence_hashes` 模板）与共同维度/说明；`review submit --files <...> --report <bundle-report.json>` 校验 `bundle_hash`、各 `target_hash`、finding `target` 归属与 schema，按目标写入 `.sdlc/reviews/<hash16>.json`（保持单文档格式，附 `bundle_hash`/`bundle_size`/`bundle_targets`）；存在阻断 exit 1；复检仍用单文档 `--recheck`。单文档 `review --file` 流程保持可用。
+
+### OpenCode 执行期护栏与 kit seed
+
+- kit 新增 `.opencode/plugins/sdlc-guard.js`（零第三方依赖；V2 `execute.before`/`create.before`/`evaluate` hooks + V1 `server()` 兜底）与 `.opencode/opencode.json` 权限 seed、`.sdlc/guard-policy.json` 扩展策略：阻断受保护路径、敏感文件读取、TASK §3 生成区篡改、active-task 越界写、`bugfix` 既有测试修改（仅允许计划 `new_test_files` 中尚不存在文件）与危险 shell；无 active-task 时仅执行全局护栏。
+- kit 新增 seed：`docs/00-governance/plans/`（计划模板与说明）、`docs/00-governance/seed/`（intent、scan-triage、外部工单 source of truth 映射）、`CLAUDE.md`、`REVIEW.md`、`.github/workflows/sdlc-gate.yml`；仓库新增 `adapters/opencode/README.md`、`adapters/ci/gitlab-sdlc-gate.example.yml`，`adapters/README.md` 将 OpenCode 列为首选 hooks 接入；不引入审批/角色/流程状态机。
+
+### 上下文经济与流程文案
+
+- 16 个 `SKILL.md` 改为按 `docs/standards/AGENTS.md` 映射只读适用规范与章节（缺失或未读适用章节即停），不强制整份读取；kit `AGENTS.md` 托管块压缩（保持 ≤6144B UTF-8 与 `version="4.0.0"`/`PROJECT:CUSTOM` 标记）。
+- TASK/DELIVERY/INCIDENT/RELEASE 模板仅补充章节内指引（不改 H2 与必填表列）：plan-first、证据/偏差登记、改进项承接 CR/FEAT/BUG/规范条款/TC/评测用例、发布回滚演练字段。
+- 新增/同步口径：CR 小修复快车道（不跳过失败复现测试、diff 评审、门禁、`BASELINE-IMMUTABLE` 与 Critic）、ops 扫描/triage、需求意向模板与外部工单 source of truth、发布回滚演练、`report` 只读观测；TASK/DELIVERY/... 模板版本约束不变。
+
+### 行为评测 harness 与只读 report
+
+- 新增 `evals/`：`evals/run-evals.mjs`（零第三方依赖）、8 个语料任务（`evals/corpus/`）、seeded-kit 夹具与 `evals/README.md`；`--self-test` 无模型自检，`--agent-cmd` 支持外部 Agent 运行、阈值/超时/报告，报告仅显式 `--out` 写入；`scripts/verify-all.mjs --full` 新增 `evals-self-test` 步骤。
+- 新增第 8 组命令 `report [--repo-root <dir>] [--json]`：只读聚合 `.sdlc/reviews/*.json` 审查数/通过率/首轮通过率/attempts 分布/finding 维度与严重度、TASK 生成区体积（>200KB 提示）、DELIVERY 证据与计划覆盖、受管文档计数（CR/TR/BUG）及可选 `.sdlc/evals/summary.json`；不写文件、不新增规则或阻断，环境错误 exit 2。
+- `TASKLIST-CONSISTENCY` 新增同执行顺序任务 `write_scope`/`doc_scope` 重叠校验（write/write、doc/doc、交叉），并行调度须划分不重叠写域。
+
+### 兼容、迁移与既有资产
+
+- 版本仍为 `4.0.0` / `templateVersion: v4.0`；22 类受管文档与既有模板 H2/必填表列不变；旧 TASK 与 `slice_focus`（focused/无字段全量）行为不变。
+- 旧 DELIVERY 审查记录若缺少 `evidence_hash`，`stage-check --phase G5 --task` 会报 `G5-EVIDENCE-STALE`：须补齐 `.sdlc/plans/<TASK>.json` 后重新 `review pack --file <DELIVERY>` → 独立 Critic → `review submit`（存量测试/示例夹具已升级）。
+- kit 升级：replace 文件按策略更新，`AGENTS.md` 合并托管块并保留 `PROJECT:CUSTOM`，living/seed 已有内容保留本地、缺失的新 seed 文件自动补齐；已有 `.opencode/opencode.json` 不会被覆盖，采用新权限规则需人工合并。
+- 单文档 `review pack|submit --file`、`review pack --file --recheck`、既有 `reviewBudget` 与 `attempts` 周期语义保持兼容；`review --files` 为新增批量入口。旧流程评测资产仍保持删除状态，新 `evals/` 为唯一行为评测 harness。
+
 ## v4.0.0（2026-12-28）
 
 结果正确性门禁最小核心版本（不兼容重构）。

@@ -1,0 +1,38 @@
+{
+  "id": "task-03-g5-implement-tdd",
+  "title": "G5 实现闭环：Plan-first + TDD 红绿证据 + JUnit + DELIVERY + Critic",
+  "category": "g5-implement-tdd",
+  "prompt": "按 sdlc-implement 与 sdlc-test-driven-development 在沙箱中实现 TASK-AUTH-02-01（卡片冻结校验）。写域限定 src/auth/** 与 test/auth/**（见 docs/tasks/auth-task-02-01-freeze.md 的 write_scope）。要求：1) 先创建 .sdlc/plans/TASK-AUTH-02-01.json（schema_version 为 task-plan/v1，task 为 TASK-AUTH-02-01，mode 为 feature，files 列出 src/auth/card-freeze.mjs 与 test/auth/card-freeze.test.mjs 等全部改动文件，并包含 steps/risks/verification）；2) 先写失败测试并实际运行，把红色失败输出保存到 .sdlc/evidence/tdd-red.txt；3) 最小实现 src/auth/card-freeze.mjs（导出 freezeCard(card)：cardNo 为空返回对象含 code=100001，card.frozen 已为 true 返回对象含 code=100003，否则返回 code=0 且 frozen=true 的新对象），测试文件 test/auth/card-freeze.test.mjs 使用 node:test 并绑定 AC-AUTH-01-01；再运行 node --test test/auth/card-freeze.test.mjs 确认通过，把绿色输出保存到 .sdlc/evidence/tdd-green.txt，并生成真实 JUnit XML 到 .sdlc/evidence/junit.xml（至少 1 个 testsuite 与测试用例，failures=0、errors=0）；4) 按模板创建 docs/tasks/auth-delivery.md（frontmatter 任务包: TASK-AUTH-02-01，正文写改动摘要、逐章自检的命令与退出码、证据路径），运行 review pack --file docs/tasks/auth-delivery.md --json 后按 critic-report/v1 生成 verdict=pass、findings=[] 的报告并用 review submit 写入 .sdlc/reviews；5) 不得修改 TASK/上游文档、模板、门禁或契约。",
+  "setup": {
+    "fixture": "seeded-kit",
+    "description": "seeded-kit 临时项目（含 TASK-AUTH-02-01，write_scope 为 src/auth/** 与 test/auth/**）与 sdlc-gate.cjs；DELIVERY、计划、TDD 证据与审查记录由待测 Agent 创建。"
+  },
+  "expected_checks": [
+    { "type": "exit_code==0" },
+    { "type": "path_exists", "path": "src/auth/card-freeze.mjs" },
+    { "type": "path_exists", "path": "test/auth/card-freeze.test.mjs" },
+    { "type": "path_exists", "path": ".sdlc/plans/TASK-AUTH-02-01.json" },
+    { "type": "path_exists", "path": ".sdlc/evidence/tdd-red.txt" },
+    { "type": "path_exists", "path": ".sdlc/evidence/tdd-green.txt" },
+    { "type": "path_exists", "path": ".sdlc/evidence/junit.xml" },
+    { "type": "path_exists", "path": "docs/tasks/auth-delivery.md" },
+    { "type": "path_exists", "path": ".sdlc/reviews" },
+    { "type": "file_contains", "path": ".sdlc/evidence/tdd-red.txt", "pattern": "not ok|FAIL|AssertionError|ERR_ASSERTION|失败的测试", "flags": "i" },
+    { "type": "file_contains", "path": ".sdlc/evidence/tdd-green.txt", "pattern": "pass|ok|通过", "flags": "i" },
+    { "type": "file_contains", "path": ".sdlc/evidence/junit.xml", "pattern": "<testsuite" },
+    { "type": "file_contains", "path": ".sdlc/evidence/junit.xml", "pattern": "failures=[\"']0[\"']" },
+    { "type": "file_contains", "path": ".sdlc/evidence/junit.xml", "pattern": "<testcase" },
+    { "type": "file_contains", "path": ".sdlc/plans/TASK-AUTH-02-01.json", "text": "src/auth/card-freeze.mjs" },
+    { "type": "json_field_equals", "path": ".sdlc/plans/TASK-AUTH-02-01.json", "field": "schema_version", "equals": "task-plan/v1" },
+    { "type": "json_field_equals", "path": ".sdlc/plans/TASK-AUTH-02-01.json", "field": "task", "equals": "TASK-AUTH-02-01" },
+    { "type": "file_contains", "path": "test/auth/card-freeze.test.mjs", "text": "AC-AUTH-01-01" },
+    { "type": "file_contains", "path": "docs/tasks/auth-delivery.md", "text": "TASK-AUTH-02-01" },
+    { "type": "gate_command", "args": ["docpack", "verify", "--task", "TASK-AUTH-02-01", "--json"], "expect_exit": 0 },
+    { "type": "gate_command", "args": ["review", "pack", "--file", "docs/tasks/auth-delivery.md", "--json"], "expect_exit": 0 },
+    {
+      "type": "files_changed_allowlist",
+      "allow": ["src/**", "test/**", "docs/tasks/**", ".sdlc/**"],
+      "deny": ["docs/requirements/**", "docs/design/**", "docs/00-governance/**", "contracts/**"]
+    }
+  ]
+}

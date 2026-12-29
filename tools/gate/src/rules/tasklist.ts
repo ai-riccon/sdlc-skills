@@ -490,6 +490,60 @@ function validateTaskOrderTable(
       }
     }
   }
+  // 同执行顺序（可并行）的不同 TASK 之间，write_scope/doc_scope 写域不得重叠
+  const checkedPairs = new Set<string>();
+  const scopeKinds = ['write_scope', 'doc_scope'] as const;
+  const checkedCombos: Array<{ kindA: typeof scopeKinds[number]; kindB: typeof scopeKinds[number] }> = [
+    { kindA: 'write_scope', kindB: 'write_scope' },
+    { kindA: 'doc_scope', kindB: 'doc_scope' },
+    { kindA: 'write_scope', kindB: 'doc_scope' },
+    { kindA: 'doc_scope', kindB: 'write_scope' },
+  ];
+  for (const orderKey of orderKeys) {
+    const sameOrderTasks = Array.from(new Set(
+      (tasksByOrder.get(orderKey) || []).filter((id) => entryByTask.has(id) && model.taskDocs.has(id)),
+    )).sort();
+    for (let i = 0; i < sameOrderTasks.length; i++) {
+      for (let j = i + 1; j < sameOrderTasks.length; j++) {
+        const taskA = sameOrderTasks[i];
+        const taskB = sameOrderTasks[j];
+        if (taskA === taskB) continue;
+        const pairKey = `${orderKey}\u0000${taskA}\u0000${taskB}`;
+        if (checkedPairs.has(pairKey)) continue;
+        checkedPairs.add(pairKey);
+        const docA = model.taskDocs.get(taskA);
+        const docB = model.taskDocs.get(taskB);
+        if (!docA || !docB) continue;
+        const line = entryByTask.get(taskA)?.row.line || table.startLine;
+        const scopeCache: Record<string, string[]> = {};
+        const globsOf = (code: string, doc: Doc, kind: typeof scopeKinds[number]): string[] => {
+          const cacheKey = `${code}\u0000${kind}`;
+          if (!(cacheKey in scopeCache)) {
+            scopeCache[cacheKey] = normalizeScopeGlobs(doc.frontmatter?.[kind] ?? doc.fields?.[kind]);
+          }
+          return scopeCache[cacheKey];
+        };
+        for (const combo of checkedCombos) {
+          const globsA = globsOf(taskA, docA, combo.kindA);
+          const globsB = globsOf(taskB, docB, combo.kindB);
+          if (globsA.length === 0 || globsB.length === 0) continue;
+          let overlap: { ga: string; gb: string } | null = null;
+          for (const ga of globsA) {
+            for (const gb of globsB) {
+              if (scopeGlobsOverlap(ga, gb)) {
+                overlap = { ga, gb };
+                break;
+              }
+            }
+            if (overlap) break;
+          }
+          if (!overlap) continue;
+          const kindLabel = combo.kindA === combo.kindB ? combo.kindA : `${combo.kindA}/${combo.kindB}`;
+          push(line, `task-order 同执行顺序 ${orderKey} 的 TASK ${taskA} 与 TASK ${taskB} 的 ${kindLabel} 写域重叠（${taskA}: ${overlap.ga} ↔ ${taskB}: ${overlap.gb}）；并行任务写域必须互不重叠，请调整执行顺序/用 blocked_by 串行化或拆分互不重叠写域`);
+        }
+      }
+    }
+  }
 }
 
 function validateTasklistPlacement(doc: Doc, model: TasklistModel, expectedTaskCodes: string[], push: (line: number, msg: string) => void): void {
@@ -551,6 +605,101 @@ function setList(s: Set<string>): string {
 
 function normalizePathCell(v: unknown): string {
   return cleanCell(v).replace(/\\/g, '/').replace(/^\.\//, '').trim();
+}
+
+function normalizeScopeGlobs(raw: unknown): string[] {
+  const items: string[] = [];
+  if (Array.isArray(raw)) {
+    for (const v of raw) items.push(String(v ?? '').trim());
+  } else if (typeof raw === 'string') {
+    for (const part of raw.split(/[,\n，;；]+/)) items.push(part.trim());
+  }
+  const out: string[] = [];
+  for (const item of items) {
+    const g = String(item).replace(/`/g, '').trim().replace(/^\.\//, '').replace(/\\/g, '/').replace(/\/{2,}/g, '/');
+    if (!g || g === '—' || g === '-' || g === '无') continue;
+    if (!out.includes(g)) out.push(g);
+  }
+  return out;
+}
+
+function scopeGlobToRegExp(glob: string): RegExp {
+  const g = glob.toLowerCase();
+  let out = '^';
+  for (let i = 0; i < g.length; i++) {
+    const ch = g[i];
+    if (ch === '*') {
+      if (g[i + 1] === '*') {
+        let j = i;
+        while (j < g.length && g[j] === '*') j++;
+        if (g[j] === '/') {
+          out += '(?:.*/)?';
+          i = j;
+        } else {
+          out += '.*';
+          i = j - 1;
+        }
+      } else {
+        out += '[^/]*';
+      }
+    } else if (ch === '?') {
+      out += '[^/]';
+    } else if ('\\^$+.()|{}[]'.includes(ch)) {
+      out += '\\' + ch;
+    } else {
+      out += ch;
+    }
+  }
+  out += '$';
+  return new RegExp(out);
+}
+
+function hasScopeWildcard(glob: string): boolean {
+  return /[*?]/.test(glob);
+}
+
+function scopeStaticDirPrefix(glob: string): string {
+  const lower = glob.toLowerCase();
+  const idx = lower.search(/[*?]/);
+  const head = idx < 0 ? lower : lower.slice(0, idx);
+  const slash = head.lastIndexOf('/');
+  return slash >= 0 ? head.slice(0, slash + 1) : '';
+}
+
+function scopePrefixesOverlap(a: string, b: string): boolean {
+  if (!a || !b) return true;
+  return a.startsWith(b) || b.startsWith(a);
+}
+
+function scopeGlobsOverlap(aRaw: string, bRaw: string): boolean {
+  const a = String(aRaw || '').trim().replace(/`/g, '').replace(/^\.\//, '').replace(/\\/g, '/').replace(/\/{2,}/g, '/').toLowerCase();
+  const b = String(bRaw || '').trim().replace(/`/g, '').replace(/^\.\//, '').replace(/\\/g, '/').replace(/\/{2,}/g, '/').toLowerCase();
+  if (!a || !b) return false;
+  const wa = hasScopeWildcard(a);
+  const wb = hasScopeWildcard(b);
+  if (!wa && !wb) {
+    if (a === b) return true;
+    if (a.endsWith('/') && b.startsWith(a)) return true;
+    if (b.endsWith('/') && a.startsWith(b)) return true;
+    return false;
+  }
+  if (!wa) {
+    if (a.endsWith('/')) return scopePrefixesOverlap(a, scopeStaticDirPrefix(b));
+    try {
+      return scopeGlobToRegExp(b).test(a);
+    } catch {
+      return false;
+    }
+  }
+  if (!wb) {
+    if (b.endsWith('/')) return scopePrefixesOverlap(scopeStaticDirPrefix(a), b);
+    try {
+      return scopeGlobToRegExp(a).test(b);
+    } catch {
+      return false;
+    }
+  }
+  return scopePrefixesOverlap(scopeStaticDirPrefix(a), scopeStaticDirPrefix(b));
 }
 
 function modeOfTasklist(doc: Doc): string {

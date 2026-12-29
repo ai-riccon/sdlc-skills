@@ -28,8 +28,9 @@ Set-Location ../..
 | 22 份模板（原 21 类 + TASKLIST）、模板 README、16 份 `SKILL.md`、版本元数据 | `contracts/` 与 `tools/codegen/lib/*.mjs`，再跑 `generate.mjs` | 手改模板、`SKILL.md`、版本字段 |
 | 编号正则、AC 分层、需求侧技术泄漏词 | `contracts/conventions/*.json` | 在 `src/` 硬编码另一套口径 |
 | API/DB/UIUX/安全契约 | `contracts/api/`、`db/`、`uiux/`、`security/` | 在模板写死冲突口径 |
-| 门禁逻辑（lint/docpack/trace/stage-check/review/CLI） | `tools/gate/src/**/*.ts`，再跑 `tools/gate/scripts/build.mjs` | 只改 `.cjs` bundle 不改 TS；恢复已删除命令 |
-| kit 静态资产与策略 | `sdlc-install/assets/kit/**`、`sdlc-install/assets/kit-policy.json` | 修改生成物；引用已删除文件 |
+| 门禁逻辑（lint/docpack/trace/stage-check/review/report/证据绑定/CLI） | `tools/gate/src/**/*.ts`，再跑 `tools/gate/scripts/build.mjs` | 只改 `.cjs` bundle 不改 TS；恢复已删除命令 |
+| kit 静态资产与策略（含 OpenCode guard/plans/seed/CLAUDE/REVIEW/CI seed） | `sdlc-install/assets/kit/**`、`sdlc-install/assets/kit-policy.json` | 修改生成物；引用已删除文件；覆盖已有 `.opencode/opencode.json` |
+| 行为评测语料与 harness | `evals/corpus/*.json`、`evals/run-evals.mjs`、`evals/README.md` | 默认提交评测报告；跳过 `--self-test` |
 | 安装器 | `install.ps1`、`sdlc-install/scripts/install-kit.ps1` | 恢复旧流程配置/退出码或引入旧版迁移/兼容逻辑；破坏 UTF-8 输出与 `-Json` |
 | 人类可读文档（`README.md`、`docs/**`、`CONTRIBUTING.md`） | 直接编辑；新增 `docs/**` 须在 `docs/README.md` 文档地图登记 | 另造第二套文档检查；重复抄写命令参数与事实 |
 
@@ -53,10 +54,11 @@ node scripts/verify-supply-chain.mjs
 
 ## 4. 测试纪律
 
-- 测试布局：`tools/gate/test/*.test.mjs` 为行为导向测试（契约、规则正反例、端到端核心命令与自动 Critic）。
+- 测试布局：`tools/gate/test/*.test.mjs` 为行为导向测试（契约、规则正反例、证据/计划/guard/evals 与端到端核心命令及自动 Critic）。
 - 每个保留规则至少一组正例（不误报）与反例（命中精确 `rule_id` 与分支消息）；删除规则时同步删除其测试与评测夹具。
 - 测试不得跳过、注释或放宽断言来迁就缺陷；不得伪造 JUnit/审查结果；修复后重跑受影响测试。
-- 开发验证入口：`node scripts/verify-all.mjs`（静态一致性）与 `pwsh -NoProfile -File scripts/test-pack.ps1`。
+- 行为评测：运行 `node evals/run-evals.mjs --self-test`（`verify-all --full` 已含 `evals-self-test`）；事故复盘沉淀为新语料或强化检查器。
+- 开发验证入口：`node scripts/verify-all.mjs --full`（静态 + 类型检查 + 测试 + 0→1 demo + evals 自检）与 `pwsh -NoProfile -File scripts/test-pack.ps1`。
 - 细节见 [docs/maintainers.md](docs/maintainers.md)。
 
 ## 5. 版本号同步位置

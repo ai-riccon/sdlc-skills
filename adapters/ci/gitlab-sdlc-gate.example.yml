@@ -1,0 +1,37 @@
+# GitLab CI 等价模板（sdlc-gate）
+#
+# 用法：将本文件内容合并到业务项目根目录的 .gitlab-ci.yml（或 include 为模板）。
+# - 使用 Node 20 镜像直接运行 kit 自带的单文件 docs/00-governance/scripts/sdlc-gate.cjs，
+#   无第三方依赖，不需要 npm install / package-lock。
+# - MR 流水线与手工/定时流水线默认运行 version、lint --repo-root . 与 trace --repo-root .。
+# - 需要按阶段执行 stage-check 时，在 GitLab 手工运行流水线或 CI/CD 变量中设置 PHASE=G0..G8，
+#   可选设置 TASK=<TASK 编号>（G4/G5 等阶段使用）；G5 未设置 TASK 时检查全部 DELIVERY。
+
+stages:
+  - gate
+
+sdlc-gate:
+  stage: gate
+  image: node:20
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+  variables:
+    SDLC_GATE: docs/00-governance/scripts/sdlc-gate.cjs
+    PHASE: ""
+    TASK: ""
+  script:
+    - node "$SDLC_GATE" version
+    - node "$SDLC_GATE" lint --repo-root .
+    - node "$SDLC_GATE" trace --repo-root .
+    - |
+      if [ -n "$PHASE" ]; then
+        if [ -n "$TASK" ]; then
+          node "$SDLC_GATE" stage-check --phase "$PHASE" --task "$TASK" --repo-root .
+        else
+          node "$SDLC_GATE" stage-check --phase "$PHASE" --repo-root .
+        fi
+      else
+        echo "PHASE 未设置：仅运行 lint 与 trace；可在手工流水线变量中设置 G0-G8 与可选 TASK 运行 stage-check。"
+      fi

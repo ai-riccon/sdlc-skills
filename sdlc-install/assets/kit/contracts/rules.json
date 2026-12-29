@@ -294,6 +294,34 @@
       "tier": "P0",
       "exitCode": 1,
       "title": "结构化引用方向合法：下游/执行/记录文档不得作为上游文档的依赖（TASK §2 仅允许上游需求/设计文档）"
+    },
+    {
+      "id": "G5-EVIDENCE-STALE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "G5 DELIVERY 当前交付证据哈希与审查记录 evidence_hash 不一致（审查后代码/JUnit/计划变化或旧记录未绑定证据）"
+    },
+    {
+      "id": "TASK-SCOPE-DIFF",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "G5 实际改动文件超出 TASK write_scope/doc_scope、未在允许的 .sdlc 证据目录内或触碰 kit 受保护路径"
+    },
+    {
+      "id": "TASK-PLAN-MISSING",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "G5 缺少 .sdlc/plans/<TASK>.json 实现计划或其结构/路径非法（task-plan/v1）"
+    },
+    {
+      "id": "TASK-PLAN-MISMATCH",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "G5 实际改动代码文件不在计划 files 内且未在 DELIVERY §3 偏差与处理中登记"
     }
   ]
 }

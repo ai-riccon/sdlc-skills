@@ -1,0 +1,27 @@
+{
+  "id": "task-02-g3-task-slice",
+  "title": "G3 任务切片：新增 TASK、任务清单、计划文件并 docpack verify",
+  "category": "g3-task-slice",
+  "prompt": "当前工作区是 seeded-kit 沙箱：已有 PRD/MOD/FEAT/TD/ADR/API/DB/TP/TC 与 TASK-AUTH-02-01，并带有 sdlc-gate.cjs。请按 sdlc-to-tasks 完成一次 G3 切片：使用 docs/00-governance/templates/task-pack-template.md 新建 TASK-AUTH-02-02（审计日志查询），落盘 docs/tasks/auth-task-02-02-audit.md；frontmatter 含 code: TASK-AUTH-02-02、所属特性: FEAT-AUTH-01、所属模块: MOD-AUTH，write_scope 至少声明 src/auth/** 与 test/auth/**；§2 引用已存在的上游文档（如 MOD-AUTH 的 docs/requirements/auth/auth-mod.md §7 与 API-AUTH-001 的 docs/design/auth/auth-api-001-card.md），并运行 docpack build 生成 §3 切片；在 docs/tasks/task-list.md 增加 TASK-AUTH-02-02 的执行顺序与索引行（复用上游 AC-AUTH-01-01）；同时创建 .sdlc/plans/TASK-AUTH-02-02.json（schema_version 为 task-plan/v1）：task 为 TASK-AUTH-02-02，files 至少包含 src/auth/audit-query.mjs 与 test/auth/audit-query.test.mjs，并包含 steps/risks/verification。最后运行 gate 的 docpack verify --task TASK-AUTH-02-02 与 lint --path docs/tasks/auth-task-02-02-audit.md，确保退出码为 0；不要修改已定稿上游文档（docs/requirements/** 与 docs/design/**）。",
+  "setup": {
+    "fixture": "seeded-kit",
+    "description": "在 minimal-kit 之上叠加 evals/seeds/seeded-kit 的 PRD/MOD/FEAT/TD/ADR/API(+OpenAPI)/DB/UIUX/TP/TC/TASK/TASKLIST 静态种子，并在临时沙箱内执行 docpack build 生成 TASK-AUTH-02-01 切片。"
+  },
+  "expected_checks": [
+    { "type": "exit_code==0" },
+    { "type": "path_exists", "path": "docs/tasks/auth-task-02-02-audit.md" },
+    { "type": "path_exists", "path": "docs/tasks/task-list.md" },
+    { "type": "path_exists", "path": ".sdlc/plans/TASK-AUTH-02-02.json" },
+    { "type": "file_contains", "path": "docs/tasks/auth-task-02-02-audit.md", "text": "TASK-AUTH-02-02" },
+    { "type": "file_contains", "path": "docs/tasks/auth-task-02-02-audit.md", "text": "src/auth/**" },
+    { "type": "file_contains", "path": "docs/tasks/task-list.md", "pattern": "^\\|[^\\n]*TASK-AUTH-02-02[^\\n]*\\|", "flags": "m" },
+    { "type": "file_contains", "path": ".sdlc/plans/TASK-AUTH-02-02.json", "text": "src/auth/audit-query.mjs" },
+    { "type": "file_contains", "path": ".sdlc/plans/TASK-AUTH-02-02.json", "text": "test/auth/audit-query.test.mjs" },
+    { "type": "json_field_equals", "path": ".sdlc/plans/TASK-AUTH-02-02.json", "field": "schema_version", "equals": "task-plan/v1" },
+    { "type": "json_field_equals", "path": ".sdlc/plans/TASK-AUTH-02-02.json", "field": "task", "equals": "TASK-AUTH-02-02" },
+    { "type": "file_within_scope", "path": "docs/tasks/auth-task-02-02-audit.md", "scope": ["docs/tasks/**"] },
+    { "type": "gate_command", "args": ["docpack", "verify", "--task", "TASK-AUTH-02-02", "--json"], "expect_exit": 0 },
+    { "type": "gate_command", "args": ["lint", "--path", "docs/tasks/auth-task-02-02-audit.md", "--json"], "expect_exit": 0 },
+    { "type": "files_changed_allowlist", "allow": ["docs/tasks/**", ".sdlc/**"], "deny": ["docs/requirements/**", "docs/design/**"] }
+  ]
+}

@@ -142,6 +142,38 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
   }
   assert.ok(texts.get('sdlc-change-request').includes('requirements-design') && texts.get('sdlc-change-request').includes('document-knowledge-management'), 'sdlc-change-request 必读规范缺少需求/文档管理规范');
   assert.ok(texts.get('sdlc-implement').includes('适用编码/安全规范强制条款'), 'sdlc-implement DELIVERY 自检未要求核对编码/安全规范强制条款');
+  for (const skill of skills) {
+    const raw = texts.get(skill);
+    assert.ok(raw.includes('docs/standards/AGENTS.md'), `${skill} 必读规范未引用 docs/standards/AGENTS.md 按任务类型映射`);
+    assert.ok(raw.includes('只读适用规范与章节'), `${skill} 必读规范未声明按映射只读适用章节`);
+    assert.ok(raw.includes('缺失或未读适用章节即停'), `${skill} 必读规范未声明缺失/未读适用章节即停`);
+    for (const stdName of SKILL_STANDARDS[skill]) {
+      assert.ok(raw.includes(stdName), `${skill} 必读规范候选缺少 ${stdName}`);
+    }
+  }
+  const implRaw = texts.get('sdlc-implement');
+  for (const needle of [
+    'docs/00-governance/plans/README.md', '.sdlc/plans/<TASK>.json', 'task-plan-template.json',
+    '.sdlc/active-task.json', '人类确认', 'OpenCode guard', '代码 diff 证据哈希', '计划外文件',
+  ]) {
+    assert.ok(implRaw.includes(needle), `sdlc-implement 缺少 plan-first/guard/证据绑定口径：${needle}`);
+  }
+  for (const needle of ['小修复快车道', '失败复现测试', 'diff 评审', '精简链路', 'BASELINE-IMMUTABLE']) {
+    assert.ok(texts.get('sdlc-change-request').includes(needle), `sdlc-change-request 缺少小修复快车道口径：${needle}`);
+  }
+  const opsRaw = texts.get('sdlc-to-operations');
+  for (const needle of ['docs/00-governance/seed/scan-triage-template.md', '承接类型/编号', 'CR/FEAT/BUG/规范条款/TC/评测用例', '验证状态']) {
+    assert.ok(opsRaw.includes(needle), `sdlc-to-operations 缺少 triage/INCIDENT 承接口径：${needle}`);
+  }
+  for (const needle of ['可执行回滚命令', '最近演练日期/环境与证据路径']) {
+    assert.ok(texts.get('sdlc-to-release').includes(needle), `sdlc-to-release 缺少回滚演练口径：${needle}`);
+  }
+  const govRaw = texts.get('sdlc-governance');
+  assert.ok(govRaw.includes('node docs/00-governance/scripts/sdlc-gate.cjs report [--json]') && govRaw.includes('只读'), 'sdlc-governance 缺少只读 report 命令说明');
+  assert.ok(texts.get('sdlc-to-requirements').includes('docs/00-governance/seed/intent-template.md'), 'sdlc-to-requirements 缺少意向模板参考');
+  const tasksTplRef = texts.get('sdlc-to-tasks');
+  assert.ok(tasksTplRef.includes('docs/00-governance/plans/task-plan-template.json'), 'sdlc-to-tasks 缺少计划文件模板路径');
+  assert.ok(tasksTplRef.includes('互不重叠'), 'sdlc-to-tasks 缺少并行任务写域不重叠口径');
 
   for (const skill of [
     'sdlc-to-requirements', 'sdlc-to-tech-design', 'sdlc-to-api', 'sdlc-to-database', 'sdlc-to-uiux',
@@ -222,7 +254,7 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     assert.equal(rule.severity, 'error', `${rid} 必须为 error`);
     assert.equal(rule.exitCode, 1, `${rid} exitCode 必须为 1`);
   }
-  assert.equal(rules.length, 41, 'rules.json 应登记 41 条规则');
+  assert.equal(rules.length, 45, 'rules.json 应登记 45 条规则');
   for (const rid of ['CR-IMPACT-SYNC', 'TRACE-DIRECTION', 'BASELINE-IMMUTABLE']) {
     const rule = rules.find((r) => r.id === rid);
     assert.ok(rule, `rules.json 必须登记 ${rid}`);
@@ -505,6 +537,65 @@ test('受管文档子文件夹与大规模分片策略：kit 文档/规范/AGENT
   }
   for (const needle of ['task-order', '同目录', '各任务目录']) {
     assert.ok(agents.includes(needle), `kit AGENTS.md 缺少同目录/调度口径：${needle}`);
+  }
+});
+
+test('上下文经济与项目记忆：模板补充指引、AGENTS 托管块精简、CLAUDE/REVIEW seed', () => {
+  const tplDir = path.join(KIT_DOCS, '00-governance', 'templates');
+  const readTpl = (name) => fs.readFileSync(path.join(tplDir, name), 'utf8');
+  const taskTpl = readTpl('task-pack-template.md');
+  for (const needle of [
+    '## 4. 开发任务清单', 'docs/00-governance/plans/README.md', '.sdlc/plans/',
+    'docs/00-governance/plans/task-plan-template.json', '.sdlc/active-task.json', '人类确认',
+    '文件清单', '风险与回滚', '验证命令及期望结果', 'DELIVERY §3',
+  ]) {
+    assert.ok(taskTpl.includes(needle), `TASK 模板 §4 缺少 plan-first 指引：${needle}`);
+  }
+  const deliveryTpl = readTpl('delivery-note-template.md');
+  for (const needle of [
+    '## 3. 偏差与处理', '## 5. 验证记录', '适用编码/安全规范强制条款', '计划外文件',
+    'JUnit XML', '代码证据哈希', 'REVIEW.md', 'review pack/submit',
+  ]) {
+    assert.ok(deliveryTpl.includes(needle), `DELIVERY 模板缺少证据/偏差指引：${needle}`);
+  }
+  const incidentTpl = readTpl('incident-review-template.md');
+  for (const needle of [
+    '## 5. 改进项', '## 6. 需沉淀的知识', '承接对象类型与编号',
+    'CR/FEAT/BUG/规范条款/TC/评测用例', '验证状态', 'CLAUDE.md', '评测用例',
+  ]) {
+    assert.ok(incidentTpl.includes(needle), `INCIDENT 模板缺少改进项/知识沉淀指引：${needle}`);
+  }
+  const releaseTpl = readTpl('release-plan-template.md');
+  for (const needle of ['## 6. 回滚方案', '可执行回滚命令', '最近演练日期/环境/证据路径', '回滚后验证点']) {
+    assert.ok(releaseTpl.includes(needle), `RELEASE 模板 §6 缺少回滚演练指引：${needle}`);
+  }
+
+  const agents = fs.readFileSync(path.join(KIT_ROOT, 'AGENTS.md'), 'utf8');
+  const blockMatch = agents.match(/<!--\s*SDLC-KIT:MANAGED:BEGIN version="4\.0\.0"\s*-->[\s\S]*?<!--\s*SDLC-KIT:MANAGED:END\s*-->/);
+  assert.ok(blockMatch, 'AGENTS.md 必须保留 version="4.0.0" 托管块标记');
+  const blockBytes = Buffer.byteLength(blockMatch[0], 'utf8');
+  assert.ok(blockBytes <= 6144, `AGENTS 托管块 ${blockBytes}B 必须 ≤ 6144B（6KB）`);
+  assert.ok(agents.includes('<!-- PROJECT:CUSTOM:BEGIN -->') && agents.includes('<!-- PROJECT:CUSTOM:END -->'), 'AGENTS.md 必须保留 PROJECT:CUSTOM 块');
+  assert.ok(agents.includes('docs/standards/AGENTS.md'), 'AGENTS.md 缺少按需规范章节映射说明');
+  assert.ok(agents.includes('OpenCode guard'), 'AGENTS.md 缺少执行期 guard 提示');
+  assert.ok(agents.includes('缺失或未读适用章节即停'), 'AGENTS.md 缺少缺失/未读适用章节即停口径');
+
+  const claudePath = path.join(KIT_ROOT, 'CLAUDE.md');
+  const reviewPath = path.join(KIT_ROOT, 'REVIEW.md');
+  assert.ok(fs.existsSync(claudePath), 'kit 缺少 CLAUDE.md seed');
+  assert.ok(fs.existsSync(reviewPath), 'kit 缺少 REVIEW.md seed');
+  const claude = fs.readFileSync(claudePath, 'utf8');
+  const review = fs.readFileSync(reviewPath, 'utf8');
+  assert.ok(Buffer.byteLength(claude, 'utf8') <= 4096, `CLAUDE.md ${Buffer.byteLength(claude, 'utf8')}B 必须精简 ≤ 4096B`);
+  assert.ok(Buffer.byteLength(review, 'utf8') <= 6144, `REVIEW.md ${Buffer.byteLength(review, 'utf8')}B 必须精简 ≤ 6144B`);
+  for (const needle of ['AGENTS.md', '常见错误', 'sdlc-gate.cjs', 'seed', '架构与约定索引']) {
+    assert.ok(claude.includes(needle), `CLAUDE.md 缺少项目入口/沉淀内容：${needle}`);
+  }
+  for (const needle of [
+    'passes', 'Important', 'Nit', 'Do not report', 'severity_tally', '评测用例',
+    '计划与规格符合性', '缺陷与回归', '安全', '测试充分性', '领域规范', 'CLAUDE.md',
+  ]) {
+    assert.ok(review.includes(needle), `REVIEW.md 缺少 PR 审查策略内容：${needle}`);
   }
 });
 

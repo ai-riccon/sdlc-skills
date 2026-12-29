@@ -148,6 +148,27 @@ export const OPENAPI_REL = 'docs/design/auth/auth-api-001-card.openapi.yaml';
 export const JUNIT_REL = '.sdlc/evidence/junit.xml';
 export const MATRIX_REL = 'docs/00-governance/traceability-matrix.md';
 export const DEFAULT_TASK = 'TASK-AUTH-02-01';
+export const DEFAULT_TASK_PLAN_REL = `.sdlc/plans/${DEFAULT_TASK}.json`;
+export function defaultTaskPlan(taskCode = DEFAULT_TASK) {
+  return {
+    schema_version: 'task-plan/v1',
+    task: taskCode,
+    mode: 'feature',
+    files: [
+      'src/main/java/auth/CardFreezeHandler.java',
+      'src/test/java/auth/CardFreezeHandlerTest.java',
+    ],
+    steps: ['写失败测试并确认红', '实现最小代码至绿', '运行 JUnit 与门禁'],
+    risks: [{ risk: '并发冻结竞态', mitigation: '唯一约束+事务', rollback: '回退提交' }],
+    verification: [{ command: 'mvn -q test', expected: '全部测试通过', evidence: '.sdlc/evidence/junit.xml' }],
+  };
+}
+export function writeTaskPlan(root, taskCode = DEFAULT_TASK, overrides = {}) {
+  const plan = { ...defaultTaskPlan(taskCode), ...overrides };
+  const rel = `.sdlc/plans/${taskCode}.json`;
+  writeText(root, rel, JSON.stringify(plan, null, 2) + '\n');
+  return { rel, abs: path.join(root, rel), plan };
+}
 
 export const MINIMAL_OPENAPI = `openapi: "3.1.0"
 info:
@@ -277,13 +298,27 @@ export function makeCriticReport(packJson, opts = {}) {
   const findings = opts.findings || [];
   const hasBlocking = findings.some((f) => f.severity === 'blocker' || f.severity === 'major');
   const verdict = opts.verdict !== undefined ? opts.verdict : (hasBlocking ? 'revise' : 'pass');
-  return {
+  const report = {
     schema_version: 'critic-report/v1',
     target: opts.target !== undefined ? opts.target : packJson.target,
     target_hash: opts.targetHash !== undefined ? opts.targetHash : packJson.target_hash,
     verdict,
     findings,
   };
+  const evidenceHash = opts.evidenceHash !== undefined ? opts.evidenceHash : packJson.evidence_hash;
+  if (evidenceHash !== undefined) report.evidence_hash = evidenceHash;
+  return report;
+}
+
+export function packReviewBundle(root, rels) {
+  return runGate(root, ['review', 'pack', '--files', rels.join(',')]);
+}
+
+export function submitBundleReport(root, rels, report, name = 'bundle-report.json') {
+  const reportRel = `.sdlc/evidence/${name}`;
+  writeText(root, reportRel, JSON.stringify(report, null, 2) + '\n');
+  const res = runGate(root, ['review', 'submit', '--files', rels.join(','), '--report', path.join(root, reportRel)]);
+  return { ...res, reportRel };
 }
 
 export function submitReport(root, rel, report, name = 'critic-report.json') {
@@ -356,6 +391,7 @@ export function createCleanProject({ prefix = 'sdlc-v4-project-' } = {}) {
   markTaskListTested(root, docs.TASKLIST, docs.TC);
   const build = runGate(root, ['docpack', 'build', '--path', docs.TASK]);
   if (build.code !== 0) throw new Error(`createCleanProject docpack build 失败：${build.out}`);
+  writeTaskPlan(root, DEFAULT_TASK);
   for (const type of Object.keys(contracts().types)) {
     if (type === 'TASKLIST') continue;
     const review = submitPass(root, docs[type], { name: `critic-pass-${type.toLowerCase()}.json` });

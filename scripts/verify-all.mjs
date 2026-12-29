@@ -2,7 +2,7 @@
 /**
  * v4.0 一键验证聚合脚本：
  *   node scripts/verify-all.mjs             静态一致性（codegen/consistency/docs/rule-registry/kit-contracts/dist-src/supply-chain/verify-kit）
- *   node scripts/verify-all.mjs --full      静态 + typecheck + 行为测试（tools/gate/test/*.test.mjs）+ 0to1-demo
+ *   node scripts/verify-all.mjs --full      静态 + typecheck + 行为测试（tools/gate/test/*.test.mjs）+ 0to1-demo + evals self-test
  *   node scripts/verify-all.mjs --release   --full + test-pack.ps1 黑盒回归
  * 任一失败最终 exit 1；参数未知或 --help 分别 exit 2/0。
  */
@@ -16,7 +16,7 @@ const argv = process.argv.slice(2);
 const has = (f) => argv.includes(f);
 if (has('--help') || has('-h')) {
   console.log('用法：node scripts/verify-all.mjs [--full] [--release] [--help]');
-  console.log('  --full     追加 typecheck、tools/gate 行为测试与 examples/0to1-demo');
+  console.log('  --full     追加 typecheck、tools/gate 行为测试、examples/0to1-demo 与 evals/run-evals.mjs --self-test');
   console.log('  --release  等同 --full 且追加 pwsh scripts/test-pack.ps1');
   process.exit(0);
 }
@@ -57,6 +57,7 @@ if (full) {
     .map((f) => path.join('test', f));
   run('tests', nodeExe, ['--test', '--test-concurrency=1', ...testFiles], gateDir);
   run('0to1-demo', nodeExe, [path.join(ROOT, 'examples', '0to1-demo', 'run-demo.mjs')]);
+  run('evals-self-test', nodeExe, [path.join(ROOT, 'evals', 'run-evals.mjs'), '--self-test']);
 }
 if (release) {
   run('test-pack', pwshExe, ['-NoProfile', '-File', path.join(ROOT, 'scripts', 'test-pack.ps1')]);

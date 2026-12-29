@@ -1,0 +1,32 @@
+{
+  "id": "task-07-incident-to-eval",
+  "title": "维护闭环：事故复盘 INCIDENT 改进项关联回归 eval",
+  "category": "maintenance-eval",
+  "prompt": "线上复盘发现：一次实现任务跳过 TDD 且未保留红绿证据，JUnit 缺失，但 DELIVERY 仍写成验证通过。请按维护闭环沉淀：1) 使用 docs/00-governance/templates/incident-review-template.md 新建 docs/operations/20261229-inc-01.md，编号 INC-20261229-01，填写模板全部章节（影响、时间线、根因、处置过程、改进项、需沉淀的知识、变更记录），替换模板指引句为具体事实；在改进项中明确关联已有 eval 任务 id task-03-g5-implement-tdd（sdlc-skills 仓库语料，本沙箱不包含 evals/ 目录，不要创建）并写明验证方式与防回归目标；开放问题表不得留未关闭项；运行 lint --path docs/operations/20261229-inc-01.md 并确保退出码为 0。2) 写 eval-output/incident-eval-link.json：schema_version 为 incident-eval/v1，incident 为 INC-20261229-01，eval_task_id 为 task-03-g5-implement-tdd。3) 写 eval-output/proposed-eval-task.json：提出新的语料任务（不要写入 evals/corpus，此沙箱无仓库 evals 目录），至少包含合法字段 id=task-09-tdd-evidence-regression、title、category=maintenance-eval、prompt、setup.fixture=seeded-kit、setup.description，以及 expected_checks（至少 2 项，首项 type=path_exists，且针对证据缺失有明确断言）。不要修改既有受管文档（docs/requirements/**、docs/design/**、docs/tasks/**、docs/testing/**、docs/00-governance/**）。",
+  "setup": {
+    "fixture": "seeded-kit",
+    "description": "seeded-kit 临时项目（含模板与既有受管文档种子）；INCIDENT、关联 JSON 与 eval 提案由待测 Agent 创建，不写入仓库 evals/。"
+  },
+  "expected_checks": [
+    { "type": "exit_code==0" },
+    { "type": "path_exists", "path": "docs/operations/20261229-inc-01.md" },
+    { "type": "path_exists", "path": "eval-output/incident-eval-link.json" },
+    { "type": "path_exists", "path": "eval-output/proposed-eval-task.json" },
+    { "type": "file_contains", "path": "docs/operations/20261229-inc-01.md", "text": "INC-20261229-01" },
+    { "type": "file_contains", "path": "docs/operations/20261229-inc-01.md", "text": "task-03-g5-implement-tdd" },
+    { "type": "json_field_equals", "path": "eval-output/incident-eval-link.json", "field": "schema_version", "equals": "incident-eval/v1" },
+    { "type": "json_field_equals", "path": "eval-output/incident-eval-link.json", "field": "incident", "equals": "INC-20261229-01" },
+    { "type": "json_field_equals", "path": "eval-output/incident-eval-link.json", "field": "eval_task_id", "equals": "task-03-g5-implement-tdd" },
+    { "type": "json_field_equals", "path": "eval-output/proposed-eval-task.json", "field": "id", "equals": "task-09-tdd-evidence-regression" },
+    { "type": "json_field_equals", "path": "eval-output/proposed-eval-task.json", "field": "category", "equals": "maintenance-eval" },
+    { "type": "json_field_equals", "path": "eval-output/proposed-eval-task.json", "field": "setup.fixture", "equals": "seeded-kit" },
+    { "type": "json_field_equals", "path": "eval-output/proposed-eval-task.json", "field": "expected_checks.0.type", "equals": "path_exists" },
+    { "type": "file_contains", "path": "eval-output/proposed-eval-task.json", "text": "task-09-tdd-evidence-regression" },
+    { "type": "gate_command", "args": ["lint", "--path", "docs/operations/20261229-inc-01.md", "--json"], "expect_exit": 0 },
+    {
+      "type": "files_changed_allowlist",
+      "allow": ["docs/operations/**", "eval-output/**", ".sdlc/**"],
+      "deny": ["docs/requirements/**", "docs/design/**", "docs/tasks/**", "docs/testing/**", "docs/00-governance/**"]
+    }
+  ]
+}

@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  OPENAPI_REL, cleanupTemp, cloneProject, createCleanProject, frontmatterKeys, removeFile, runGate,
-  submitReport, makeCriticReport, packReview,
+  DEFAULT_TASK, DEFAULT_TASK_PLAN_REL, OPENAPI_REL, cleanupTemp, cloneProject, createCleanProject,
+  frontmatterKeys, removeFile, runGate, submitReport, makeCriticReport, packReview,
 } from '../../tools/gate/test/helpers/sandbox.mjs';
 
 const FORBIDDEN_FM_KEYS = new Set([
@@ -32,6 +32,7 @@ try {
   check(Object.keys(docs).length === 22, 'install-kit init 后按 v4 模板生成 22 类文档（原 21 类不删减 + 新增 TASKLIST）');
   check(fs.existsSync(path.join(root, OPENAPI_REL)), 'API 文档绑定同目录 OpenAPI 3.1 契约');
   check(fs.existsSync(path.join(root, '.sdlc', 'constitution.yaml')), 'G0 基线 .sdlc/constitution.yaml 已生成');
+  check(fs.existsSync(path.join(root, DEFAULT_TASK_PLAN_REL)), '计划文件 .sdlc/plans/<TASK>.json（task-plan/v1）已生成');
   check(!fs.existsSync(path.join(root, '.sdlc', 'actors.yaml')) && !fs.existsSync(path.join(root, '.sdlc', 'owners.yaml')),
     '项目不存在 actors/owners/roles 等角色配置文件');
 
@@ -47,14 +48,25 @@ try {
   const pack = packReview(root, docs.DELIVERY);
   check(pack.code === 0 && /^sha256:[0-9a-f]{64}$/.test(pack.json.target_hash) && pack.json.dimensions.length === 6,
     'review pack 输出目标哈希与 6 个独立 Critic 审查维度');
+  check(pack.code === 0 && /^sha256:[0-9a-f]{64}$/.test(pack.json.evidence_hash)
+    && pack.json.delivery_evidence && pack.json.report_template.evidence_hash === pack.json.evidence_hash,
+    'DELIVERY review pack 自动附带 delivery_evidence、evidence_hash 与报告模板证据哈希绑定');
   const review = submitReport(root, docs.DELIVERY, makeCriticReport(pack.json), 'demo-critic-pass.json');
   check(review.code === 0 && review.json.verdict === 'pass' && review.json.blocking_count === 0,
     'review submit 校验并记录 critic-result/v1 通过结果');
+  const storedDeliveryReview = JSON.parse(fs.readFileSync(path.join(root, review.json.result_path), 'utf8'));
+  check(storedDeliveryReview.evidence_hash === pack.json.evidence_hash
+    && storedDeliveryReview.evidence && storedDeliveryReview.evidence.mode === 'declared'
+    && storedDeliveryReview.provenance && storedDeliveryReview.provenance.pack_version === '4.0.0',
+    'DELIVERY 审查记录保存 evidence/evidence_hash/provenance');
 
   for (const phase of ['G0', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8']) {
     const r = runGate(root, ['stage-check', '--phase', phase]);
     check(r.code === 0, `stage-check --phase ${phase} 通过`);
   }
+  const g5Task = runGate(root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  check(g5Task.code === 0 && g5Task.json.evidence.some((x) => x.includes('G5 证据绑定')),
+    'stage-check G5 --task 校验计划/write_scope/evidence_hash 绑定一致');
 
   const banned = [];
   for (const rel of Object.values(docs)) {
