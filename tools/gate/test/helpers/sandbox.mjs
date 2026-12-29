@@ -294,6 +294,29 @@ export function writeJunit(root, xml = JUNIT_PASS_XML, rel = JUNIT_REL) {
   return path.join(root, rel);
 }
 
+export const AUTHOR_SESSION_ID = 'sdlc-test-author-session';
+export const CRITIC_SESSION_ID = 'sdlc-test-critic-session';
+export const TEST_STANDARD_REL = 'docs/standards/document-knowledge-management-standard.md';
+
+/** v4.1 证据可信度字段（会话隔离/规范条款/抽样复跑），供测试夹具与示例复用 */
+export function integrityFields({ docType = null } = {}) {
+  const fields = {
+    critic_session: { session_id: CRITIC_SESSION_ID, isolated: true },
+    standards_checked: [
+      {
+        standard: TEST_STANDARD_REL,
+        clause: '第 1 章',
+        verdict: 'compliant',
+        evidence: '已打开规范文件核对第 1 章总则条款',
+      },
+    ],
+  };
+  if (docType === 'DELIVERY') {
+    fields.verification_runs = [{ command: 'node --test', exit_code: 0, summary: '抽样复跑全部通过' }];
+  }
+  return fields;
+}
+
 export function makeCriticReport(packJson, opts = {}) {
   const findings = opts.findings || [];
   const hasBlocking = findings.some((f) => f.severity === 'blocker' || f.severity === 'major');
@@ -307,29 +330,33 @@ export function makeCriticReport(packJson, opts = {}) {
   };
   const evidenceHash = opts.evidenceHash !== undefined ? opts.evidenceHash : packJson.evidence_hash;
   if (evidenceHash !== undefined) report.evidence_hash = evidenceHash;
+  if (!opts.omitIntegrity) {
+    const docType = opts.docType !== undefined ? opts.docType : (packJson.doc_type || (packJson.delivery_evidence ? 'DELIVERY' : null));
+    Object.assign(report, integrityFields({ docType }));
+  }
   return report;
 }
 
 export function packReviewBundle(root, rels) {
-  return runGate(root, ['review', 'pack', '--files', rels.join(',')]);
+  return runGate(root, ['review', 'pack', '--files', rels.join(','), '--author-session', AUTHOR_SESSION_ID]);
 }
 
 export function submitBundleReport(root, rels, report, name = 'bundle-report.json') {
   const reportRel = `.sdlc/evidence/${name}`;
   writeText(root, reportRel, JSON.stringify(report, null, 2) + '\n');
-  const res = runGate(root, ['review', 'submit', '--files', rels.join(','), '--report', path.join(root, reportRel)]);
+  const res = runGate(root, ['review', 'submit', '--files', rels.join(','), '--report', path.join(root, reportRel), '--author-session', AUTHOR_SESSION_ID]);
   return { ...res, reportRel };
 }
 
 export function submitReport(root, rel, report, name = 'critic-report.json') {
   const reportRel = `.sdlc/evidence/${name}`;
   writeText(root, reportRel, JSON.stringify(report, null, 2) + '\n');
-  const res = runGate(root, ['review', 'submit', '--file', rel, '--report', path.join(root, reportRel)]);
+  const res = runGate(root, ['review', 'submit', '--file', rel, '--report', path.join(root, reportRel), '--author-session', AUTHOR_SESSION_ID]);
   return { ...res, reportRel };
 }
 
 export function packReview(root, rel) {
-  return runGate(root, ['review', 'pack', '--file', rel]);
+  return runGate(root, ['review', 'pack', '--file', rel, '--author-session', AUTHOR_SESSION_ID]);
 }
 
 export function submitPass(root, rel, opts = {}) {

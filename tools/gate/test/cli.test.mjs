@@ -7,10 +7,10 @@ import {
 
 const meta = contracts().meta;
 
-test('version / --version 输出契约版本 4.0.0 / v4.0', () => {
+test('version / --version 输出契约版本 4.1.0 / v4.0', () => {
   const v = runRepoCli(['version', '--json']);
   assert.equal(v.code, 0, v.out);
-  assert.deepEqual(v.json, { packVersion: '4.0.0', kitVersion: '4.0.0', templateVersion: 'v4.0' });
+  assert.deepEqual(v.json, { packVersion: '4.1.0', kitVersion: '4.1.0', templateVersion: 'v4.0' });
   assert.equal(meta.packVersion, v.json.packVersion);
 
   const alias = runRepoCli(['--version', '--json']);
@@ -19,7 +19,7 @@ test('version / --version 输出契约版本 4.0.0 / v4.0', () => {
 
   const human = runRepoCli(['version']);
   assert.equal(human.code, 0, human.out);
-  assert.match(human.stdout, /sdlc-gate 4\.0\.0 \(kit 4\.0\.0, template v4\.0\)/);
+  assert.match(human.stdout, /sdlc-gate 4\.1\.0 \(kit 4\.1\.0, template v4\.0\)/);
 });
 
 test('--help 只列出保留的 8 组核心命令，不暴露旧流程命令', () => {

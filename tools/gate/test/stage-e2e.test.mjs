@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   DEFAULT_TASK, JUNIT_PASS_XML, MINIMAL_OPENAPI, OPENAPI_REL, cleanupTemp, cloneProject, createCleanProject,
-  findingsOf, frontmatterKeys, initKit, makeCriticReport, makeTempDir, markTaskListDeveloped, markTaskListTested,
+  findingsOf, frontmatterKeys, initKit, integrityFields, makeCriticReport, makeTempDir, markTaskListDeveloped, markTaskListTested,
   mutateDoc, packReview, populateMatrix, readText, removeFile, removeStoredReview, replaceOnce, ruleIds, runGate,
   submitPass, submitReport, writeDoc, writeJunit, writeTaskPlan, writeText,
 } from './helpers/sandbox.mjs';
@@ -251,6 +251,7 @@ test('G5 负例：缺 DELIVERY、缺/坏 JUnit、缺 Critic 结果与阻断 Crit
     evidence_hash: pack.json.evidence_hash,
     verdict: 'revise',
     findings: [{ severity: 'major', summary: '交付说明缺少验证证据', evidence: '§5', suggestion: '补充命令退出码与证据路径' }],
+    ...integrityFields({ docType: 'DELIVERY' }),
   }, 'blocking-g5.json');
   assert.equal(submit.code, 1, submit.out);
   r = runGate(blocking.root, ['stage-check', '--phase', 'G5']);

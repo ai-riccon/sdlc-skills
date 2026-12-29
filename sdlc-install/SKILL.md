@@ -1,12 +1,12 @@
 ---
 name: sdlc-install
 description: 负责 sdlc-skills 安装、升级检查与项目 kit 初始化、受控升级、备份和自定义扩展预留。当用户要求安装/升级技能包、初始化项目模板与门禁或检查 kit 一致性时触发；不写业务文档。
-version: "4.0.0"
+version: "4.1.0"
 ---
 
 # SDLC 套件安装与项目初始化（sdlc-install）
 
-> pack 4.0.0 / kit 4.0.0 / 模板 v4.0；契约 `contracts/`；门禁 `node docs/00-governance/scripts/sdlc-gate.cjs`。
+> pack 4.1.0 / kit 4.1.0 / 模板 v4.0；契约 `contracts/`；门禁 `node docs/00-governance/scripts/sdlc-gate.cjs`。
 
 ## 1. 触发与不触发边界
 
@@ -25,30 +25,28 @@ version: "4.0.0"
 - 本 skill 直接使用 node / pwsh 执行安装与升级脚本，不要求用户手动复制文件或逐步执行中间命令。
 - 技能安装：`pwsh ./install.ps1 -Target <技能目录> [-Check]`；省略 `-Check` 才写入，覆盖前由脚本按策略备份。
 - kit 初始化/升级：`pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action init|upgrade|check -ProjectRoot <项目根>`；升级保留项目活文档与自定义区，冲突按脚本备份策略处理。
-- 版本事实源：`contracts/meta.json`、`manifest.yaml`、`sdlc-install/assets/kit-policy.json` 与 kit 契约副本保持一致（4.0.0 / v4.0）；init/升级后运行版本、kit 一致性与 G0 阶段门禁校验。
+- 版本事实源：`contracts/meta.json`、`manifest.yaml`、`sdlc-install/assets/kit-policy.json` 与 kit 契约副本保持一致（pack/kit 版本与模板版本以 `contracts/meta.json` 为准）；init/升级后运行版本、kit 一致性与 G0 阶段门禁校验。
 - 初始化后尚无受管文档时 `lint --repo-root .` 返回 exit 2 `GATE-ENV-NO-DOCS` 属预期，待首个受管文档后生效。
 - init/升级完成后的必做门禁：`stage-check --phase G0` 必须真实执行并交付退出码与证据（G0 退出技能为本 skill）；升级后还须运行受影响文档的 lint 校验。
 
 ## 3. 工作方式
 
-**上游/上下文门禁**：开始前核对「sdlc-skills 技能包与目标项目根（G0 初始化前无上游交付物，需准备 constitution 配置）」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问回填，不得带未关闭问题继续/交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：init/升级且 `stage-check --phase G0` 通过后解锁 G1：sdlc-grilling 与 sdlc-to-requirements。
+**上游/上下文门禁**：本 skill 无上游 stage-check 前置（sdlc-skills 技能包与目标项目根（G0 初始化前无上游交付物，需准备 constitution 配置））；只核对模板/契约/规范齐备，开放问题由本 skill 或 `sdlc-grilling` 澄清并登记结论/状态（STAGE-OPEN-QUESTIONS）；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；完成后解锁：init/升级且 `stage-check --phase G0` 通过后解锁 G1：sdlc-grilling 与 sdlc-to-requirements。
 
 人类触发后由本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号、引用、测试结果或证据，不明确处向用户确认回填开放问题；产出/修改后运行门禁与独立 Critic（记录真实退出码）：
 
-```bash
-GATE="node docs/00-governance/scripts/sdlc-gate.cjs"
+```pwsh
+$GATE = "docs/00-governance/scripts/sdlc-gate.cjs"
 pwsh ./install.ps1 -Target <目标技能目录> -Check
 pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action check -ProjectRoot <项目根>
-$GATE version
-$GATE lint --repo-root <项目根>
-$GATE stage-check --phase G0
-$GATE review pack --file <交付物路径> --json
-$GATE review submit --file <交付物路径> --report <critic-report.json>
+node $GATE version
+node $GATE lint --repo-root <项目根>
+node $GATE stage-check --phase G0
 ```
 
+- 命令块为 PowerShell 7 语法；bash 下把首行 `$GATE` 改为 `GATE` 即可（其余各行通用）。
 - 门禁说明：本技能不直接产出受管文档；无受管交付物时 review 命令不适用。
-- Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。
-- 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。
+- 本 skill 无受管交付物：不执行 `review pack`/`review submit`；其产出的受管文档由对应领域技能执行 lint 与独立 Critic 留证。
 - 质量优先：门禁或 Critic 报错须修复；不得改门禁、契约、模板生成物、删失败测试或伪造证据。
 
 ## 4. 交付与自检

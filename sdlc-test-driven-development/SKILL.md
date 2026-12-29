@@ -1,12 +1,12 @@
 ---
 name: sdlc-test-driven-development
 description: 可被 sdlc-implement 默认加载执行的编码铁律：先写失败测试(红)→最小实现(绿)→重构，用例绑定 AC 并产出真实 JUnit XML 证据。写代码、修 BUG、按任务包实现或 TDD 时触发；不写需求/设计文档。
-version: "4.0.0"
+version: "4.1.0"
 ---
 
 # 测试驱动开发（TDD）
 
-> pack 4.0.0 / kit 4.0.0 / 模板 v4.0；契约 `contracts/`；门禁 `node docs/00-governance/scripts/sdlc-gate.cjs`。
+> pack 4.1.0 / kit 4.1.0 / 模板 v4.0；契约 `contracts/`；门禁 `node docs/00-governance/scripts/sdlc-gate.cjs`。
 
 ## 1. 触发与不触发边界
 
@@ -31,21 +31,19 @@ version: "4.0.0"
 
 ## 3. 工作方式
 
-**上游/上下文门禁**：开始前核对「通过 `docpack verify` 的就绪 TASK、上游切片与现有测试/构建命令（G3/G4 已通过）」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问回填，不得带未关闭问题继续/交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：红/绿证据与 JUnit 归档后解锁 sdlc-implement 完成 DELIVERY（G5）与 sdlc-test-execution 的 TR（G6）。
+**上游/上下文门禁**：开始前核对「通过 `docpack verify` 的就绪 TASK、上游切片与现有测试/构建命令（G3/G4 已通过）」与模板/契约/规范齐备；开放问题须经 `sdlc-grilling` 澄清或显式登记结论/状态（STAGE-OPEN-QUESTIONS），不得把未决项写成既定事实；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：红/绿证据与 JUnit 归档后解锁 sdlc-implement 完成 DELIVERY（G5）与 sdlc-test-execution 的 TR（G6）。
 
 人类触发后由本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号、引用、测试结果或证据，不明确处向用户确认回填开放问题；产出/修改后运行门禁与独立 Critic（记录真实退出码）：
 
-```bash
-GATE="node docs/00-governance/scripts/sdlc-gate.cjs"
-$GATE docpack verify --task <TASK编号>
-$GATE trace --junit .sdlc/evidence/<TASK>-junit.xml
-$GATE review pack --file <交付物路径> --json
-$GATE review submit --file <交付物路径> --report <critic-report.json>
+```pwsh
+$GATE = "docs/00-governance/scripts/sdlc-gate.cjs"
+node $GATE docpack verify --task <TASK编号>
+node $GATE trace --junit .sdlc/evidence/<TASK>-junit.xml
 ```
 
+- 命令块为 PowerShell 7 语法；bash 下把首行 `$GATE` 改为 `GATE` 即可（其余各行通用）。
 - 门禁说明：本技能不直接产出受管文档；代码与测试证据随 sdlc-implement 的 DELIVERY 走 lint 与 review pack/submit 留证。
-- Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。
-- 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。
+- 本 skill 无受管交付物：不执行 `review pack`/`review submit`；其产出的受管文档由对应领域技能执行 lint 与独立 Critic 留证。
 - trace：维护 `docs/00-governance/traceability-matrix.md` 17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。
 - 质量优先：门禁或 Critic 报错须修复；不得改门禁、契约、模板生成物、删失败测试或伪造证据。
 

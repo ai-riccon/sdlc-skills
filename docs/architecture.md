@@ -48,7 +48,7 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► plan (.sdlc/plans/<TASK
 | `contracts/meta.json` | `manifest.yaml` 与 `kit-policy.json` 版本号、`templateVersion` | `tools/codegen/generate.mjs` |
 | `tools/gate/src/**` | 自包含 `sdlc-gate.cjs`（dist 与 kit 同步） | `tools/gate/scripts/build.mjs` |
 | `sdlc-install/assets/kit/**` + `kit-policy.json` | 项目 kit 安装/检查/升级；`.opencode` guard/权限、`.sdlc/guard-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`CLAUDE.md`/`REVIEW.md` 与 CI seed 作为项目 seed | `sdlc-install/scripts/install-kit.ps1` |
-| `contracts/rules.json`、`contracts/review/review.json` | 规则注册表（46 条：ID、严重级别、说明，含 `TASK-CONTEXT-INCOMPLETE`）与 Critic 契约（单文档/批量报告 schema、预算、维度） | 人工维护 + `scripts/check-rule-registry.mjs` 校验 |
+| `contracts/rules.json`、`contracts/review/review.json` | 规则注册表（53 条：ID、严重级别、说明，含 `TASK-CONTEXT-INCOMPLETE`）与 Critic 契约（单文档/批量报告 schema、预算、维度） | 人工维护 + `scripts/check-rule-registry.mjs` 校验 |
 | `evals/run-evals.mjs` + `evals/corpus/*.json` + `evals/seeds/seeded-kit/` | 行为评测 harness、8 个语料任务与种子夹具；报告仅显式 `--out` 写入 | 人工维护 + `--self-test` / `evals-harness.test.mjs` |
 
 规则：任何口径只改 `contracts/` 或 `tools/` 源码；不得手改模板、`SKILL.md`、kit 内 bundle 或契约副本。
@@ -146,7 +146,7 @@ v4 彻底删除（不留可选开关）：
   - `governance-seeds` 配置模板（成员/执行器/引擎配置）、7 个旧 `.ps1` 包装脚本、`sdlc-context.cjs`。
   - 旧 CLI 命令：`approve`、`review-card*`、`review-self`、`review-prepare`、`context`、`exec` 等。
   - 其余已删除命令清单见 `docs/user-guide/cli-reference.md` §11。
-- 仅检查流程合规的规则与流程字段已从 `contracts/` 与模板中移除；v4.0.0 破坏性变更记录见 [CHANGELOG.md](../CHANGELOG.md)。
+- 仅检查流程合规的规则与流程字段已从 `contracts/` 与模板中移除；v4.0.0 破坏性变更与 v4.1.0 证据可信度加固记录见 [CHANGELOG.md](../CHANGELOG.md)。
 
 ## 8. 扩展指南
 

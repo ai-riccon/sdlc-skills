@@ -2,9 +2,9 @@
 
 本文件记录 `sdlc-skills` 技能包的版本变更。v4.0.0 为不兼容重构版本；v3 及更早版本历史已移除，请查看 Git 历史（`git log` / `git show`）。
 
-## 未发布（v4.0.0 增强，2026-12-29）
+## v4.1.0（2026-12-29）
 
-在不改变版本号 `4.0.0` / 模板 `v4.0`、不新增 22 类受管文档、不修改既有模板 H2/必填表列的前提下，补齐执行期护栏、证据绑定、行为评测、任务上下文编译器与维护闭环。规则总数 41 → 46，CLI 命令 7 → 8 组（原命令与失败码语义兼容），无 `slice_focus` 的存量 TASK 保持全量切片兼容；`slice_focus: focused` 升级为任务范围驱动的 compact 语义投影（旧 focused 任务需 `docpack refresh`）。
+在保持模板 `v4.0`、22 类受管文档与既有模板 H2/必填表列不变的前提下，补齐执行期护栏、证据绑定、行为评测、任务上下文编译器、维护闭环与**证据可信度**；pack/kit 版本由 `4.0.0` 升至 `4.1.0`。规则总数 41 → 53（P0 43 / P1 10），CLI 命令 7 → 8 组（原命令与失败码语义兼容），无 `slice_focus` 的存量 TASK 保持全量切片兼容；`slice_focus: focused` 升级为任务范围驱动的 compact 语义投影（旧 focused 任务需 `docpack refresh`）。
 
 ### 任务上下文编译器（compact focused context，根因修复）
 
@@ -43,10 +43,26 @@
 
 ### 兼容、迁移与既有资产
 
-- 版本仍为 `4.0.0` / `templateVersion: v4.0`；22 类受管文档与既有模板 H2/必填表列不变；无 `slice_focus` 的存量 TASK 保持全量切片兼容；`slice_focus: focused` 语义升级为 compact 语义投影，旧 focused 任务须补 `covers_ac` 并 `docpack refresh`（`TASK-CONTEXT-INCOMPLETE` 清零）。
+- 版本为 `4.1.0`（pack/kit）/ `templateVersion: v4.0`；22 类受管文档与既有模板 H2/必填表列不变；无 `slice_focus` 的存量 TASK 保持全量切片兼容；`slice_focus: focused` 语义升级为 compact 语义投影，旧 focused 任务须补 `covers_ac` 并 `docpack refresh`（`TASK-CONTEXT-INCOMPLETE` 清零）。
 - 旧 DELIVERY 审查记录若缺少 `evidence_hash`，`stage-check --phase G5 --task` 会报 `G5-EVIDENCE-STALE`：须补齐 `.sdlc/plans/<TASK>.json` 后重新 `review pack --file <DELIVERY>` → 独立 Critic → `review submit`（存量测试/示例夹具已升级）。
 - kit 升级：replace 文件按策略更新，`AGENTS.md` 合并托管块并保留 `PROJECT:CUSTOM`，living/seed 已有内容保留本地、缺失的新 seed 文件自动补齐；已有 `.opencode/opencode.json` 不会被覆盖，采用新权限规则需人工合并。
 - 单文档 `review pack|submit --file`、`review pack --file --recheck`、既有 `reviewBudget` 与 `attempts` 周期语义保持兼容；`review --files` 为新增批量入口。旧流程评测资产仍保持删除状态，新 `evals/` 为唯一行为评测 harness。
+
+### 证据可信度、CI 门禁与发布治理（4.1.0）
+
+- 证据可信度加固（规则 46 → 53，新增 7 条）：`REVIEW-SESSION-MISSING`、`REVIEW-SESSION-NOT-ISOLATED`、`REVIEW-STANDARDS-EVIDENCE-INVALID`、`REVIEW-VERIFICATION-RUNS-MISSING`、`REVIEW-MANUAL-MISSING`、`REVIEW-RECORD-TAMPERED`（均 P0）与 `EVIDENCE-JUNIT-META`（P1）。`review submit` 在 schema 校验后执行完整性校验，失败即 exit 1 且**不写审查记录**；`review pack` 输出 `review_policy` 快照与完整性字段模板/指令。
+- 项目策略 `.sdlc/review-policy.json`（kit seed，升级不覆盖）：默认 `sessionIsolation=enforce`、`requireStandardsEvidence=true`、`requireVerificationRuns=true`、`requireManualReview=false`、`junitMetadata=advisory`（Node 内置 junit reporter 输出不含 `timestamp`/`property`，故默认不阻断）；字段级 fail-safe 回退并累积 `warnings`；作者会话来自 `--author-session` 或 `SDLC_AUTHOR_SESSION`。
+- 规范条款引用真实性校验：`standards_checked[].standard` 必须是仓库内真实文件、`clause` 去空白后必须可在该文件内命中，`verdict` ∈ `compliant`/`deviation`/`not-applicable`，`evidence` 非空。
+- 抽样复跑与人工复核：DELIVERY 报告必须含 `verification_runs[]` 且 `exit_code === 0`；策略要求时需 `manual_review`。
+- 记录哈希链：记录新增 `record_hash`（覆盖除自身外的整条记录）与 `prev_record_hash`；`stage-check` 对被手工改写的记录报 `REVIEW-RECORD-TAMPERED`（防改写，不防刻意伪造）。
+- `report` 新增 integrity 统计（会话/隔离/规范条款/复跑/人工复核/哈希链覆盖），可评估存量项目证据覆盖率。
+- 基线降级可见化：无 `.git`、无 HEAD、merge-base/diff 失败时不再静默跳过，`lint`/`stage-check` 在 `notChecked` 中显式标注「基线保护未执行/已降级」并提示 `SDLC_BASE_REF`。
+- G0 kit 漂移：`stage-check --phase G0` 校验 `docs/00-governance/kit-manifest.json` 中 `policy=replace` 条目的 `kitSha256`，缺失/漂移发 `STAGE-CHECK-GATE`。
+- CI 门禁补齐：kit `.github/workflows/sdlc-gate.yml` 与 `adapters/ci/gitlab-sdlc-gate.example.yml` 增加 G0 步骤、`SDLC_BASE_REF`（PR/MR 基线）与 DELIVERY 变更解析任务包后执行 `stage-check --phase G5 --task <TASK>`。
+- 生成文案修复：16 个 `SKILL.md` 命令块改为 PowerShell 7 兼容（`pwsh` 代码块 + `node $GATE ...`）；前置条件区分「无上游/需澄清/需门禁」，消除与 grilling/install/TDD 自相矛盾的前置文案；无受管交付物的技能不再注入 `review pack/submit`。
+- 发布治理：pack/kit 升至 `4.1.0`（模板仍 `v4.0`），`contracts/docs/section-specs.json`、`contracts/workflow/phases.json`、`contracts/review/review.json`、`contracts/rules.json`、`tools/gate/package.json` 与 lockfile 版本同步；CHANGELOG 由「未发布」转为正式 `v4.1.0`；恢复试点证据入仓（`docs/plans/` 原始记录 + `docs/user-guide/pilot-evidence-archive.md`），新增 `docs/user-guide/adoption-boundaries.md`、`docs/migration/v3-to-v4.md`、`docs/migration/v4.0-to-v4.1.md` 并解除对应文档禁令。
+- 兼容：模板、22 类受管文档、阶段产出、既有规则语义、8 组命令与退出码语义不变；审查记录为加法字段。**存量审查记录在默认策略下会因缺会话/规范/复跑证据被 `stage-check` 拦截**，过渡办法见 `docs/migration/v4.0-to-v4.1.md`。
+- 验证：`npx tsc --noEmit` exit 0；`node --test --test-concurrency=1 test/*.test.mjs` 157/157 通过（新增 `tools/gate/test/integrity.test.mjs` 9 项）；`node examples/0to1-demo/run-demo.mjs` 26 项断言通过；`node evals/run-evals.mjs --self-test` 23/23；`node scripts/verify-all.mjs --full` 12/12 通过。
 
 ## v4.0.0（2026-12-28）
 

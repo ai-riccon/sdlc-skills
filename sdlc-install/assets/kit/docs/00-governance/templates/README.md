@@ -1,6 +1,6 @@
 # SDLC v4.0 文档模板索引
 
-> 本目录 22 份 Markdown 模板与模板索引由 tools/codegen/generate.mjs 依据 contracts/ 自动生成，模板版本 v4.0，包版本 4.0.0；原 21 类交付物不删减，新增 TASKLIST 活清单模板。禁止手工修改生成物；调整契约请改 contracts/ 后重新运行 Codegen。
+> 本目录 22 份 Markdown 模板与模板索引由 tools/codegen/generate.mjs 依据 contracts/ 自动生成，模板版本 v4.0，包版本 4.1.0；原 21 类交付物不删减，新增 TASKLIST 活清单模板。禁止手工修改生成物；调整契约请改 contracts/ 后重新运行 Codegen。
 
 ## 使用规则
 

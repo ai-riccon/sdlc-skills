@@ -14,6 +14,7 @@ import { runReadabilityRules } from './rules/readability';
 import { runLineageRules } from './rules/lineage';
 import { runTasklistRules } from './rules/tasklist';
 import { runTaskSliceRule, runTaskWriteScopeRule } from './docpack';
+import { describeBaseline, getBaselineChanges } from './git-baseline';
 
 export interface EngineOptions {
   repoRoot: string;
@@ -161,5 +162,9 @@ export function runGate(opts: EngineOptions): GateResult {
       scanSqlDirs: !ctx.explicitPathsGiven,
     });
   }
-  return buildGateResult(command, repoRoot, findings, ctx.targetDocs.map(d => d.relPath), startMs);
+  const baselineNotice = describeBaseline(getBaselineChanges(ctx));
+  return buildGateResult(command, repoRoot, findings, ctx.targetDocs.map(d => d.relPath), startMs, {
+    ...baselineNotice.baseline,
+    notChecked: baselineNotice.notChecked,
+  });
 }

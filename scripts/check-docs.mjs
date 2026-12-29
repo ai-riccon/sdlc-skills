@@ -30,6 +30,11 @@ const ACTIVE_DOCS = [
   'docs/README.md',
   'docs/user-guide/quickstart.md',
   'docs/user-guide/cli-reference.md',
+  'docs/user-guide/review-reference.md',
+  'docs/user-guide/adoption-boundaries.md',
+  'docs/user-guide/pilot-evidence-archive.md',
+  'docs/migration/v3-to-v4.md',
+  'docs/migration/v4.0-to-v4.1.md',
   'docs/architecture.md',
   'docs/maintainers.md',
   'adapters/README.md',
@@ -47,7 +52,7 @@ const REMOVED_NAMES = [
   'install-role-bundle.ps1', 'rehearse-v3-migration.mjs', 'run-full-flow-sim.mjs',
   'run-pilot-converge-closure.mjs', 'run-runner-equivalence.mjs', 'run-simulated-evals.mjs',
   'check-contract-enforcement.mjs', 'run-full-flow.mjs', 'run-golden-eval.mjs', 'run-v21-eval.mjs',
-  'adoption-boundaries.md', 'ci-audit-anchor.md', 'pilot-evidence-archive.md', 'v3-to-v4.md',
+  'ci-audit-anchor.md',
 ];
 const REPO_PATH_RE = /(?:^|[\s(])((?:scripts|tools|examples|adapters|evals|sdlc-install|contracts|\.github)\/[A-Za-z0-9_./-]+|sdlc-[a-z0-9-]+\/[A-Za-z0-9_./-]+)/g;
 const SKIP_PATH_PREFIXES = ['tools/gate/dist/', 'tools/gate/node_modules/', 'contracts/roles/', 'evals/golden/', 'evals/reports/'];

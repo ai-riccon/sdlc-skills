@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { PHASES } from './contracts';
 import { buildRepoContext, Doc, validateConstitution } from './doc-model';
 import { buildGateResult, lintDocs } from './engine';
@@ -11,6 +12,15 @@ import { runLineageRules } from './rules/lineage';
 import { checkStageG5Tasklist, checkStageG6Tasklist } from './rules/tasklist';
 import { inspectStoredReview, readStoredReviewRecord } from './review';
 import { validateG5Evidence } from './evidence';
+import { describeBaseline, getBaselineChanges } from './git-baseline';
+
+function sha256FileHex(abs: string): string | null {
+  try {
+    return crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+  } catch {
+    return null;
+  }
+}
 
 export interface StageCheckOptions {
   repoRoot: string;
@@ -105,6 +115,44 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
     }
     if (findings.length === 0) {
       evidence.push(`G0 kit 基座存在：${kitFiles.join(', ')}`);
+    }
+    const manifestRel = 'docs/00-governance/kit-manifest.json';
+    const manifestAbs = path.join(repoRoot, ...manifestRel.split('/'));
+    if (!fs.existsSync(manifestAbs) || !fs.statSync(manifestAbs).isFile()) {
+      findings.push(finding('STAGE-CHECK-GATE', manifestRel, 1, `G0 kit 清单缺失：${manifestRel}（无法校验 kit 漂移；请执行 install-kit.ps1 -Action upgrade 生成清单）`));
+    } else {
+      files.push(manifestRel);
+      let manifest: any = null;
+      try { manifest = JSON.parse(fs.readFileSync(manifestAbs, 'utf8')); }
+      catch (e: any) {
+        findings.push(finding('STAGE-CHECK-GATE', manifestRel, 1, `G0 kit 清单无法解析：${manifestRel}（${e.message}）`));
+      }
+      if (manifest && typeof manifest === 'object' && manifest.files && typeof manifest.files === 'object' && !Array.isArray(manifest.files)) {
+        const drift: string[] = [];
+        const missing: string[] = [];
+        let checked = 0;
+        for (const [rel, entry] of Object.entries<any>(manifest.files)) {
+          if (!entry || entry.policy !== 'replace') continue;
+          const abs = path.join(repoRoot, ...String(rel).split('/'));
+          if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) { missing.push(String(rel)); continue; }
+          checked++;
+          const expect = String(entry.kitSha256 || '').trim().toLowerCase();
+          const actual = sha256FileHex(abs);
+          if (expect && actual && expect !== actual) drift.push(String(rel));
+        }
+        const sample = (list: string[]) => `${list.slice(0, 8).join('、')}${list.length > 8 ? ` 等 ${list.length} 个` : ''}`;
+        if (missing.length > 0) {
+          findings.push(finding('STAGE-CHECK-GATE', manifestRel, 1, `G0 kit 托管文件缺失（清单声明 policy=replace）：${sample(missing)}；请执行 install-kit.ps1 -Action upgrade 恢复`));
+        }
+        if (drift.length > 0) {
+          findings.push(finding('STAGE-CHECK-GATE', drift[0], 1, `G0 kit 漂移：${drift.length} 个 replace 托管文件与安装清单 kitSha256 不一致（${sample(drift)}）；kit 托管文件不得本地修改，须通过 kit 升级或登记变更`));
+        }
+        if (missing.length === 0 && drift.length === 0) {
+          evidence.push(`G0 kit 漂移校验通过：${checked} 个 replace 托管文件与 ${manifestRel} 一致`);
+        }
+      } else if (manifest) {
+        findings.push(finding('STAGE-CHECK-GATE', manifestRel, 1, `G0 kit 清单结构非法（缺少 files 映射）：${manifestRel}`));
+      }
     }
     const constit = validateConstitution(repoRoot);
     if (!constit.ok) {
@@ -308,8 +356,14 @@ export function stageCheck(opts: StageCheckOptions): StageResult {
     }));
   }
 
+  const baselineNotice = describeBaseline(getBaselineChanges(ctx));
+  notChecked.push(...baselineNotice.notChecked);
+
   return {
-    ...buildGateResult('stage-check', repoRoot, findings, files, startMs),
+    ...buildGateResult('stage-check', repoRoot, findings, files, startMs, {
+      ...baselineNotice.baseline,
+      notChecked,
+    }),
     phase: phaseId,
     phaseName: phase.name,
     evidence,

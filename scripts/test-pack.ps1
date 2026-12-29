@@ -10,13 +10,13 @@
     1. verify-kit.ps1 校验通过
     2. 全仓 .ps1 语法静态解析零错误
     3. kit bundle 与 dist 字节一致、kit scripts 仅 sdlc-gate.cjs
-    4. install.ps1 -Target 临时目录 -Force：16 技能、版本 4.0.0、安装记录字段与 UTF-8
+    4. install.ps1 -Target 临时目录 -Force：16 技能、版本 4.1.0、安装记录字段与 UTF-8
     5. install.ps1 -Check 只读、冲突不覆盖、-Force 备份覆盖
     6. install-kit.ps1 init -Json：纯 JSON/字段/计数/UTF-8/constitution/manifest
     7. 重复 init 返回 exit 2 且零写入
     8. replace 冲突预检 exit 2 零写盘；-BackupConflicts 备份后覆盖
     9. check 检出漂移 exit 1；upgrade 修复 replace 漂移并保留 living/seed/managed 自定义与备份
-   10. bundle version 4.0.0 与 meta 一致
+   10. bundle version 4.1.0 与 meta 一致
    11. 已删命令与未知参数 fail-closed exit 2 GATE-ARGS-UNKNOWN
    12. 已删旧脚本/旧 kit 文件不存在
 
@@ -198,7 +198,7 @@ try {
         Assert-True (-not (Test-Path -LiteralPath (Join-Path $PackRoot 'tools\gate\dist\sdlc-context.cjs'))) 'dist 不应残留 sdlc-context.cjs'
     }
 
-    Run-Test 'INST-01 install.ps1 -Target 临时目录 -Force：16 技能、版本 4.0.0、记录字段与 UTF-8' {
+    Run-Test 'INST-01 install.ps1 -Target 临时目录 -Force：16 技能、版本 4.1.0、记录字段与 UTF-8' {
         $target = Join-Path (New-Sandbox 'inst-01') 'skills'
         $r = Invoke-PwshScript $InstallSkills @('-Target', $target, '-Force')
         Assert-Equal $r.Code 0 "install.ps1 失败：`n$($r.Out)"
@@ -283,8 +283,8 @@ try {
         $mRaw = Read-Utf8 $manifestPath
         Assert-NoReplacementChar $mRaw 'kit-manifest.json'
         $m = $mRaw | ConvertFrom-Json
-        Assert-Equal ([string]$m.kitVersion) '4.0.0' 'manifest kitVersion'
-        Assert-Equal ([string]$m.packVersion) '4.0.0' 'manifest packVersion'
+        Assert-Equal ([string]$m.kitVersion) '4.1.0' 'manifest kitVersion'
+        Assert-Equal ([string]$m.packVersion) '4.1.0' 'manifest packVersion'
         Assert-Equal ([string]$m.templateVersion) 'v4.0' 'manifest templateVersion'
         Assert-Equal (@($m.files.PSObject.Properties).Count) ([int]$j.created) 'manifest files 数量应等于 created'
         $constPath = Join-Path $proj '.sdlc\constitution.yaml'
@@ -364,16 +364,16 @@ try {
         Assert-Equal $chk2.Code 0 "升级后 check 应返回 0：`n$($chk2.Out)"
     }
 
-    Run-Test 'CLI-01 bundle version 4.0.0 与 contracts/meta.json 一致' {
+    Run-Test 'CLI-01 bundle version 4.1.0 与 contracts/meta.json 一致' {
         $v = Invoke-Node @($DistGate, 'version', '--json')
         Assert-Equal $v.Code 0 "version --json 失败：`n$($v.Out)"
         $j = $v.Stdout.Trim() | ConvertFrom-Json
-        Assert-Equal ([string]$j.packVersion) '4.0.0' 'bundle packVersion'
-        Assert-Equal ([string]$j.kitVersion) '4.0.0' 'bundle kitVersion'
+        Assert-Equal ([string]$j.packVersion) '4.1.0' 'bundle packVersion'
+        Assert-Equal ([string]$j.kitVersion) '4.1.0' 'bundle kitVersion'
         Assert-Equal ([string]$j.templateVersion) 'v4.0' 'bundle templateVersion'
         $vh = Invoke-Node @($DistGate, 'version')
         Assert-Equal $vh.Code 0 'human version 失败'
-        Assert-True ($vh.Stdout.Contains('sdlc-gate 4.0.0')) "human version 输出异常：$($vh.Stdout)"
+        Assert-True ($vh.Stdout.Contains('sdlc-gate 4.1.0')) "human version 输出异常：$($vh.Stdout)"
     }
 
     Run-Test 'CLI-02 已删命令与未知参数 fail-closed exit 2 GATE-ARGS-UNKNOWN' {
@@ -401,8 +401,7 @@ try {
             'scripts/check-contract-enforcement.mjs', 'evals/run-golden-eval.mjs', 'evals/run-v21-eval.mjs',
             'evals/golden', 'evals/fixtures', 'evals/pilot-evidence', 'evals/reports',
             'examples/0to1-demo/run-full-flow.mjs',
-            'docs/user-guide/adoption-boundaries.md', 'docs/user-guide/ci-audit-anchor.md',
-            'docs/user-guide/pilot-evidence-archive.md', 'docs/user-guide/role-playbooks'
+            'docs/user-guide/ci-audit-anchor.md', 'docs/user-guide/role-playbooks'
         )
         foreach ($rel in $removedRepo) {
             Assert-True (-not (Test-Path -LiteralPath (Join-Path $PackRoot ($rel -replace '/', '\')))) "旧资产仍存在：$rel"

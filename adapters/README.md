@@ -47,6 +47,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G0
 2. 宿主用**新会话/只读子 Agent** 读取该材料，只审查结果正确性（规格与验收、一致性可追溯、API/DB/UIUX 契约、实现与任务一致、测试证据真实、安全可读性），首轮一次列全全部 `blocker`/`major` findings，输出 `critic-report.json`（`schema_version: critic-report/v1`，findings 含 `severity`/`summary`/`evidence`/`suggestion`）。
 3. 技能执行 `review submit --file <文档> --report <critic-report.json> --json` 校验哈希、Schema 与阻断级（`blocker`/`major`）问题，并将 `critic-result/v1` 记录到 `.sdlc/reviews/`（含当前周期 `attempts` 历史）。存在阻断问题时必须全部修复并重跑门禁，再用 `review pack --file <文档> --recheck --json` 取上一轮阻断 findings 与当前哈希，由全新只读 Critic 逐条核对原 findings 关闭及修复改动区回归后 `review submit`。
 4. 若宿主不能派生子会话：由技能把 `review pack`（或 `--recheck`）输出交给人类，在新会话/另一工具中运行 Critic 并把 JSON 报告交回，再执行同样的 `review submit`。无需签名、签卡、角色注册或人工派发状态。
+5. v4.1 证据可信度：`review submit` 需带 `--author-session <id>`（或环境变量 `SDLC_AUTHOR_SESSION`），并按项目 `.sdlc/review-policy.json` 校验报告中的 `critic_session`（会话隔离）、`standards_checked[]`（规范条款可在仓库内命中）、DELIVERY 的 `verification_runs[]`（抽样复跑 `exit_code=0`）与记录哈希链；校验失败 exit 1 且不写记录。字段模板由 `review pack` 输出，细节见 [review-reference.md](../docs/user-guide/review-reference.md)。
 
 - 默认预算：每个交付物每个审查周期 1 轮全量 + 至多 1 次阻断复检；复检确认原阻断全关但发现修复引入的新阻断可级联复检 1 次（单周期 Critic 调用≤3 次）；无效提交（schema/哈希/缺失）不计数；通过后的新版本、CR 或新迭代重置周期；预算用尽仍阻断须停止并如实上报，不得写通过，由人决定追加或重做。
 - Critic 不修改被审文档；报告与当前文档哈希不一致会被 `review submit` 拒绝，记录过期会被 `stage-check` G5 拒绝；复检需已有上一轮阻断记录，否则 `review pack --recheck` 返回 exit 2。

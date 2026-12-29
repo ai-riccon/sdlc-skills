@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "kind": "gate-rules",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "exitCodes": {
     "pass": 0,
     "ruleFailure": 1,
@@ -329,6 +329,55 @@
       "tier": "P0",
       "exitCode": 1,
       "title": "G5 实际改动代码文件不在计划 files 内且未在 DELIVERY §3 偏差与处理中登记"
+    },
+    {
+      "id": "REVIEW-SESSION-MISSING",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "Critic 报告/审查记录缺少会话隔离证据（缺作者会话标识、critic_session.session_id 或 isolated=true）"
+    },
+    {
+      "id": "REVIEW-SESSION-NOT-ISOLATED",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "Critic 会话标识与作者会话相同（审查未在独立隔离会话中完成，禁止自审）"
+    },
+    {
+      "id": "REVIEW-STANDARDS-EVIDENCE-INVALID",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "standards_checked 缺失/为空，或引用的规范文件不存在、条款无法在文件内命中、verdict/evidence 非法"
+    },
+    {
+      "id": "REVIEW-VERIFICATION-RUNS-MISSING",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "DELIVERY 审查缺少抽样复跑记录（verification_runs 为空、command/summary 缺失或 exit_code 不为 0）"
+    },
+    {
+      "id": "REVIEW-MANUAL-MISSING",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "策略要求人类复核时 manual_review 缺失或 reviewer/reviewed_at/verdict 不合法"
+    },
+    {
+      "id": "REVIEW-RECORD-TAMPERED",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "审查记录 record_hash 与记录内容不一致（记录被手工改写，须重新 review pack/submit）"
+    },
+    {
+      "id": "EVIDENCE-JUNIT-META",
+      "severity": "error",
+      "tier": "P1",
+      "exitCode": 1,
+      "title": "项目策略 junitMetadata=required 时 JUnit 证据缺少执行时间/CI 运行链接或时间戳非法（未来时间）"
     }
   ]
 }

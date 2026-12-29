@@ -3,9 +3,13 @@
 # 用法：将本文件内容合并到业务项目根目录的 .gitlab-ci.yml（或 include 为模板）。
 # - 使用 Node 20 镜像直接运行 kit 自带的单文件 docs/00-governance/scripts/sdlc-gate.cjs，
 #   无第三方依赖，不需要 npm install / package-lock。
-# - MR 流水线与手工/定时流水线默认运行 version、lint --repo-root . 与 trace --repo-root .。
+# - MR 流水线与手工/定时流水线默认运行 version、lint --repo-root .、trace --repo-root .
+#   与 stage-check --phase G0（治理基线与 kit 漂移）。
+# - SDLC_BASE_REF：MR 流水线取 $CI_MERGE_REQUEST_DIFF_BASE_SHA，使 BASELINE-IMMUTABLE 以 MR 基线比对；
+#   非 MR 流水线该变量为空，门禁不会静默跳过，而是在 notChecked 中显式标注「基线保护未执行/已降级」。
 # - 需要按阶段执行 stage-check 时，在 GitLab 手工运行流水线或 CI/CD 变量中设置 PHASE=G0..G8，
-#   可选设置 TASK=<TASK 编号>（G4/G5 等阶段使用）；G5 未设置 TASK 时检查全部 DELIVERY。
+#   可选设置 TASK=<TASK 编号>（G4/G5 等阶段使用）；G5 未设置 TASK 时检查全部 DELIVERY，
+#   建议对单个任务包的交付变更设置 TASK 后执行 `stage-check --phase G5 --task <TASK>`。
 
 stages:
   - gate
@@ -19,12 +23,14 @@ sdlc-gate:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
   variables:
     SDLC_GATE: docs/00-governance/scripts/sdlc-gate.cjs
+    SDLC_BASE_REF: "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
     PHASE: ""
     TASK: ""
   script:
     - node "$SDLC_GATE" version
     - node "$SDLC_GATE" lint --repo-root .
     - node "$SDLC_GATE" trace --repo-root .
+    - node "$SDLC_GATE" stage-check --phase G0 --repo-root .
     - |
       if [ -n "$PHASE" ]; then
         if [ -n "$TASK" ]; then
@@ -33,5 +39,5 @@ sdlc-gate:
           node "$SDLC_GATE" stage-check --phase "$PHASE" --repo-root .
         fi
       else
-        echo "PHASE 未设置：仅运行 lint 与 trace；可在手工流水线变量中设置 G0-G8 与可选 TASK 运行 stage-check。"
+        echo "PHASE 未设置：已运行 lint / trace / G0；可在手工流水线变量中设置 G0-G8 与可选 TASK 运行 stage-check。"
       fi

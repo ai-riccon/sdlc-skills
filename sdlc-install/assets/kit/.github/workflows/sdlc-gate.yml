@@ -2,9 +2,12 @@ name: sdlc-gate
 
 # 业务项目 PR 门禁 seed：直接使用 kit 自带的单文件 sdlc-gate.cjs（无第三方运行依赖），
 # 不需要 package.json/package-lock，也不需要 npm install；Node.js >= 20。
-# - pull_request：运行 version / lint --repo-root . / trace --repo-root .，并按变更文档映射执行对应阶段 stage-check。
+# - pull_request：运行 version / lint / trace / stage-check --phase G0（治理基线与 kit 漂移），
+#   并按变更文档映射执行对应阶段 stage-check；DELIVERY 变更解析任务包后执行 `stage-check --phase G5 --task <TASK>`。
 # - workflow_dispatch：可手工填写 phase（G0-G8）与可选 task（G4/G5 等）执行 stage-check。
-# 若项目文档目录或阶段推进节奏不同，可调整下方阶段映射或改为只保留 lint/trace。
+# - SDLC_BASE_REF：PR 流水线固定为 base sha，使 BASELINE-IMMUTABLE 以 PR 基线比对；
+#   未设置或不可解析时门禁不会静默跳过，而是在 notChecked 中显式标注「基线保护未执行/已降级」。
+# 若项目文档目录或阶段推进节奏不同，可调整下方阶段映射或改为只保留 lint/trace/G0。
 
 on:
   pull_request:
@@ -27,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SDLC_GATE: docs/00-governance/scripts/sdlc-gate.cjs
+      SDLC_BASE_REF: ${{ github.event.pull_request.base.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,6 +50,9 @@ jobs:
 
       - name: Traceability
         run: node "$SDLC_GATE" trace --repo-root .
+
+      - name: Stage check G0 (治理基线与 kit 漂移)
+        run: node "$SDLC_GATE" stage-check --phase G0 --repo-root .
 
       - name: Stage check (workflow_dispatch phase)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.phase != '' }}
@@ -68,37 +75,55 @@ jobs:
         run: |
           set -euo pipefail
           git diff --name-only "$BASE_SHA...$HEAD_SHA" -- 'docs/' > .sdlc-changed-docs.txt
-          PHASES=$(node -e '
+          PHASE_ARGS=$(node -e '
             const fs = require("fs");
             const files = fs.readFileSync(".sdlc-changed-docs.txt", "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-            const phases = new Set();
+            const args = new Set();
+            const readTaskId = (rel) => {
+              try {
+                const text = fs.readFileSync(rel, "utf8");
+                const m = text.match(/^(?:任务包|code)\s*:\s*"?([A-Za-z0-9._-]+)"?\s*$/m);
+                if (m) return m[1];
+              } catch { /* 文件已删除或不可读：回退目录名 */ }
+              const seg = rel.replace(/\\/g, "/").split("/").filter(Boolean).find((s) => /^TASK-/i.test(s));
+              return seg ? seg.replace(/\.md$/i, "") : "";
+            };
             for (const file of files) {
               const p = file.replace(/\\/g, "/");
-              if (/^docs\/requirements\/.+\.md$/.test(p)) phases.add("G1");
-              else if (/^docs\/design\/.+\.md$/.test(p)) phases.add("G2");
+              if (/^docs\/requirements\/.+\.md$/.test(p)) args.add("G1");
+              else if (/^docs\/design\/.+\.md$/.test(p)) args.add("G2");
               else if (/^docs\/testing\/.+\.md$/.test(p)) {
-                if (/(?:^|\/)[^/]*tr[^/]*\.md$|(?:^|\/)[^/]*bugs?[^/]*\.md$/i.test(p)) phases.add("G6");
-                else phases.add("G3");
+                if (/(?:^|\/)[^/]*tr[^/]*\.md$|(?:^|\/)[^/]*bugs?[^/]*\.md$/i.test(p)) args.add("G6");
+                else args.add("G3");
               } else if (/^docs\/tasks\/.+\.md$/.test(p)) {
-                if (/delivery\.md$/i.test(p)) phases.add("G5");
-                else if (/task-list/i.test(p)) { phases.add("G3"); phases.add("G4"); phases.add("G5"); }
-                else { phases.add("G3"); phases.add("G4"); }
-              } else if (/^docs\/project\/.+\.md$/.test(p)) phases.add("G7");
+                if (/delivery\.md$/i.test(p)) {
+                  const task = readTaskId(p);
+                  if (task) args.add("G5 --task " + task);
+                  else {
+                    console.error("未能从 " + p + " 解析任务包编号：回退为聚合 G5");
+                    args.add("G5");
+                  }
+                } else if (/task-list/i.test(p)) { args.add("G3"); args.add("G4"); args.add("G5"); }
+                else { args.add("G3"); args.add("G4"); }
+              } else if (/^docs\/project\/.+\.md$/.test(p)) args.add("G7");
               else if (/^docs\/operations\/.+\.md$/.test(p)) {
-                if (/(?:^|\/)[^/]*(?:inc|incident)[^/]*\.md$/i.test(p)) phases.add("G8");
-                else phases.add("G7");
-              } else if (/^docs\/00-governance\/reviews\/.+\.md$/.test(p)) phases.add("G8");
-              else if (/^docs\/00-governance\/changes\/.+\.md$/.test(p)) phases.add("G8");
+                if (/(?:^|\/)[^/]*(?:inc|incident)[^/]*\.md$/i.test(p)) args.add("G8");
+                else args.add("G7");
+              } else if (/^docs\/00-governance\/reviews\/.+\.md$/.test(p)) args.add("G8");
+              else if (/^docs\/00-governance\/changes\/.+\.md$/.test(p)) args.add("G8");
             }
             const order = ["G0", "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8"];
-            console.log(order.filter((phase) => phases.has(phase)).join(" "));
+            const rank = (a) => order.indexOf(a.split(" ")[0]);
+            console.log([...args].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).join("\n"));
           ')
           rm -f .sdlc-changed-docs.txt
-          if [ -z "$PHASES" ]; then
-            echo "No stage-mapped managed docs changed; lint/trace already passed."
+          if [ -z "$PHASE_ARGS" ]; then
+            echo "No stage-mapped managed docs changed; lint/trace/G0 already passed."
             exit 0
           fi
-          for PHASE in $PHASES; do
-            echo "== stage-check $PHASE =="
-            node "$SDLC_GATE" stage-check --phase "$PHASE" --repo-root .
-          done
+          while IFS= read -r ARGS; do
+            [ -n "$ARGS" ] || continue
+            echo "== stage-check $ARGS =="
+            # shellcheck disable=SC2086
+            node "$SDLC_GATE" stage-check --phase $ARGS --repo-root .
+          done <<< "$PHASE_ARGS"

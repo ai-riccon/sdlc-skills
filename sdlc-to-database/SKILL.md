@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-database
 description: 按 MySQL 契约编写数据库设计（表名、字段精度、索引、逻辑删除 delete_token 方案与回滚）。当用户要求设计表结构、数据字典、DDL 或索引时触发。
-version: "4.0.0"
+version: "4.1.0"
 ---
 
 # 数据库设计编写（DB）
 
-> pack 4.0.0 / kit 4.0.0 / 模板 v4.0；契约 `contracts/`；门禁 `node docs/00-governance/scripts/sdlc-gate.cjs`。
+> pack 4.1.0 / kit 4.1.0 / 模板 v4.0；契约 `contracts/`；门禁 `node docs/00-governance/scripts/sdlc-gate.cjs`。
 
 ## 1. 触发与不触发边界
 
@@ -33,22 +33,21 @@ version: "4.0.0"
 
 ## 3. 工作方式
 
-**上游/上下文门禁**：开始前核对「G1 需求与 G2 TD 数据模型（`stage-check --phase G2` 前置通过）、开放问题关闭、sdlc-grilling 澄清完成」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问回填，不得带未关闭问题继续/交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：DB 设计完成并 `stage-check --phase G2` 通过，解锁 sdlc-to-tasks（数据任务）、sdlc-to-testing 与 sdlc-implement（切片）。
+**上游/上下文门禁**：开始前核对「G1 需求与 G2 TD 数据模型（`stage-check --phase G2` 前置通过）、开放问题关闭、sdlc-grilling 澄清完成」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：DB 设计完成并 `stage-check --phase G2` 通过，解锁 sdlc-to-tasks（数据任务）、sdlc-to-testing 与 sdlc-implement（切片）。
 
 **强制澄清前置（grilling）**：先调用 skill 工具加载并真实执行 `sdlc-grilling`，向用户提问并记录答复落盘 `.sdlc/grilling/`，回填开放问题结论/状态（已关闭/已解决/已确认/不适用）后方可写文档；未答复前禁写文档，未关闭开放问题不得交付或进入下一阶段。
 
 人类触发后由本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号、引用、测试结果或证据，不明确处向用户确认回填开放问题；产出/修改后运行门禁与独立 Critic（记录真实退出码）：
 
-```bash
-GATE="node docs/00-governance/scripts/sdlc-gate.cjs"
-$GATE lint --path <DB 文档路径>
-$GATE trace --repo-root .
-$GATE stage-check --phase G2
-$GATE review pack --file <交付物路径> --json
-$GATE review submit --file <交付物路径> --report <critic-report.json>
+```pwsh
+$GATE = "docs/00-governance/scripts/sdlc-gate.cjs"
+node $GATE lint --path <DB 文档路径>
+node $GATE trace --repo-root .
+node $GATE stage-check --phase G2
 ```
 
-- Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。
+- 命令块为 PowerShell 7 语法；bash 下把首行 `$GATE` 改为 `GATE` 即可（其余各行通用）。
+- Critic：`review pack --file <交付物> --json` 取材料（策略强制时加 `--author-session <作者会话>`），交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`（报告含 `critic_session`/`standards_checked`，DELIVERY 另加 `verification_runs`），`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。
 - 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。
 - 文档简洁：只写本层决策/契约/可验证内容，不复述上游/重复表。
 - trace：维护 `docs/00-governance/traceability-matrix.md` 17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。

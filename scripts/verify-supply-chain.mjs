@@ -56,8 +56,8 @@ try {
   const ver = meta.packVersion;
   const verMismatches = [];
   const expectEq = (label, actual, expected) => { if (String(actual) !== String(expected)) verMismatches.push(`${label}=${actual} ≠ ${expected}`); };
-  expectEq('contracts/meta.json packVersion', meta.packVersion, '4.0.0');
-  expectEq('contracts/meta.json kitVersion', meta.kitVersion, '4.0.0');
+  expectEq('contracts/meta.json packVersion', meta.packVersion, '4.1.0');
+  expectEq('contracts/meta.json kitVersion', meta.kitVersion, '4.1.0');
   expectEq('contracts/meta.json templateVersion', meta.templateVersion, 'v4.0');
   expectEq('manifest.yaml version', manifest.version, meta.packVersion);
   expectEq('manifest.yaml kitVersion', manifest.kitVersion, meta.kitVersion);
@@ -74,7 +74,7 @@ try {
   if (!Number.isInteger(meta.minNodeMajor) || meta.minNodeMajor < 20) verMismatches.push(`minNodeMajor 异常：${meta.minNodeMajor}`);
   expectEq('tools/gate/package.json engines.node', gatePkg.engines?.node, `>=${meta.minNodeMajor}`);
   record('VER-CONSISTENCY', verMismatches.length === 0,
-    `pack=4.0.0, kit=4.0.0, template=v4.0, minNode=${meta.minNodeMajor}`, verMismatches);
+    `pack=${meta.packVersion}, kit=${meta.kitVersion}, template=${meta.templateVersion}, minNode=${meta.minNodeMajor}`, verMismatches);
 
   // ---------------------------------------------------------------- 2. 16 个技能 SKILL.md
   const skillFails = [];
@@ -200,6 +200,13 @@ try {
             fs.writeFileSync(reportPath, JSON.stringify({
               schema_version: 'critic-report/v1', target: pack.target, target_hash: pack.target_hash, verdict: 'pass', findings: [],
             }, null, 2), 'utf8');
+            // 隔离自检只验证 bundle 自包含：临时关闭证据可信度强制项，再验证默认策略下缺证据提交被拒。
+            const policyPath = path.join(repo, '.sdlc', 'review-policy.json');
+            fs.mkdirSync(path.dirname(policyPath), { recursive: true });
+            fs.writeFileSync(policyPath, JSON.stringify({
+              schema_version: 1, sessionIsolation: 'off', requireStandardsEvidence: false,
+              requireVerificationRuns: false, requireManualReview: false, junitMetadata: 'advisory',
+            }, null, 2), 'utf8');
             const subRes = run(['review', 'submit', '--file', 'docs/requirements/prd-100-iso.md', '--report', reportPath, '--repo-root', repo, '--json']);
             const subOut = String(subRes.stdout || '') + String(subRes.stderr || '');
             if (subRes.status !== 0 || subOut.includes('Cannot find module')) isoFails.push(`隔离 review submit 失败 exit=${subRes.status}: ${subOut.slice(0, 240)}`);
@@ -208,6 +215,12 @@ try {
                 const sj = JSON.parse(subRes.stdout);
                 if (!sj.ok || sj.blocking_count !== 0) isoFails.push(`隔离 review submit 结果异常：${subRes.stdout.slice(0, 200)}`);
               } catch { isoFails.push(`隔离 review submit 输出非 JSON：${subRes.stdout.slice(0, 200)}`); }
+            }
+            fs.rmSync(policyPath, { force: true });
+            const strictRes = run(['review', 'submit', '--file', 'docs/requirements/prd-100-iso.md', '--report', reportPath, '--repo-root', repo, '--json']);
+            const strictOut = String(strictRes.stdout || '') + String(strictRes.stderr || '');
+            if (strictRes.status !== 1 || !strictOut.includes('REVIEW-SESSION-MISSING')) {
+              isoFails.push(`隔离默认策略未拦截缺证据提交：exit=${strictRes.status} ${strictOut.slice(0, 200)}`);
             }
           }
         }
@@ -218,7 +231,7 @@ try {
       try { fs.rmSync(iso, { recursive: true, force: true }); } catch { /* best effort */ }
     }
     record('BUNDLE-ISOLATED-SELFCONTAINED', isoFails.length === 0,
-      '无 node_modules 隔离目录中 version / review pack / review submit 均可运行', isoFails);
+      '无 node_modules 隔离目录中 version / review pack / review submit 均可运行（策略关闭时通过；默认策略下缺证据提交被 REVIEW-SESSION-MISSING 拒绝）', isoFails);
   }
 
   // ---------------------------------------------------------------- 6. 旧流程残留与资产删除
@@ -271,9 +284,9 @@ try {
     'sdlc-install/assets/kit/docs/00-governance/scripts/docpack.ps1',
     'sdlc-install/assets/kit/docs/00-governance/scripts/build-dependency-index.ps1',
     'sdlc-install/assets/kit/docs/00-governance/scripts/sync-standards.ps1',
-    'docs/user-guide/adoption-boundaries.md', 'docs/user-guide/ci-audit-anchor.md',
-    'docs/user-guide/pilot-evidence-archive.md', 'docs/migration/v2-to-v2.1.md',
-    'docs/migration/v2.1-to-v3.0.md', 'docs/migration/v3-to-v4.md',
+    'docs/user-guide/ci-audit-anchor.md',
+    'docs/migration/v2-to-v2.1.md',
+    'docs/migration/v2.1-to-v3.0.md',
     'docs/design/sdlc-skills-detailed-design-and-usage-guide.md',
     'docs/governance/org-decisions-v2.1.md',
   ];
@@ -283,7 +296,7 @@ try {
   for (const rel of [
     'sdlc-install/assets/kit/docs/00-governance/governance-seeds',
     'sdlc-install/assets/kit/docs/examples', 'evals/golden', 'evals/fixtures', 'evals/pilot-evidence',
-    'evals/reports', 'docs/user-guide/role-playbooks', 'docs/reports/archive', 'docs/migration',
+    'evals/reports', 'docs/user-guide/role-playbooks', 'docs/reports/archive',
   ]) {
     if (dirHasFiles(rel)) residueFails.push(`旧流程目录仍含文件：${rel}`);
   }
@@ -292,10 +305,11 @@ try {
 
   // ---------------------------------------------------------------- 7. CHANGELOG 当前版本段
   const changelog = readText('CHANGELOG.md');
-  const hasChangelogEntry = /^##\s+v4\.0\.0\b/m.test(changelog);
+  const changelogRe = new RegExp('^##\\s+v' + String(meta.packVersion).replace(/\./g, '\\.') + '\\b', 'm');
+  const hasChangelogEntry = changelogRe.test(changelog);
   record('CHANGELOG-ENTRY', hasChangelogEntry,
-    hasChangelogEntry ? 'CHANGELOG.md 含 ## v4.0.0 段落' : 'CHANGELOG.md 缺少 ## v4.0.0 段落',
-    hasChangelogEntry ? [] : ['缺少 ## v4.0.0']);
+    hasChangelogEntry ? `CHANGELOG.md 含 ## v${meta.packVersion} 段落` : `CHANGELOG.md 缺少 ## v${meta.packVersion} 段落`,
+    hasChangelogEntry ? [] : [`缺少 ## v${meta.packVersion}`]);
 
   // ---------------------------------------------------------------- 8. lockfile
   const lockOk = Number(lock.lockfileVersion) === 3 && Boolean(lock.packages && lock.packages['']);

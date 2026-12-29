@@ -1,7 +1,7 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-项目文档 kit（v4.0.0）的初始化、一致性检查与最小升级。
+项目文档 kit（v4.1.0）的初始化、一致性检查与最小升级。
 
 .DESCRIPTION
 策略（sdlc-install/assets/kit-policy.json）：

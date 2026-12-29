@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   校验单一事实源与 kit 快照一致、无旧流程资产残留：
-  1. 版本：contracts/meta.json = manifest.yaml = kit-policy.json = package.json = 4.0.0，templateVersion = v4.0
+  1. 版本：contracts/meta.json = manifest.yaml = kit-policy.json = package.json = 4.1.0，templateVersion = v4.0
   2. 技能：manifest 列出 16 个 sdlc-* 技能，SKILL.md < 8192B，frontmatter name/description/version 正确
   3. kit 模板：22 份模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）+ README.md，模板 template_version = v4.0
   4. kit 规范：17 份规范 + AGENTS.md（共 18 个 .md）
@@ -49,9 +49,9 @@ $pkg = Read-Json $PkgPath
 $manifestText = Get-Text $ManifestPath
 $mVer = if ($manifestText -match '(?m)^version:\s*"([^"]+)"') { $Matches[1] } else { '' }
 $mKitVer = if ($manifestText -match '(?m)^kitVersion:\s*"([^"]+)"') { $Matches[1] } else { '' }
-if ([string]$meta.packVersion -ne '4.0.0' -or [string]$meta.kitVersion -ne '4.0.0' -or [string]$meta.templateVersion -ne 'v4.0') {
-    Fail "contracts/meta.json 版本异常：pack=$($meta.packVersion) kit=$($meta.kitVersion) template=$($meta.templateVersion)（期望 4.0.0 / 4.0.0 / v4.0）"
-} else { Pass "contracts/meta.json 版本：pack 4.0.0 / kit 4.0.0 / template v4.0" }
+if ([string]$meta.packVersion -ne '4.1.0' -or [string]$meta.kitVersion -ne '4.1.0' -or [string]$meta.templateVersion -ne 'v4.0') {
+    Fail "contracts/meta.json 版本异常：pack=$($meta.packVersion) kit=$($meta.kitVersion) template=$($meta.templateVersion)（期望 4.1.0 / 4.1.0 / v4.0）"
+} else { Pass "contracts/meta.json 版本：pack 4.1.0 / kit 4.1.0 / template v4.0" }
 if ($mVer -ne [string]$meta.packVersion -or $mKitVer -ne [string]$meta.kitVersion) {
     Fail "manifest.yaml 版本不一致：version=$mVer kitVersion=$mKitVer"
 } else { Pass "manifest.yaml 版本与 meta.json 一致" }

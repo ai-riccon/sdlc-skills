@@ -110,6 +110,7 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
   const manifest = fs.readFileSync(path.join(REPO_ROOT, 'manifest.yaml'), 'utf8');
   const skills = [...manifest.matchAll(/^\s*-\s+(sdlc-[a-z0-9-]+)\s*$/gm)].map((m) => m[1]);
   assert.equal(skills.length, 16);
+  const NON_REVIEWABLE_SKILLS = new Set(['sdlc-grilling', 'sdlc-install', 'sdlc-test-driven-development']);
   const texts = new Map();
   for (const skill of skills) {
     const abs = path.join(REPO_ROOT, skill, 'SKILL.md');
@@ -125,8 +126,14 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     assert.ok(raw.includes('解锁'), `${skill} 上游门禁缺少解锁下游提示`);
     assert.ok(raw.includes('**必读规范（先实际读取'), `${skill} 缺少必读规范强制加载段落`);
     assert.ok(raw.includes('docs/standards/<名>-standard.md'), `${skill} 必读规范未指向 docs/standards 规范文件`);
-    assert.ok(raw.includes('预算（每周期）') && raw.includes('review pack --recheck'), `${skill} 缺少 Critic 审查周期预算与复检命令口径`);
-    assert.ok(raw.includes('≤1 次复检') && raw.includes('总≤3'), `${skill} 缺少 Critic 复检次数上限口径`);
+    if (!NON_REVIEWABLE_SKILLS.has(skill)) {
+      assert.ok(raw.includes('预算（每周期）') && raw.includes('review pack --recheck'), `${skill} 缺少 Critic 审查周期预算与复检命令口径`);
+      assert.ok(raw.includes('≤1 次复检') && raw.includes('总≤3'), `${skill} 缺少 Critic 复检次数上限口径`);
+    } else {
+      assert.ok(raw.includes('本 skill 无受管交付物'), `${skill} 应声明无受管交付物且不执行 review pack/submit`);
+      assert.ok(!raw.includes('review pack --file <交付物>'), `${skill} 无受管交付物不得注入 review pack --file 命令`);
+      assert.ok(!raw.includes('预算（每周期）'), `${skill} 无受管交付物不得注入 Critic 周期预算条款`);
+    }
     const stds = SKILL_STANDARDS[skill];
     assert.ok(Array.isArray(stds) && stds.length > 0, `${skill} 未声明必读规范映射`);
     for (const stdName of stds) {
@@ -225,7 +232,7 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
   }
   assert.ok(texts.get('sdlc-to-uiux').includes('不得在本 skill 内直接改 API'), 'sdlc-to-uiux 未禁止直接修改 API');
   assert.ok(texts.get('sdlc-change-request').includes('不得只写 CR 或由下游代写上游'), 'sdlc-change-request 未禁止只写 CR 或由下游代写上游');
-  for (const skill of skills) {
+  for (const skill of skills.filter((s) => !NON_REVIEWABLE_SKILLS.has(s))) {
     assert.ok(texts.get(skill).includes('`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录'), `${skill} 缺少 stage-check 各阶段交付物 Critic 记录核对口径`);
     assert.ok(texts.get(skill).includes('TASKLIST 活文档除外'), `${skill} 缺少 TASKLIST 活文档豁免口径`);
     assert.ok(texts.get(skill).includes('不得复用上一轮会话上下文'), `${skill} 缺少每轮新建 Critic 子会话口径`);
@@ -270,7 +277,7 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     assert.equal(rule.severity, 'error', `${rid} 必须为 error`);
     assert.equal(rule.exitCode, 1, `${rid} exitCode 必须为 1`);
   }
-  assert.equal(rules.length, 46, 'rules.json 应登记 46 条规则');
+  assert.equal(rules.length, 53, 'rules.json 应登记 53 条规则');
   {
     const ctxRule = rules.find((r) => r.id === 'TASK-CONTEXT-INCOMPLETE');
     assert.ok(ctxRule, 'rules.json 必须登记 TASK-CONTEXT-INCOMPLETE');
@@ -598,8 +605,8 @@ test('上下文经济与项目记忆：模板补充指引、AGENTS 托管块精�
   }
 
   const agents = fs.readFileSync(path.join(KIT_ROOT, 'AGENTS.md'), 'utf8');
-  const blockMatch = agents.match(/<!--\s*SDLC-KIT:MANAGED:BEGIN version="4\.0\.0"\s*-->[\s\S]*?<!--\s*SDLC-KIT:MANAGED:END\s*-->/);
-  assert.ok(blockMatch, 'AGENTS.md 必须保留 version="4.0.0" 托管块标记');
+  const blockMatch = agents.match(/<!--\s*SDLC-KIT:MANAGED:BEGIN version="4\.1\.0"\s*-->[\s\S]*?<!--\s*SDLC-KIT:MANAGED:END\s*-->/);
+  assert.ok(blockMatch, 'AGENTS.md 必须保留 version="4.1.0" 托管块标记');
   const blockBytes = Buffer.byteLength(blockMatch[0], 'utf8');
   assert.ok(blockBytes <= 6144, `AGENTS 托管块 ${blockBytes}B 必须 ≤ 6144B（6KB）`);
   assert.ok(agents.includes('<!-- PROJECT:CUSTOM:BEGIN -->') && agents.includes('<!-- PROJECT:CUSTOM:END -->'), 'AGENTS.md 必须保留 PROJECT:CUSTOM 块');
@@ -636,8 +643,8 @@ test('旧流程源码/契约/脚本与评测资产已从仓库删除', () => {
     'scripts/check-contract-enforcement.mjs',
     'evals/run-golden-eval.mjs', 'evals/run-v21-eval.mjs', 'evals/golden', 'evals/reports', 'evals/pilot-evidence',
     'examples/0to1-demo/run-full-flow.mjs',
-    'docs/user-guide/adoption-boundaries.md', 'docs/user-guide/ci-audit-anchor.md', 'docs/user-guide/pilot-evidence-archive.md',
-    'docs/user-guide/role-playbooks', 'docs/migration',
+    'docs/user-guide/ci-audit-anchor.md',
+    'docs/user-guide/role-playbooks',
   ];
   for (const rel of removed) {
     assert.ok(!fs.existsSync(path.join(REPO_ROOT, rel)), `旧流程资产应已删除：${rel}`);

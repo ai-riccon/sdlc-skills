@@ -1,12 +1,12 @@
 ---
 name: sdlc-grilling
 description: 对用户高压追问澄清需求与设计口径，逼出可验证结论；也是需求/设计类技能强制加载的澄清前置。当需求模糊、口径不一、边界或异常不清或用户要求 grilling 时触发；不直接起草正式规格文档。
-version: "4.0.0"
+version: "4.1.0"
 ---
 
 # 对抗式需求访谈（Grilling）
 
-> pack 4.0.0 / kit 4.0.0 / 模板 v4.0；契约 `contracts/`；门禁 `node docs/00-governance/scripts/sdlc-gate.cjs`。
+> pack 4.1.0 / kit 4.1.0 / 模板 v4.0；契约 `contracts/`；门禁 `node docs/00-governance/scripts/sdlc-gate.cjs`。
 
 ## 1. 触发与不触发边界
 
@@ -29,19 +29,13 @@ version: "4.0.0"
 
 ## 3. 工作方式
 
-**上游/上下文门禁**：开始前核对「用户原始诉求/草稿/上游文档与待澄清事项（无需上游 stage-check）」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问回填，不得带未关闭问题继续/交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：澄清结论落盘 `.sdlc/grilling/` 后解锁 sdlc-to-requirements 与设计类技能（sdlc-to-tech-design/api/database/uiux）；未决项继续澄清。
+**上游/上下文门禁**：本 skill 无上游 stage-check 前置（用户原始诉求/草稿/上游文档与待澄清事项（无需上游 stage-check））；只核对模板/契约/规范齐备，开放问题由本 skill 或 `sdlc-grilling` 澄清并登记结论/状态（STAGE-OPEN-QUESTIONS）；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；完成后解锁：澄清结论落盘 `.sdlc/grilling/` 后解锁 sdlc-to-requirements 与设计类技能（sdlc-to-tech-design/api/database/uiux）；未决项继续澄清。
 
 人类触发后由本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号、引用、测试结果或证据，不明确处向用户确认回填开放问题；产出/修改后运行门禁与独立 Critic（记录真实退出码）：
 
-```bash
-GATE="node docs/00-governance/scripts/sdlc-gate.cjs"
-$GATE review pack --file <交付物路径> --json
-$GATE review submit --file <交付物路径> --report <critic-report.json>
-```
-
+- 本 skill 不执行门禁命令（访谈本身不走文档门禁）；结论写入受管文档后由对应领域技能执行门禁与独立 Critic 留证。
 - 门禁说明：访谈本身不走文档门禁；本技能无受管交付物时不执行 review，结论写入受管文档后由对应技能执行 lint 与 review pack/submit 留证。
-- Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。
-- 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。
+- 本 skill 无受管交付物：不执行 `review pack`/`review submit`；其产出的受管文档由对应领域技能执行 lint 与独立 Critic 留证。
 - 质量优先：门禁或 Critic 报错须修复；不得改门禁、契约、模板生成物、删失败测试或伪造证据。
 
 ## 4. 交付与自检

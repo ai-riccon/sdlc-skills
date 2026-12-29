@@ -1,6 +1,6 @@
 {
   "name": "@sdlc-skills/gate",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "description": "结果正确性门禁引擎（文档 lint、docpack、JUnit/trace、阶段检查与 Critic 结果校验）",
   "engines": {

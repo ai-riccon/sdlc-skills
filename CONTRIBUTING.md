@@ -63,7 +63,7 @@ node scripts/verify-supply-chain.mjs
 
 ## 5. 版本号同步位置
 
-`contracts/meta.json` 是版本单一事实源（v4.0.0 / v4.0）。以下位置必须一致：
+`contracts/meta.json` 是版本单一事实源（v4.1.0 / v4.0）。以下位置必须一致：
 
 1. `contracts/meta.json`：`packVersion`、`kitVersion`、`templateVersion`、`minNodeMajor`。
 2. `manifest.yaml`：`version`、`kitVersion`（以及 `skills:` 列表，若增删技能）。
@@ -76,7 +76,7 @@ node scripts/verify-supply-chain.mjs
 1. 在开发分支（如 `release/<version>`）提交，不直接改 `main`。
 2. 提交前确认 `git status --porcelain` 无临时文件、`node_modules/`、`tools/gate/dist/` 或未同步生成物。
 3. 提交信息说明变更范围、实际执行的命令与退出码、未验证范围；改动文件清单与实际一致。
-4. 发布 tag 命名 `pack-v<packVersion>`（如 `pack-v4.0.0`）；打 tag 与推送由有权限的维护者执行。
+4. 发布 tag 命名 `pack-v<packVersion>`（如 `pack-v4.1.0`）；打 tag 与推送由有权限的维护者执行。
 5. 新增/修改文档后确认 `docs/README.md` 文档地图已登记，链接与路径有效。
 
 ## 7. 相关文档

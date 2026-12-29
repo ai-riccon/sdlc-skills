@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "kind": "review-critic",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "dimensions": [
     {
       "id": "spec-correctness",
@@ -106,7 +106,54 @@
         "security-readability"
       ]
     },
-    "verdictRule": "存在 blockingSeverities（blocker/major）finding 时 verdict 必须为 revise；无阻断 finding 时为 pass。"
+    "verdictRule": "存在 blockingSeverities（blocker/major）finding 时 verdict 必须为 revise；无阻断 finding 时为 pass。",
+    "optional": [
+      "evidence_hash",
+      "critic_session",
+      "standards_checked",
+      "verification_runs",
+      "manual_review"
+    ],
+    "integrity": {
+      "description": "证据可信度字段（v4.1 新增）。是否强制由项目策略 .sdlc/review-policy.json 决定（默认 sessionIsolation=enforce、requireStandardsEvidence=true、requireVerificationRuns=true、requireManualReview=false）；策略要求时缺失或非法即 REVIEW-SESSION-MISSING / REVIEW-SESSION-NOT-ISOLATED / REVIEW-STANDARDS-EVIDENCE-INVALID / REVIEW-VERIFICATION-RUNS-MISSING / REVIEW-MANUAL-MISSING，提交被拒绝且不写记录。",
+      "critic_session": {
+        "required": [
+          "session_id",
+          "isolated"
+        ],
+        "rule": "session_id 必须非空且不得等于作者会话标识（review pack/submit 的 --author-session 或环境变量 SDLC_AUTHOR_SESSION）；isolated 必须为 true。"
+      },
+      "standards_checked": {
+        "itemRequired": [
+          "standard",
+          "clause",
+          "verdict",
+          "evidence"
+        ],
+        "verdictEnum": [
+          "compliant",
+          "deviation",
+          "not-applicable"
+        ],
+        "rule": "standard 必须是仓库内真实存在的规范文件相对路径；clause 必须能在该文件内命中（去空白后子串匹配）；evidence 必须非空。未实际打开核对不得填写。"
+      },
+      "verification_runs": {
+        "itemRequired": [
+          "command",
+          "exit_code",
+          "summary"
+        ],
+        "rule": "DELIVERY 审查须至少 1 条；command/summary 非空且 exit_code 必须为 0（抽样复跑未通过不得判 pass）。"
+      },
+      "manual_review": {
+        "itemRequired": [
+          "reviewer",
+          "reviewed_at",
+          "verdict"
+        ],
+        "rule": "仅当策略 requireManualReview=true 时强制；reviewed_at 须为可解析的 ISO 8601 时间，verdict 必须为 pass。"
+      }
+    }
   },
   "bundleReportSchema": {
     "schema_version": "critic-report-bundle/v1",
@@ -118,7 +165,11 @@
     ],
     "optional": [
       "targets",
-      "evidence_hashes"
+      "evidence_hashes",
+      "critic_session",
+      "standards_checked",
+      "verification_runs",
+      "manual_review"
     ],
     "bundleHashPattern": "^(sha256:)?[0-9a-f]{64}$",
     "targetHashPattern": "^(sha256:)?[0-9a-f]{64}$",
@@ -165,6 +216,7 @@
   "notReportingBoundaries": [
     "只报告正确性问题（可验证的规格/实现/测试/证据/安全缺陷与不一致）；不报告纯风格偏好、命名口味、格式化建议、无证据推测或脱离文档与 diff 依据的重构意见。",
     "每条 finding 必须给出可核对证据（文件:行/章节/命令输出）与可执行修复建议；不得虚构命令输出、测试结果或规范条款依据。",
+    "不得虚构会话隔离、规范条款核对或抽样复跑记录：critic_session / standards_checked / verification_runs / manual_review 只填写本轮实际发生的事实，缺失就留空并如实说明，由门禁按项目策略判定。",
     "minor 仅用于不影响正确性的小问题；存在 blocker/major 必须判 revise，不得以“整体尚可”给出 pass。",
     "批量审查 findings 必须归属单个合法 target；跨文档一致性问题归入被审查目标之一并在 evidence 指明两侧位置。",
     "Critic 只读审查，不得修改被审查文档、证据或代码文件。"
@@ -179,14 +231,16 @@
     "复检使用 review pack --recheck 给出的上一轮阻断 findings：逐条核对每个原 finding 是否已关闭并给出证据，同时检查修复改动区与受影响关联项无回归；原阻断未全部关闭不得 pass。",
     "每个交付物每个审查周期默认 1 轮全量审查 + 至多 1 次阻断复检；复检确认原阻断全关但发现修复引入的新阻断可再级联复检 1 次（单周期 Critic 调用≤3 次）；预算用尽仍阻断须停止并如实报告剩余 findings，不得给出 pass，由人决定追加一轮或走 CR/重做。",
     "批量审查使用 review pack --files <doc1,doc2,...> 获取 bundle_hash 与 targets[]，按 critic-report-bundle/v1 输出每条带合法 target 归属的 findings，并用 review submit --files <...> --report <bundle-report.json> 提交；结果按目标写入 .sdlc/reviews/<hash16>.json。",
-    "DELIVERY 审查必须绑定 delivery_evidence 与 evidence_hash：review pack 自动附带交付证据哈希，review submit 校验 report.evidence_hash 与当前证据一致；审查后代码/JUnit/计划变化须重新 pack 并审查；G5 由机器校验证据绑定、write_scope/doc_scope 与计划一致性。"
+    "DELIVERY 审查必须绑定 delivery_evidence 与 evidence_hash：review pack 自动附带交付证据哈希，review submit 校验 report.evidence_hash 与当前证据一致；审查后代码/JUnit/计划变化须重新 pack 并审查；G5 由机器校验证据绑定、write_scope/doc_scope 与计划一致性。",
+    "证据可信度字段（critic_session / standards_checked / verification_runs / manual_review）按 review pack 输出的证据策略填写；策略强制时缺失或非法会被 review submit 拒绝（REVIEW-SESSION-MISSING / REVIEW-SESSION-NOT-ISOLATED / REVIEW-STANDARDS-EVIDENCE-INVALID / REVIEW-VERIFICATION-RUNS-MISSING / REVIEW-MANUAL-MISSING），且不写入审查记录。",
+    "作者会话标识由 review pack/submit 的 --author-session <id>（或环境变量 SDLC_AUTHOR_SESSION）提供；Critic 子会话标识必须与之不同。"
   ],
   "reviewBudget": {
     "initialRounds": 1,
     "blockingRechecks": 1,
     "cascadeRechecks": 1,
     "maxCriticCallsPerCycle": 3,
-    "countedSubmissions": "仅通过 schema 与当前 target_hash 校验并写入 .sdlc/reviews/<hash16>.json 的有效提交；REVIEW-SCHEMA-INVALID、哈希过期、报告或目标文件缺失等拒绝提交不计数",
+    "countedSubmissions": "仅通过 schema、当前 target_hash 与证据可信度校验并写入 .sdlc/reviews/<hash16>.json 的有效提交；REVIEW-SCHEMA-INVALID、哈希过期、证据可信度校验失败（REVIEW-SESSION-* / REVIEW-STANDARDS-EVIDENCE-INVALID / REVIEW-VERIFICATION-RUNS-MISSING / REVIEW-MANUAL-MISSING）、报告或目标文件缺失等拒绝提交不计数",
     "firstRound": "机器门禁零 error 后执行；一次列全全部 blocker/major findings；无阻断直接 pass，不触发复检；minor 不触发复检",
     "recheck": "原阻断全部修复后以 review pack --recheck 取上一轮阻断 findings，由全新只读 Critic 核对原 findings 全部有证据关闭并检查修复改动区回归；原阻断未关闭直接不通过，不消耗级联例外",
     "cascadeRecheck": "仅当复检确认原阻断全关但发现修复引入的新阻断时，允许针对新阻断再复检 1 次；单周期 Critic 调用总数不超过 3 次",

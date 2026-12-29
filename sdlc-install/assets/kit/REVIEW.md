@@ -37,6 +37,17 @@
 - 严重度沿用 `contracts/review/review.json`：blocker/major 阻断，minor 不阻断；Important 对应 blocker+major，Nit 对应 minor。
 - verdict 仅在 Important=0 且阻断全部关闭时为 pass；存在阻断为 revise，无 finding 为 pass。
 
+## 证据可信度字段（v4.1）
+
+`review submit` 按项目 `.sdlc/review-policy.json`（默认强制会话隔离、规范条款与抽样复跑）校验报告证据字段，缺失或不实即拒绝且不写审查记录：
+
+- `critic_session`：`session_id` + `isolated: true`，且必须与作者会话（`--author-session` / `SDLC_AUTHOR_SESSION`）不同。
+- `standards_checked[]`：逐条列出实际核对的规范（`standard` 为仓库内真实文件、`clause` 为可在该文件内命中的条款）、`verdict`（`compliant`/`deviation`/`not-applicable`）与 `evidence`。
+- `verification_runs[]`（DELIVERY）：抽样复跑的命令、`exit_code`（必须为 0）与摘要。
+- `manual_review`（策略 `requireManualReview=true` 时）：人工复核记录。
+
+字段模板由 `review pack` 输出并要求原样带回；不得由作者代填 Critic 会话或复跑结果。
+
 ## 回流闭环
 
 每类问题反复出现时，不只修当前 PR：回填 `CLAUDE.md` 常见错误区、补充 `docs/standards/` 规范条款或 `docs/00-governance/changes/` CR、新增或修订评测用例，并在后续审查中复核。

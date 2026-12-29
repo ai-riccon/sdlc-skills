@@ -9,8 +9,229 @@ import { finding } from './finding';
 import type { Finding } from './types';
 import { atomicWriteText } from './docpack';
 import { collectDeliveryEvidence, hashCanonicalJson } from './evidence';
+import { loadReviewPolicy, policySnapshot, ReviewPolicy } from './review-policy';
 
 export const REVIEW_CONTRACT = reviewJson as any;
+
+const STANDARDS_VERDICTS = ['compliant', 'deviation', 'not-applicable'];
+
+function normalizeForMatch(s: string): string {
+  return String(s || '').replace(/\s+/g, '').toLowerCase();
+}
+
+function resolveRepoRelPath(repoRoot: string, raw: string): { abs: string; rel: string } | null {
+  const rel = toPosix(raw);
+  if (!rel || rel.startsWith('/') || /^[a-z]:/i.test(rel)) return null;
+  if (rel.split('/').some(seg => seg === '..')) return null;
+  const rootAbs = path.resolve(repoRoot);
+  const abs = path.resolve(rootAbs, rel);
+  if (abs !== rootAbs && !abs.startsWith(rootAbs + path.sep)) return null;
+  return { abs, rel };
+}
+
+export interface CriticSessionEvidence {
+  author_session: string | null;
+  critic_session: string | null;
+  isolated: boolean;
+}
+
+export interface CriticStandardEvidence {
+  standard: string;
+  clause: string;
+  verdict: string;
+  evidence: string;
+}
+
+export interface CriticVerificationRun {
+  command: string;
+  exit_code: number;
+  summary: string;
+}
+
+export interface CriticManualReview {
+  reviewer: string;
+  reviewed_at: string;
+  verdict: string;
+  note?: string;
+}
+
+export interface CriticIntegrity {
+  findings: Finding[];
+  session: CriticSessionEvidence | null;
+  standards: CriticStandardEvidence[];
+  verification_runs: CriticVerificationRun[];
+  manual_review: CriticManualReview | null;
+}
+
+/**
+ * 证据可信度校验（v4.1 新增）：把“独立 Critic 会话隔离 / 规范条款实际核对 / 抽样复跑 / 人类复核”
+ * 从报告里的声明变成可机器校验的字段。任一策略要求不满足即返回阻断 finding，submit 不写记录。
+ */
+export function validateCriticIntegrity(
+  report: any,
+  opts: { repoRoot: string; anchor: string; authorSession?: string; docType?: string | null; policy: ReviewPolicy },
+): CriticIntegrity {
+  const out: CriticIntegrity = { findings: [], session: null, standards: [], verification_runs: [], manual_review: null };
+  const policy = opts.policy;
+  const anchor = opts.anchor;
+  const authorSession = String(opts.authorSession || '').trim();
+  const rawSession = isPlainObj(report?.critic_session) ? report.critic_session : null;
+  const criticId = rawSession && typeof rawSession.session_id === 'string' ? rawSession.session_id.trim() : '';
+  const isolated = rawSession ? rawSession.isolated === true : false;
+
+  if (policy.sessionIsolation === 'enforce') {
+    if (!authorSession) {
+      out.findings.push(finding('REVIEW-SESSION-MISSING', anchor, 1,
+        '缺少作者会话标识：review pack/submit 必须传 --author-session <id>（或设置环境变量 SDLC_AUTHOR_SESSION），否则无法校验 Critic 会话隔离'));
+    }
+    if (!criticId) {
+      out.findings.push(finding('REVIEW-SESSION-MISSING', anchor, 1,
+        'Critic 报告缺少 critic_session.session_id：独立 Critic 必须在与作者会话隔离的只读子会话中产出报告并记录会话标识'));
+    } else if (!isolated) {
+      out.findings.push(finding('REVIEW-SESSION-MISSING', anchor, 1,
+        `critic_session.isolated 必须为 true（实际=${String(rawSession?.isolated)}）：Critic 会话必须与作者会话隔离`));
+    } else if (authorSession && criticId.toLowerCase() === authorSession.toLowerCase()) {
+      out.findings.push(finding('REVIEW-SESSION-NOT-ISOLATED', anchor, 1,
+        `Critic 会话与作者会话相同（${criticId}）：审查必须在独立隔离会话中完成，不得由作者会话自审`));
+    }
+    out.session = { author_session: authorSession || null, critic_session: criticId || null, isolated };
+  } else if (rawSession || authorSession) {
+    out.session = { author_session: authorSession || null, critic_session: criticId || null, isolated };
+  }
+
+  const rawStandards = Array.isArray(report?.standards_checked) ? report.standards_checked : null;
+  if (policy.requireStandardsEvidence && (!rawStandards || rawStandards.length === 0)) {
+    out.findings.push(finding('REVIEW-STANDARDS-EVIDENCE-INVALID', anchor, 1,
+      'standards_checked 缺失或为空：须逐条记录本次实际核对的规范条款（standard=仓库内规范文件路径、clause=该文件内真实存在的条款标题、verdict=compliant|deviation|not-applicable、evidence=可核对依据）'));
+  }
+  if (rawStandards) {
+    const textCache = new Map<string, string | null>();
+    rawStandards.forEach((item: any, idx: number) => {
+      if (!isPlainObj(item)) {
+        if (policy.requireStandardsEvidence) {
+          out.findings.push(finding('REVIEW-STANDARDS-EVIDENCE-INVALID', anchor, 1, `standards_checked[${idx}] 必须是对象`));
+        }
+        return;
+      }
+      const stdRaw = typeof item.standard === 'string' ? item.standard.trim() : '';
+      const clause = typeof item.clause === 'string' ? item.clause.trim() : '';
+      const verdict = typeof item.verdict === 'string' ? item.verdict.trim().toLowerCase() : '';
+      const evidence = typeof item.evidence === 'string' ? item.evidence.trim() : '';
+      const errs: string[] = [];
+      if (!stdRaw) errs.push('standard 缺失');
+      if (!clause) errs.push('clause 缺失');
+      if (!STANDARDS_VERDICTS.includes(verdict)) errs.push(`verdict 非法（${String(item.verdict)}，允许 ${STANDARDS_VERDICTS.join('/')}）`);
+      if (!evidence) errs.push('evidence 缺失或为空');
+      let rel = stdRaw;
+      if (stdRaw) {
+        const resolved = resolveRepoRelPath(opts.repoRoot, stdRaw);
+        if (!resolved) {
+          errs.push(`standard 必须是仓库内相对路径（实际=${stdRaw}）`);
+        } else {
+          rel = resolved.rel;
+          let text = textCache.get(resolved.abs);
+          if (text === undefined) {
+            try { text = fs.readFileSync(resolved.abs, 'utf8'); } catch { text = null; }
+            textCache.set(resolved.abs, text);
+          }
+          if (text === null) {
+            errs.push(`standard 指向的规范文件不存在：${rel}`);
+          } else if (clause && !normalizeForMatch(text).includes(normalizeForMatch(clause))) {
+            errs.push(`clause 在 ${rel} 中无法命中（须引用该文件内真实存在的条款标题）：${clause}`);
+          }
+        }
+      }
+      if (errs.length > 0) {
+        if (policy.requireStandardsEvidence) {
+          out.findings.push(finding('REVIEW-STANDARDS-EVIDENCE-INVALID', anchor, 1, `standards_checked[${idx}] 无效：${errs.join('；')}`));
+        }
+        return;
+      }
+      out.standards.push({ standard: rel, clause, verdict, evidence });
+    });
+  }
+
+  const rawRuns = Array.isArray(report?.verification_runs) ? report.verification_runs : null;
+  const requireRuns = policy.requireVerificationRuns && opts.docType === 'DELIVERY';
+  if (requireRuns && (!rawRuns || rawRuns.length === 0)) {
+    out.findings.push(finding('REVIEW-VERIFICATION-RUNS-MISSING', anchor, 1,
+      'verification_runs 缺失或为空：DELIVERY 审查须记录至少 1 条抽样复跑（command=实际执行的命令、exit_code=0、summary=结果摘要）'));
+  }
+  if (rawRuns) {
+    rawRuns.forEach((item: any, idx: number) => {
+      const errs: string[] = [];
+      if (!isPlainObj(item)) {
+        errs.push('必须是对象');
+      } else {
+        const command = typeof item.command === 'string' ? item.command.trim() : '';
+        const summary = typeof item.summary === 'string' ? item.summary.trim() : '';
+        const exitCode = typeof item.exit_code === 'number' && Number.isFinite(item.exit_code) ? item.exit_code : null;
+        if (!command) errs.push('command 缺失或为空');
+        if (exitCode === null) errs.push('exit_code 必须是数字');
+        else if (exitCode !== 0) errs.push(`exit_code 必须为 0（实际=${exitCode}）：抽样复跑未通过不得判 pass`);
+        if (!summary) errs.push('summary 缺失或为空');
+        if (errs.length === 0) {
+          out.verification_runs.push({ command, exit_code: exitCode as number, summary });
+          return;
+        }
+      }
+      if (requireRuns) {
+        out.findings.push(finding('REVIEW-VERIFICATION-RUNS-MISSING', anchor, 1, `verification_runs[${idx}] 无效：${errs.join('；')}`));
+      }
+    });
+  }
+
+  const rawManual = isPlainObj(report?.manual_review) ? report.manual_review : null;
+  if (policy.requireManualReview) {
+    const errs: string[] = [];
+    if (!rawManual) {
+      errs.push('manual_review 缺失');
+    } else {
+      const reviewer = typeof rawManual.reviewer === 'string' ? rawManual.reviewer.trim() : '';
+      const reviewedAt = typeof rawManual.reviewed_at === 'string' ? rawManual.reviewed_at.trim() : '';
+      const verdict = typeof rawManual.verdict === 'string' ? rawManual.verdict.trim().toLowerCase() : '';
+      if (!reviewer) errs.push('reviewer 缺失或为空');
+      if (!reviewedAt || Number.isNaN(Date.parse(reviewedAt))) errs.push('reviewed_at 缺失或不是合法时间（ISO 8601）');
+      if (verdict !== 'pass') errs.push(`verdict 必须为 pass（实际=${String(rawManual.verdict)}）`);
+      if (errs.length === 0) {
+        out.manual_review = {
+          reviewer,
+          reviewed_at: reviewedAt,
+          verdict,
+          ...(typeof rawManual.note === 'string' && rawManual.note.trim() ? { note: rawManual.note.trim() } : {}),
+        };
+      }
+    }
+    if (errs.length > 0) {
+      out.findings.push(finding('REVIEW-MANUAL-MISSING', anchor, 1, `manual_review 不满足策略要求：${errs.join('；')}`));
+    }
+  } else if (rawManual) {
+    const reviewer = typeof rawManual.reviewer === 'string' ? rawManual.reviewer.trim() : '';
+    const reviewedAt = typeof rawManual.reviewed_at === 'string' ? rawManual.reviewed_at.trim() : '';
+    const verdict = typeof rawManual.verdict === 'string' ? rawManual.verdict.trim().toLowerCase() : '';
+    if (reviewer && reviewedAt && verdict) out.manual_review = { reviewer, reviewed_at: reviewedAt, verdict };
+  }
+
+  return out;
+}
+
+/** 记录哈希链：record_hash 覆盖除自身外的整条记录；prev_record_hash 保留被覆盖前一份记录的内容哈希作为审计线索 */
+export function withRecordHash(record: Record<string, any>, prevRecordHash: string | null): Record<string, any> {
+  const copy: Record<string, any> = { ...record, prev_record_hash: prevRecordHash };
+  delete copy.record_hash;
+  return { ...copy, record_hash: hashCanonicalJson(copy) };
+}
+
+export function recomputeRecordHash(record: any): string | null {
+  if (!isPlainObj(record)) return null;
+  const copy: Record<string, any> = { ...record };
+  delete copy.record_hash;
+  try {
+    return hashCanonicalJson(copy);
+  } catch {
+    return null;
+  }
+}
 
 function toPosix(p: string): string {
   return String(p || '').replace(/\\/g, '/').replace(/^\.\//, '').trim();
@@ -100,6 +321,8 @@ export interface ReviewPackOutput {
   blocking_severities?: string[];
   report_schema?: any;
   report_template?: any;
+  author_session?: string | null;
+  review_policy?: any;
   target_content?: string;
   delivery_evidence?: any;
   evidence_hash?: string;
@@ -110,7 +333,51 @@ export interface ReviewPackOutput {
   findings: Finding[];
 }
 
-export function reportTemplateFor(targetRel: string, targetHash: string, evidenceHash?: string): any {
+function integrityTemplateFields(policy: ReviewPolicy, docType?: string | null): Record<string, any> {
+  const fields: Record<string, any> = {};
+  if (policy.sessionIsolation === 'enforce') {
+    fields.critic_session = { session_id: '<与作者会话隔离的只读子会话标识>', isolated: true };
+  }
+  if (policy.requireStandardsEvidence) {
+    fields.standards_checked = [
+      {
+        standard: 'docs/standards/<本次实际核对的规范文件>.md',
+        clause: '<该文件内真实存在的条款标题>',
+        verdict: 'compliant | deviation | not-applicable',
+        evidence: '<可核对依据：引用原文/命令输出>',
+      },
+    ];
+  }
+  if (policy.requireVerificationRuns && docType === 'DELIVERY') {
+    fields.verification_runs = [
+      { command: '<实际执行的抽样复跑命令>', exit_code: 0, summary: '<结果摘要>' },
+    ];
+  }
+  if (policy.requireManualReview) {
+    fields.manual_review = { reviewer: '<复核人标识>', reviewed_at: '<ISO 8601 时间>', verdict: 'pass', note: '<可选说明>' };
+  }
+  return fields;
+}
+
+function integrityInstructions(policy: ReviewPolicy, docType?: string | null): string[] {
+  const out: string[] = [];
+  if (policy.sessionIsolation === 'enforce') {
+    out.push('会话隔离（策略强制）：本报告必须由与作者会话隔离的只读子会话产出，并在 critic_session 中填写该子会话标识与 isolated=true；critic_session.session_id 不得等于作者会话标识（review pack/submit 的 --author-session）。');
+  }
+  if (policy.requireStandardsEvidence) {
+    out.push('规范条款证据（策略强制）：standards_checked 必须逐条记录本次实际打开并核对的规范条款；standard 须为仓库内真实存在的规范文件路径，clause 须能在该文件内命中，verdict 取 compliant|deviation|not-applicable，evidence 须给出可核对依据。未实际核对不得填写。');
+  }
+  if (policy.requireVerificationRuns && docType === 'DELIVERY') {
+    out.push('抽样复跑（策略强制）：verification_runs 必须记录本次审查中实际执行过的抽样复跑命令、退出码（必须为 0）与结果摘要；未执行不得填写。');
+  }
+  if (policy.requireManualReview) {
+    out.push('人类复核（策略强制）：manual_review 必须记录复核人标识、ISO 8601 复核时间与 verdict=pass。');
+  }
+  for (const w of policy.warnings) out.push(`策略提示：${w}`);
+  return out;
+}
+
+export function reportTemplateFor(targetRel: string, targetHash: string, evidenceHash?: string, opts?: { policy?: ReviewPolicy; docType?: string | null }): any {
   const template: any = {
     schema_version: REVIEW_CONTRACT.reportSchema.schema_version,
     target: targetRel,
@@ -128,6 +395,7 @@ export function reportTemplateFor(targetRel: string, targetHash: string, evidenc
     ]
   };
   if (evidenceHash) template.evidence_hash = evidenceHash;
+  if (opts?.policy) Object.assign(template, integrityTemplateFields(opts.policy, opts.docType));
   return template;
 }
 
@@ -197,7 +465,7 @@ function collectReviewProvenance(repoRoot: string): Record<string, any> {
   };
 }
 
-export function runReviewPack(opts: { repoRoot: string; file: string; cwd?: string; recheck?: boolean }): ReviewPackOutput {
+export function runReviewPack(opts: { repoRoot: string; file: string; cwd?: string; recheck?: boolean; authorSession?: string }): ReviewPackOutput {
   const repoRoot = path.resolve(opts.repoRoot);
   const cwd = path.resolve(opts.cwd || process.cwd());
   const loaded = loadTargetDoc(repoRoot, opts.file, cwd);
@@ -208,6 +476,8 @@ export function runReviewPack(opts: { repoRoot: string; file: string; cwd?: stri
   const targetHash = computeContentHash(doc.raw);
   const title = docTitle(doc);
   const mode: 'initial' | 'recheck' = opts.recheck ? 'recheck' : 'initial';
+  const policy = loadReviewPolicy(repoRoot);
+  const authorSession = String(opts.authorSession || '').trim();
   let deliveryEvidence: any;
   let evidenceHash: string | undefined;
   let instructions = [...(REVIEW_CONTRACT.instructions || [])];
@@ -217,6 +487,7 @@ export function runReviewPack(opts: { repoRoot: string; file: string; cwd?: stri
     evidenceHash = ev.evidence_hash;
     instructions.push('DELIVERY 审查报告必须原样包含 evidence_hash（当前交付证据哈希）；review submit 校验 report.evidence_hash 与当前交付证据一致，代码/JUnit/计划变化后须重新 pack 并审查。');
   }
+  instructions.push(...integrityInstructions(policy, doc.type));
   const base: any = {
     ok: true,
     exitCode: 0,
@@ -231,7 +502,9 @@ export function runReviewPack(opts: { repoRoot: string; file: string; cwd?: stri
     severities: REVIEW_CONTRACT.severities || [],
     blocking_severities: REVIEW_CONTRACT.blockingSeverities || [],
     report_schema: REVIEW_CONTRACT.reportSchema,
-    report_template: reportTemplateFor(doc.relPath, targetHash, evidenceHash),
+    report_template: reportTemplateFor(doc.relPath, targetHash, evidenceHash, { policy, docType: doc.type }),
+    author_session: authorSession || null,
+    review_policy: policySnapshot(policy),
     target_content: doc.raw,
   };
   if (deliveryEvidence) {
@@ -350,7 +623,7 @@ export interface ReviewSubmitOutput {
   review_findings?: any[];
 }
 
-export function runReviewSubmit(opts: { repoRoot: string; file: string; report: string; cwd?: string }): ReviewSubmitOutput {
+export function runReviewSubmit(opts: { repoRoot: string; file: string; report: string; cwd?: string; authorSession?: string }): ReviewSubmitOutput {
   const repoRoot = path.resolve(opts.repoRoot);
   const cwd = path.resolve(opts.cwd || process.cwd());
   const loaded = loadTargetDoc(repoRoot, opts.file, cwd);
@@ -385,8 +658,26 @@ export function runReviewSubmit(opts: { repoRoot: string; file: string; report: 
     return { ok: false, exitCode: 1, command: 'review submit', target: doc.relPath, target_hash: currentHash, rule_id: 'REVIEW-SCHEMA-INVALID', message, findings };
   }
 
+  const policy = loadReviewPolicy(repoRoot);
+  const integrity = validateCriticIntegrity(parsed, {
+    repoRoot,
+    anchor: doc.relPath,
+    authorSession: opts.authorSession,
+    docType: doc.type,
+    policy,
+  });
+  if (integrity.findings.length > 0) {
+    const message = `Critic 证据可信度校验未通过（未写入审查记录）：${integrity.findings.map(f => f.message).join('；')}`;
+    return {
+      ok: false, exitCode: 1, command: 'review submit',
+      target: doc.relPath, target_hash: currentHash,
+      rule_id: integrity.findings[0].rule_id, message, findings: integrity.findings,
+    };
+  }
+
   const resultAbs = reviewResultPath(repoRoot, doc.relPath);
   const resultRel = path.relative(repoRoot, resultAbs).replace(/\\/g, '/');
+  const prevRecordHash = sha256FileHex(resultAbs);
   const findingCount = Array.isArray(parsed.findings) ? parsed.findings.length : 0;
   const attempt: ReviewAttempt = {
     target_hash: currentHash,
@@ -395,7 +686,7 @@ export function runReviewSubmit(opts: { repoRoot: string; file: string; report: 
     finding_count: findingCount
   };
   const attempts = [...previousCycleAttempts(repoRoot, doc.relPath), attempt];
-  const stored: any = {
+  const storedBase: any = {
     schema_version: 'critic-result/v1',
     target: doc.relPath,
     target_hash: currentHash,
@@ -405,11 +696,17 @@ export function runReviewSubmit(opts: { repoRoot: string; file: string; report: 
     findings: parsed.findings || [],
     attempts,
     provenance: collectReviewProvenance(repoRoot),
+    review_policy: policySnapshot(policy),
+    session: integrity.session,
+    standards_checked: integrity.standards,
+    verification_runs: integrity.verification_runs,
+    manual_review: integrity.manual_review,
   };
   if (doc.type === 'DELIVERY' && currentEvidence) {
-    stored.evidence = currentEvidence;
-    stored.evidence_hash = evidenceHash;
+    storedBase.evidence = currentEvidence;
+    storedBase.evidence_hash = evidenceHash;
   }
+  const stored = withRecordHash(storedBase, prevRecordHash ? `sha256:${prevRecordHash}` : null);
   atomicWriteText(resultAbs, JSON.stringify(stored, null, 2) + '\n');
   if (checked.blocking.length > 0) {
     const sample = checked.blocking.slice(0, 5).map((f: any) => `${f.severity}:${String(f.summary || '').slice(0, 80)}`).join('；');
@@ -455,6 +752,8 @@ export interface ReviewPackBundleOutput {
   blocking_severities?: string[];
   report_schema?: any;
   report_template?: any;
+  author_session?: string | null;
+  review_policy?: any;
   instructions?: string[];
   rule_id?: string;
   message: string;
@@ -489,7 +788,7 @@ function buildBundleTarget(repoRoot: string, doc: Doc): ReviewBundleTarget {
   return target;
 }
 
-function bundleReportTemplateFor(bundleHash: string, targets: ReviewBundleTarget[]): any {
+function bundleReportTemplateFor(bundleHash: string, targets: ReviewBundleTarget[], policy?: ReviewPolicy): any {
   const schema = REVIEW_CONTRACT.bundleReportSchema || {};
   const template: any = {
     schema_version: schema.schema_version || 'critic-report-bundle/v1',
@@ -513,10 +812,14 @@ function bundleReportTemplateFor(bundleHash: string, targets: ReviewBundleTarget
     if (t.evidence_hash) evidenceHashes[t.target] = t.evidence_hash;
   }
   if (Object.keys(evidenceHashes).length > 0) template.evidence_hashes = evidenceHashes;
+  if (policy) {
+    const hasDelivery = targets.some((t) => t.doc_type === 'DELIVERY');
+    Object.assign(template, integrityTemplateFields(policy, hasDelivery ? 'DELIVERY' : null));
+  }
   return template;
 }
 
-export function runReviewPackBundle(opts: { repoRoot: string; files: string[]; cwd?: string }): ReviewPackBundleOutput {
+export function runReviewPackBundle(opts: { repoRoot: string; files: string[]; cwd?: string; authorSession?: string }): ReviewPackBundleOutput {
   const repoRoot = path.resolve(opts.repoRoot);
   const cwd = path.resolve(opts.cwd || process.cwd());
   if (!Array.isArray(opts.files) || opts.files.length === 0) {
@@ -530,8 +833,15 @@ export function runReviewPackBundle(opts: { repoRoot: string; files: string[]; c
   const docs = loaded.docs!;
   const targets = docs.map((doc) => buildBundleTarget(repoRoot, doc));
   const bundleHash = computeBundleHash(targets);
+  const policy = loadReviewPolicy(repoRoot);
+  const authorSession = String(opts.authorSession || '').trim();
+  const hasDelivery = docs.some((d) => d.type === 'DELIVERY');
   const bundleInstruction = '批量审查（critic-report-bundle/v1）：逐个目标按相同维度审查；每条 finding 必须带 target（必须是 targets 中的目标路径）；verdict 与全部 findings 自洽（存在 blocker/major 则 revise）；使用 review submit --files <...> --report <bundle-report.json> 校验并提交，结果按目标写入 .sdlc/reviews/<hash16>.json。';
-  const instructions = [...(REVIEW_CONTRACT.instructions || []), bundleInstruction];
+  const instructions = [
+    ...(REVIEW_CONTRACT.instructions || []),
+    bundleInstruction,
+    ...integrityInstructions(policy, hasDelivery ? 'DELIVERY' : null),
+  ];
   return {
     ok: true,
     exitCode: 0,
@@ -544,7 +854,9 @@ export function runReviewPackBundle(opts: { repoRoot: string; files: string[]; c
     severities: REVIEW_CONTRACT.severities || [],
     blocking_severities: REVIEW_CONTRACT.blockingSeverities || [],
     report_schema: REVIEW_CONTRACT.bundleReportSchema || null,
-    report_template: bundleReportTemplateFor(bundleHash, targets),
+    report_template: bundleReportTemplateFor(bundleHash, targets, policy),
+    author_session: authorSession || null,
+    review_policy: policySnapshot(policy),
     instructions,
     message: `已生成批量独立 Critic 审查材料：${targets.length} 个目标（bundle_hash=${bundleHash}）`,
     findings: []
@@ -679,7 +991,7 @@ export interface ReviewSubmitBundleOutput {
   review_findings?: any[];
 }
 
-export function runReviewSubmitBundle(opts: { repoRoot: string; files: string[]; report: string; cwd?: string }): ReviewSubmitBundleOutput {
+export function runReviewSubmitBundle(opts: { repoRoot: string; files: string[]; report: string; cwd?: string; authorSession?: string }): ReviewSubmitBundleOutput {
   const repoRoot = path.resolve(opts.repoRoot);
   const cwd = path.resolve(opts.cwd || process.cwd());
   if (!Array.isArray(opts.files) || opts.files.length === 0) {
@@ -713,7 +1025,25 @@ export function runReviewSubmitBundle(opts: { repoRoot: string; files: string[];
     return { ok: false, exitCode: 1, command: 'review submit', bundle_hash: bundleHash, rule_id: 'REVIEW-SCHEMA-INVALID', message, findings };
   }
 
+  const policy = loadReviewPolicy(repoRoot);
+  const hasDelivery = docs.some((d) => d.type === 'DELIVERY');
+  const integrity = validateCriticIntegrity(parsed, {
+    repoRoot,
+    anchor: docs[0].relPath,
+    authorSession: opts.authorSession,
+    docType: hasDelivery ? 'DELIVERY' : null,
+    policy,
+  });
+  if (integrity.findings.length > 0) {
+    const message = `Critic 证据可信度校验未通过（未写入审查记录）：${integrity.findings.map(f => f.message).join('；')}`;
+    return {
+      ok: false, exitCode: 1, command: 'review submit', mode: 'bundle', bundle_hash: bundleHash,
+      rule_id: integrity.findings[0].rule_id, message, findings: integrity.findings,
+    };
+  }
+
   const provenance = collectReviewProvenance(repoRoot);
+  const policySnap = policySnapshot(policy);
   const results: any[] = [];
   const resultPaths: Record<string, string> = {};
   let totalBlocking = 0;
@@ -732,7 +1062,7 @@ export function runReviewSubmitBundle(opts: { repoRoot: string; files: string[];
       finding_count: tFindings.length
     };
     const attempts = [...previousCycleAttempts(repoRoot, doc.relPath), attempt];
-    const stored: any = {
+    const storedBase: any = {
       schema_version: 'critic-result/v1',
       target: doc.relPath,
       target_hash: target.target_hash,
@@ -745,13 +1075,20 @@ export function runReviewSubmitBundle(opts: { repoRoot: string; files: string[];
       bundle_hash: bundleHash,
       bundle_size: docs.length,
       bundle_targets: docs.map((d) => d.relPath),
+      review_policy: policySnap,
+      session: integrity.session,
+      standards_checked: integrity.standards,
+      verification_runs: integrity.verification_runs,
+      manual_review: integrity.manual_review,
     };
     if (doc.type === 'DELIVERY') {
-      stored.evidence = target.delivery_evidence;
-      stored.evidence_hash = target.evidence_hash;
+      storedBase.evidence = target.delivery_evidence;
+      storedBase.evidence_hash = target.evidence_hash;
     }
     const resultAbs = reviewResultPath(repoRoot, doc.relPath);
     const resultRel = path.relative(repoRoot, resultAbs).replace(/\\/g, '/');
+    const prevRecordHash = sha256FileHex(resultAbs);
+    const stored = withRecordHash(storedBase, prevRecordHash ? `sha256:${prevRecordHash}` : null);
     atomicWriteText(resultAbs, JSON.stringify(stored, null, 2) + '\n');
     resultPaths[doc.relPath] = resultRel;
     totalBlocking += tBlocking.length;
@@ -820,6 +1157,41 @@ export function inspectStoredReview(repoRoot: string, doc: Doc): StoredReviewChe
   if (stripHashPrefix(data.target_hash) !== stripHashPrefix(currentHash)) {
     const msg = `Critic 审查结果已过期：记录哈希=${data.target_hash}，当前文档哈希=${currentHash}；须重新 review pack 并审查`;
     return { exists: true, pathRel, ok: false, findings: [finding('REVIEW-RESULT-STALE', doc.relPath, 1, msg)], message: msg };
+  }
+  const policy = loadReviewPolicy(repoRoot);
+  const integrityFindings: Finding[] = [];
+  const session = isPlainObj(data.session) ? data.session : null;
+  if (policy.sessionIsolation === 'enforce') {
+    const criticId = session && typeof session.critic_session === 'string' ? session.critic_session.trim() : '';
+    if (!criticId || session?.isolated !== true) {
+      integrityFindings.push(finding('REVIEW-SESSION-MISSING', doc.relPath, 1,
+        `审查记录缺少会话隔离证据（${pathRel}）：session.critic_session 缺失或 isolated 不为 true；须用当前门禁重新 review pack/submit 生成记录`));
+    }
+  }
+  if (policy.requireStandardsEvidence && (!Array.isArray(data.standards_checked) || data.standards_checked.length === 0)) {
+    integrityFindings.push(finding('REVIEW-STANDARDS-EVIDENCE-INVALID', doc.relPath, 1,
+      `审查记录缺少规范条款核对证据（${pathRel}）：standards_checked 为空`));
+  }
+  if (policy.requireVerificationRuns && doc.type === 'DELIVERY' && (!Array.isArray(data.verification_runs) || data.verification_runs.length === 0)) {
+    integrityFindings.push(finding('REVIEW-VERIFICATION-RUNS-MISSING', doc.relPath, 1,
+      `DELIVERY 审查记录缺少抽样复跑证据（${pathRel}）：verification_runs 为空`));
+  }
+  if (policy.requireManualReview && !isPlainObj(data.manual_review)) {
+    integrityFindings.push(finding('REVIEW-MANUAL-MISSING', doc.relPath, 1,
+      `审查记录缺少人类复核记录（${pathRel}）：manual_review 缺失`));
+  }
+  if (typeof data.record_hash === 'string' && data.record_hash) {
+    const recomputed = recomputeRecordHash(data);
+    if (!recomputed || recomputed !== data.record_hash) {
+      integrityFindings.push(finding('REVIEW-RECORD-TAMPERED', doc.relPath, 1,
+        `审查记录哈希校验失败（${pathRel}）：record_hash 与记录内容不一致，记录可能被手工改写；须重新 review pack/submit`));
+    }
+  }
+  if (integrityFindings.length > 0) {
+    return {
+      exists: true, pathRel, ok: false, findings: integrityFindings,
+      message: `Critic 审查记录证据可信度校验未通过（${pathRel}）：${integrityFindings.map(f => f.message).join('；')}`,
+    };
   }
   if (data.blocking_count > 0) {
     const msg = `Critic 审查结果包含 ${data.blocking_count} 个阻断 finding（${pathRel}）；必须修复后重新审查`;

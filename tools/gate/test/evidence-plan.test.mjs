@@ -5,8 +5,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import {
-  DEFAULT_TASK, JUNIT_PASS_XML, cleanupTemp, cloneProject, createCleanProject, findingsOf,
-  makeCriticReport, mutateDoc, packReview, readText, removeFile, replaceOnce, runGate, runRepoCli,
+  AUTHOR_SESSION_ID, DEFAULT_TASK, JUNIT_PASS_XML, cleanupTemp, cloneProject, createCleanProject, findingsOf,
+  integrityFields, makeCriticReport, mutateDoc, packReview, readText, removeFile, replaceOnce, runGate, runRepoCli,
   submitReport, writeJunit, writeText,
 } from './helpers/sandbox.mjs';
 
@@ -62,7 +62,7 @@ function initGitBaseline(root) {
 function bundleSubmit(root, files, report, name = 'bundle-report.json') {
   const reportRel = `.sdlc/evidence/${name}`;
   writeText(root, reportRel, JSON.stringify(report, null, 2) + '\n');
-  return runGate(root, ['review', 'submit', '--files', files.join(','), '--report', path.join(root, reportRel)]);
+  return runGate(root, ['review', 'submit', '--files', files.join(','), '--report', path.join(root, reportRel), '--author-session', AUTHOR_SESSION_ID]);
 }
 
 // ---------------------------------------------------------------- evidence binding
@@ -95,8 +95,8 @@ test('G5 正例：DELIVERY pack 附带 delivery_evidence/evidence_hash，记录�
   assert.equal(stored.evidence_hash, j.evidence_hash);
   assert.deepEqual(stored.evidence, j.delivery_evidence);
   assert.ok(stored.provenance && typeof stored.provenance === 'object');
-  assert.equal(stored.provenance.pack_version, '4.0.0');
-  assert.equal(stored.provenance.kit_version, '4.0.0');
+  assert.equal(stored.provenance.pack_version, '4.1.0');
+  assert.equal(stored.provenance.kit_version, '4.1.0');
   assert.equal(stored.provenance.template_version, 'v4.0');
   assert.equal(stored.provenance.node_version, process.version);
   assert.match(stored.provenance.timestamp, /^\d{4}-\d{2}-\d{2}T/);
@@ -477,6 +477,7 @@ test('批量 review pack/submit 正例：bundle_hash/targets/模板与逐文档 
       target: p.docs.PRD, severity: 'minor', dimension: 'spec-correctness', location: '§1',
       summary: '措辞可优化', evidence: `${p.docs.PRD} §1`, suggestion: '补充验证范围说明',
     }],
+    ...integrityFields(),
   };
   const submit = bundleSubmit(p.root, files, report, 'bundle-pass.json');
   assert.equal(submit.code, 0, submit.out);
@@ -525,6 +526,7 @@ test('批量 review pack/submit：含 DELIVERY 时记录 evidence/evidence_hash�
     bundle_hash: pack.json.bundle_hash,
     verdict: 'pass',
     findings: [],
+    ...integrityFields({ docType: 'DELIVERY' }),
   };
   const submit = bundleSubmit(p.root, files, report, 'bundle-delivery-pass.json');
   assert.equal(submit.code, 0, submit.out);
@@ -535,7 +537,7 @@ test('批量 review pack/submit：含 DELIVERY 时记录 evidence/evidence_hash�
   assert.deepEqual(stored.evidence, deliveryTarget.delivery_evidence);
   assert.equal(stored.bundle_hash, submit.json.bundle_hash);
   assert.equal(stored.bundle_hash, pack.json.bundle_hash);
-  assert.ok(stored.provenance && stored.provenance.pack_version === '4.0.0');
+  assert.ok(stored.provenance && stored.provenance.pack_version === '4.1.0');
   const g5 = runGate(p.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
   assert.equal(g5.code, 0, g5.out);
 });
@@ -554,6 +556,7 @@ test('批量 review submit 阻断负例：exit 1 记录阻断并按目标写入 
       { target: p.docs.PRD, severity: 'major', dimension: 'spec-correctness', summary: '验收标准缺失', evidence: '§6 空', suggestion: '补充 AC' },
       { target: p.docs.MOD, severity: 'minor', summary: '措辞可优化', evidence: '§1', suggestion: '优化' },
     ],
+    ...integrityFields(),
   };
   const submit = bundleSubmit(p.root, files, report, 'bundle-blocking.json');
   assert.equal(submit.code, 1, submit.out);
@@ -595,6 +598,7 @@ test('批量 review submit 负例：bundle_hash/target_hash/target 归属/schema
     targets: j.targets.map((t) => ({ target: t.target, target_hash: t.target_hash })),
     verdict: 'pass',
     findings: [],
+    ...integrityFields(),
   });
   const cases = [
     { name: 'bad-bundle-hash', report: { ...baseReport(), bundle_hash: 'sha256:' + '0'.repeat(64) }, expect: /bundle_hash/ },

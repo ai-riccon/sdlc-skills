@@ -5,6 +5,7 @@ import { Doc, MatrixView, RepoContext } from '../doc-model';
 import { finding } from '../finding';
 import type { Finding } from '../types';
 import { colAny, isPlaceholderText, nonAllDashRows } from '../rule-utils';
+import { loadReviewPolicy } from '../review-policy';
 
 export interface TraceOptions {
   junit?: string;
@@ -361,6 +362,38 @@ export function parseJUnitXml(xmlRaw: string): JUnitCase[] {
   return cases;
 }
 
+export interface JUnitMeta {
+  executedAt: string | null;
+  ciRunUrl: string | null;
+  runner: string | null;
+}
+
+/**
+ * 提取 JUnit 执行元数据：testsuite(s)/@timestamp 或 <property name="sdlc.executed_at">，
+ * 以及可选的 sdlc.ci_run_url / sdlc.runner。Node 内置 junit reporter 不输出这些属性，
+ * 因此仅在项目策略 junitMetadata=required 时强制要求（默认 advisory 不阻断）。
+ */
+export function extractJunitMeta(xmlRaw: string): JUnitMeta {
+  const meta: JUnitMeta = { executedAt: null, ciRunUrl: null, runner: null };
+  const scan = scanXmlDocument(xmlRaw);
+  if (!scan.ok) return meta;
+  for (const tok of scan.tokens) {
+    if (tok.kind === 'close') continue;
+    if (tok.localName === 'testsuite' || tok.localName === 'testsuites') {
+      const ts = String(tok.attrs.timestamp || '').trim();
+      if (ts && !meta.executedAt) meta.executedAt = ts;
+    } else if (tok.localName === 'property') {
+      const name = String(tok.attrs.name || '').trim();
+      const value = String(tok.attrs.value || '').trim();
+      if (!value) continue;
+      if (name === 'sdlc.executed_at' && !meta.executedAt) meta.executedAt = value;
+      else if (name === 'sdlc.ci_run_url' && !meta.ciRunUrl) meta.ciRunUrl = value;
+      else if (name === 'sdlc.runner' && !meta.runner) meta.runner = value;
+    }
+  }
+  return meta;
+}
+
 export function validateJunitEvidenceXml(xmlRaw: string): { ok: boolean; reason?: string; cases: JUnitCase[]; badTags: string[] } {
   const scan = scanXmlDocument(xmlRaw);
   if (!scan.ok) return { ok: false, reason: scan.reason || 'XML 非良构', cases: [], badTags: [] };
@@ -389,6 +422,7 @@ export function validateJunitSource(ctx: RepoContext, source: string, anchor: Do
   const out: Finding[] = [];
   const cases: JUnitCase[] = [];
   const relOf = (f: string) => path.relative(ctx.repoRoot, f).replace(/\\/g, '/');
+  const policy = loadReviewPolicy(ctx.repoRoot);
   const files = resolveJunitFiles(source, ctx.repoRoot);
   if (files.length === 0) {
     out.push(finding('TRACE-COVERAGE-JUNIT', anchor, 1, `--junit 指定路径不存在或不含 XML：${source}`));
@@ -408,6 +442,22 @@ export function validateJunitSource(ctx: RepoContext, source: string, anchor: Do
     const res = validateJunitEvidenceXml(raw);
     if (!res.ok) {
       out.push(finding('TRACE-COVERAGE-JUNIT', anchor, 1, `JUnit XML 校验失败（${relOf(f)}）：${res.reason}`));
+    }
+    if (policy.junitMetadata === 'required') {
+      const meta = extractJunitMeta(raw);
+      const metaErrs: string[] = [];
+      if (!meta.executedAt) {
+        metaErrs.push('缺少执行时间（testsuite/@timestamp 或 <property name="sdlc.executed_at">）');
+      } else {
+        const t = Date.parse(meta.executedAt);
+        if (Number.isNaN(t)) metaErrs.push(`执行时间无法解析：${meta.executedAt}`);
+        else if (t > Date.now() + 5 * 60 * 1000) metaErrs.push(`执行时间晚于当前时间（未来时间戳）：${meta.executedAt}`);
+      }
+      if (!meta.ciRunUrl) metaErrs.push('缺少 CI 运行链接（<property name="sdlc.ci_run_url">）');
+      else if (!/^https?:\/\//i.test(meta.ciRunUrl)) metaErrs.push(`CI 运行链接非法（须为 http/https）：${meta.ciRunUrl}`);
+      for (const e of metaErrs) {
+        out.push(finding('EVIDENCE-JUNIT-META', anchor, 1, `JUnit 执行元数据不满足项目策略（${relOf(f)}）：${e}`));
+      }
     }
     cases.push(...parseJUnitXml(raw));
   }

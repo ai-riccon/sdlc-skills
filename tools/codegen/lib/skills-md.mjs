@@ -21,6 +21,7 @@ const SKILLS = {
     commands: [],
     gateNote: '访谈本身不走文档门禁；本技能无受管交付物时不执行 review，结论写入受管文档后由对应技能执行 lint 与 review pack/submit 留证。',
     upstream: '用户原始诉求/草稿/上游文档与待澄清事项（无需上游 stage-check）',
+    precondition: 'none',
     unlock: '澄清结论落盘 `.sdlc/grilling/` 后解锁 sdlc-to-requirements 与设计类技能（sdlc-to-tech-design/api/database/uiux）；未决项继续澄清',
   },
 
@@ -48,6 +49,7 @@ const SKILLS = {
     ],
     gateNote: '本技能不直接产出受管文档；代码与测试证据随 sdlc-implement 的 DELIVERY 走 lint 与 review pack/submit 留证。',
     upstream: '通过 `docpack verify` 的就绪 TASK、上游切片与现有测试/构建命令（G3/G4 已通过）',
+    precondition: 'clarify',
     unlock: '红/绿证据与 JUnit 归档后解锁 sdlc-implement 完成 DELIVERY（G5）与 sdlc-test-execution 的 TR（G6）',
   },
 
@@ -64,7 +66,7 @@ const SKILLS = {
       '本 skill 直接使用 node / pwsh 执行安装与升级脚本，不要求用户手动复制文件或逐步执行中间命令。',
       '技能安装：`pwsh ./install.ps1 -Target <技能目录> [-Check]`；省略 `-Check` 才写入，覆盖前由脚本按策略备份。',
       'kit 初始化/升级：`pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action init|upgrade|check -ProjectRoot <项目根>`；升级保留项目活文档与自定义区，冲突按脚本备份策略处理。',
-      '版本事实源：`contracts/meta.json`、`manifest.yaml`、`sdlc-install/assets/kit-policy.json` 与 kit 契约副本保持一致（4.0.0 / v4.0）；init/升级后运行版本、kit 一致性与 G0 阶段门禁校验。',
+      '版本事实源：`contracts/meta.json`、`manifest.yaml`、`sdlc-install/assets/kit-policy.json` 与 kit 契约副本保持一致（pack/kit 版本与模板版本以 `contracts/meta.json` 为准）；init/升级后运行版本、kit 一致性与 G0 阶段门禁校验。',
       '初始化后尚无受管文档时 `lint --repo-root .` 返回 exit 2 `GATE-ENV-NO-DOCS` 属预期，待首个受管文档后生效。',
       'init/升级完成后的必做门禁：`stage-check --phase G0` 必须真实执行并交付退出码与证据（G0 退出技能为本 skill）；升级后还须运行受影响文档的 lint 校验。',
     ],
@@ -78,6 +80,7 @@ const SKILLS = {
     ],
     gateNote: '本技能不直接产出受管文档；无受管交付物时 review 命令不适用。',
     upstream: 'sdlc-skills 技能包与目标项目根（G0 初始化前无上游交付物，需准备 constitution 配置）',
+    precondition: 'none',
     unlock: 'init/升级且 `stage-check --phase G0` 通过后解锁 G1：sdlc-grilling 与 sdlc-to-requirements',
   },
 
@@ -460,11 +463,6 @@ const SKILLS = {
   },
 };
 
-const REVIEW_COMMANDS = [
-  '{gate} review pack --file <交付物路径> --json',
-  '{gate} review submit --file <交付物路径> --report <critic-report.json>',
-];
-
 const TRACE_NOTE = '- trace：维护 `docs/00-governance/traceability-matrix.md` 17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。';
 const TRACE_NOTE_GOV = '- trace：维护追溯矩阵 17 项按阶段填「是/不适用」+证据、主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。';
 
@@ -557,7 +555,16 @@ export function renderSkillMarkdown(skillName, contracts) {
 
   // 3
   L.push('## 3. 工作方式', '');
-  L.push(`**上游/上下文门禁**：开始前核对「${m.upstream}」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问回填，不得带未关闭问题继续/交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：${m.unlock}。`);
+  const precondition = m.precondition || 'gate';
+  if (precondition === 'none') {
+    L.push(`**上游/上下文门禁**：本 skill 无上游 stage-check 前置（${m.upstream}）；只核对模板/契约/规范齐备，开放问题由本 skill 或 \`sdlc-grilling\` 澄清并登记结论/状态（STAGE-OPEN-QUESTIONS）；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；完成后解锁：${m.unlock}。`);
+  } else if (precondition === 'clarify') {
+    L.push(`**上游/上下文门禁**：开始前核对「${m.upstream}」与模板/契约/规范齐备；开放问题须经 \`sdlc-grilling\` 澄清或显式登记结论/状态（STAGE-OPEN-QUESTIONS），不得把未决项写成既定事实；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：${m.unlock}。`);
+  } else if (precondition === 'gate') {
+    L.push(`**上游/上下文门禁**：开始前核对「${m.upstream}」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：${m.unlock}。`);
+  } else {
+    throw new Error(`技能 ${skillName} 的 precondition 非法：${precondition}`);
+  }
   L.push('');
   if (m.grilling) {
     L.push('**强制澄清前置（grilling）**：先调用 skill 工具加载并真实执行 `sdlc-grilling`，向用户提问并记录答复落盘 `.sdlc/grilling/`，回填开放问题结论/状态（已关闭/已解决/已确认/不适用）后方可写文档；未答复前禁写文档，未关闭开放问题不得交付或进入下一阶段。');
@@ -565,15 +572,24 @@ export function renderSkillMarkdown(skillName, contracts) {
   }
   L.push('人类触发后由本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号、引用、测试结果或证据，不明确处向用户确认回填开放问题；产出/修改后运行门禁与独立 Critic（记录真实退出码）：');
   L.push('');
-  L.push('```bash');
-  L.push(`GATE="${gate}"`);
-  for (const c of m.commands) L.push(fill(c).replaceAll('{gate}', '$GATE'));
-  for (const c of REVIEW_COMMANDS) L.push(fill(c).replaceAll('{gate}', '$GATE'));
-  L.push('```');
-  L.push('');
+  const gateScriptRel = 'docs/00-governance/scripts/sdlc-gate.cjs';
+  if (m.commands.length) {
+    L.push('```pwsh');
+    L.push(`$GATE = "${gateScriptRel}"`);
+    for (const c of m.commands) L.push(fill(c).replaceAll('{gate}', 'node $GATE'));
+    L.push('```');
+    L.push('');
+    L.push(`- 命令块为 PowerShell 7 语法；bash 下把首行 \`$GATE\` 改为 \`GATE\` 即可（其余各行通用）。`);
+  } else {
+    L.push('- 本 skill 不执行门禁命令（访谈本身不走文档门禁）；结论写入受管文档后由对应领域技能执行门禁与独立 Critic 留证。');
+  }
   if (m.gateNote) L.push(`- 门禁说明：${m.gateNote}`);
-  L.push('- Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。');
-  L.push('- 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。');
+  if (m.owned.length) {
+    L.push('- Critic：`review pack --file <交付物> --json` 取材料（策略强制时加 `--author-session <作者会话>`），交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`（报告含 `critic_session`/`standards_checked`，DELIVERY 另加 `verification_runs`），`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。');
+    L.push('- 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。');
+  } else {
+    L.push('- 本 skill 无受管交付物：不执行 `review pack`/`review submit`；其产出的受管文档由对应领域技能执行 lint 与独立 Critic 留证。');
+  }
   if (m.owned.length) L.push('- 文档简洁：只写本层决策/契约/可验证内容，不复述上游/重复表。');
   if (m.trace === true || m.commands.some((c) => c.includes('trace'))) {
     L.push(skillName === 'sdlc-governance' ? TRACE_NOTE_GOV : TRACE_NOTE);

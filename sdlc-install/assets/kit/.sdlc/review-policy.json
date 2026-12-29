@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "sessionIsolation": "enforce",
+  "requireStandardsEvidence": true,
+  "requireVerificationRuns": true,
+  "requireManualReview": false,
+  "junitMetadata": "advisory",
+  "_note": "项目自有的 Critic 证据可信度策略（install-kit 以 seed 策略创建，升级不覆盖）。sessionIsolation=enforce 要求 review pack/submit 传 --author-session（或 SDLC_AUTHOR_SESSION）且报告 critic_session.session_id 与之不同、isolated=true；requireStandardsEvidence=true 要求 standards_checked 逐条引用仓库内真实规范文件与可命中条款；requireVerificationRuns=true 要求 DELIVERY 报告含 exit_code=0 的抽样复跑记录；requireManualReview=true 时额外要求 manual_review；junitMetadata=required 时要求 JUnit 证据带执行时间与 CI 运行链接（Node 内置 junit reporter 不输出这些属性，需自定义 reporter 或 CI 包装）。过渡期可临时改为 off/false，但 report 会如实统计缺失的证据覆盖。"
+}

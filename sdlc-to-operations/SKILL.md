@@ -1,12 +1,12 @@
 ---
 name: sdlc-to-operations
 description: 编写运行手册（RUNBOOK）、故障复盘（INCIDENT）与安全事件记录（SECURITY），保证应急步骤可执行、最小权限与凭据零泄漏。当用户要求写运维手册、故障复盘或安全事件文档时触发。
-version: "4.0.0"
+version: "4.1.0"
 ---
 
 # 运维与安全运营文档（RUNBOOK / INCIDENT / SECURITY）
 
-> pack 4.0.0 / kit 4.0.0 / 模板 v4.0；契约 `contracts/`；门禁 `node docs/00-governance/scripts/sdlc-gate.cjs`。
+> pack 4.1.0 / kit 4.1.0 / 模板 v4.0；契约 `contracts/`；门禁 `node docs/00-governance/scripts/sdlc-gate.cjs`。
 
 ## 1. 触发与不触发边界
 
@@ -34,19 +34,18 @@ version: "4.0.0"
 
 ## 3. 工作方式
 
-**上游/上下文门禁**：开始前核对「G7 RELEASE/ITER 与 G2 TD 非功能/安全设计齐备（G6/G7 校验通过）、开放问题关闭」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS；未关闭须停下向用户提问回填，不得带未关闭问题继续/交付）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：RUNBOOK/INCIDENT/SECURITY 完成并 `stage-check --phase G7` 通过，解锁上线执行与 G8 sdlc-governance 复盘/改进。
+**上游/上下文门禁**：开始前核对「G7 RELEASE/ITER 与 G2 TD 非功能/安全设计齐备（G6/G7 校验通过）、开放问题关闭」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：RUNBOOK/INCIDENT/SECURITY 完成并 `stage-check --phase G7` 通过，解锁上线执行与 G8 sdlc-governance 复盘/改进。
 
 人类触发后由本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号、引用、测试结果或证据，不明确处向用户确认回填开放问题；产出/修改后运行门禁与独立 Critic（记录真实退出码）：
 
-```bash
-GATE="node docs/00-governance/scripts/sdlc-gate.cjs"
-$GATE lint --path <RUNBOOK/INCIDENT/SECURITY 路径>
-$GATE stage-check --phase G8
-$GATE review pack --file <交付物路径> --json
-$GATE review submit --file <交付物路径> --report <critic-report.json>
+```pwsh
+$GATE = "docs/00-governance/scripts/sdlc-gate.cjs"
+node $GATE lint --path <RUNBOOK/INCIDENT/SECURITY 路径>
+node $GATE stage-check --phase G8
 ```
 
-- Critic：`review pack --file <交付物> --json` 取材料，交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`，`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。
+- 命令块为 PowerShell 7 语法；bash 下把首行 `$GATE` 改为 `GATE` 即可（其余各行通用）。
+- Critic：`review pack --file <交付物> --json` 取材料（策略强制时加 `--author-session <作者会话>`），交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`（报告含 `critic_session`/`standards_checked`，DELIVERY 另加 `verification_runs`），`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。
 - 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。
 - 文档简洁：只写本层决策/契约/可验证内容，不复述上游/重复表。
 - 质量优先：门禁或 Critic 报错须修复；不得改门禁、契约、模板生成物、删失败测试或伪造证据。

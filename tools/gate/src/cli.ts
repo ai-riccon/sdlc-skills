@@ -21,7 +21,7 @@ export const EXIT_ENV = 2;
 
 const VALUE_KEYS = new Set([
   'repo-root', 'path', 'openapi', 'junit', 'phase', 'task', 'file', 'files', 'report',
-  'filter-fr', 'filter-ac', 'filter-module'
+  'filter-fr', 'filter-ac', 'filter-module', 'author-session'
 ]);
 const BOOL_KEYS = new Set(['json', 'all', 'help', 'version', 'clear-filter', 'recheck']);
 const ALIAS_KEYS = new Map<string, string>([
@@ -35,7 +35,7 @@ const ALLOWED_BY_COMMAND: Record<string, string[]> = {
   trace: ['repo-root', 'path', 'junit'],
   docpack: ['repo-root', 'path', 'task', 'filter-fr', 'filter-ac', 'filter-module', 'clear-filter'],
   'stage-check': ['repo-root', 'phase', 'task', 'junit'],
-  review: ['repo-root', 'file', 'files', 'report', 'recheck'],
+  review: ['repo-root', 'file', 'files', 'report', 'recheck', 'author-session'],
   change: ['repo-root', 'file'],
   report: ['repo-root'],
 };
@@ -123,11 +123,14 @@ function helpText(): string {
     '                                                       追溯矩阵/结构化引用/AC-TC-JUnit 覆盖检查',
     '  stage-check --phase G0..G8 [--task <TASK编号>] [--junit <xml>]',
     '                                                       阶段交付物存在性与结果正确性检查',
-    '  review pack --file <文档> [--recheck]                输出独立 Critic 审查材料（目标/哈希/维度/内容/报告模板；--recheck 附上一轮阻断 findings）',
-    '  review pack --files <doc1,doc2,...>                  批量 Critic 审查材料（bundle_hash/targets[]/critic-report-bundle/v1 报告模板）',
-    '  review submit --file <文档> --report <critic-report.json>',
-    '  review submit --files <doc1,doc2,...> --report <bundle-report.json>',
-    '                                                       校验 Critic 结果（结构/哈希绑定/阻断 findings）并记录到 .sdlc/reviews/（含周期 attempts 历史；批量按目标写入单文档记录）',
+    '  review pack --file <文档> [--recheck] [--author-session <id>]',
+    '                                                       输出独立 Critic 审查材料（目标/哈希/维度/内容/报告模板；--recheck 附上一轮阻断 findings）',
+    '  review pack --files <doc1,doc2,...> [--author-session <id>]',
+    '                                                       批量 Critic 审查材料（bundle_hash/targets[]/critic-report-bundle/v1 报告模板）',
+    '  review submit --file <文档> --report <critic-report.json> [--author-session <id>]',
+    '  review submit --files <doc1,doc2,...> --report <bundle-report.json> [--author-session <id>]',
+    '                                                       校验 Critic 结果（结构/哈希绑定/会话隔离/规范条款证据/抽样复跑/阻断 findings）并记录到 .sdlc/reviews/（含周期 attempts 历史与记录哈希链；批量按目标写入单文档记录）',
+    '                                                       --author-session 可用环境变量 SDLC_AUTHOR_SESSION 代替（策略 sessionIsolation=enforce 时必填）',
     '  change impact --file <CR> [--json]                   自动计算 CR 变更文档与全部关联文档，列出 change-impact 待评估/遗漏清单',
     '  report [--repo-root <dir>] [--json]                  只读结果观测：聚合审查通过率/尝试轮次/finding 分布、TASK 生成区体积、DELIVERY 证据与计划覆盖、受管文档计数（不写文件、不阻断）',
     '',
@@ -174,6 +177,8 @@ function formatGateText(res: GateResult): string {
     for (const f of list.slice(0, 12)) lines.push(`    [${f.severity}] ${f.file}:${f.line} ${f.message}`);
     if (list.length > 12) lines.push(`    … 其余 ${list.length - 12} 条详见 --json`);
   }
+  const notChecked = (res.extra as any)?.notChecked as string[] | undefined;
+  if (notChecked && notChecked.length) lines.push(`未机器判定：${notChecked.join('；')}`);
   return lines.join('\n') + '\n';
 }
 
@@ -186,6 +191,10 @@ function reviewPackPrompt(res: any): string {
   lines.push(`- 标题：${res.title}`);
   lines.push(`- 内容哈希：${res.target_hash}`);
   lines.push(`- 模式：${res.mode === 'recheck' ? '复检（核对原阻断关闭与改动区回归）' : '初始审查'}`);
+  if (res.author_session) lines.push(`- 作者会话：${res.author_session}（Critic 会话必须与之隔离，critic_session.session_id 不得等于该值）`);
+  if (res.review_policy) {
+    lines.push(`- 证据策略：会话隔离=${res.review_policy.sessionIsolation}；规范条款证据=${res.review_policy.requireStandardsEvidence ? 'required' : 'off'}；抽样复跑=${res.review_policy.requireVerificationRuns ? 'required' : 'off'}；人类复核=${res.review_policy.requireManualReview ? 'required' : 'off'}`);
+  }
   lines.push('');
   lines.push('## 审查要求');
   for (const s of res.instructions || []) lines.push(`- ${s}`);
@@ -222,6 +231,10 @@ function reviewPackBundlePrompt(res: any): string {
   lines.push('');
   lines.push(`- 批量哈希：${res.bundle_hash}`);
   lines.push(`- 目标数：${(res.targets || []).length}`);
+  if (res.author_session) lines.push(`- 作者会话：${res.author_session}（Critic 会话必须与之隔离，critic_session.session_id 不得等于该值）`);
+  if (res.review_policy) {
+    lines.push(`- 证据策略：会话隔离=${res.review_policy.sessionIsolation}；规范条款证据=${res.review_policy.requireStandardsEvidence ? 'required' : 'off'}；抽样复跑=${res.review_policy.requireVerificationRuns ? 'required' : 'off'}；人类复核=${res.review_policy.requireManualReview ? 'required' : 'off'}`);
+  }
   for (const t of res.targets || []) {
     lines.push(`  - ${t.target}（${t.doc_type}）哈希=${t.target_hash} 标题=${t.title}${t.evidence_hash ? ` evidence_hash=${t.evidence_hash}` : ''}`);
   }
@@ -545,13 +558,14 @@ export function main(rawArgv?: string[]): number {
       if (action !== 'pack' && action !== 'submit') return argsError('review 需要子动作 pack|submit', jsonMode);
       const fileArg = getVal('file');
       const filesArg = getList('files');
+      const authorSession = getVal('author-session') || String(process.env.SDLC_AUTHOR_SESSION || '').trim() || undefined;
       if (fileArg && p.values.has('files')) return argsError('--file 与 --files 互斥（单文档或批量二选一）', jsonMode);
       if (!fileArg && filesArg.length === 0) return argsError(`review ${action} 需要 --file <文档> 或 --files <doc1,doc2,...>`, jsonMode);
       if (action === 'pack') {
         if (getVal('report')) return argsError('--report 仅用于 review submit', jsonMode);
         if (!fileArg) {
           if (p.bools.has('recheck')) return argsError('--recheck 仅支持单文档 review pack --file <文档>', jsonMode);
-          const res = runReviewPackBundle({ repoRoot, files: filesArg, cwd });
+          const res = runReviewPackBundle({ repoRoot, files: filesArg, cwd, authorSession });
           if (jsonMode) return emit(res, res.exitCode, '');
           if (res.ok) {
             process.stdout.write(reviewPackBundlePrompt(res));
@@ -560,7 +574,7 @@ export function main(rawArgv?: string[]): number {
           process.stderr.write(`[sdlc-gate] review pack 失败：${res.message}\n`);
           return res.exitCode;
         }
-        const res = runReviewPack({ repoRoot, file: fileArg, cwd, recheck: p.bools.has('recheck') });
+        const res = runReviewPack({ repoRoot, file: fileArg, cwd, recheck: p.bools.has('recheck'), authorSession });
         if (jsonMode) return emit(res, res.exitCode, '');
         if (res.ok) {
           process.stdout.write(reviewPackPrompt(res));
@@ -573,7 +587,7 @@ export function main(rawArgv?: string[]): number {
       const reportArg = getVal('report');
       if (!reportArg) return argsError('review submit 需要 --report <critic-report.json>', jsonMode);
       if (!fileArg) {
-        const res = runReviewSubmitBundle({ repoRoot, files: filesArg, report: reportArg, cwd });
+        const res = runReviewSubmitBundle({ repoRoot, files: filesArg, report: reportArg, cwd, authorSession });
         if (jsonMode) return emit(res, res.exitCode, '');
         const lines: string[] = [];
         lines.push(`[sdlc-gate] review submit: ok=${res.ok} exitCode=${res.exitCode} targets=${(res.results || []).length} bundle_hash=${res.bundle_hash || ''} verdict=${res.verdict || ''} blocking=${res.blocking_count ?? 0}`);
@@ -582,7 +596,7 @@ export function main(rawArgv?: string[]): number {
         for (const f of res.findings || []) lines.push(`  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`);
         return emit(res, res.exitCode, lines.join('\n') + '\n');
       }
-      const res = runReviewSubmit({ repoRoot, file: fileArg, report: reportArg, cwd });
+      const res = runReviewSubmit({ repoRoot, file: fileArg, report: reportArg, cwd, authorSession });
       const human = `[sdlc-gate] review submit: ok=${res.ok} exitCode=${res.exitCode} target=${res.target || ''} verdict=${res.verdict || ''} blocking=${res.blocking_count ?? 0}${res.attempt ? ` attempt=${res.attempt}` : ''}\n${res.message}\n` +
         (res.result_path ? `结果：${res.result_path}\n` : '') +
         (res.findings || []).map(f => `  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`).join('\n') +

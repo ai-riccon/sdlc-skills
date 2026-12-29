@@ -7,6 +7,8 @@ import { deliveryTaskCode, readTaskPlan } from './evidence';
 import { sha256Hex } from './normalize';
 import { finding } from './finding';
 import type { Finding } from './types';
+import { loadReviewPolicy } from './review-policy';
+import { recomputeRecordHash } from './review';
 
 export const REPORT_SOFT_GENERATED_BYTES = 64 * 1024;
 const REVIEW_DIR_REL = '.sdlc/reviews';
@@ -28,6 +30,33 @@ export interface ReviewRecordSummary {
   attempts: number;
   bundle_hash: string | null;
   has_evidence_hash: boolean;
+  has_session: boolean;
+  session_isolated: boolean;
+  standards_count: number;
+  verification_runs: number;
+  has_manual_review: boolean;
+  chain_ok: boolean | null;
+}
+
+/** 证据可信度完整性统计（只读观测，不新增规则、不阻断） */
+export interface ReviewsIntegrity {
+  policySource: 'default' | 'file';
+  sessionIsolation: string;
+  requireStandardsEvidence: boolean;
+  requireVerificationRuns: boolean;
+  requireManualReview: boolean;
+  junitMetadata: string;
+  policyWarnings: string[];
+  sessionEvidence: number;
+  sessionIsolated: number;
+  standardsEvidence: number;
+  citedClauses: number;
+  averageCitedClauses: number | null;
+  verificationRuns: number;
+  manualReview: number;
+  chained: number;
+  chainBroken: number;
+  unchained: number;
 }
 
 export interface ReviewsSection {
@@ -48,6 +77,7 @@ export interface ReviewsSection {
   withEvidenceHash: number;
   bundleHashRecords: number;
   uniqueBundleHashes: number;
+  integrity: ReviewsIntegrity;
   records: ReviewRecordSummary[];
 }
 
@@ -133,6 +163,7 @@ export interface ReportSummary {
     findingsBySeverity: Record<string, number>;
     withEvidenceHash: number;
     bundleHashRecords: number;
+    integrity: ReviewsIntegrity;
   };
   tasks: {
     available: boolean;
@@ -223,6 +254,57 @@ interface DerivedReview {
   has_evidence_hash: boolean;
 }
 
+interface RecordIntegrity {
+  has_session: boolean;
+  session_isolated: boolean;
+  standards_count: number;
+  verification_runs: number;
+  has_manual_review: boolean;
+  chain_ok: boolean | null;
+}
+
+function recordIntegrity(data: any): RecordIntegrity {
+  const session = isPlainObj(data.session) ? data.session : null;
+  const criticId = session && typeof session.critic_session === 'string' ? session.critic_session.trim() : '';
+  const standards = Array.isArray(data.standards_checked) ? data.standards_checked.length : 0;
+  const runs = Array.isArray(data.verification_runs) ? data.verification_runs.length : 0;
+  let chainOk: boolean | null = null;
+  if (typeof data.record_hash === 'string' && data.record_hash) {
+    const recomputed = recomputeRecordHash(data);
+    chainOk = !!recomputed && recomputed === data.record_hash;
+  }
+  return {
+    has_session: !!criticId,
+    session_isolated: !!criticId && session?.isolated === true,
+    standards_count: standards,
+    verification_runs: runs,
+    has_manual_review: isPlainObj(data.manual_review),
+    chain_ok: chainOk,
+  };
+}
+
+function emptyIntegrity(policy?: ReturnType<typeof loadReviewPolicy>): ReviewsIntegrity {
+  return {
+    policySource: policy ? policy.source : 'default',
+    sessionIsolation: policy ? policy.sessionIsolation : 'enforce',
+    requireStandardsEvidence: policy ? policy.requireStandardsEvidence : true,
+    requireVerificationRuns: policy ? policy.requireVerificationRuns : true,
+    requireManualReview: policy ? policy.requireManualReview : false,
+    junitMetadata: policy ? policy.junitMetadata : 'advisory',
+    policyWarnings: policy ? [...policy.warnings] : [],
+    sessionEvidence: 0,
+    sessionIsolated: 0,
+    standardsEvidence: 0,
+    citedClauses: 0,
+    averageCitedClauses: null,
+    verificationRuns: 0,
+    manualReview: 0,
+    chained: 0,
+    chainBroken: 0,
+    unchained: 0,
+  };
+}
+
 function bundleHashOf(data: any): string | null {
   const candidates: unknown[] = [
     data.bundle_hash,
@@ -272,7 +354,7 @@ interface ReviewScan {
   byTarget: Map<string, any>;
 }
 
-function emptyReviewsSection(error?: string): ReviewsSection {
+function emptyReviewsSection(error?: string, policy?: ReturnType<typeof loadReviewPolicy>): ReviewsSection {
   return {
     available: !error,
     ...(error ? { error } : {}),
@@ -291,6 +373,7 @@ function emptyReviewsSection(error?: string): ReviewsSection {
     withEvidenceHash: 0,
     bundleHashRecords: 0,
     uniqueBundleHashes: 0,
+    integrity: emptyIntegrity(policy),
     records: [],
   };
 }
@@ -299,18 +382,19 @@ function scanReviews(repoRoot: string): ReviewScan {
   const byFile = new Map<string, any>();
   const byTarget = new Map<string, any>();
   const dirAbs = path.join(repoRoot, '.sdlc', 'reviews');
+  const policy = loadReviewPolicy(repoRoot);
   if (!fs.existsSync(dirAbs) || !fs.statSync(dirAbs).isDirectory()) {
-    return { section: emptyReviewsSection(), byFile, byTarget };
+    return { section: emptyReviewsSection(undefined, policy), byFile, byTarget };
   }
   let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(dirAbs, { withFileTypes: true });
   } catch (e: any) {
-    return { section: emptyReviewsSection(`审查目录读取失败：${errorMessage(e)}`), byFile, byTarget };
+    return { section: emptyReviewsSection(`审查目录读取失败：${errorMessage(e)}`, policy), byFile, byTarget };
   }
   entries.sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
-  const section = emptyReviewsSection();
+  const section = emptyReviewsSection(undefined, policy);
   const dimensionCounts: Record<string, number> = {};
   const severityCounts: Record<string, number> = {};
   const bundleHashes = new Set<string>();
@@ -341,6 +425,16 @@ function scanReviews(repoRoot: string): ReviewScan {
     }
     byFile.set(entry.name, data);
     const derived = deriveReview(data);
+    const ri = recordIntegrity(data);
+    if (ri.has_session) section.integrity.sessionEvidence++;
+    if (ri.session_isolated) section.integrity.sessionIsolated++;
+    if (ri.standards_count > 0) section.integrity.standardsEvidence++;
+    section.integrity.citedClauses += ri.standards_count;
+    if (ri.verification_runs > 0) section.integrity.verificationRuns++;
+    if (ri.has_manual_review) section.integrity.manualReview++;
+    if (ri.chain_ok === true) section.integrity.chained++;
+    else if (ri.chain_ok === false) section.integrity.chainBroken++;
+    else section.integrity.unchained++;
     if (derived.target) {
       const key = derived.target.toLowerCase();
       if (!byTarget.has(key)) byTarget.set(key, data);
@@ -375,6 +469,12 @@ function scanReviews(repoRoot: string): ReviewScan {
       attempts: derived.attempts,
       bundle_hash: derived.bundle_hash,
       has_evidence_hash: derived.has_evidence_hash,
+      has_session: ri.has_session,
+      session_isolated: ri.session_isolated,
+      standards_count: ri.standards_count,
+      verification_runs: ri.verification_runs,
+      has_manual_review: ri.has_manual_review,
+      chain_ok: ri.chain_ok,
     });
   }
 
@@ -385,6 +485,9 @@ function scanReviews(repoRoot: string): ReviewScan {
   section.findingsByDimension = sortRecord(dimensionCounts);
   section.findingsBySeverity = sortRecord(severityCounts);
   section.uniqueBundleHashes = bundleHashes.size;
+  section.integrity.averageCitedClauses = section.total > 0
+    ? Number((section.integrity.citedClauses / section.total).toFixed(2))
+    : null;
   return { section, byFile, byTarget };
 }
 
@@ -623,6 +726,7 @@ function buildSummary(
       findingsBySeverity: reviews.findingsBySeverity,
       withEvidenceHash: reviews.withEvidenceHash,
       bundleHashRecords: reviews.bundleHashRecords,
+      integrity: reviews.integrity,
     },
     tasks: {
       available: tasks.available,
@@ -731,6 +835,8 @@ export function formatReportText(res: ReportResult): string {
   lines.push(`[sdlc-gate] report（只读观测）: ok=${res.ok} exitCode=${res.exitCode} duration=${res.durationMs}ms`);
   lines.push(`reviews: total=${r.total} passed=${r.passed} blocking=${r.blocking} invalid=${r.invalidCount} attempts=${r.totalAttempts} (1:${r.attemptsHistogram['1']}, 2:${r.attemptsHistogram['2']}, 3+:${r.attemptsHistogram['3+']}) passRate=${fmtRate(r.passRate)} firstPassRate=${fmtRate(r.firstPassRate)} bundleHashRecords=${r.bundleHashRecords} evidenceHashRecords=${r.withEvidenceHash}`);
   lines.push(`findings: total=${r.totalFindings} byDimension=${JSON.stringify(r.findingsByDimension)} bySeverity=${JSON.stringify(r.findingsBySeverity)}`);
+  const ig = r.integrity;
+  lines.push(`integrity: policy=${ig.policySource}(sessionIsolation=${ig.sessionIsolation}, standards=${ig.requireStandardsEvidence}, verificationRuns=${ig.requireVerificationRuns}, manualReview=${ig.requireManualReview}, junitMetadata=${ig.junitMetadata}) sessionEvidence=${ig.sessionEvidence}/${r.total} sessionIsolated=${ig.sessionIsolated} standardsEvidence=${ig.standardsEvidence} citedClauses=${ig.citedClauses} avgCitedClauses=${ig.averageCitedClauses ?? 'n/a'} verificationRuns=${ig.verificationRuns} manualReview=${ig.manualReview} chained=${ig.chained} chainBroken=${ig.chainBroken} unchained=${ig.unchained}${ig.policyWarnings.length ? ` warnings=${JSON.stringify(ig.policyWarnings)}` : ''}`);
   lines.push(`tasks: available=${t.available} count=${t.count} averageGeneratedBytes=${t.averageGeneratedBytes} maxGeneratedBytes=${t.maxGeneratedBytes} over64KB=${t.over64KB} over200KB=${t.over200KB}${t.error ? ` error=${t.error}` : ''}`);
   lines.push(`deliveries: count=${d.count} reviewedPassed=${d.reviewedPassed} withEvidenceHash=${d.withEvidenceHash} withPlan=${d.withPlan}${d.error ? ` error=${d.error}` : ''}`);
   lines.push(`documents: total=${docs.total} cr=${docs.cr} tr=${docs.tr} bug=${docs.bug} byType=${JSON.stringify(docs.byType)}${docs.error ? ` error=${docs.error}` : ''}`);

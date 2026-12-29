@@ -17,7 +17,8 @@ function isLivingManagedDoc(doc: Doc): boolean {
 
 /**
  * BASELINE-IMMUTABLE：已提交的受管基线文档不得原地改写。
- * 无 Git 仓库或无法定位基线时静默跳过（结果正确性检查仍由其他规则承担）。
+ * 无 Git 仓库或无法定位基线时本规则不产出 finding，但降级原因必须由调用方（lint/trace/stage-check）
+ * 显式写入 notChecked 与 extra.baseline，禁止静默跳过（见 git-baseline.ts 的 reason/degraded）。
  */
 export function runBaselineImmutableRule(ctx: RepoContext): Finding[] {
   const out: Finding[] = [];

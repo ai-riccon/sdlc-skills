@@ -57,7 +57,7 @@ try {
   const storedDeliveryReview = JSON.parse(fs.readFileSync(path.join(root, review.json.result_path), 'utf8'));
   check(storedDeliveryReview.evidence_hash === pack.json.evidence_hash
     && storedDeliveryReview.evidence && storedDeliveryReview.evidence.mode === 'declared'
-    && storedDeliveryReview.provenance && storedDeliveryReview.provenance.pack_version === '4.0.0',
+    && storedDeliveryReview.provenance && storedDeliveryReview.provenance.pack_version === '4.1.0',
     'DELIVERY 审查记录保存 evidence/evidence_hash/provenance');
 
   for (const phase of ['G0', 'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8']) {
