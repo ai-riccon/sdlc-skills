@@ -41,6 +41,7 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
 | bugfix 测试保护 | 活动计划 `mode === "bugfix"`，目标匹配 `**/test/**`、`**/tests/**`、`**/__tests__/**`、`*.test.*`、`*.spec.*` | 已存在测试文件一律拒绝；仅允许计划 `new_test_files` 中列出且当前不存在的新测试文件创建（`write` 或 `patch` Add File） |
 | Shell 危险命令 | `git push --force*` / `git push -f`、`git reset --hard`、`git clean -f*`、`rm -rf /` / `rm -rf /*`、`DROP DATABASE` / `DROP TABLE`、`truncate -s 0`、嵌套 `bash -c` / `pwsh -Command` 等 | 拒绝；常规 `git status/diff/add/commit`、`node docs/00-governance/scripts/sdlc-gate.cjs ...`、`npm test`、`pwsh -File ...` 允许 |
 | Shell 敏感/受保护写入 | `cat`/`type`/`Get-Content` 等访问 `.env`、`secrets`、证书密钥；重定向/拷贝/`Set-Content`/`Out-File`/Node 写 API 等改写受保护路径或既有 TASK 文档。Node 写 API 仅检查目标参数（`writeFileSync(target, ...)`、`createWriteStream(target)`、`unlinkSync(target)`/`rmSync(target)`；`copyFileSync(src, dst)`/`renameSync(src, dst)` 检查第 2 参数），读取/执行路径（如 `execFileSync(..., [sdlc-gate.cjs, ...])`）不作为写入目标 | 拒绝（简单命令启发式，非完整 shell 沙箱） |
+| Shell 目录创建例外 | `mkdir`/`md`/`New-Item -ItemType Directory`（以及 `node -e fs.mkdirSync`/`fs.mkdir`）目标为 `.sdlc/evidence` 或其子目录 | 放行（Node 内置 JUnit reporter 等需先建证据目录）；`.sdlc/evidence` 下文件写入仍拒绝（`Set-Content`/`Out-File`/重定向/`writeFileSync` 等），`rm` 删除、`New-Item -ItemType File` 以及其他受保护路径（contracts/templates/scripts/reviews 等）的目录创建/写入仍拒绝；证据文件由测试命令/门禁生成 |
 | 任意写入路径兜底 | `write`/`edit`/`patch` 目标在项目根目录之外 | 拒绝外部写入（`read` 仅在敏感时拒绝） |
 | 权限 hook 复核 | `ctx.permission.hook("evaluate")` 可用时，对 `read`/`edit`/`shell` 资源复用上述判定（`edit` 无内容，仅检查路径/写域/bugfix 规则） | 命中时置 `effect="deny"` + `message`，不覆盖配置中已有的 `deny` |
 
@@ -77,6 +78,8 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
 ## 6. Active Task 与文档 seed
 
 - 约定见 `docs/00-governance/plans/README.md`（kit 安装后）：计划 `.sdlc/plans/<TASK>.json`（task-plan/v1）由 `sdlc-implement` 在实现前与人类确认；`sdlc-implement` 开始任务时写 `.sdlc/active-task.json`（`{ "task": "TASK-...", "plan": ".sdlc/plans/TASK-....json" }`，`plan` 可省略），完成/失败后清理。
+- 单工作区单 active-task：guard 写域检查与 G5 证据均锚定当前工作区的 `.sdlc/active-task.json` 与当前 git diff；**同一工作区不得同时运行多个并行 TASK**。并行任务须按 `task-order` 串行执行（每任务验收提交后再开始下一个），或为每个并行 TASK 创建独立 git worktree + 新会话（各自独立 active-task/plan/写域/JUnit）；合并后由协调者统一更新共享 `task-list.md`。禁止在单一工作区同时写共享 `task-list.md`/`active-task.json` 或交叉写入其他任务的证据文件。
+- 计划声明的 JUnit 证据：每个 TASK 在计划 `verification[].evidence` 声明自己的 XML 路径（如 `.sdlc/evidence/TASK-AUTH-02-01-junit.xml`）；运行 Node 内置 JUnit reporter 前先创建 `.sdlc/evidence` 目录（PowerShell `New-Item -ItemType Directory -Force .sdlc/evidence` / shell `mkdir -p .sdlc/evidence` / 测试脚本 `fs.mkdirSync`）。G5 仅绑定计划声明的 XML，无 XML 声明时才回退扫描 `.sdlc/evidence/*.xml`；计划声明的 XML 缺失会被 G5 阻断。
 - 任务/维护 seed：`docs/00-governance/seed/`（intent、scan-triage、外部工单 source of truth 链接约定）；CI seed：`.github/workflows/sdlc-gate.yml` 与仓库内 `adapters/ci/gitlab-sdlc-gate.example.yml`。
 
 ## 7. 实测验证
@@ -87,7 +90,7 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
 node --test tools/gate/test/opencode-guard.test.mjs
 ```
 
-测试覆盖：模拟 V2 `tool.hook("execute.before")` / `shell.hook("create.before")` / `permission.hook("evaluate")` 正负例、V1 `server()` 兜底、受保护路径/敏感文件/TASK 生成区/active-task 越界/bugfix 新老测试/危险与常规 shell（含写 API 目标参数解析：允许 `execFileSync` 读取门禁脚本 + 写 `.sdlc/review-packs`，拒绝直接写受保护路径）/策略扩展开关、`.opencode/opencode.json` 可 `JSON.parse` 及规则匹配、插件零外部 import、`install-kit.ps1 -Action init` 带入 seed 且保留已有 `opencode.json`、`upgrade` 恢复被篡改插件且保留权限/策略本地内容。
+测试覆盖：模拟 V2 `tool.hook("execute.before")` / `shell.hook("create.before")` / `permission.hook("evaluate")` 正负例、V1 `server()` 兜底、受保护路径/敏感文件/TASK 生成区/active-task 越界/bugfix 新老测试/危险与常规 shell（含写 API 目标参数解析：允许 `execFileSync` 读取门禁脚本 + 写 `.sdlc/review-packs`，拒绝直接写受保护路径；允许创建 `.sdlc/evidence` 目录，拒绝写入/删除该目录文件与其他受保护路径目录创建）/策略扩展开关、`.opencode/opencode.json` 可 `JSON.parse` 及规则匹配、插件零外部 import、`install-kit.ps1 -Action init` 带入 seed 且保留已有 `opencode.json`、`upgrade` 恢复被篡改插件且保留权限/策略本地内容。
 
 在业务项目（已 `install-kit.ps1 -Action init`）：
 

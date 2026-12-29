@@ -158,6 +158,22 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
   ]) {
     assert.ok(implRaw.includes(needle), `sdlc-implement 缺少 plan-first/guard/证据绑定口径：${needle}`);
   }
+  for (const skill of ['sdlc-implement', 'sdlc-test-driven-development', 'sdlc-test-execution', 'sdlc-to-testing']) {
+    const raw = texts.get(skill);
+    for (const needle of ['.sdlc/evidence', '.sdlc/evidence/<TASK>-junit.xml', 'verification[].evidence']) {
+      assert.ok(raw.includes(needle), `${skill} 缺少按任务独立 JUnit 证据口径：${needle}`);
+    }
+    assert.ok(raw.includes('确保 `.sdlc/evidence` 目录存在'), `${skill} 缺少确保 .sdlc/evidence 目录存在口径`);
+  }
+  for (const skill of ['sdlc-to-tasks', 'sdlc-implement']) {
+    const raw = texts.get(skill);
+    for (const needle of [
+      '.sdlc/active-task.json', '单工作区单例', 'git worktree', '独立 active-task/plan/JUnit',
+      '禁止同工作区并发修改共享 task-list', '不要求同目录并发',
+    ]) {
+      assert.ok(raw.includes(needle), `${skill} 缺少并行/单工作区约束：${needle}`);
+    }
+  }
   for (const needle of ['小修复快车道', '失败复现测试', 'diff 评审', '精简链路', 'BASELINE-IMMUTABLE']) {
     assert.ok(texts.get('sdlc-change-request').includes(needle), `sdlc-change-request 缺少小修复快车道口径：${needle}`);
   }
@@ -548,6 +564,8 @@ test('上下文经济与项目记忆：模板补充指引、AGENTS 托管块精�
     '## 4. 开发任务清单', 'docs/00-governance/plans/README.md', '.sdlc/plans/',
     'docs/00-governance/plans/task-plan-template.json', '.sdlc/active-task.json', '人类确认',
     '文件清单', '风险与回滚', '验证命令及期望结果', 'DELIVERY §3',
+    'verification[].evidence', '.sdlc/evidence/TASK-AUTH-02-01-junit.xml',
+    '运行 JUnit 前创建 `.sdlc/evidence` 目录',
   ]) {
     assert.ok(taskTpl.includes(needle), `TASK 模板 §4 缺少 plan-first 指引：${needle}`);
   }
@@ -555,6 +573,8 @@ test('上下文经济与项目记忆：模板补充指引、AGENTS 托管块精�
   for (const needle of [
     '## 3. 偏差与处理', '## 5. 验证记录', '适用编码/安全规范强制条款', '计划外文件',
     'JUnit XML', '代码证据哈希', 'REVIEW.md', 'review pack/submit',
+    '每 TASK 使用独立 JUnit 文件', 'verification[].evidence',
+    '.sdlc/evidence/TASK-AUTH-02-01-junit.xml', '运行前创建 `.sdlc/evidence` 目录',
   ]) {
     assert.ok(deliveryTpl.includes(needle), `DELIVERY 模板缺少证据/偏差指引：${needle}`);
   }

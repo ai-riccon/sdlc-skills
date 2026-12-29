@@ -682,6 +682,55 @@ test('shell protected-write API 目标解析：不误伤 execFileSync 读取门�
   );
 });
 
+test('shell 目录创建：允许创建 .sdlc/evidence 及其子目录，拒绝写入文件/删除/其他受保护路径目录创建', async () => {
+  const root = makeProject({ withTask: false, withPlan: false });
+  const hooks = await setupV2(root);
+  const guard = createGuard(root);
+
+  const allowed = [
+    'New-Item -ItemType Directory -Force .sdlc/evidence',
+    'New-Item -ItemType Directory -Force -Path .sdlc/evidence',
+    'New-Item -ItemType Directory -Force .sdlc/evidence/nested',
+    'mkdir -p .sdlc/evidence',
+    'mkdir -p .sdlc/evidence/nested',
+    'md .sdlc/evidence',
+    `node -e "require('fs').mkdirSync('.sdlc/evidence',{recursive:true})"`,
+    `node -e "fs.mkdirSync('.sdlc/evidence/nested',{recursive:true})"`,
+    `node -e "const fs=require('fs');fs.mkdirSync('.sdlc/evidence')"`,
+  ];
+  for (const command of allowed) {
+    const result = guard.checkShell(command, root);
+    assert.equal(result.allowed, true, `应允许目录创建命令：${command} -> ${result.reason || ''}`);
+    await callShell(hooks, command, root);
+  }
+
+  const denied = [
+    ['New-Item -ItemType File .sdlc/evidence/x', /GUARD-SHELL-PROTECTED/],
+    ['New-Item .sdlc/evidence/x', /GUARD-SHELL-PROTECTED/],
+    ["Set-Content .sdlc/evidence/x 'bad'", /GUARD-SHELL-PROTECTED/],
+    ["Out-File -FilePath .sdlc/evidence/x -Value 'bad'", /GUARD-SHELL-PROTECTED/],
+    ['echo bad > .sdlc/evidence/x', /GUARD-SHELL-PROTECTED/],
+    ['mkdir contracts', /GUARD-SHELL-PROTECTED/],
+    ['mkdir -p docs/00-governance/templates', /GUARD-SHELL-PROTECTED/],
+    ['New-Item -ItemType Directory -Force contracts', /GUARD-SHELL-PROTECTED/],
+    ['New-Item -ItemType Directory -Force .sdlc/reviews', /GUARD-SHELL-PROTECTED/],
+    [`node -e "require('fs').mkdirSync('contracts',{recursive:true})"`, /GUARD-SHELL-PROTECTED/],
+    [`node -e "require('fs').writeFileSync('.sdlc/evidence/junit.xml','bad')"`, /GUARD-SHELL-PROTECTED/],
+    ['rm -rf .sdlc/evidence', /GUARD-SHELL-PROTECTED/],
+    ['Remove-Item -Recurse -Force .sdlc/evidence', /GUARD-SHELL-PROTECTED/],
+  ];
+  for (const [command, pattern] of denied) {
+    const result = guard.checkShell(command, root);
+    assert.equal(result.allowed, false, `应拒绝命令：${command}`);
+    assert.match(result.reason, pattern, command);
+    assert.match(result.reason, /修复方法：/, command);
+  }
+  await expectDeny(
+    () => callShell(hooks, 'New-Item -ItemType File .sdlc/evidence/x', root),
+    /GUARD-SHELL-PROTECTED/,
+  );
+});
+
 // ---------------------------------------------------------------------------
 // Permission hook + V1 fallback
 // ---------------------------------------------------------------------------

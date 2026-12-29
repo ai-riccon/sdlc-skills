@@ -25,7 +25,8 @@ version: "4.0.0"
 
 **测试执行硬约束**：
 - 只记录真实执行结果；无真实 JUnit XML 与退出码不得写通过；缺陷与遗留风险如实保留。
-- `trace --junit <XML>` 核验 AC 绑定、passed 且无 failure/error；失败用例关联缺陷或明确环境/数据原因。
+- 证据文件：运行 JUnit 前确保 `.sdlc/evidence` 目录存在；每个 TASK 使用独立文件 `.sdlc/evidence/<TASK>-junit.xml` 并写入计划 `verification[].evidence`（G5 只绑定计划声明的 XML，防止多任务互相使 evidence 失效）。
+- `trace --junit <XML>` 核验 AC 绑定、passed 且无 failure/error；失败用例关联缺陷或明确环境/数据原因；G6 使用对应 TASK 的独立 JUnit 文件。
 - TR 记录被测版本、执行范围、环境、统计、缺陷与覆盖情况；准出建议与证据一致。
 - BUG 记录缺陷编号、严重级别、关联需求或用例、复现步骤、根因阶段分析、修复与回归验证；根因未确认时标记「待分析」。
 - 执行后更新与任务包同目录的 task-list.md 对应 AC 行 测试状态=测试通过/测试失败、证据与进度总览；多任务目录时聚合/更新包含对应 AC 的明细分片（总览根保持空明细表）；仅真实通过才写测试通过，否则如实标测试失败/阻塞；G6 要求全部有效 AC 开发完成/测试通过或不适用且 TASKLIST-CONSISTENCY 清零。
@@ -41,8 +42,8 @@ version: "4.0.0"
 
 ```bash
 GATE="node docs/00-governance/scripts/sdlc-gate.cjs"
-$GATE lint --path <TR 或 BUG 路径> --junit .sdlc/evidence/junit.xml
-$GATE trace --junit .sdlc/evidence/junit.xml
+$GATE lint --path <TR 或 BUG 路径> --junit .sdlc/evidence/<TASK>-junit.xml
+$GATE trace --junit .sdlc/evidence/<TASK>-junit.xml
 $GATE stage-check --phase G6
 $GATE review pack --file <交付物路径> --json
 $GATE review submit --file <交付物路径> --report <critic-report.json>

@@ -31,7 +31,7 @@ version: "4.0.0"
 - 目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/域[服务]（小型可平铺根）；任务清单与任务包同目录（平铺根用 docs/tasks/task-list.md，域目录用同目录 task-list.md；多任务目录/上千任务用根总览+各目录明细分片）；归档镜像原路径。
 - 维护同目录 task-list.md（TASKLIST）：§2 task-order 执行顺序与并行调度（同执行顺序可并行、依赖取自 TASK blocked_by、可并行任务列同号其他任务、调度说明人类可读供开发调度 Agent，任务包链接相对同目录）、§3 进度、§4 有效 AC 行（共享 AC 列全部 TASK）、§5 任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；总览根四张明细表为空且用 task-list-index 列分片，明细分片在对应任务目录（明细，同 FEAT AC 同分片）。
 - 先核对上游开放问题全部关闭，遇未决停下直接向用户提问澄清并回填结论/状态，不得带未关闭开放问题继续。
-- 任务计划与并行：TASK §4 须写明编码前创建 `.sdlc/plans/<TASK编号>.json`（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`）并写 `.sdlc/active-task.json`、计划经人类确认；同执行顺序并行任务的 write_scope/doc_scope 须互不重叠（后续 TASKLIST-CONSISTENCY 校验）。
+- 任务计划与并行：TASK §4 须写明编码前创建 `.sdlc/plans/<TASK编号>.json`（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`）并写 `.sdlc/active-task.json`、计划经人类确认；同执行顺序并行任务的 write_scope/doc_scope 须互不重叠（后续 TASKLIST-CONSISTENCY 校验）；`.sdlc/active-task.json` 与 G5 git diff 证据为单工作区单例：同工作区多个可并行 TASK 必须串行（每个验收提交后再下一个）或各用独立 git worktree/会话与独立 active-task/plan/JUnit，禁止同工作区并发修改共享 task-list；task-order 可并行仅指依赖/写域允许，不要求同目录并发。
 - **上游缺口处理**：上游章节/接口项缺口或矛盾须先按 sdlc-change-request 发起 CR 并加载对应上游 skill 修订、过上游门禁与独立 Critic 后重新 docpack build/refresh；不得改上游迁就任务包。
 
 ## 3. 工作方式

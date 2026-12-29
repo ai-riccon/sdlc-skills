@@ -28,6 +28,8 @@ version: "4.0.0"
 - 计划先行（plan-first）：编码前按 `docs/00-governance/plans/README.md` 创建/确认 `.sdlc/plans/<TASK>.json`（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`：文件清单、步骤、风险与回滚、验证命令及期望结果），计划须人类确认；写 `.sdlc/active-task.json`（task+plan 路径），编码/交付完成或失败后清理；计划列出的文件须落在 write_scope 内，计划外文件在 DELIVERY §3 登记偏差。
 - 执行期护栏：OpenCode guard 等宿主插件保护受保护路径、`.sdlc/reviews`、`.sdlc/evidence`、TASK §3 生成区与越界写（bugfix 模式保护既有测试），不得绕过；宿主未启用时仍按同等约束自律。
 - 【强制 TDD】开始编码前必须调用 skill 工具加载 `sdlc-test-driven-development` 并真实按其执行（先写失败测试→最小实现→重构，保留红/绿证据与 JUnit），禁止只在文字中写“内联 TDD”而不加载；`sdlc-change-request` 触发的修复同样先写失败复现测试；测试绑定 AC，真实 JUnit XML 归档 `.sdlc/evidence/`。
+- 证据文件：运行 JUnit 前确保 `.sdlc/evidence` 目录存在；每个 TASK 使用独立文件 `.sdlc/evidence/<TASK>-junit.xml` 并写入计划 `verification[].evidence`（G5 只绑定计划声明的 XML，防止多任务互相使 evidence 失效）。
+- 单工作区约束：`.sdlc/active-task.json` 与 G5 git diff 证据为单工作区单例；同工作区多个可并行 TASK 必须串行（每个验收提交后再下一个）或各用独立 git worktree/会话与独立 active-task/plan/JUnit，禁止同工作区并发修改共享 task-list；task-order 可并行仅指依赖/写域允许，不要求同目录并发。
 - DELIVERY 按模板记录改动摘要、逐章自检结果（含适用编码/安全规范强制条款核对及真实命令与退出码）、偏差与处理、遗留清单、验证记录与 Agent 参与情况；§5 绑定 `.sdlc/evidence` JUnit XML、代码 diff 证据哈希与独立 Critic 记录（见 `REVIEW.md`）；不得改写门禁或模板。
 - G5 完成后更新与任务包同目录的任务清单 task-list.md（多任务目录更新包含该 TASK 的明细分片，总览根保持空明细表）：本任务覆盖 AC 行若本任务是该 AC 关联的最后一个未交付任务则标 开发状态=开发完成，否则标 开发中；同步任务索引交付说明/提交与证据、进度总览计数；不得伪造；TASKLIST-CONSISTENCY 与 stage-check --phase G5 --task <TASK编号> 必须通过。
 - 下游不改上游；上游变更经 CR 替代版本与 change-impact 登记同步下游/同级，CR-IMPACT-SYNC、BASELINE-IMMUTABLE 与 TRACE-DIRECTION 清零；不重写旧 TASK。
@@ -42,8 +44,8 @@ version: "4.0.0"
 ```bash
 GATE="node docs/00-governance/scripts/sdlc-gate.cjs"
 $GATE docpack verify --task <TASK编号>
-$GATE lint --path <DELIVERY 路径> --junit .sdlc/evidence/junit.xml
-$GATE trace --junit .sdlc/evidence/junit.xml
+$GATE lint --path <DELIVERY 路径> --junit .sdlc/evidence/<TASK>-junit.xml
+$GATE trace --junit .sdlc/evidence/<TASK>-junit.xml
 $GATE stage-check --phase G5 --task <TASK编号>
 $GATE review pack --file <交付物路径> --json
 $GATE review submit --file <交付物路径> --report <critic-report.json>

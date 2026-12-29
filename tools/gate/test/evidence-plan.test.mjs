@@ -330,6 +330,78 @@ test('Git 模式负例：未跟踪计划外文件、越界文件与受保护路�
     f.message.includes('contracts/meta.json') && /受保护路径/.test(f.message)), g5.out);
 });
 
+// ---------------------------------------------------------------- declared JUnit evidence
+
+const TASK1_JUNIT_REL = '.sdlc/evidence/TASK-AUTH-02-01-junit.xml';
+const TASK2_JUNIT_REL = '.sdlc/evidence/TASK-AUTH-02-02-junit.xml';
+
+function planWithJunit(evidenceRel) {
+  return makePlan({
+    verification: [{ command: 'mvn -q test', expected: '全部测试通过', evidence: evidenceRel }],
+  });
+}
+
+function reviewDeliveryWithJunitPlan(root, evidenceRel, name) {
+  writePlan(root, planWithJunit(evidenceRel));
+  return reviewDelivery(root, { name });
+}
+
+test('计划声明的 JUnit 绑定：仅纳入计划声明 XML，其他任务 XML 新增/改写不影响已通过证据', () => {
+  const p = cloneProject(base);
+  writePlan(p.root, planWithJunit(TASK1_JUNIT_REL));
+  writeText(p.root, TASK1_JUNIT_REL, JUNIT_PASS_XML);
+  const pack1 = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(pack1.code, 0, pack1.out);
+  const evHash1 = pack1.json.evidence_hash;
+  assert.deepEqual(pack1.json.delivery_evidence.junit_files.map((x) => x.path), [TASK1_JUNIT_REL]);
+  const submit1 = submitReport(p.root, p.docs.DELIVERY, makeCriticReport(pack1.json), 'task1-junit-review.json');
+  assert.equal(submit1.code, 0, submit1.out);
+  const stored = JSON.parse(readText(p.root, submit1.json.result_path));
+  assert.equal(stored.evidence_hash, evHash1);
+  assert.equal(runGate(p.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]).code, 0);
+
+  // 任务 2 写入独立 JUnit，同时改写目录中其他（含旧的 junit.xml）XML；任务 1 证据不应受影响
+  writeText(p.root, TASK2_JUNIT_REL, JUNIT_PASS_XML.replace('time="0.01"', 'time="0.02"'));
+  writeText(p.root, '.sdlc/evidence/junit.xml', JUNIT_PASS_XML.replace('time="0.01"', 'time="0.09"'));
+  const pack2 = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(pack2.code, 0, pack2.out);
+  assert.equal(pack2.json.evidence_hash, evHash1);
+  assert.deepEqual(pack2.json.delivery_evidence.junit_files.map((x) => x.path), [TASK1_JUNIT_REL]);
+  const g5 = runGate(p.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 0, g5.out);
+  assert.equal(findingsOf(g5, 'G5-EVIDENCE-STALE').length, 0, g5.out);
+});
+
+test('计划声明的 JUnit 变化触发 G5-EVIDENCE-STALE；计划声明 XML 缺失被阻断', () => {
+  const stale = cloneProject(base);
+  writeText(stale.root, TASK1_JUNIT_REL, JUNIT_PASS_XML);
+  assert.equal(reviewDeliveryWithJunitPlan(stale.root, TASK1_JUNIT_REL, 'task1-junit-stale.json').code, 0);
+  assert.equal(runGate(stale.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]).code, 0);
+  writeText(stale.root, TASK1_JUNIT_REL, JUNIT_PASS_XML.replace('time="0.01"', 'time="0.05"'));
+  let g5 = runGate(stale.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 1, g5.out);
+  assert.ok(findingsOf(g5, 'G5-EVIDENCE-STALE').some((f) => /evidence_hash/.test(f.message)), g5.out);
+
+  const missing = cloneProject(base);
+  const missingRel = '.sdlc/evidence/TASK-AUTH-02-01-missing-junit.xml';
+  assert.equal(reviewDeliveryWithJunitPlan(missing.root, missingRel, 'missing-declared-junit-review.json').code, 0);
+  g5 = runGate(missing.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 1, g5.out);
+  const missingFindings = [...findingsOf(g5, 'G5-EVIDENCE-STALE'), ...findingsOf(g5, 'TASK-PLAN-MISSING')];
+  assert.ok(missingFindings.some((f) => f.message.includes(missingRel) && /(缺失|不存在)/.test(f.message)), g5.out);
+});
+
+test('旧计划无 XML 声明时回退扫描 .sdlc/evidence/*.xml', () => {
+  const p = cloneProject(base);
+  writePlan(p.root, makePlan({ verification: [{ command: 'mvn -q test', expected: '全部测试通过' }] }));
+  const pack = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(pack.code, 0, pack.out);
+  assert.ok(pack.json.delivery_evidence.junit_files.some((x) => x.path === '.sdlc/evidence/junit.xml'), pack.out);
+  const submit = submitReport(p.root, p.docs.DELIVERY, makeCriticReport(pack.json), 'legacy-junit-fallback-review.json');
+  assert.equal(submit.code, 0, submit.out);
+  assert.equal(runGate(p.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]).code, 0);
+});
+
 // ---------------------------------------------------------------- bundle critic
 
 test('批量 review pack/submit 正例：bundle_hash/targets/模板与逐文档 critic-result/v1 记录', () => {

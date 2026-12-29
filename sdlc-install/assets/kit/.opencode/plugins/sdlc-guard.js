@@ -1167,7 +1167,25 @@ function resolveShellPath(rootAbs, cwd, token) {
   };
 }
 
-function classifyShellWriteToken(rootAbs, cwd, token, policy) {
+function isEvidenceDirRel(relLower) {
+  return relLower === '.sdlc/evidence' || relLower.startsWith('.sdlc/evidence/');
+}
+
+function isDirectoryCreateCommand(cmd, args) {
+  if (cmd === 'mkdir' || cmd === 'md') return true;
+  if (cmd !== 'new-item') return false;
+  for (let i = 0; i < args.length; i++) {
+    const token = String(args[i] || '').toLowerCase();
+    if (token === '-itemtype' || token === '-type') {
+      const value = String(args[i + 1] || '').toLowerCase();
+      if (value === 'directory' || value === 'dir') return true;
+    }
+    if (['-itemtype:directory', '-type:directory', '-itemtype:dir', '-type:dir'].includes(token)) return true;
+  }
+  return false;
+}
+
+function classifyShellWriteToken(rootAbs, cwd, token, policy, options = {}) {
   let rawToken = String(token || '').trim();
   if (!rawToken) return null;
   if (rawToken.startsWith('-')) {
@@ -1182,6 +1200,9 @@ function classifyShellWriteToken(rootAbs, cwd, token, policy) {
   const relLower = target.rel.toLowerCase();
   const protectedHit = isProtectedWriteTarget(relLower, policy.extraDenyPaths);
   if (protectedHit) {
+    // Only directory creation targeting .sdlc/evidence (or subdirectories) is allowed;
+    // file writes, deletions and other protected paths remain blocked.
+    if (options.directoryCreate === true && protectedHit.kind === 'protected' && isEvidenceDirRel(relLower)) return null;
     if (protectedHit.kind === 'policy') {
       return deny(
         'GUARD-SHELL-PROTECTED',
@@ -1417,7 +1438,7 @@ function checkShellWriteApiCalls(raw, cwd, rootAbs, policy) {
   // Only inspect the destination argument of explicit write/delete/rename/copy APIs.
   // Paths passed to read APIs or subprocesses (e.g. execFileSync(..., [sdlc-gate.cjs, ...]))
   // are never treated as write targets.
-  const apiRe = /\b(?:fs\s*\.\s*(?:promises\s*\.\s*)?(writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream|unlinkSync|unlink|rmSync|rmdirSync|rm|renameSync|rename|copyFileSync|copyFile|cpSync|cp|write)|(writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream|unlinkSync|unlink|rmSync|rmdirSync|renameSync|rename|copyFileSync|copyFile|cpSync|cp))\s*\(/g;
+  const apiRe = /\b(?:fs\s*\.\s*(?:promises\s*\.\s*)?(writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream|unlinkSync|unlink|rmSync|rmdirSync|mkdirSync|mkdir|rm|renameSync|rename|copyFileSync|copyFile|cpSync|cp|write)|(writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream|unlinkSync|unlink|rmSync|rmdirSync|mkdirSync|mkdir|renameSync|rename|copyFileSync|copyFile|cpSync|cp))\s*\(/g;
   const constMap = collectConstStrings(raw);
   let match;
   while ((match = apiRe.exec(raw))) {
@@ -1429,9 +1450,10 @@ function checkShellWriteApiCalls(raw, cwd, rootAbs, policy) {
     if (targetExpr === undefined) continue;
     const resolved = resolveStringExpression(targetExpr, constMap);
     const candidates = resolved.full !== null ? [resolved.full] : resolved.fragments;
+    const directoryCreate = apiName === 'mkdirSync' || apiName === 'mkdir';
     for (const candidate of candidates) {
       if (!candidate) continue;
-      const result = classifyShellWriteToken(rootAbs, cwd, candidate, policy);
+      const result = classifyShellWriteToken(rootAbs, cwd, candidate, policy, { directoryCreate });
       if (result) return result;
     }
   }
@@ -1497,10 +1519,11 @@ function checkShellProtectedWrites(raw, cwd, rootAbs, policy, segments) {
     }
 
     if (destructive.has(info.cmd)) {
+      const directoryCreate = isDirectoryCreateCommand(info.cmd, args);
       for (const token of args) {
         if (token.startsWith('-')) continue;
         if ((info.cmd === 'xcopy' || info.cmd === 'robocopy') && token.startsWith('/')) continue;
-        const result = classifyShellWriteToken(rootAbs, cwd, token, policy);
+        const result = classifyShellWriteToken(rootAbs, cwd, token, policy, { directoryCreate });
         if (result) return result;
       }
     }

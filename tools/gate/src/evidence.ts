@@ -464,14 +464,8 @@ function hashFileEntries(repoRoot: string, rels: string[]): EvidenceFileHash[] {
   return out;
 }
 
-function collectJunitFiles(repoRoot: string, plan: any): EvidenceFileHash[] {
+function declaredJunitPaths(plan: any): string[] {
   const rels = new Set<string>();
-  const dirAbs = path.join(repoRoot, '.sdlc', 'evidence');
-  if (fs.existsSync(dirAbs) && fs.statSync(dirAbs).isDirectory()) {
-    for (const e of fs.readdirSync(dirAbs, { withFileTypes: true })) {
-      if (e.isFile() && /\.xml$/i.test(e.name)) rels.add(`.sdlc/evidence/${e.name}`);
-    }
-  }
   if (isPlainObj(plan) && Array.isArray(plan.verification)) {
     for (const v of plan.verification) {
       if (!isPlainObj(v) || typeof v.evidence !== 'string') continue;
@@ -479,8 +473,28 @@ function collectJunitFiles(repoRoot: string, plan: any): EvidenceFileHash[] {
       if (rel && isSafeRelPath(rel) && /\.xml$/i.test(rel)) rels.add(rel);
     }
   }
+  return uniqueSorted(Array.from(rels));
+}
+
+function collectJunitFiles(repoRoot: string, plan: any): EvidenceFileHash[] {
+  const declared = declaredJunitPaths(plan);
+  let rels: string[];
+  if (declared.length > 0) {
+    // 计划声明了 XML 证据时仅绑定这些文件，避免并行/后续任务的其他 JUnit 使本任务证据失效
+    rels = declared;
+  } else {
+    // 存量/旧计划兼容：无 XML 声明时回退扫描 .sdlc/evidence/*.xml
+    const scanned: string[] = [];
+    const dirAbs = path.join(repoRoot, '.sdlc', 'evidence');
+    if (fs.existsSync(dirAbs) && fs.statSync(dirAbs).isDirectory()) {
+      for (const e of fs.readdirSync(dirAbs, { withFileTypes: true })) {
+        if (e.isFile() && /\.xml$/i.test(e.name)) scanned.push(`.sdlc/evidence/${e.name}`);
+      }
+    }
+    rels = uniqueSorted(scanned);
+  }
   const out: EvidenceFileHash[] = [];
-  for (const rel of uniqueSorted(Array.from(rels))) {
+  for (const rel of uniqueSorted(rels)) {
     const abs = path.join(repoRoot, rel);
     try {
       if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
@@ -588,6 +602,21 @@ export function validateG5Evidence(opts: G5ValidationOptions): G5ValidationResul
     }
   }
   checked.push(planValid ? `计划合法：${planInfo.planRel}（plan_hash=${planInfo.plan_hash}）` : `计划校验失败：${planInfo.planRel}`);
+  if (planValid && isPlainObj(planInfo.plan)) {
+    for (const rel of declaredJunitPaths(planInfo.plan)) {
+      const abs = path.join(repoRoot, rel);
+      let exists = false;
+      try {
+        exists = fs.existsSync(abs) && fs.statSync(abs).isFile();
+      } catch {
+        exists = false;
+      }
+      if (!exists) {
+        findings.push(finding('G5-EVIDENCE-STALE', rel, 1,
+          `G5 计划 ${planInfo.planRel} verification 声明的 JUnit 证据文件不存在：${rel}（须先真实运行测试生成该 XML，或修正计划声明）`));
+      }
+    }
+  }
 
   let evidence: DeliveryEvidence | undefined;
   let evidenceHash: string | undefined;

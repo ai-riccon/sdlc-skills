@@ -22,7 +22,7 @@
     {
       "command": "mvn -q test",
       "expected": "全部测试通过",
-      "evidence": ".sdlc/evidence/junit.xml"
+      "evidence": ".sdlc/evidence/TASK-AUTH-02-01-junit.xml"
     }
   ]
 }

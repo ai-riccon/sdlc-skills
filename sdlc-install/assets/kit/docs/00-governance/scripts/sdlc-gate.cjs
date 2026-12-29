@@ -30158,14 +30158,8 @@ function hashFileEntries(repoRoot, rels) {
   }
   return out;
 }
-function collectJunitFiles(repoRoot, plan) {
+function declaredJunitPaths(plan) {
   const rels = /* @__PURE__ */ new Set();
-  const dirAbs = import_node_path14.default.join(repoRoot, ".sdlc", "evidence");
-  if (import_node_fs10.default.existsSync(dirAbs) && import_node_fs10.default.statSync(dirAbs).isDirectory()) {
-    for (const e of import_node_fs10.default.readdirSync(dirAbs, { withFileTypes: true })) {
-      if (e.isFile() && /\.xml$/i.test(e.name)) rels.add(`.sdlc/evidence/${e.name}`);
-    }
-  }
   if (isPlainObj3(plan) && Array.isArray(plan.verification)) {
     for (const v of plan.verification) {
       if (!isPlainObj3(v) || typeof v.evidence !== "string") continue;
@@ -30173,8 +30167,25 @@ function collectJunitFiles(repoRoot, plan) {
       if (rel && isSafeRelPath(rel) && /\.xml$/i.test(rel)) rels.add(rel);
     }
   }
+  return uniqueSorted(Array.from(rels));
+}
+function collectJunitFiles(repoRoot, plan) {
+  const declared = declaredJunitPaths(plan);
+  let rels;
+  if (declared.length > 0) {
+    rels = declared;
+  } else {
+    const scanned = [];
+    const dirAbs = import_node_path14.default.join(repoRoot, ".sdlc", "evidence");
+    if (import_node_fs10.default.existsSync(dirAbs) && import_node_fs10.default.statSync(dirAbs).isDirectory()) {
+      for (const e of import_node_fs10.default.readdirSync(dirAbs, { withFileTypes: true })) {
+        if (e.isFile() && /\.xml$/i.test(e.name)) scanned.push(`.sdlc/evidence/${e.name}`);
+      }
+    }
+    rels = uniqueSorted(scanned);
+  }
   const out = [];
-  for (const rel of uniqueSorted(Array.from(rels))) {
+  for (const rel of uniqueSorted(rels)) {
     const abs = import_node_path14.default.join(repoRoot, rel);
     try {
       if (!import_node_fs10.default.existsSync(abs) || !import_node_fs10.default.statSync(abs).isFile()) continue;
@@ -30281,6 +30292,25 @@ function validateG5Evidence(opts) {
     }
   }
   checked.push(planValid ? `计划合法：${planInfo.planRel}（plan_hash=${planInfo.plan_hash}）` : `计划校验失败：${planInfo.planRel}`);
+  if (planValid && isPlainObj3(planInfo.plan)) {
+    for (const rel of declaredJunitPaths(planInfo.plan)) {
+      const abs = import_node_path14.default.join(repoRoot, rel);
+      let exists = false;
+      try {
+        exists = import_node_fs10.default.existsSync(abs) && import_node_fs10.default.statSync(abs).isFile();
+      } catch {
+        exists = false;
+      }
+      if (!exists) {
+        findings.push(finding(
+          "G5-EVIDENCE-STALE",
+          rel,
+          1,
+          `G5 计划 ${planInfo.planRel} verification 声明的 JUnit 证据文件不存在：${rel}（须先真实运行测试生成该 XML，或修正计划声明）`
+        ));
+      }
+    }
+  }
   let evidence;
   let evidenceHash;
   if (deliveryDoc) {

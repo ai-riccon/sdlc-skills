@@ -31,7 +31,7 @@ title: 账户模块交付说明
 ## 5. 验证记录
 
 <!-- section-spec purpose="本节用于记录 DELIVERY 中「验证记录」的事实与结论。" required="本节事实/结论、依据与引用（文档编号+章节）、可核对证据或未验证说明" good="DELIVERY 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 DELIVERY-示例 对应章节）。" bad="只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。" -->
-列出测试/构建/门禁命令、退出码、证据路径与证据等级（实测/静态核验/未验证）；绑定真实 JUnit XML、代码证据哈希与独立 Critic 审查记录（见 REVIEW.md 与 review pack/submit 记录）。
+列出测试/构建/门禁命令、退出码、证据路径与证据等级（实测/静态核验/未验证）；绑定真实 JUnit XML、代码证据哈希与独立 Critic 审查记录（见 REVIEW.md 与 review pack/submit 记录）；每 TASK 使用独立 JUnit 文件（如 `.sdlc/evidence/TASK-AUTH-02-01-junit.xml`，运行前创建 `.sdlc/evidence` 目录）且须在计划 `verification[].evidence` 声明。
 
 ## 6. Agent 参与情况
 

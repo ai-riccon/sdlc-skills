@@ -27,6 +27,7 @@ version: "4.0.0"
 - 测试名或注解绑定 AC（如 `@Tag("AC-AUTH-01-01")`）；断言真实验证行为而非只测 mock；不得删除失败测试或改期望迎合实现。
 - 只在任务 write_scope 允许路径内改动；超范围先更新任务包或提交变更申请；不得改门禁脚本或模板。
 - 测试断言禁止模糊词（“正常”、“正确”、“符合预期”、“无异常”、“运行良好”、“友好提示”），预期写具体状态值、结果码或字段变化；仅以真实执行结果与 JUnit XML 作为证据。
+- 证据文件：运行 JUnit 前确保 `.sdlc/evidence` 目录存在；每个 TASK 使用独立文件 `.sdlc/evidence/<TASK>-junit.xml` 并写入计划 `verification[].evidence`（G5 只绑定计划声明的 XML，防止多任务互相使 evidence 失效）。
 
 ## 3. 工作方式
 
@@ -37,7 +38,7 @@ version: "4.0.0"
 ```bash
 GATE="node docs/00-governance/scripts/sdlc-gate.cjs"
 $GATE docpack verify --task <TASK编号>
-$GATE trace --junit .sdlc/evidence/junit.xml
+$GATE trace --junit .sdlc/evidence/<TASK>-junit.xml
 $GATE review pack --file <交付物路径> --json
 $GATE review submit --file <交付物路径> --report <critic-report.json>
 ```
