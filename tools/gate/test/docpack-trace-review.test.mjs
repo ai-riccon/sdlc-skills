@@ -12,39 +12,49 @@ after(() => { if (base) cleanupTemp(base.root); });
 
 // ---------------------------------------------------------------- docpack
 
-test('docpack build → verify 通过，生成区切片与校验值落盘', () => {
+test('docpack build → verify 通过，生成区切片与校验值落盘（focused 紧凑投影）', () => {
   const p = cloneProject(base);
   const build = runGate(p.root, ['docpack', 'build', '--task', DEFAULT_TASK]);
   assert.equal(build.code, 0, build.out);
   assert.equal(build.json.tasks[0].ok, true);
   assert.equal(build.json.tasks[0].sliceCount, 1);
+  assert.ok(build.json.tasks[0].contextCoverage, build.out);
+  assert.equal(build.json.tasks[0].contextCoverage.complete, true, build.out);
+  assert.ok(build.json.tasks[0].contextBytesBySource['MOD-AUTH'] > 0, build.out);
 
   const verify = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
   assert.equal(verify.code, 0, verify.out);
   assert.equal(verify.json.ok, true);
   assert.equal(verify.json.findings.length, 0);
+  assert.ok(verify.json.tasks[0].contextCoverage, verify.out);
+  assert.ok(verify.json.tasks[0].contextBytesBySource['MOD-AUTH'] > 0, verify.out);
 
   const raw = readText(p.root, p.docs.TASK);
   assert.match(raw, /<!-- SDLC:GENERATED:BEGIN -->/);
   assert.match(raw, /^ctx: §7$/m);
-  assert.match(raw, /<!-- ctx:begin code="MOD-AUTH" section="7" path="docs\/requirements\/auth\/auth-mod\.md"/);
+  assert.match(raw, /<!-- ctx:manifest/);
+  assert.match(raw, /doc=MOD-AUTH path=docs\/requirements\/auth\/auth-mod\.md v=v1\.0 decl=7 sections=7[, ]/);
+  assert.match(raw, /doc_hash=[0-9a-f]{16}/);
+  assert.match(raw, /<!-- ctx:MOD-AUTH -->/);
+  assert.match(raw, /\|BR-AUTH-01-01\|/);
   assert.match(raw, /<!-- ctx:end -->/);
   assert.match(raw, /\| MOD-AUTH \| 上游模块需求文档 \| docs\/requirements\/auth\/auth-mod\.md \| v1\.0 \| §7 \| [0-9a-f]{12} \|/);
+  assert.doesNotMatch(raw, /<!-- ctx:begin code="MOD-AUTH"/);
 });
 
 test('上游变更后 verify 拒绝（TASK-SLICE-SET-MATCH），refresh 后恢复通过', () => {
   const p = cloneProject(base);
-  mutateDoc(p.root, p.docs.MOD, (s) => s.replace('\n## 8. 功能需求清单', '\n补充：冻结规则新增说明。\n\n## 8. 功能需求清单'));
+  mutateDoc(p.root, p.docs.MOD, (s) => s.replace('持卡人完成实名核验且卡片当前状态为正常', '持卡人完成实名核验且卡片当前状态为正常（已更新）'));
 
   const stale = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
   assert.equal(stale.code, 1, stale.out);
   const sf = findingsOf(stale, 'TASK-SLICE-SET-MATCH');
   assert.ok(sf.length >= 1, stale.out);
-  assert.ok(sf.some((f) => /slice_sha256 已变化/.test(f.message) || /正文与上游源切片内容不一致/.test(f.message)), stale.out);
+  assert.ok(sf.some((f) => /slice_sha256 已变化/.test(f.message) || /可能被手改/.test(f.message) || /doc_hash 已变化/.test(f.message)), stale.out);
 
   const refreshed = runGate(p.root, ['docpack', 'refresh', '--task', DEFAULT_TASK]);
   assert.equal(refreshed.code, 0, refreshed.out);
-  assert.match(readText(p.root, p.docs.TASK), /补充：冻结规则新增说明/);
+  assert.match(readText(p.root, p.docs.TASK), /持卡人完成实名核验且卡片当前状态为正常（已更新）/);
 
   const ok = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
   assert.equal(ok.code, 0, ok.out);
@@ -54,7 +64,7 @@ test('上游变更后 verify 拒绝（TASK-SLICE-SET-MATCH），refresh 后恢�
 test('手改 TASK §3 生成区内容被 verify 拒绝', () => {
   const p = cloneProject(base);
   const raw = readText(p.root, p.docs.TASK);
-  const b = raw.indexOf('<!-- ctx:begin');
+  const b = raw.indexOf('<!-- ctx:MOD-AUTH -->');
   const e = raw.indexOf('<!-- ctx:end -->', b);
   const block = raw.slice(b, e);
   assert.ok(block.includes('BR-AUTH-01-01'));
@@ -64,6 +74,7 @@ test('手改 TASK §3 生成区内容被 verify 拒绝', () => {
   assert.equal(res.code, 1, res.out);
   const findings = findingsOf(res, 'TASK-SLICE-SET-MATCH');
   assert.ok(findings.some((f) => /可能被手改/.test(f.message)), res.out);
+  assert.ok(findingsOf(res, 'TASK-CONTEXT-INCOMPLETE').length >= 1, res.out);
 });
 
 test('docpack 过滤参数持久化与校验：不一致或 clear 不匹配返回 TASK-SLICE-SET-MATCH', () => {
@@ -164,11 +175,18 @@ test('docpack 自动聚焦切片：保留任务相关页面/接口/表与通用�
   assert.doesNotMatch(raw, /P-99 其他页/, raw);
   assert.match(raw, /card_freeze_record 表结构/, raw);
   assert.doesNotMatch(raw, /unrelated_table/, raw);
-  assert.match(raw, /聚焦切片/, raw);
+  assert.match(raw, /紧凑投影/, raw);
+  assert.match(raw, /<!-- ctx:manifest/);
+  assert.equal(built.json.tasks[0].contextCoverage.complete, true, built.out);
+  assert.ok(built.json.tasks[0].contextCoverage.included.rules.includes('BR-AUTH-01-01'), built.out);
+  assert.ok(built.json.tasks[0].contextCoverage.included.endpoints.includes('API-AUTH-001-01'), built.out);
+  assert.ok(built.json.tasks[0].contextCoverage.included.tables.includes('card_freeze_record'), built.out);
+  assert.ok(built.json.tasks[0].contextCoverage.included.pages.includes('P-01'), built.out);
 
   const verify = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
   assert.equal(verify.code, 0, verify.out);
   assert.ok(verify.json.tasks[0].generatedKB > 0, verify.out);
+  assert.ok(verify.json.tasks[0].contextCoverage.complete, verify.out);
 
   // 存量 TASK 无 slice_focus 字段保持原全量切片，避免破坏既有已提交基线
   const legacy = cloneProject(p, 'sdlc-docpack-focus-legacy-');
@@ -176,7 +194,8 @@ test('docpack 自动聚焦切片：保留任务相关页面/接口/表与通用�
   const legacyBuild = runGate(legacy.root, ['docpack', 'build', '--task', DEFAULT_TASK]);
   assert.equal(legacyBuild.code, 0, legacyBuild.out);
   const legacyRaw = readText(legacy.root, taskRel);
-  assert.doesNotMatch(legacyRaw, /聚焦切片/, legacyRaw);
+  assert.doesNotMatch(legacyRaw, /紧凑投影/, legacyRaw);
+  assert.match(legacyRaw, /<!-- ctx:begin code="MOD-AUTH" section="7"/, legacyRaw);
   assert.match(legacyRaw, /API-AUTH-001-99/, legacyRaw);
   assert.ok(legacyBuild.json.tasks[0].generatedBytes > built.json.tasks[0].generatedBytes, legacyBuild.out);
   const legacyVerify = runGate(legacy.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);

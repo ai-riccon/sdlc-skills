@@ -4,7 +4,17 @@
 
 ## 未发布（v4.0.0 增强，2026-12-29）
 
-在不改变版本号 `4.0.0` / 模板 `v4.0`、不新增 22 类受管文档、不修改既有模板 H2/必填表列的前提下，补齐执行期护栏、证据绑定、行为评测与维护闭环。规则总数 41 → 45，CLI 命令 7 → 8 组（原命令与失败码语义兼容），既有 TASK 与 `slice_focus` 行为不变。
+在不改变版本号 `4.0.0` / 模板 `v4.0`、不新增 22 类受管文档、不修改既有模板 H2/必填表列的前提下，补齐执行期护栏、证据绑定、行为评测、任务上下文编译器与维护闭环。规则总数 41 → 46，CLI 命令 7 → 8 组（原命令与失败码语义兼容），无 `slice_focus` 的存量 TASK 保持全量切片兼容；`slice_focus: focused` 升级为任务范围驱动的 compact 语义投影（旧 focused 任务需 `docpack refresh`）。
+
+### 任务上下文编译器（compact focused context，根因修复）
+
+- 根因：原 `slice_focus: focused` 只裁剪 UIUX/API/DB 的行列，PRD/MOD/FEAT/TD/ADR 仍整段复制上游；试点单任务生成区约 128–135KB（UIUX 单文档 62KB、TD 44KB、DB 29KB、API 24KB）。
+- 任务范围驱动语义投影：`slice_focus: focused` 时 docpack 优先读取 TASK frontmatter `covers_ac`（AC 编号数组/逗号/区间，如 `AC-X-01-01..16`；回退同目录 task-list 关联 AC、TASK 正文（排除 §3）、所属 FEAT 全部 AC；无法确定维度保守回退全部），据 AC 推导 FR/GBR/BR/规则、任务端点/表/页面，对上游按类型只保留实现必需内容并去重去噪：PRD 仅相关 GBR 行，MOD 仅规则/NFR/权限/外部交互，FEAT 仅任务 AC/FR/规则映射，TD 仅需求追溯/文件规划/领域不变量/数据模型/接口清单/非功能安全/风险，ADR 仅选定方案与影响约束，API 仅通用信封/对象 + 相关端点，DB 仅表清单/DDL/字段/索引/参照/变更回滚，UIUX 仅页面范围/区域/字段映射/流程/校验错误映射/确认层/响应式/状态/文案/令牌/可访问性；去除变更记录/走查/容量/权限/发布/附录/注释/重复行等噪声。
+- 紧凑渲染与覆盖摘要：focused 使用紧凑区块标记并通过头部来源清单输出 doc/path/version/包含与省略章节/哈希；生成区与 docpack JSON 输出 `contextCoverage`/`contextBytesBySource`（覆盖 required/included AC/FR/rules/endpoints/tables 与按来源字节分解），verify 校验切片/覆盖/上游新鲜度。
+- 新规则 `TASK-CONTEXT-INCOMPLETE`（P0/error/exit 1，规则总数 45 → 46）：校验 focused 任务生成区覆盖任务范围全部 AC、关联 FR、相关规则（GBR/BR）、端点、表与 UIUX 页面，`covers_ac` 非法/在上游不存在亦报错。
+- 软预算 200KB → 64KB：`sizeWarning`、`report`、CLI/文档统一为 64KB，超限提示收窄任务范围/拆分任务，不得删必需上下文；`report` 体积计数与输出同步调整。
+- 模板与技能同步（不改 H2/必填表列、不新增文档类型）：TASK 模板 frontmatter 增加 `covers_ac` 示例并说明 focused §3 为任务范围语义投影（非逐字复制全文）、§4 要求核对 `covers_ac`/任务范围与缺信息按 §2 追读或 refresh；`sdlc-to-tasks` 必须填 `covers_ac`（与 task-list 一致）并清零 `TASK-CONTEXT-INCOMPLETE`/`TASK-SLICE-SET-MATCH`；`sdlc-implement` 默认只读 §3 compact 上下文、缺信息按 §2 定位追读或 refresh、不得凭记忆补写；TDD/测试设计同步 compact 上下文口径；kit `AGENTS.md` 托管块（≤6144B）与 kit README/docs README、根 README/docs/架构/CLI/quickstart/maintainers 同步。
+- 兼容与迁移：无 `slice_focus` 的存量 TASK 保持原全量切片不变；`slice_focus: focused` 旧任务须补 `covers_ac` 并 `docpack refresh` 重建紧凑上下文（`TASK-CONTEXT-INCOMPLETE` 清零）；试点两 TASK 升级后重新生成并记录体积/来源分解，目标单任务总文件 ≤~60KB（较 128–135KB 显著下降），随后以独立 Critic 复核上下文完整性并重跑 G4/G5 验证质量未降级。
 
 ### 证据绑定、plan-first 与批量 Critic
 
@@ -27,12 +37,12 @@
 ### 行为评测 harness 与只读 report
 
 - 新增 `evals/`：`evals/run-evals.mjs`（零第三方依赖）、8 个语料任务（`evals/corpus/`）、seeded-kit 夹具与 `evals/README.md`；`--self-test` 无模型自检，`--agent-cmd` 支持外部 Agent 运行、阈值/超时/报告，报告仅显式 `--out` 写入；`scripts/verify-all.mjs --full` 新增 `evals-self-test` 步骤。
-- 新增第 8 组命令 `report [--repo-root <dir>] [--json]`：只读聚合 `.sdlc/reviews/*.json` 审查数/通过率/首轮通过率/attempts 分布/finding 维度与严重度、TASK 生成区体积（>200KB 提示）、DELIVERY 证据与计划覆盖、受管文档计数（CR/TR/BUG）及可选 `.sdlc/evals/summary.json`；不写文件、不新增规则或阻断，环境错误 exit 2。
+- 新增第 8 组命令 `report [--repo-root <dir>] [--json]`：只读聚合 `.sdlc/reviews/*.json` 审查数/通过率/首轮通过率/attempts 分布/finding 维度与严重度、TASK 生成区体积（>64KB 提示）、DELIVERY 证据与计划覆盖、受管文档计数（CR/TR/BUG）及可选 `.sdlc/evals/summary.json`；不写文件、不新增规则或阻断，环境错误 exit 2。
 - `TASKLIST-CONSISTENCY` 新增同执行顺序任务 `write_scope`/`doc_scope` 重叠校验（write/write、doc/doc、交叉），并行调度须划分不重叠写域。
 
 ### 兼容、迁移与既有资产
 
-- 版本仍为 `4.0.0` / `templateVersion: v4.0`；22 类受管文档与既有模板 H2/必填表列不变；旧 TASK 与 `slice_focus`（focused/无字段全量）行为不变。
+- 版本仍为 `4.0.0` / `templateVersion: v4.0`；22 类受管文档与既有模板 H2/必填表列不变；无 `slice_focus` 的存量 TASK 保持全量切片兼容；`slice_focus: focused` 语义升级为 compact 语义投影，旧 focused 任务须补 `covers_ac` 并 `docpack refresh`（`TASK-CONTEXT-INCOMPLETE` 清零）。
 - 旧 DELIVERY 审查记录若缺少 `evidence_hash`，`stage-check --phase G5 --task` 会报 `G5-EVIDENCE-STALE`：须补齐 `.sdlc/plans/<TASK>.json` 后重新 `review pack --file <DELIVERY>` → 独立 Critic → `review submit`（存量测试/示例夹具已升级）。
 - kit 升级：replace 文件按策略更新，`AGENTS.md` 合并托管块并保留 `PROJECT:CUSTOM`，living/seed 已有内容保留本地、缺失的新 seed 文件自动补齐；已有 `.opencode/opencode.json` 不会被覆盖，采用新权限规则需人工合并。
 - 单文档 `review pack|submit --file`、`review pack --file --recheck`、既有 `reviewBudget` 与 `attempts` 周期语义保持兼容；`review --files` 为新增批量入口。旧流程评测资产仍保持删除状态，新 `evals/` 为唯一行为评测 harness。
@@ -50,7 +60,7 @@
 
 ### 修复与加固
 
-- TASK 切片聚焦与任务清单调度优化（质量与精简平衡）：新 TASK 模板默认 frontmatter `slice_focus: focused`（存量任务无此字段保持原全量切片，避免破坏既有已提交基线），设置后 `docpack build|refresh|verify` 按任务范围（`所属特性`/`所属模块`、AC/FR、任务正文中的页面编号/接口 ID 或路径/operationId/接口项、表名与模块表清单）自动聚焦裁剪 UIUX/API/DB 中与任务无关的页面、接口、数据结构和表（保留通用规则、任务关联内容与跨模块约束，不再把整份上游大节全量复制到每个任务包）；生成区明确标注聚焦切片，输出 `generatedBytes`/`generatedKB`/`totalBytes`/`totalKB`/`sizeWarning`（生成区 >200KB 提示收窄需读章节或拆分任务）；补充集成测试覆盖 UIUX/API/DB 聚焦裁剪与相关上下文保留。
+- TASK 切片聚焦与任务清单调度优化（质量与精简平衡）：新 TASK 模板默认 frontmatter `slice_focus: focused`（存量任务无此字段保持原全量切片，避免破坏既有已提交基线），设置后 `docpack build|refresh|verify` 按任务范围（`所属特性`/`所属模块`、AC/FR、任务正文中的页面编号/接口 ID 或路径/operationId/接口项、表名与模块表清单）自动聚焦裁剪 UIUX/API/DB 中与任务无关的页面、接口、数据结构和表（保留通用规则、任务关联内容与跨模块约束，不再把整份上游大节全量复制到每个任务包）；生成区明确标注聚焦切片，输出 `generatedBytes`/`generatedKB`/`totalBytes`/`totalKB`/`sizeWarning`（生成区超过软预算时提示收窄需读章节或拆分任务；软预算当前为 64KB）；补充集成测试覆盖 UIUX/API/DB 聚焦裁剪与相关上下文保留。
 - 任务清单与任务包同目录并可调度 Agent：TASKLIST 模板重构为 7 节（新增 `2. 任务执行顺序与并行调度` 含 `task-order` 表：`执行顺序|任务包|依赖任务|可并行任务|调度说明`，同执行顺序可并行、依赖取自 TASK frontmatter `blocked_by`、任务包列支持相对同目录文件链接、调度说明供开发人员调度 Agent），原进度/AC 清单/任务索引顺延为 §3/§4/§5；`TASKLIST-CONSISTENCY` 新增同目录校验（明细清单须与任务包同目录，跨目录报错；多任务目录根总览 + 各目录明细分片）、task-order 覆盖/幽灵/重复/依赖与 blocked_by 一致性/可并行集合/执行顺序连续与依赖先后/调度说明非占位校验；总览根要求 `task-order`/`task-progress`/`task-checklist`/`task-index` 四张明细表为空并将 `task-list-index` 放在 §3；同步 `contracts/docs/types.json`、`section-specs.json`、templates/SKILL、kit `AGENTS.md`/`README.md`/`docs/README.md`、文档管理/需求设计规范、架构/CLI/快速上手/维护文档与测试夹具；新增同目录正负例与 task-order 负例测试。
 
 - 轻量 CR 流程与变更自动化（结果正确性优先）：新增规则 `BASELINE-IMMUTABLE`（P0/error，规则总数 41）：Git 仓库中按基线（默认 `origin/main`/`main`/`origin/master`/`master`，可用 `SDLC_BASE_REF` 覆盖）对比工作区/分支 diff，已提交受管基线文档原地修改（TASKLIST/矩阵活文档除外）阻断；基线文档删除/移走须原样归档到 `docs/.archive/YYYYMMDD/原相对路径` 且归档内容与基线一致。`CR-IMPACT-SYNC` 继续强制 CR 评估全部关联文档（引用变更文档的活动下游/同级依赖须逐项登记处置与依据），并新增 Git 基线实际 diff 校验：`处置=核对无需修改/不适用` 与目标文档实际修改冲突即报错；修复旧 CR 被后续替代版本追溯重算的问题（后续 CR 继承旧 `变更来源` 时旧 CR 历史行不再要求改写，旧 CR 保持历史快照）。新增命令 `change impact --file <CR> [--json]` 自动计算实际变更文档、全部被引用关联文档与 `change-impact` 缺失评估行，减少手工检索。CR 模板/技能同步简化：§2 必须评估全部关联文档但可用命令自动发现清单，§4 不再强制手工填写重复处置表，归档/替代/frontmatter/change-map/验证证据由门禁与独立 Critic 自动校验；补充存量缺 Critic 文档的只读补审流程（pass 仅留证、revise 走 CR 替代版本，禁止以补审为名原地改写基线）；相关 kit AGENTS/README/docs README、文档管理/协作规范、架构/CLI/快速上手/维护文档同步，`direction-impact` 测试新增基线/旧 CR/change impact 用例，`cli` 测试覆盖新命令与 fail-closed。

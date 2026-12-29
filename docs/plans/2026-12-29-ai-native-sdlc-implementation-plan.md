@@ -107,6 +107,35 @@
 7. 试点项目从 G0 到 G8 真实执行：每阶段 gate 退出码 0、Critic 记录存在、无跳过/伪造证据；记录试点日志与修复迭代。
 8. 最终 `git diff --check`、工作区状态、文档/版本一致性检查通过。
 
+## 4.1 追加：任务上下文编译器（Task Context Compiler，解决任务包体积根因）
+
+### 根因
+
+`slice_focus: focused` 仅对 UIUX/API/DB 做部分行列过滤，但对 PRD/MOD/FEAT/TD/ADR 仍按 §2 章节整段复制；同时 UIUX/API/TD 等上游文档本身以长篇说明、重复规则、变更记录、容量/权限/走查/发布方案等非实现内容膨胀（试点 UIUX 单文档 62KB、TD 44KB、DB 29KB、API 24KB），导致单任务生成区仍约 128–135KB。
+
+### 根因方案：任务范围驱动的语义投影编译器（compact focused context）
+
+- 新增独立模块 `tools/gate/src/context-compiler.ts`，`docpack` 在 `slice_focus: focused` 时调用；`slice_focus` 缺失的存量 TASK 继续走原全量切片（兼容不变）。
+- **任务范围解析**：优先读取 TASK frontmatter `covers_ac`（支持数组/逗号/区间如 `AC-X-01-01..16`）；其次解析同目录 `task-list.md` 中该 TASK 关联 AC；再次解析 TASK 正文（排除 §3）AC 区间；最后回退所属 FEAT 全部 AC。由 AC 推导 FR/GBR/BR/规则集合，由任务正文与 AC/FR 推导相关 API 端点、DB 表、UIUX 页面；无法确定时对相应维度保守回退全部（质量优先）。
+- **按文档类型投影（只保留实现必需、去重、去噪）**：
+  - PRD：仅任务相关 GBR 规则行（过滤表格行）；不复制背景/范围/术语等非实现段落。
+  - MOD：仅业务规则相关行 + 非功能业务口径 + 权限/外部交互等实现约束；不复制背景/流程/索引/变更记录。
+  - FEAT：仅任务 AC 行 + 关联 FR 行 + 特性业务规则映射行；不复制业务概述/前置/范围/开放问题/变更记录。
+  - TD：仅任务相关需求追溯行、目录/文件规划（按 write_scope 过滤行）+ 运行约束、领域不变量、数据模型约束（涉及 DB 时）、接口清单（按任务端点过滤，API 已存在时去重 §7.2 通用信封说明）、非功能/安全方案、风险登记；不复制背景/估算/发布方案/附录/变更记录；ADR 已存在时去重 ADR 引用段。
+  - ADR：仅选定方案 + 影响与约束；不复制背景/备选/否决/后续/变更记录。
+  - API：仅统一响应信封/通用对象 + 任务相关端点详情块；不复制接口总览/消息契约重复段/契约文件/变更记录。
+  - DB：仅表清单 + 保留表 DDL + 字段定义（按表过滤）+ 索引设计（按表过滤）+ 参照关系 + 变更与回滚；不复制设计前评估/容量/保留/权限/废弃/变更记录。
+  - UIUX：仅页面范围/区域顺序/字段映射/主流程与操作反馈/表单校验与错误码映射/确认层/响应式（任务涉及前端时全保留）+ 十状态标注表 + 界面文案清单 + 设计令牌 + 可访问性标注；不复制走查记录/变更记录/切图（无资源时）/重复术语。
+  - 通用去噪：去除 HTML 注释/锚点注释、Agent 生成声明/引用块、重复空行、纯“依据：”复述行；保留所有命令、字段、错误码、状态与可验证约束。
+  - **紧凑渲染**：focused 模式使用紧凑区块标记（不再每节重复 path/doc_sha256/slice_sha256 长属性），在生成区头部输出一份紧凑来源清单（doc/path/version/included sections/omitted sections/doc hash）；legacy 模式保持旧块标记格式不变。
+- **完整性门禁（质量不降级）**：
+  - 新增规则 `TASK-CONTEXT-INCOMPLETE`（P0/error/exit 1）：focused 任务生成区必须覆盖任务范围全部 AC、关联 FR、相关规则（GBR/BR）、任务涉及端点/表/UIUX 页面（至少可核对的 ID/表格/章节存在）；`covers_ac` 声明非法/在上游不存在也报错。
+  - 生成区头部或 manifest 输出覆盖摘要（required/included 的 AC/FR/rules/endpoints/tables），docpack JSON 增加 `context_bytes_by_source` / `coverage`（可选字段，兼容旧字段）；`docpack verify` 验证切片/覆盖/上游新鲜度。
+  - 软预算从 200KB 下调为 **64KB**（`sizeWarning` 提示收窄范围/拆分任务），CLI/report/docs 同步；同时输出最大来源贡献（便于定位膨胀源）。
+- **模板/技能契约**：TASK 模板 frontmatter 增加 `covers_ac` 示例/必填指引（新任务填写）；§2 说明需读范围用于追溯校验，focused §3 为语义投影（按任务范围裁剪/去重，不代表逐字复制全文）；§4 要求任务清单明确 AC 范围；`sdlc-to-tasks` 必须填 `covers_ac` 并运行 docpack build/verify；`sdlc-implement` 读取 §3 紧凑上下文执行编码，若发现缺失信息按 §2 追读/发起刷新，不得猜测。`AGENTS.md`/README/CLI/架构等 200KB 口径更新为 64KB 并描述 compact 机制。
+- **测试**：新增/更新 docpack 测试覆盖：任务 scoped AC/FR/规则包含、非任务 AC/无关端点/无关表/无关页面排除、UIUX/API/DB/TD 去噪、紧凑 manifest、旧 TASK（无 slice_focus）全量不变、`covers_ac` 声明/缺失/上游不存在负例、上下文覆盖规则正负例、体积对比断言（样例 fixture 生成区显著下降，目标 ≤64KB）；更新 CLI/报告/源健康测试/文档。
+- **试点验证**：升级 kit/技能后，为试点两 TASK 补 `covers_ac` 并 `docpack refresh`；记录新生成区体积/来源分解（目标单任务总文件 ≤~60KB）；以新 Critic 复核切片完整性（任务 AC/FR/规则/契约/UI 状态与文案均在且足够实现），再运行 G4/G5 真实实现，以全量测试+JUnit+DELIVERY+Critic 通过证明实现上下文质量未下降。
+
 ## 5. 试点验证协议（G7）
 
 - 试点仓库：`D:\Development\sdlc-pilot`（独立 git 仓库，业务域：轻量“个人书签管理”应用，覆盖需求/设计/API/DB/UIUX/测试/代码/TDD/发布/运维/CR/治理全链路）。

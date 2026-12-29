@@ -16,7 +16,7 @@ version: "4.0.0"
 
 ## 2. 输入、交付物与模板入口
 
-- 输入：TASK（docpack 校验通过）与上游 FEAT/TD/API/DB 切片、现有代码库。
+- 输入：TASK（docpack 校验通过；§3 compact 任务上下文与 §2 引用）、现有代码库。
 - 交付物：生产代码、自动化测试、JUnit 证据与 DELIVERY 交付说明。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - DELIVERY：`docs/00-governance/templates/delivery-note-template.md`（`docs/tasks/`；必填：任务包、提交范围）
@@ -24,7 +24,7 @@ version: "4.0.0"
 
 **实现硬约束**：
 - 必须由请求指定 TASK 编号或路径；未指定时只读列出候选并请用户指定，禁止自动选默认开工。
-- 实现前运行 `docpack verify --task <TASK编号>`；只在 `write_scope` 允许路径改动，超出范围先更新任务包或提交变更申请。
+- 实现前运行 `docpack verify --task <TASK编号>`（`TASK-CONTEXT-INCOMPLETE` 清零）并核对 frontmatter `covers_ac`；默认只读 §3 compact 生成区（任务 AC/FR/规则/API/DB/UIUX/TD 约束已按任务范围投影并去重去噪），缺信息按 §2 引用定位追读或触发 refresh，不得凭记忆补写；生成区超 64KB 软预算须收窄或拆分，不得删必需上下文；只在 `write_scope` 允许路径改动，超出范围先更新任务包或提交变更申请。
 - 计划先行（plan-first）：编码前按 `docs/00-governance/plans/README.md` 创建/确认 `.sdlc/plans/<TASK>.json`（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`：文件清单、步骤、风险与回滚、验证命令及期望结果），计划须人类确认；写 `.sdlc/active-task.json`（task+plan 路径），编码/交付完成或失败后清理；计划列出的文件须落在 write_scope 内，计划外文件在 DELIVERY §3 登记偏差。
 - 执行期护栏：OpenCode guard 等宿主插件保护受保护路径、`.sdlc/reviews`、`.sdlc/evidence`、TASK §3 生成区与越界写（bugfix 模式保护既有测试），不得绕过；宿主未启用时仍按同等约束自律。
 - 【强制 TDD】开始编码前必须调用 skill 工具加载 `sdlc-test-driven-development` 并真实按其执行（先写失败测试→最小实现→重构，保留红/绿证据与 JUnit），禁止只在文字中写“内联 TDD”而不加载；`sdlc-change-request` 触发的修复同样先写失败复现测试；测试绑定 AC，真实 JUnit XML 归档 `.sdlc/evidence/`。

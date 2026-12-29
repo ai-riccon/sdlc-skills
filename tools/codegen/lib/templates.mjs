@@ -144,14 +144,14 @@ const SECTION_PROSE = {
     变更记录: CHANGE_TABLE,
   },
   TASK: {
-    '1. 任务说明': '本任务包交付卡片冻结能力的实现与自测，按第 2 节声明的上游切片与 frontmatter 中的 write_scope/doc_scope/allowed_commands/denied_actions/environment 执行；一个 TASK 是可独立实现、测试与验证的垂直切片，通常只覆盖一个微服务/部署单元/模块的 write_scope，跨微服务变更拆为每服务一个 TASK 并用 blocked_by 与集成验证任务衔接；超出范围须记录偏差并更新任务包引用。',
-    '2. 引用区（上游引用与章节声明）': '引用区声明上游文档与需读章节；提交实现前须确认上游切片已由 docpack build 刷新且校验值一致。',
-    '3. 生成区（工具写入，禁止手改）': '生成区由 `docpack build` 写入上游切片快照与校验值，禁止手工修改；上游变更后重新执行 docpack refresh。',
-    '4. 开发任务清单': '1. 阅读生成区上游切片并核对验收标准。\n2. 编码前按 `docs/00-governance/plans/README.md` 创建/确认 `.sdlc/plans/` 下按任务编号命名的计划文件（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`：文件清单、步骤、风险与回滚、验证命令及期望结果；`verification[].evidence` 声明本任务独立 JUnit 文件，如 `.sdlc/evidence/TASK-AUTH-02-01-junit.xml`，运行 JUnit 前创建 `.sdlc/evidence` 目录），经人类确认并写 `.sdlc/active-task.json`；编码/交付完成或失败后清理。\n3. 在 write_scope 允许路径内实现冻结校验与状态迁移，计划外文件登记 DELIVERY §3 偏差。\n4. 补充正向、越权与重复提交自测用例并保留执行证据。',
+    '1. 任务说明': '本任务包交付卡片冻结能力的实现与自测，按第 2 节声明的上游引用、frontmatter 中的 `covers_ac`（本任务覆盖的 FEAT 验收标准）与 write_scope/doc_scope/allowed_commands/denied_actions/environment 执行；一个 TASK 是可独立实现、测试与验证的垂直切片，通常只覆盖一个微服务/部署单元/模块的 write_scope，跨微服务变更拆为每服务一个 TASK 并用 blocked_by 与集成验证任务衔接；超出范围须记录偏差并更新任务包引用。',
+    '2. 引用区（上游引用与章节声明）': '引用区声明上游文档与需读章节，用于追溯校验与缺信息时追读；`slice_focus: focused` 时 §3 由 docpack 按任务范围（frontmatter `covers_ac` 与任务正文）做语义投影，仅保留实现必需的 AC/FR/规则/契约/约束并去重去噪，不是逐字复制上游全文；提交实现前须确认上游切片已由 docpack build 刷新且校验值一致。',
+    '3. 生成区（工具写入，禁止手改）': '生成区由 `docpack build` 写入上游上下文投影与校验值，禁止手工修改；`slice_focus: focused` 为任务范围驱动的紧凑语义投影（头部来源清单，覆盖任务相关 AC/FR/规则/接口/表/页面/约束），软预算 64KB，超限须收窄需读范围或拆分任务；上游变更后重新执行 docpack refresh。',
+    '4. 开发任务清单': '1. 核对 frontmatter `covers_ac`（来自 FEAT AC，与 task-list 映射一致）与任务范围，阅读 §3 紧凑上下文并核对验收标准；缺信息按 §2 引用追读或 docpack refresh，不得臆测。\n2. 编码前按 `docs/00-governance/plans/README.md` 创建/确认 `.sdlc/plans/` 下按任务编号命名的计划文件（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`：文件清单、步骤、风险与回滚、验证命令及期望结果；`verification[].evidence` 声明本任务独立 JUnit 文件，如 `.sdlc/evidence/TASK-AUTH-02-01-junit.xml`，运行 JUnit 前创建 `.sdlc/evidence` 目录），经人类确认并写 `.sdlc/active-task.json`；编码/交付完成或失败后清理。\n3. 在 write_scope 允许路径内实现冻结校验与状态迁移，计划外文件登记 DELIVERY §3 偏差。\n4. 补充正向、越权与重复提交自测用例并保留执行证据。',
     '5. 实现约束': 'write_scope 声明本任务允许写入的路径 glob，并与实现约束表逐项一致；一个任务通常只覆盖一个微服务、部署单元或模块的写入边界，同仓库多模块且同交付边界时在本节写明边界；不得越界修改其他服务、生成区（§3）、门禁脚本或契约；受保护路径（契约/模板/脚本/证据与审查记录）及修复模式既有测试由执行期 guard 保护，不得绕过。',
     '6. 自测要求': '覆盖合法持卡人冻结、无权限冻结、重复冻结三种场景；每条断言给出具体状态值或结果码，禁止仅断言不抛错。\n- 模块依赖规则自动化测试（ArchUnit / Spring Modulith 等）须实际执行并在本节记录执行命令、退出码与报告路径，未执行不得写通过。',
     '7. 依赖与风险': '依赖上游规则切片校验值保持一致；上游切片更新后必须先执行 docpack refresh 再继续开发。',
-    '8. 完成判据（只读）': '写域内编译与自测通过、全部 AC 有用例映射、sdlc-gate 门禁零 error，由正确性门禁与独立 Critic 判定是否达标（本节不手写通过结论）。',
+    '8. 完成判据（只读）': '写域内编译与自测通过、全部 AC 有用例映射、`TASK-CONTEXT-INCOMPLETE` 清零、sdlc-gate 门禁零 error，由正确性门禁与独立 Critic 判定是否达标（本节不手写通过结论）。',
     '9. 开放问题': '当前无未闭环开放问题；新增问题须登记影响、期限与状态。',
     变更记录: CHANGE_TABLE,
   },
@@ -342,6 +342,7 @@ function buildFrontmatter(typeKey, spec, placement, ctx, fmOverrides) {
     fm.denied_actions = ['production-deploy', 'credential-access', 'force-push', 'protected-path', 'db-destructive'];
     fm.environment = 'local-dev-container';
     fm.blocked_by = [];
+    fm.covers_ac = ['AC-AUTH-01-01'];
     fm.slice_focus = 'focused';
   }
   if (typeKey === 'CR') {
@@ -456,7 +457,7 @@ export function renderTemplatesReadme(contractsBundle) {
     '1. 按示例落位路径列所示的规范目录与文件名复制模板，替换示例编号、业务内容与 `code`，保持文件名与编号一致；受管文档子文件夹划分（域/服务/模块分层、任务清单与任务包同目录、追溯矩阵根单例、归档镜像原相对路径、单域小型兼容）以项目内 `docs/README.md` 为准。',
     '2. 保持 H2 章节标题与顺序与模板一致；frontmatter 保留 `code`（适用类型）、`version`、`title`、`template_version` 与领域关联字段，不添加流程性字段。',
     '3. 示例表格行已满足正确性静态检查；填写正文时不得保留模糊词（如“正常、正确、符合预期、无异常、运行良好、友好提示”作为 AC 预期结果）或尖括号占位符。',
-    '4. TASK 任务包在声明上游引用后必须执行 `sdlc-gate docpack build` 生成切片快照，再运行 `lint` 校验；新模板 frontmatter 默认 `slice_focus: focused`，docpack 按任务范围聚焦裁剪 UIUX/API/DB 无关页面/接口/表并保留通用规则与任务关联内容/跨模块约束，结果输出 generatedBytes 供控制体积（生成区建议不超过 200KB，超过应进一步收窄需读章节或拆分任务）；存量 TASK 无 `slice_focus` 字段时保持原全量切片以兼容既有基线，重出任务包时设置 `slice_focus: focused`。',
+    '4. TASK 任务包在声明上游引用后必须执行 `sdlc-gate docpack build` 生成 §3 上下文并运行 `lint` 校验；新模板 frontmatter 填 `covers_ac`（FEAT AC 编号数组，与 task-list 映射一致）并默认 `slice_focus: focused`，docpack 按任务范围做紧凑语义投影：仅保留任务相关 AC/FR/规则/接口/表/页面/约束并去重去噪，头部输出来源清单，输出 generatedBytes/contextCoverage/contextBytesBySource；生成区软预算 64KB，超限须收窄需读范围或拆分任务，不得删必需上下文；`TASK-CONTEXT-INCOMPLETE` 与 `TASK-SLICE-SET-MATCH` 须清零；存量 TASK 无 `slice_focus` 字段时保持原全量切片兼容，旧 `slice_focus: focused` 任务须 `docpack refresh` 重建紧凑上下文。',
     '5. 文档与代码的正确性由 `lint`、`docpack`、`trace`、`stage-check` 与独立 Critic 审查校验；模板只定义交付物结构、领域字段与示例数据。',
     '6. 已定稿并提交的受管文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更须新建新文件名（保留编号段使 code 与文件名编号一致，不覆盖原路径），将原文档原样归档到 docs/.archive/ 下 YYYYMMDD 日期目录的原相对路径，并在新文档 frontmatter 标注 `version`、`原文档版本`、`变更来源`、`替代文档`，在变更记录章节的 change-map 表逐项标注沿用/新增/修改/废止与原归属版本（由 LINEAGE-ARCHIVE-TRACE 校验）。',
     '7. TASKLIST 活文档须与任务包同目录（任务包平铺 docs/tasks 时用 docs/tasks/task-list.md；任务包在 docs/tasks/业务域目录（可再按服务分层）时用同目录 task-list.md）；内容包括任务执行顺序与并行调度（同执行顺序可并行、依赖取自 blocked_by）、进度总览、全部有效 AC 开发/测试状态与任务执行索引，开发与测试完成后及时更新；`TASKLIST-CONSISTENCY` 校验一致性，G3/G5/G6 要求存在且一致；多任务目录/上千任务按项目 `docs/README.md`「大规模项目分片与归档策略」使用根 `清单模式: 总览` + `task-list-index` 并列明细分片（同一 FEAT 全部 AC 同分片）。',

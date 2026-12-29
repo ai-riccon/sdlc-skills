@@ -44,7 +44,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
 ```
 
 - 参数：`--path <文件或目录>`（可重复或逗号分隔；省略时扫描全仓受管文档）、`--all`、`--openapi <yaml>`、`--junit <xml>`、`--repo-root <dir>`、`--json`。
-- 行为：只读；检查模板版本、H2 章节、表格列、占位符、编号唯一与一致性、AC 模糊词、可读性填充句、安全凭据扫描、需求侧技术泄漏、API/OpenAPI 契约匹配、DB 逻辑删除索引、TASK 切片一致性、定稿变更/归档链（`LINEAGE-ARCHIVE-TRACE`）、基线不可变（`BASELINE-IMMUTABLE`，Git 仓库中对比基线检测原地改写与归档原文一致性）、任务清单一致性（`TASKLIST-CONSISTENCY`）、CR 影响同步（`CR-IMPACT-SYNC`）与结构化引用方向（`TRACE-DIRECTION`）等。
+- 行为：只读；检查模板版本、H2 章节、表格列、占位符、编号唯一与一致性、AC 模糊词、可读性填充句、安全凭据扫描、需求侧技术泄漏、API/OpenAPI 契约匹配、DB 逻辑删除索引、TASK 切片/上下文覆盖一致性（`TASK-CONTEXT-INCOMPLETE`）、定稿变更/归档链（`LINEAGE-ARCHIVE-TRACE`）、基线不可变（`BASELINE-IMMUTABLE`，Git 仓库中对比基线检测原地改写与归档原文一致性）、任务清单一致性（`TASKLIST-CONSISTENCY`）、CR 影响同步（`CR-IMPACT-SYNC`）与结构化引用方向（`TRACE-DIRECTION`）等。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`checkedCount`、`findings`（每项含 `rule_id`、`severity`、`file`、`line`、`message`）等。
 - 退出码：`0` 无 error；`1` 存在 error 级 finding；`2` 参数/环境错误（如 `GATE-ENV-NO-DOCS`）。
 - 常见 `rule_id`：
@@ -54,18 +54,18 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
   - 编号与内容：`LINT-ID-CONSISTENCY`、`LINT-ID-REPO-UNIQUE`、`LINT-ID-FORMAT-NO-SKIP`、`LINT-AC-TESTABLE`、`DOC-READABILITY`
   - 领域契约：`REQ-LAYERING-AST`、`API-OPENAPI-PARSE`、`API-CONTRACT-MATCH`、`API-IF-IN-TD`、`DB-LOGIC-DELETE`
   - 安全：`SEC-CRED-SCAN`、`SEC-MCP-ISOLATION`
-  - 任务切片：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`
+  - 任务上下文与切片：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`、`TASK-CONTEXT-INCOMPLETE`（focused 任务范围 AC/FR/规则/端点/表/页面覆盖与 `covers_ac` 合法性）
   - 定稿变更与清单：`LINEAGE-ARCHIVE-TRACE`（替代版本/归档/CR 来源/`change-map` 标注与新旧结构化定义覆盖）、`TASKLIST-CONSISTENCY`（任务清单与任务包同目录、task-order 执行顺序/并行/依赖顺序、同执行顺序任务 `write_scope`/`doc_scope` 不重叠（write/write、doc/doc、交叉；共享活文档 `task-list.md`/`task-list-*.md`/`traceability-matrix.md`/`traceability-*.md` 与 `docs/00-governance/traceability/**` 在 doc_scope 中允许并行任务重合，宽泛 glob 仍保守按重叠处理）、覆盖/状态/计数/双向索引，含多任务目录总览索引与明细分片聚合）
-  - 变更与方向：`BASELINE-IMMUTABLE`（Git 基线对比工作区/分支 diff：已提交受管文档原地修改、删除/移走未原样归档或归档内容与基线不一致即阻断；仅 TASKLIST/矩阵活文档豁免）、`CR-IMPACT-SYNC`（CR 必须评估全部关联文档：`change impact --file <CR>` 自动计算实际变更文档与全部被引用关联文档/缺失行；`change-impact` 表覆盖所有关联文档，处置与变更来源/证据自洽；Git 基线实际 diff 与 `核对无需修改/不适用` 冲突即报错；旧 CR 不因后续替代版本继承变更来源被追溯重算；无变更文档的样例行 CR 不强制）、`TRACE-DIRECTION`（禁止下游/执行/记录文档成为上游依赖或任务切片：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX；其他类型仅校验显式上游声明字段与指定关系表，普通目录/对照/证据表格引用不误判）
+  - 变更与方向：`BASELINE-IMMUTABLE`（Git 基线 diff：已提交受管文档原地修改、删除/移走未原样归档或归档不一致即阻断；仅 TASKLIST/矩阵活文档豁免）、`CR-IMPACT-SYNC`（CR 评估全部关联文档：`change impact --file <CR>` 自动计算实际变更与关联文档/缺失行；`change-impact` 处置与变更来源/证据自洽且与基线 diff 冲突即报错；旧 CR 不被后续替代重追溯；无变更文档 CR 不强制）、`TRACE-DIRECTION`（禁下游/执行/记录文档作上游或切片：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX；其他类型仅校验显式字段与指定关系表，普通目录/对照/证据表格引用不误判）
   - 追溯：`TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - 追溯（续）：`TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
   - 阶段与审查：`STAGE-CHECK-GATE`、`STAGE-OPEN-QUESTIONS`、`REVIEW-SCHEMA-INVALID`、`REVIEW-BLOCKING-FINDINGS`、`REVIEW-RESULT-STALE`
   - G5 证据绑定（`stage-check --phase G5 --task` 发射）：`G5-EVIDENCE-STALE`、`TASK-SCOPE-DIFF`、`TASK-PLAN-MISSING`、`TASK-PLAN-MISMATCH`
-  - 规则全集与严重级别以 `contracts/rules.json` 为准（共 45 条）；`report` 不新增规则。
+  - 规则全集与严重级别以 `contracts/rules.json` 为准（共 46 条）；`report` 不新增规则。
 
 ## 4. docpack
 
-用途：生成与校验 TASK 任务包 §3 上游切片快照及 §2 引用校验值。
+用途：按任务范围生成与校验 TASK §3 compact 上下文（语义投影）及 §2 引用校验值。
 
 ```powershell
 node docs/00-governance/scripts/sdlc-gate.cjs docpack build --path docs/tasks/auth-task-02-01-freeze.md
@@ -74,21 +74,21 @@ node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task TASK-AUTH-02
 ```
 
 - 子命令：
-  - `build`：按 §2 引用抽取上游切片写入 §3 生成区并回填校验值；新模板 TASK frontmatter 默认 `slice_focus: focused`，此时按任务范围（所属特性/模块、AC/FR、任务正文中的页面/接口路径/操作与表名）自动聚焦裁剪 UIUX/API/DB 无关页面、接口、表与条目，保留通用规则、任务关联内容与跨模块约束（不降低编码所需上下文）；存量 TASK 无 `slice_focus` 字段时保持原全量切片以兼容既有基线。
-  - `refresh`：与 build 同路径，用于上游变化后刷新。
-  - `verify`：只读核验切片与校验值一致、上游可用、生成区未被手改；省略子动作默认 `verify`；输出单包生成区/总计字节与体积提示。
+  - `build`：按 §2 引用与任务范围写入 §3 生成区并回填校验值；新模板 TASK frontmatter 填 `covers_ac`（FEAT AC 编号数组，支持逗号/区间；与 task-list 映射一致）并默认 `slice_focus: focused`。focused 做任务范围驱动的语义投影（优先 `covers_ac`，回退 task-list/正文/所属 FEAT；无法确定维度保守回退全部）：PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 仅保留实现必需 AC/FR/规则/契约/约束并去重去噪，使用紧凑区块标记 + 头部来源清单（doc/path/version/包含与省略章节/哈希）；输出 generatedBytes/contextCoverage/contextBytesBySource，软预算 64KB（>64KB `sizeWarning` 提示收窄需读范围或拆分任务，不得删必需上下文）；`TASK-CONTEXT-INCOMPLETE` 校验覆盖（`covers_ac` 非法或上游不存在亦报错）。存量 TASK 无 `slice_focus` 保持原全量切片兼容；旧 `slice_focus: focused` 任务须 `refresh` 重建紧凑上下文。
+  - `refresh`：与 build 同路径，用于上游变化或旧 focused 任务升级后刷新。
+  - `verify`：只读核验切片与校验值一致、上游可用/新鲜、生成区未被手改、任务范围覆盖（`TASK-CONTEXT-INCOMPLETE`）与过滤参数一致；省略子动作默认 `verify`；输出单包生成区/总计字节、覆盖摘要与 64KB 体积提示。
 - 参数：
   - `--path <TASK 路径>` 或 `--task <TASK 编号>`（省略时处理全部 TASK）。
   - 可选 slice 过滤：`--filter-fr` / `--filter-ac` / `--filter-module` / `--clear-filter`。
   - 通用：`--repo-root <dir>`、`--json`。
 - 约束：TASK §2 引用的上游必须存在，且仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游文档（引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游测试/发布/记录文档时 build/refresh/verify 报 `TRACE-DIRECTION` 并拒绝；测试口径请引用 FEAT 的 FR/AC）；禁止手改 §3 生成区与 §2 校验值。
   - `verify` 的过滤参数须与上次 build/refresh 持久化的 `slice_filter` 一致。
-  - 归档解析：`docs/.archive/**/*.md` 单独加载为 `archivedDocs`（不参与活动文档 lint/矩阵），按去掉 `docs/.archive/YYYYMMDD/` 后的原相对路径分类；活动文档未命中时按原相对路径（或后缀）回退匹配归档文档。旧 TASK §2 仍写原路径定位时解析到归档旧版本切片，切片哈希保持有效（旧 TASK 无需修改/归档）；新替代文档通过新路径引用。
+  - 归档解析：`docs/.archive/**/*.md` 单独加载为 `archivedDocs`（不参与活动 lint），按去掉 `docs/.archive/YYYYMMDD/` 后的原相对路径分类；活动文档未命中时按原相对路径（或后缀）回退匹配归档。旧 TASK §2 原路径定位时解析归档旧版本切片（哈希有效，旧 TASK 无需改/归档）；新替代文档用新路径。
   - 编号引用与路径定位同时存在且路径命中归档旧版本（同 `code`）时优先路径定位的归档文档；仅按编号引用时优先活动文档。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`writeMode`、`tasks`、`findings`。
-  - `tasks` 每项含 `file`、`ok`、`generatedBytes`/`generatedKB`/`totalBytes`/`totalKB`/`sizeWarning`（生成区 >200KB 时提示收窄或拆分任务）及 `written`/`changed`/`sliceCount` 或 `error`；verify 变体含 `findingCount`。
-- 退出码：`0` 成功/一致；`1` 切片不一致或上游缺失/手改；`2` 未找到目标 TASK（`GATE-ENV-NO-DOCS`）或参数错误。
-- 常见 `rule_id`：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`、`TRACE-DIRECTION`（TASK §2 引用了下游/非受管文档）。
+  - `tasks` 每项含 `file`、`ok`、`generatedBytes`/`generatedKB`/`totalBytes`/`totalKB`、`sizeWarning`（生成区 >64KB 时提示收窄或拆分任务）、`contextCoverage`、`contextBytesBySource`（按来源字节分解）及 `written`/`changed`/`sliceCount` 或 `error`；verify 变体含 `findingCount`。
+- 退出码：`0` 成功/一致；`1` 切片不一致/上游缺失/手改或覆盖缺失；`2` 未找到目标 TASK（`GATE-ENV-NO-DOCS`）或参数错误。
+- 常见 `rule_id`：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`、`TASK-CONTEXT-INCOMPLETE`、`TRACE-DIRECTION`（TASK §2 引用了下游/非受管文档）。
 
 ## 5. trace
 
@@ -125,7 +125,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
   - G0 Constitution：结构可解析、`project` / `principles` 非占位。
   - G1：PRD、MOD、FEAT；G2：TD、ADR（API/DB/UIUX 条件性不阻断）。
   - G3：TP、TC、TASK 与 TASKLIST（任务清单 task-list.md 必须存在且与任务包同目录，并通过 `TASKLIST-CONSISTENCY`）；G4：TASK 就绪（引用切片/生成区哈希、`write_scope`、lint）。
-  - G5：TASKLIST 存在并 lint；DELIVERY（按 `--task` 匹配 `任务包`）、JUnit 证据、已存储且无阻断的 Critic 审查结果。指定 `--task` 时还校验：TASK 出现在 `task-index`/checklist 且存在活动 DELIVERY（共享 AC 多任务不要求全部完成，按已交付事实判定 `开发完成/开发中`）；`.sdlc/plans/<TASK>.json` 存在且为合法 `task-plan/v1`（否则 `TASK-PLAN-MISSING`）；审查记录 `evidence_hash` 与当前交付证据一致（否则 `G5-EVIDENCE-STALE`；`delivery-evidence/v1` 在 Git 仓库取基线 commit 到工作区/未跟踪改动与代码/JUnit/计划哈希，非 Git 回退 `declared` 模式；JUnit 仅绑定计划 `verification[].evidence` 声明的 XML 文件（无 XML 声明时才回退 `.sdlc/evidence/*.xml`），避免多任务/并行 JUnit 互相影响；计划声明的 XML 不存在时阻断（`G5-EVIDENCE-STALE`）；缺 `evidence_hash` 的旧记录须重新 `review pack`/`submit`）；改动文件均在 TASK `write_scope`/`doc_scope` 且不触碰 kit 受保护路径（否则 `TASK-SCOPE-DIFF`；允许 `.sdlc/evidence/`、`.sdlc/plans/`、`.sdlc/reviews/`）；计划外代码文件未在 DELIVERY §3 `偏差与处理` 登记（否则 `TASK-PLAN-MISMATCH`）。
+  - G5：TASKLIST 存在并 lint；DELIVERY（按 `--task` 匹配 `任务包`）、JUnit 证据、已存储且无阻断的 Critic 审查结果。指定 `--task` 时还校验：TASK 在 `task-index`/checklist 且存在活动 DELIVERY（共享 AC 按已交付事实判定 `开发完成/开发中`）；`.sdlc/plans/<TASK>.json` 合法存在（否则 `TASK-PLAN-MISSING`）；审查记录 `evidence_hash` 与当前交付证据一致（否则 `G5-EVIDENCE-STALE`；Git 仓库取基线到工作区/未跟踪改动与代码/JUnit/计划哈希，非 Git 回退 `declared` 模式；JUnit 仅绑定计划 `verification[].evidence` 声明的 XML（无声明回退 `.sdlc/evidence/*.xml`），缺失即阻断；缺 `evidence_hash` 的旧记录须重新 `review pack`/`submit`）；改动文件在 TASK `write_scope`/`doc_scope` 且不触碰 kit 受保护路径（否则 `TASK-SCOPE-DIFF`；允许 `.sdlc/evidence/`、`.sdlc/plans/`、`.sdlc/reviews/`）；计划外代码文件未在 DELIVERY §3 登记（否则 `TASK-PLAN-MISMATCH`）。
   - G6：TR、TASKLIST（全部活动 FEAT 的全部有效 AC 在 checklist 中存在且 `开发状态` ∈ 开发完成/不适用、`测试状态` ∈ 测试通过/不适用，否则 `STAGE-CHECK-GATE` 列出未完成 AC）、JUnit 证据；BUG 零缺陷时不强制建档。
   - G7：RELEASE、ITER、RUNBOOK（SECURITY 条件性）。
   - G8：REVIEW 质量复盘/审查记录（INCIDENT、CR 条件性）。
@@ -195,10 +195,10 @@ node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
 ```
 
 - 参数：`--repo-root <dir>`、`--json`；不接受位置参数或其他参数（未知参数 fail-closed exit 2）。
-- 聚合范围：`.sdlc/reviews/*.json`（审查数、通过/阻断/非法记录、`attempts` 分布、通过率与首轮通过率、finding 维度/严重度分布、`withEvidenceHash`、`bundleHashRecords`/`uniqueBundleHashes`、每条记录摘要）、活动 TASK 生成区体积（复用 docpack 计算字节，>200KB 计数与提示）、DELIVERY 证据与计划覆盖（关联 `.sdlc/reviews` 的 `reviewedPassed`、`evidenceHash`、`.sdlc/plans/<TASK>.json` 是否存在）、受管文档计数（总数/未识别/按类型/CR/TR/BUG）、可选 `.sdlc/evals/summary.json`（须 `schema_version: eval-report/v1`，输出 `passRate`/`ok`/`generatedAt`/`summary`）。
+- 聚合范围：`.sdlc/reviews/*.json`（审查数、通过/阻断/非法记录、`attempts` 分布、通过率与首轮通过率、finding 维度/严重度分布、`withEvidenceHash`、`bundleHashRecords`/`uniqueBundleHashes`、每条记录摘要）、活动 TASK 生成区体积（复用 docpack 计算字节，>64KB 计数与提示）、DELIVERY 证据与计划覆盖（关联 `.sdlc/reviews` 的 `reviewedPassed`、`evidenceHash`、`.sdlc/plans/<TASK>.json` 是否存在）、受管文档计数（总数/未识别/按类型/CR/TR/BUG）、可选 `.sdlc/evals/summary.json`（须 `schema_version: eval-report/v1`，输出 `passRate`/`ok`/`generatedAt`/`summary`）。
 - `--json` 顶层字段：`ok`、`exitCode`、`command:"report"`、`readOnly:true`、`repoRoot`、`durationMs`、`findings`（成功时为空数组）、`reviews`、`tasks`、`deliveries`、`documents`、`evals`、`summary`。
   - `reviews`：`available`、`directory`、`total`、`passed`、`blocking`、`invalidCount`、`totalAttempts`、`attemptsHistogram`（`1`/`2`/`3+`）、`passRate`、`firstPassRate`、`totalFindings`、`findingsByDimension`、`findingsBySeverity`、`withEvidenceHash`、`bundleHashRecords`、`uniqueBundleHashes`、`records[]`（`file`/`target`/`verdict`/`passed`/`blocking_count`/`finding_count`/`attempts`/`bundle_hash`/`has_evidence_hash`）。
-  - `tasks`：`available`、`count`、`averageGeneratedBytes`、`maxGeneratedBytes`、`over200KB`、`perTask[]`（`code`/`file`/`generatedBytes`/`totalBytes`/`sizeWarning`/可选 `error`）。
+  - `tasks`：`available`、`count`、`averageGeneratedBytes`、`maxGeneratedBytes`、`over64KB`（兼容别名 `over200KB` 同值）、`perTask[]`（`code`/`file`/`generatedBytes`/`totalBytes`/`sizeWarning`/可选 `contextBytesBySource`/`maxSourceCode`/`maxSourceKB`/`coverageComplete`/`error`）。
   - `deliveries`：`available`、`count`、`reviewedPassed`、`withEvidenceHash`、`withPlan`、`perDelivery[]`（`code`/`file`/`task`/`reviewFile`/`reviewedPassed`/`hasEvidenceHash`/`planExists`/`planPath`）。
   - `documents`：`available`、`total`、`unrecognized`、`byType`、`cr`、`tr`、`bug`；`evals`：`available`、`path`、`schema_version`、`passRate`、`ok`、`generatedAt`、`summary` 或 `reason`；`summary` 为各段关键计数/比率的聚合对象。
 - 退出码：`0` 聚合成功（即使无文档/审查记录，`summary` 仍输出且 `ok:true`）；`2` 项目根不存在/不是目录（`GATE-ENV-NO-DOCS`）或内部异常（`GATE-ENV-INTERNAL`），JSON 模式输出 `ok:false`/`exitCode:2`/`rule_id`/`message`。
@@ -228,7 +228,7 @@ pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action init|check|up
 
 ## 12. 定稿变更、归档与 TASKLIST 约定
 
-- 基线：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；活文档仅 `docs/00-governance/traceability-matrix.md` 与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片）。已定稿 PRD/MOD 清单为基线快照，新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD（新文档写 `变更来源: CR-...`，新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）。
-- 替代/修订：新建新文件名（保留原编号段与 `code`、不覆盖原路径），原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`（归档跳过活动校验但保留原文），新文档 frontmatter 含 `version`（不同于原版本）、`原文档版本`、`变更来源`（活动 CR 编号）、`替代文档`（归档路径）及变更记录章节 `<!-- table:change-map -->` 表（列：`编号/对象`、`原归属版本`、`变更类型`、`原编号/对象`、`说明`；类型 ∈ 沿用/新增/修改/废止；覆盖新旧结构化定义 AC/FR/BR/GBR/IF/API_ITEM/DB 表名，旧编号不得标新增；无结构化定义文档至少 1 行可读对象）。PRD/MOD/FEAT 同等适用，`LINEAGE-ARCHIVE-TRACE` 校验。
-- 拆分粒度：按业务域/产品线拆 PRD、按能力/限界上下文拆 MOD（只归一个 PRD）、FEAT 只属一个 MOD（约 ≤15–20 条 AC）、TASK 为垂直切片（通常单服务/部署单元/模块 `write_scope`，跨服务用 `blocked_by` 拆分）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，每服务数据主权不共享表（不按 Controller/Service/DAO 拆 MOD）。编号全库唯一，由矩阵与任务清单统一覆盖。
-- TASKLIST：与任务包同目录维护 `task-list.md`（平铺根 `docs/tasks/task-list.md`；域目录 `task-list.md` 或 `task-list-<scope>.md`；多任务目录根 `清单模式: 总览` + §3 `task-list-index` + 各目录明细分片 `清单模式: 明细`），按模板 6 节 + 变更记录维护；开发状态 `未开始/开发中/开发完成/阻塞/不适用`，测试状态 `未测试/测试中/测试通过/测试失败/阻塞/不适用`。§2 `task-order` 列 `执行顺序|任务包|依赖任务|可并行任务|调度说明`：同执行顺序可并行、顺序从 1 连续、依赖与 TASK `blocked_by` 一致且更早、可并行列出同号其他任务、说明非占位、任务包可写同目录链接。`TASKLIST-CONSISTENCY` 校验同目录、每活动 TASK 恰好一行（缺行/幽灵/重复/依赖与并行不实/顺序不连续均报错）、同执行顺序任务 `write_scope`/`doc_scope` 不重叠（write/write、doc/doc、交叉；共享活文档 `task-list.md`/`task-list-*.md`/`traceability-matrix.md`/`traceability-*.md` 与 `docs/00-governance/traceability/**` 在 doc_scope 中豁免，宽泛 glob 仍保守按重叠处理）、FEAT/AC 覆盖无幽灵、开发状态与活动 DELIVERY 事实一致（全部已交付须 `开发完成` 且证据非占位，部分已交付为 `开发中`/`阻塞`）、测试状态与 TC/TR 证据一致、进度计数严格一致（`开发完成 AC 数`/`测试通过 AC 数` 仅统计对应行；已完成/未开始定义），task-index 与 checklist 双向一致且 FR/FEAT/MOD 推导一致。
+- 基线：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；活文档仅 `docs/00-governance/traceability-matrix.md` 与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片）。已定稿 PRD/MOD 清单为基线快照，新增不冲突时新建 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD（新文档写 `变更来源: CR-...`，新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）。
+- 替代/修订：新建新文件名（保留原编号段与 `code`、不覆盖原路径），原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`（跳过活动校验但保留原文），新文档 frontmatter 含 `version`、`原文档版本`、`变更来源`（活动 CR 编号）、`替代文档`（归档路径）及变更记录章节 `change-map` 表（列：`编号/对象`、`原归属版本`、`变更类型`、`原编号/对象`、`说明`；类型 ∈ 沿用/新增/修改/废止；覆盖新旧结构化定义 AC/FR/BR/GBR/IF/API_ITEM/DB 表名，旧编号不得标新增；无结构化定义文档至少 1 行）。PRD/MOD/FEAT 同等适用，`LINEAGE-ARCHIVE-TRACE` 校验。
+- 拆分粒度：按业务域/产品线拆 PRD、按能力/限界上下文拆 MOD（只归一个 PRD）、FEAT 只属一个 MOD（约 ≤15–20 条 AC）、TASK 为垂直切片（通常单服务/部署单元/模块 `write_scope`，跨服务用 `blocked_by` 拆分）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，每服务数据主权不共享表（不按技术层拆 MOD）。编号全库唯一，由矩阵与任务清单统一覆盖。
+- TASKLIST：与任务包同目录维护 `task-list.md`（平铺根 `docs/tasks/task-list.md`；域目录 `task-list.md` 或 `task-list-<scope>.md`；多任务目录根 `清单模式: 总览` + §3 `task-list-index` + 各目录明细分片 `清单模式: 明细`）；开发状态 `未开始/开发中/开发完成/阻塞/不适用`，测试状态 `未测试/测试中/测试通过/测试失败/阻塞/不适用`。§2 `task-order` 列 `执行顺序|任务包|依赖任务|可并行任务|调度说明`：同序可并行、顺序从 1 连续、依赖与 `blocked_by` 一致且更早、说明非占位、任务包可写同目录链接。`TASKLIST-CONSISTENCY` 校验同目录、每活动 TASK 恰一行（缺行/幽灵/重复等报错）、同序任务 `write_scope`/`doc_scope` 不重叠（write/write、doc/doc、交叉；共享活文档 `task-list*.md`/`traceability*.md` 与 `docs/00-governance/traceability/**` 在 doc_scope 豁免，宽泛 glob 保守按重叠处理）、FEAT/AC 覆盖无幽灵、开发/测试状态与活动 DELIVERY/TC/TR 证据一致、进度计数严格一致、`task-index` 与 checklist 双向一致且 FR/FEAT/MOD 推导一致。

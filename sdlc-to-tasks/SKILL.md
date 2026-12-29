@@ -16,7 +16,7 @@ version: "4.0.0"
 
 ## 2. 输入、交付物与模板入口
 
-- 输入：FEAT/MOD/PRD 与必要的 TD/API/DB 文档。
+- 输入：FEAT/MOD/PRD 与必要的 TD/API/DB/UIUX 文档（含 FEAT AC 范围）。
 - 交付物：TASK 任务包与同目录 TASKLIST 活清单 task-list.md（含执行顺序与并行调度）。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - TASK：`docs/00-governance/templates/task-pack-template.md`（`docs/tasks/`；编号 `TASK-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{2}`；必填：所属特性、所属模块）
@@ -25,11 +25,11 @@ version: "4.0.0"
 
 **任务包硬约束**：
 - H2 与模板一致；禁手改 `SDLC:GENERATED` 生成区；`write_scope` 双声明一致非空；旧 TASK 不改写。
-- §2 引用区仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游文档；测试口径取自 FEAT 的 FR/AC，不嵌入可变测试结果；TRACE-DIRECTION 清零）；声明上游版本/需读章节/校验值，章节填具体号/最小范围，禁 全文。
-- 新 TASK 模板默认 frontmatter `slice_focus: focused`：`docpack build`/`refresh` 按任务范围（所属特性/模块、AC/FR、任务正文页面/接口路径/操作与表名）聚焦裁剪 UIUX/API/DB 无关条目，保留通用规则、任务关联内容与跨模块约束并输出 generatedBytes；生成区超过 200KB 须收窄需读章节/拆分任务，不得为减体积丢弃任务必需上下文；存量 TASK 无 `slice_focus` 保持原全量切片兼容旧基线，重出任务包须设置 `slice_focus: focused`；`docpack verify` 确认切片新鲜；不伪造校验值。
-- 一个 TASK 是可独立实现/测试/验证的垂直切片，通常只覆盖一个微服务/部署单元/模块 write_scope；跨微服务拆每服务 TASK，用 blocked_by/集成验证衔接；不塞多特性/端/服务；每 TASK 在 task-list 映射 AC。
-- 目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/域[服务]（小型可平铺根）；任务清单与任务包同目录（平铺根用 docs/tasks/task-list.md，域目录用同目录 task-list.md；多任务目录/上千任务用根总览+各目录明细分片）；归档镜像原路径。
-- 维护同目录 task-list.md（TASKLIST）：§2 task-order 执行顺序与并行调度（同执行顺序可并行、依赖取自 TASK blocked_by、可并行任务列同号其他任务、调度说明人类可读供开发调度 Agent，任务包链接相对同目录）、§3 进度、§4 有效 AC 行（共享 AC 列全部 TASK）、§5 任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；总览根四张明细表为空且用 task-list-index 列分片，明细分片在对应任务目录（明细，同 FEAT AC 同分片）。
+- §2 引用区仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游文档；测试口径取自 FEAT 的 FR/AC，不嵌入可变测试结果；TRACE-DIRECTION 清零）；声明版本/需读章节/校验值，章节填具体号/最小范围，禁 全文。
+- 新 TASK 必须在 frontmatter 填 `covers_ac`（FEAT AC 编号数组，与 task-list 映射一致）；默认 `slice_focus: focused` 时 `docpack build`/`refresh` 按任务范围（`covers_ac` 及任务正文推导 AC/FR/规则/接口/表/页面）生成 §3 compact 语义投影：仅保留实现必需的 AC/FR/规则/契约/约束并去重去噪，头部输出来源清单与 generatedBytes/contextCoverage/contextBytesBySource，软预算 64KB，超限须收窄需读范围或拆分任务且不得删必需上下文；`docpack verify` 后 `TASK-CONTEXT-INCOMPLETE` 与 `TASK-SLICE-SET-MATCH` 清零，不伪造校验值；存量 TASK 无 `slice_focus` 保持原全量切片兼容，旧 focused 任务须 refresh。
+- TASK 是可独立实现/测试/验证的垂直切片，通常只覆盖一个微服务/部署单元/模块 write_scope；跨微服务拆每服务 TASK，用 blocked_by/集成验证衔接；不塞多特性/端/服务；每 TASK 在 task-list 映射 AC。
+- 目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/域[服务]（小型可平铺根）；任务清单与任务包同目录（平铺根 docs/tasks/task-list.md，域目录同目录 task-list.md；多任务目录/上千任务用根总览+各目录明细分片）；归档镜像原路径。
+- 维护同目录 task-list.md（TASKLIST）：§2 task-order 执行顺序与并行调度（同序可并行、依赖取自 blocked_by、可并行列同号其他任务、调度说明供调度 Agent，链接相对同目录）、§3 进度、§4 有效 AC 行（共享 AC 列全部 TASK）、§5 任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；总览根四张明细表为空且用 task-list-index 列分片，明细分片在对应任务目录（同 FEAT AC 同分片）。
 - 先核对上游开放问题全部关闭，遇未决停下直接向用户提问澄清并回填结论/状态，不得带未关闭开放问题继续。
 - 任务计划与并行：TASK §4 须写明编码前创建 `.sdlc/plans/<TASK编号>.json`（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`）并写 `.sdlc/active-task.json`、计划经人类确认；同执行顺序并行任务的 write_scope/doc_scope 须互不重叠（后续 TASKLIST-CONSISTENCY 校验）；`.sdlc/active-task.json` 与 G5 git diff 证据为单工作区单例：同工作区多个可并行 TASK 必须串行（每个验收提交后再下一个）或各用独立 git worktree/会话与独立 active-task/plan/JUnit，禁止同工作区并发修改共享 task-list；task-order 可并行仅指依赖/写域允许，不要求同目录并发。
 - **上游缺口处理**：上游章节/接口项缺口或矛盾须先按 sdlc-change-request 发起 CR 并加载对应上游 skill 修订、过上游门禁与独立 Critic 后重新 docpack build/refresh；不得改上游迁就任务包。

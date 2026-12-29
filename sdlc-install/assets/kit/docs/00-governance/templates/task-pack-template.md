@@ -23,6 +23,8 @@ denied_actions:
   - db-destructive
 environment: local-dev-container
 blocked_by: []
+covers_ac:
+  - AC-AUTH-01-01
 slice_focus: focused
 ---
 
@@ -31,12 +33,12 @@ slice_focus: focused
 ## 1. 任务说明
 
 <!-- section-spec purpose="本节用于记录 TASK 中「任务说明」的事实与结论。" required="本节事实/结论、依据与引用（文档编号+章节）、可核对证据或未验证说明" good="TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。" bad="只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。" -->
-本任务包交付卡片冻结能力的实现与自测，按第 2 节声明的上游切片与 frontmatter 中的 write_scope/doc_scope/allowed_commands/denied_actions/environment 执行；一个 TASK 是可独立实现、测试与验证的垂直切片，通常只覆盖一个微服务/部署单元/模块的 write_scope，跨微服务变更拆为每服务一个 TASK 并用 blocked_by 与集成验证任务衔接；超出范围须记录偏差并更新任务包引用。
+本任务包交付卡片冻结能力的实现与自测，按第 2 节声明的上游引用、frontmatter 中的 `covers_ac`（本任务覆盖的 FEAT 验收标准）与 write_scope/doc_scope/allowed_commands/denied_actions/environment 执行；一个 TASK 是可独立实现、测试与验证的垂直切片，通常只覆盖一个微服务/部署单元/模块的 write_scope，跨微服务变更拆为每服务一个 TASK 并用 blocked_by 与集成验证任务衔接；超出范围须记录偏差并更新任务包引用。
 
 ## 2. 引用区（上游引用与章节声明）
 
 <!-- section-spec purpose="声明任务包引用的上游文档、版本、需读章节与校验值，供 docpack 生成切片快照。" required="引用的文档、来源、定位、版本、需读章节、校验值" good="TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。" bad="只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。" -->
-引用区声明上游文档与需读章节；提交实现前须确认上游切片已由 docpack build 刷新且校验值一致。
+引用区声明上游文档与需读章节，用于追溯校验与缺信息时追读；`slice_focus: focused` 时 §3 由 docpack 按任务范围（frontmatter `covers_ac` 与任务正文）做语义投影，仅保留实现必需的 AC/FR/规则/契约/约束并去重去噪，不是逐字复制上游全文；提交实现前须确认上游切片已由 docpack build 刷新且校验值一致。
 
 <!-- table:task-refs -->
 
@@ -47,7 +49,7 @@ slice_focus: focused
 ## 3. 生成区（工具写入，禁止手改）
 
 <!-- section-spec purpose="由 docpack 工具写入上游切片快照与校验值，禁止手工修改。" required="切片快照、切片校验值" good="TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。" bad="只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。" -->
-生成区由 `docpack build` 写入上游切片快照与校验值，禁止手工修改；上游变更后重新执行 docpack refresh。
+生成区由 `docpack build` 写入上游上下文投影与校验值，禁止手工修改；`slice_focus: focused` 为任务范围驱动的紧凑语义投影（头部来源清单，覆盖任务相关 AC/FR/规则/接口/表/页面/约束），软预算 64KB，超限须收窄需读范围或拆分任务；上游变更后重新执行 docpack refresh。
 
 ### 机器生成切片快照
 
@@ -58,7 +60,7 @@ ctx: 无
 ## 4. 开发任务清单
 
 <!-- section-spec purpose="本节用于记录 TASK 中「开发任务清单」的事实与结论。" required="本节事实/结论、依据与引用（文档编号+章节）、可核对证据或未验证说明" good="TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。" bad="只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。" -->
-1. 阅读生成区上游切片并核对验收标准。
+1. 核对 frontmatter `covers_ac`（来自 FEAT AC，与 task-list 映射一致）与任务范围，阅读 §3 紧凑上下文并核对验收标准；缺信息按 §2 引用追读或 docpack refresh，不得臆测。
 2. 编码前按 `docs/00-governance/plans/README.md` 创建/确认 `.sdlc/plans/` 下按任务编号命名的计划文件（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`：文件清单、步骤、风险与回滚、验证命令及期望结果；`verification[].evidence` 声明本任务独立 JUnit 文件，如 `.sdlc/evidence/TASK-AUTH-02-01-junit.xml`，运行 JUnit 前创建 `.sdlc/evidence` 目录），经人类确认并写 `.sdlc/active-task.json`；编码/交付完成或失败后清理。
 3. 在 write_scope 允许路径内实现冻结校验与状态迁移，计划外文件登记 DELIVERY §3 偏差。
 4. 补充正向、越权与重复提交自测用例并保留执行证据。
@@ -89,7 +91,7 @@ write_scope 声明本任务允许写入的路径 glob，并与实现约束表逐
 ## 8. 完成判据（只读）
 
 <!-- section-spec purpose="本节用于记录 TASK 中「完成判据（只读）」的事实与结论。" required="本节事实/结论、依据与引用（文档编号+章节）、可核对证据或未验证说明" good="TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。" bad="只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。" -->
-写域内编译与自测通过、全部 AC 有用例映射、sdlc-gate 门禁零 error，由正确性门禁与独立 Critic 判定是否达标（本节不手写通过结论）。
+写域内编译与自测通过、全部 AC 有用例映射、`TASK-CONTEXT-INCOMPLETE` 清零、sdlc-gate 门禁零 error，由正确性门禁与独立 Critic 判定是否达标（本节不手写通过结论）。
 
 ## 9. 开放问题
 

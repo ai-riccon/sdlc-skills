@@ -79,3 +79,9 @@
 4. 实现与计划一致，计划外改动已在 DELIVERY §3 登记偏差（否则 `TASK-PLAN-MISMATCH`）。
 
 门禁失败时必须修复计划/代码/证据后重跑，不得手改 `.sdlc/reviews/`、`.sdlc/evidence/`、模板、契约或门禁脚本。
+
+## 6. 任务上下文（compact）与 G5 计划口径
+
+- 新 TASK 在 frontmatter 填写 `covers_ac`（FEAT 验收标准编号数组，支持逗号/顿号列表与 `AC-X-01-01..16`、`~`、`至` 区间，需与 `task-list.md` 映射一致）；默认 `slice_focus: focused`。`docpack build|refresh` 按任务范围做确定性语义投影：仅保留任务相关 AC/FR/规则/API 端点/DB 表/UIUX 页面与状态文案令牌/技术安全约束，去重去噪并以紧凑 manifest+短 marker 写入 §3；生成区软预算 64KB（`sizeWarning` 会提示最大来源与收窄/拆分建议，不得删除必需上下文换体积）。紧凑投影会按任务类型去重跨文档内容：TD 不再复制需求追溯（FEAT 已有 AC/FR）；已引用 API 时省略 TD 接口清单，已引用 DB 时 TD 数据模型仅保留偏离记录；后端 TASK 保持 API 行为细节，前端（write_scope 仅前端/静态目录）采用 API consumer 投影（保留信封/通用对象、请求/响应/错误表与幂等键/重放要点，精简长篇编号步骤），并省略后端专属 TD 领域模型/数据模型/风险与 ADR 非前端条目；FEAT 规则映射仅保留规则 ID 并在 PRD/MOD 已有完整规则时避免重复描述；单表 DB 参照关系省略、回滚保留关键约束与后续变更约束。覆盖校验仍按来源锚点核对 AC/FR 规则行、端点、表、页面与 UI 状态，缺失照常报 `TASK-CONTEXT-INCOMPLETE`。
+- `covers_ac` 缺失时按同目录 `task-list.md`、TASK 正文 AC 区间、所属 FEAT 全部 AC 依次回退；`covers_ac` 非法或在所属上游不存在、以及任务必需 AC/FR/规则/端点/表/UI 状态未收入时，`docpack build|refresh|verify` 与 `lint` 报 `TASK-CONTEXT-INCOMPLETE`（P0/exit 1）。上游文档变更（含仅排除章节变化）与手改 §3 由 `TASK-SLICE-SET-MATCH` 拦截，必须 `docpack refresh` 恢复；禁止手改生成区。存量 TASK 无 `slice_focus` 保持旧全量切片格式不变。
+- 上述 compact 上下文只影响 §3 生成内容，不改变 `.sdlc/plans/` 实现计划契约：`task-plan/v1` 字段、`.sdlc/active-task.json`、计划/代码/JUnit 证据绑定与 G5 的 `TASK-PLAN-*`/`G5-EVIDENCE-STALE`/`TASK-SCOPE-DIFF` 校验口径不变。模板中 `context` 仅为提示说明（记录任务包/`covers_ac`/验证方式），G5 校验忽略未约定字段；如人类确认的计划需要更新，仍按第 2/4 节与 G5 证据哈希约定重新确认并重跑审查。

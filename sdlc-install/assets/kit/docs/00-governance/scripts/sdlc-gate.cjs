@@ -109,17 +109,17 @@ var require_visit = __commonJS({
     visit2.BREAK = BREAK;
     visit2.SKIP = SKIP2;
     visit2.REMOVE = REMOVE;
-    function visit_(key, node2, visitor, path19) {
-      const ctrl = callVisitor(key, node2, visitor, path19);
+    function visit_(key, node2, visitor, path20) {
+      const ctrl = callVisitor(key, node2, visitor, path20);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path19, ctrl);
-        return visit_(key, ctrl, visitor, path19);
+        replaceNode(key, path20, ctrl);
+        return visit_(key, ctrl, visitor, path20);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path19 = Object.freeze(path19.concat(node2));
+          path20 = Object.freeze(path20.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = visit_(i, node2.items[i], visitor, path19);
+            const ci = visit_(i, node2.items[i], visitor, path20);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -130,13 +130,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path19 = Object.freeze(path19.concat(node2));
-          const ck = visit_("key", node2.key, visitor, path19);
+          path20 = Object.freeze(path20.concat(node2));
+          const ck = visit_("key", node2.key, visitor, path20);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = visit_("value", node2.value, visitor, path19);
+          const cv = visit_("value", node2.value, visitor, path20);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -157,17 +157,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP2;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node2, visitor, path19) {
-      const ctrl = await callVisitor(key, node2, visitor, path19);
+    async function visitAsync_(key, node2, visitor, path20) {
+      const ctrl = await callVisitor(key, node2, visitor, path20);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path19, ctrl);
-        return visitAsync_(key, ctrl, visitor, path19);
+        replaceNode(key, path20, ctrl);
+        return visitAsync_(key, ctrl, visitor, path20);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path19 = Object.freeze(path19.concat(node2));
+          path20 = Object.freeze(path20.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = await visitAsync_(i, node2.items[i], visitor, path19);
+            const ci = await visitAsync_(i, node2.items[i], visitor, path20);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -178,13 +178,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path19 = Object.freeze(path19.concat(node2));
-          const ck = await visitAsync_("key", node2.key, visitor, path19);
+          path20 = Object.freeze(path20.concat(node2));
+          const ck = await visitAsync_("key", node2.key, visitor, path20);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = await visitAsync_("value", node2.value, visitor, path19);
+          const cv = await visitAsync_("value", node2.value, visitor, path20);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -211,23 +211,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node2, visitor, path19) {
+    function callVisitor(key, node2, visitor, path20) {
       if (typeof visitor === "function")
-        return visitor(key, node2, path19);
+        return visitor(key, node2, path20);
       if (identity.isMap(node2))
-        return visitor.Map?.(key, node2, path19);
+        return visitor.Map?.(key, node2, path20);
       if (identity.isSeq(node2))
-        return visitor.Seq?.(key, node2, path19);
+        return visitor.Seq?.(key, node2, path20);
       if (identity.isPair(node2))
-        return visitor.Pair?.(key, node2, path19);
+        return visitor.Pair?.(key, node2, path20);
       if (identity.isScalar(node2))
-        return visitor.Scalar?.(key, node2, path19);
+        return visitor.Scalar?.(key, node2, path20);
       if (identity.isAlias(node2))
-        return visitor.Alias?.(key, node2, path19);
+        return visitor.Alias?.(key, node2, path20);
       return void 0;
     }
-    function replaceNode(key, path19, node2) {
-      const parent = path19[path19.length - 1];
+    function replaceNode(key, path20, node2) {
+      const parent = path20[path20.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node2;
       } else if (identity.isPair(parent)) {
@@ -839,10 +839,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path19, value) {
+    function collectionFromPath(schema, path20, value) {
       let v = value;
-      for (let i = path19.length - 1; i >= 0; --i) {
-        const k = path19[i];
+      for (let i = path20.length - 1; i >= 0; --i) {
+        const k = path20[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -861,7 +861,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path19) => path19 == null || typeof path19 === "object" && !!path19[Symbol.iterator]().next().done;
+    var isEmptyPath = (path20) => path20 == null || typeof path20 === "object" && !!path20[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -891,11 +891,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path19, value) {
-        if (isEmptyPath(path19))
+      addIn(path20, value) {
+        if (isEmptyPath(path20))
           this.add(value);
         else {
-          const [key, ...rest] = path19;
+          const [key, ...rest] = path20;
           const node2 = this.get(key, true);
           if (identity.isCollection(node2))
             node2.addIn(rest, value);
@@ -909,8 +909,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path19) {
-        const [key, ...rest] = path19;
+      deleteIn(path20) {
+        const [key, ...rest] = path20;
         if (rest.length === 0)
           return this.delete(key);
         const node2 = this.get(key, true);
@@ -924,8 +924,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path19, keepScalar) {
-        const [key, ...rest] = path19;
+      getIn(path20, keepScalar) {
+        const [key, ...rest] = path20;
         const node2 = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node2) ? node2.value : node2;
@@ -943,8 +943,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path19) {
-        const [key, ...rest] = path19;
+      hasIn(path20) {
+        const [key, ...rest] = path20;
         if (rest.length === 0)
           return this.has(key);
         const node2 = this.get(key, true);
@@ -954,8 +954,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path19, value) {
-        const [key, ...rest] = path19;
+      setIn(path20, value) {
+        const [key, ...rest] = path20;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3470,9 +3470,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path19, value) {
+      addIn(path20, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path19, value);
+          this.contents.addIn(path20, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3547,14 +3547,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path19) {
-        if (Collection.isEmptyPath(path19)) {
+      deleteIn(path20) {
+        if (Collection.isEmptyPath(path20)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path19) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path20) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3569,10 +3569,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path19, keepScalar) {
-        if (Collection.isEmptyPath(path19))
+      getIn(path20, keepScalar) {
+        if (Collection.isEmptyPath(path20))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path19, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path20, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3583,10 +3583,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path19) {
-        if (Collection.isEmptyPath(path19))
+      hasIn(path20) {
+        if (Collection.isEmptyPath(path20))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path19) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path20) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3603,13 +3603,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path19, value) {
-        if (Collection.isEmptyPath(path19)) {
+      setIn(path20, value) {
+        if (Collection.isEmptyPath(path20)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path19), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path20), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path19, value);
+          this.contents.setIn(path20, value);
         }
       }
       /**
@@ -5570,9 +5570,9 @@ var require_cst_visit = __commonJS({
     visit2.BREAK = BREAK;
     visit2.SKIP = SKIP2;
     visit2.REMOVE = REMOVE;
-    visit2.itemAtPath = (cst, path19) => {
+    visit2.itemAtPath = (cst, path20) => {
       let item = cst;
-      for (const [field, index2] of path19) {
+      for (const [field, index2] of path20) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index2];
@@ -5581,23 +5581,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit2.parentCollection = (cst, path19) => {
-      const parent = visit2.itemAtPath(cst, path19.slice(0, -1));
-      const field = path19[path19.length - 1][0];
+    visit2.parentCollection = (cst, path20) => {
+      const parent = visit2.itemAtPath(cst, path20.slice(0, -1));
+      const field = path20[path20.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path19, item, visitor) {
-      let ctrl = visitor(item, path19);
+    function _visit(path20, item, visitor) {
+      let ctrl = visitor(item, path20);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path19.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path20.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5608,10 +5608,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path19);
+            ctrl = ctrl(item, path20);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path19) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path20) : ctrl;
     }
     exports2.visit = visit2;
   }
@@ -7463,7 +7463,7 @@ __export(cli_exports, {
 });
 module.exports = __toCommonJS(cli_exports);
 var import_node_fs14 = __toESM(require("node:fs"));
-var import_node_path18 = __toESM(require("node:path"));
+var import_node_path19 = __toESM(require("node:path"));
 
 // ../../contracts/meta.json
 var meta_default = {
@@ -8195,6 +8195,13 @@ var rules_default = {
       tier: "P0",
       exitCode: 1,
       title: "TASK 引用的上游文档/定位/章节缺失或无法解析"
+    },
+    {
+      id: "TASK-CONTEXT-INCOMPLETE",
+      severity: "error",
+      tier: "P0",
+      exitCode: 1,
+      title: "focused 任务生成区语义投影缺少任务范围必需上下文（AC/FR/规则/端点/表/UI 状态/页面）或 covers_ac 声明非法/上游不存在"
     },
     {
       id: "TASK-WRITE-SCOPE",
@@ -10565,13 +10572,13 @@ var VFile = class {
    * @returns {undefined}
    *   Nothing.
    */
-  set path(path19) {
-    if (isUrl(path19)) {
-      path19 = (0, import_node_url.fileURLToPath)(path19);
+  set path(path20) {
+    if (isUrl(path20)) {
+      path20 = (0, import_node_url.fileURLToPath)(path20);
     }
-    assertNonEmpty(path19, "path");
-    if (this.path !== path19) {
-      this.history.push(path19);
+    assertNonEmpty(path20, "path");
+    if (this.path !== path20) {
+      this.history.push(path20);
     }
   }
   /**
@@ -10838,8 +10845,8 @@ function assertNonEmpty(part, name) {
     throw new Error("`" + name + "` cannot be empty");
   }
 }
-function assertPath(path19, name) {
-  if (!path19) {
+function assertPath(path20, name) {
+  if (!path20) {
     throw new Error("Setting `" + name + "` requires `path` to be set too");
   }
 }
@@ -19060,7 +19067,7 @@ function transformGfmAutolinkLiterals(tree) {
     { ignore: ["link", "linkReference"] }
   );
 }
-function findUrl(_, protocol, domain2, path19, match) {
+function findUrl(_, protocol, domain2, path20, match) {
   if (!previous2(match)) {
     return false;
   }
@@ -19073,7 +19080,7 @@ function findUrl(_, protocol, domain2, path19, match) {
   if (unicodePunctuation(domain2.charCodeAt(0)) || !isCorrectDomain(domain2)) {
     return false;
   }
-  const parts = splitUrl(domain2 + path19);
+  const parts = splitUrl(domain2 + path20);
   const result = {
     type: "link",
     title: null,
@@ -23120,7 +23127,7 @@ function validateConstitution(repoRoot) {
 
 // src/engine.ts
 var import_node_fs9 = __toESM(require("node:fs"));
-var import_node_path13 = __toESM(require("node:path"));
+var import_node_path14 = __toESM(require("node:path"));
 
 // src/finding.ts
 function finding(ruleId, target, line, message, extra = {}) {
@@ -25045,8 +25052,8 @@ function splitSqlTopLevel(body) {
   return out;
 }
 function extractCreateTables(sql, baseLineOffset = 1) {
-  const cleanLines = sql.split(/\r?\n/).map((l) => l.replace(/^\s*--.*$/, ""));
-  const clean = cleanLines.join("\n");
+  const cleanLines2 = sql.split(/\r?\n/).map((l) => l.replace(/^\s*--.*$/, ""));
+  const clean = cleanLines2.join("\n");
   const blocks = [];
   const re = /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([`"a-zA-Z0-9_.]+)\s*\(/gi;
   let m;
@@ -28306,8 +28313,2296 @@ function checkStageG6Tasklist(ctx) {
 
 // src/docpack.ts
 var import_node_fs8 = __toESM(require("node:fs"));
-var import_node_path12 = __toESM(require("node:path"));
+var import_node_path13 = __toESM(require("node:path"));
 var import_node_crypto2 = __toESM(require("node:crypto"));
+
+// src/context-compiler.ts
+var import_node_path12 = __toESM(require("node:path"));
+var CONTEXT_BUDGET_BYTES = 64 * 1024;
+function escRe(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function stripBackticks(s) {
+  return String(s ?? "").replace(/`/g, "");
+}
+function splitMdRow(line) {
+  let s = line.trim();
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
+  const parts = [];
+  let cur = "";
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "\\" && i + 1 < s.length && s[i + 1] === "|") {
+      cur += "\\|";
+      i++;
+      continue;
+    }
+    if (ch === "|") {
+      parts.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  parts.push(cur.trim());
+  return parts;
+}
+function isTableSeparator(line) {
+  const t = line.trim();
+  if (!t.includes("|")) return false;
+  const cells = splitMdRow(t);
+  if (cells.length < 2) return false;
+  return cells.every((c) => /^:?-{2,}:?$/.test(c.trim()));
+}
+function isTableRowCandidate(line) {
+  const t = line.trim();
+  if (!t || !t.includes("|")) return false;
+  if (/^#{1,6}\s/.test(t) || /^```/.test(t)) return false;
+  return true;
+}
+function parseTableAt(lines, start) {
+  if (start + 1 >= lines.length) return null;
+  if (!isTableRowCandidate(lines[start])) return null;
+  if (!isTableSeparator(lines[start + 1])) return null;
+  const headers = splitMdRow(lines[start]);
+  const rows = [];
+  let i = start + 2;
+  for (; i < lines.length; i++) {
+    const l = lines[i];
+    if (!l.trim()) break;
+    if (!isTableRowCandidate(l)) break;
+    if (/^\s*#{1,6}\s+/.test(l)) break;
+    rows.push({ raw: l, cells: splitMdRow(l) });
+  }
+  return { headers, rows, start, end: i };
+}
+function parseTablesInLines(lines) {
+  const tables = [];
+  let inCode = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*```/.test(lines[i])) {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode) continue;
+    const tb = parseTableAt(lines, i);
+    if (tb) {
+      tables.push(tb);
+      i = tb.end - 1;
+    }
+  }
+  return tables;
+}
+function parseDocSections(body) {
+  const lines = normalizeLfOnly(body).split("\n");
+  const intro = [];
+  const roots = [];
+  const stack = [];
+  let current = null;
+  let inCode = false;
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) inCode = !inCode;
+    const hm = !inCode ? line.match(/^(#{2,4})\s+(.+?)\s*#*\s*$/) : null;
+    if (hm) {
+      const level = hm[1].length;
+      const title = hm[2].trim();
+      const numM = title.match(/^(\d+(?:\.\d+)*)[\.、\s]?/);
+      const num = numM ? numM[1] : "";
+      const sec = { level, title, num, key: num || title, lines: [], children: [] };
+      while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
+      if (stack.length === 0) roots.push(sec);
+      else stack[stack.length - 1].children.push(sec);
+      stack.push(sec);
+      current = sec;
+      continue;
+    }
+    if (current) current.lines.push(line);
+    else intro.push(line);
+  }
+  return { intro, sections: roots, lines };
+}
+function findTop(sections, nums, titleRe) {
+  for (const s of sections) {
+    if (nums.includes(s.num) || titleRe && titleRe.test(s.title)) return s;
+  }
+  return void 0;
+}
+function findChild(section, nums, titleRe) {
+  for (const s of section.children) {
+    if (nums.includes(s.num) || titleRe && titleRe.test(s.title)) return s;
+  }
+  return void 0;
+}
+function allSectionKeys(sections) {
+  return sections.map((s) => s.key);
+}
+function headingLine(sec) {
+  return "#".repeat(sec.level) + " " + sec.title;
+}
+function isCitationChunk(content3) {
+  const c = content3.trim();
+  if (!c) return false;
+  const hasRef = /(?:[A-Z]{2,}(?:-[A-Z0-9]+)+|§\s*\d|规范|标准|Brief|brief|澄清|pilot|G\d)/.test(c);
+  if (!hasRef) return false;
+  const constraintWords = /(?:必须|不得|禁止|返回|错误码|结果码|字段|字符|长度|上限|下限|默认|最小|最大|毫秒|像素|秒|KB|MB|KiB|MiB|代码|文案|URL|http|https|SQL|幂等|重试|状态|类型|可空|必填|唯一|索引|事务|表|接口|路径|端点|请求|响应|校验|参数|值|条|行|列|版本|日期|时间|格式|命令|测试|断言|角色|权限|主键|外键|并发|缓存|日志|端口|环境变量|文件|目录|模块|页面|组件|按钮|焦点|标签|颜色|字号|间距|圆角|对比度)/;
+  const withoutRefs = c.replace(/[A-Z]{2,}(?:-[A-Z0-9]+)+/g, "").replace(/§\s*\d+(?:\.\d+)*/g, "").replace(/\d+(?:\.\d+)*/g, "");
+  if (constraintWords.test(withoutRefs)) return false;
+  const punctuationOnly = withoutRefs.replace(/[\s、,，;；:：/（）()《》「」+]/g, "");
+  if (!punctuationOnly) return true;
+  return /(?:依据|参见|见|规范|标准|章节|第\s*\d+\s*章|Brief|brief|澄清|pilot|G\d)/.test(c);
+}
+function stripCitations(line) {
+  let out = line;
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    out = out.replace(/（([^（）]*)）/g, (m, inner) => {
+      if (isCitationChunk(inner)) {
+        changed = true;
+        return "";
+      }
+      return m;
+    });
+    out = out.replace(/\(([^()]*)\)/g, (m, inner) => {
+      if (isCitationChunk(inner)) {
+        changed = true;
+        return "";
+      }
+      return m;
+    });
+    if (!changed) break;
+  }
+  out = out.replace(/[ \t]+$/g, "");
+  out = out.replace(/[，,；;]\s*$/, "");
+  return out;
+}
+function isNoiseLine(rawLine) {
+  const t = rawLine.trim();
+  if (!t) return false;
+  if (/^>\s*/.test(t)) {
+    if (/(?:Agent\s*生成|本文由|待机器门禁|独立\s*Critic|经机器门禁|澄清记录|本文档由)/.test(t)) return true;
+    return false;
+  }
+  if (/^(?:依据|边界理由)[:：]/.test(t)) return true;
+  if (/^[-*]\s*(?:边界理由|选定理由|依据)[:：]/.test(t)) return true;
+  if (/^本节(?:给出|覆盖|记录|汇总|说明|规则)/.test(t)) return true;
+  if (/^初始版本[，,]\s*change-map/.test(t)) return true;
+  return false;
+}
+function compactTableRow(cells, stripCite) {
+  return "|" + cells.map((c) => (stripCite ? stripCitations(c) : c).replace(/\s+/g, " ").trim()).join("|") + "|";
+}
+function transformTable(table, headers, opts) {
+  const transformed = opts.tableTransform ? opts.tableTransform({ ...table, headers }, headers) : table;
+  if (transformed === null) return [];
+  const hdrs = transformed.headers;
+  const dropCols = /* @__PURE__ */ new Set();
+  if (opts.compactTables !== false) {
+    const patterns = [/^依据(?:\s|$)/, ...opts.dropHeaderPatterns || []];
+    hdrs.forEach((h, i) => {
+      if (patterns.some((p) => p.test(h.trim()))) dropCols.add(i);
+    });
+  }
+  let rows = transformed.rows;
+  if (opts.tableRowPredicate) {
+    rows = rows.filter((r) => opts.tableRowPredicate(r, hdrs));
+  }
+  const idxs = [];
+  hdrs.forEach((_, i) => {
+    if (!dropCols.has(i)) idxs.push(i);
+  });
+  const out = [];
+  out.push("|" + idxs.map((i) => stripCitations(hdrs[i] ?? "").trim()).join("|") + "|");
+  out.push("|" + idxs.map(() => "---").join("|") + "|");
+  for (const r of rows) {
+    const cells = idxs.map((i) => r.cells[i] ?? "");
+    out.push(compactTableRow(cells, true));
+  }
+  return out;
+}
+function cleanLines(linesInput, opts = {}) {
+  const lines = linesInput.map((l) => l.replace(/\r/g, ""));
+  const out = [];
+  let inCode = false;
+  let inComment = false;
+  const seen = /* @__PURE__ */ new Set();
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    if (/^\s*```/.test(raw)) {
+      inCode = !inCode;
+      out.push(raw.replace(/\s+$/, ""));
+      continue;
+    }
+    if (inCode) {
+      out.push(raw.replace(/\s+$/, ""));
+      continue;
+    }
+    let line = raw;
+    if (inComment) {
+      const endIdx = line.indexOf("-->");
+      if (endIdx < 0) continue;
+      line = line.slice(endIdx + 3);
+      inComment = false;
+    }
+    while (true) {
+      const startIdx = line.indexOf("<!--");
+      if (startIdx < 0) break;
+      const endIdx = line.indexOf("-->", startIdx + 4);
+      if (endIdx < 0) {
+        line = line.slice(0, startIdx);
+        inComment = true;
+        break;
+      }
+      line = line.slice(0, startIdx) + line.slice(endIdx + 3);
+    }
+    if (!line.trim()) {
+      if (out.length && out[out.length - 1] !== "") out.push("");
+      continue;
+    }
+    const tb = opts.keepTables !== false ? parseTableAt(lines, i) : null;
+    if (tb) {
+      const tblLines = transformTable(tb, tb.headers, opts);
+      for (const tl of tblLines) out.push(tl);
+      i = tb.end - 1;
+      continue;
+    }
+    if (opts.dropProse) continue;
+    if (isNoiseLine(line)) continue;
+    if (opts.linePredicate && !opts.linePredicate(line)) continue;
+    let cleaned = stripCitations(line);
+    if (opts.truncatePatterns) {
+      for (const pat of opts.truncatePatterns) {
+        const m = pat.exec(cleaned);
+        if (m && m.index >= 0) cleaned = cleaned.slice(0, m.index);
+      }
+    }
+    if (!cleaned.trim()) continue;
+    cleaned = cleaned.replace(/\s+$/, "");
+    if (cleaned.startsWith("|")) {
+      out.push(cleaned);
+      continue;
+    }
+    const dedupeKey = cleaned.trim();
+    if (dedupeKey.length > 12 && !dedupeKey.startsWith("#") && seen.has(dedupeKey)) continue;
+    if (dedupeKey.length > 12 && !dedupeKey.startsWith("#")) seen.add(dedupeKey);
+    out.push(cleaned);
+  }
+  const collapsed = [];
+  for (const l of out) {
+    if (l === "" && (collapsed.length === 0 || collapsed[collapsed.length - 1] === "")) continue;
+    collapsed.push(l);
+  }
+  while (collapsed.length && collapsed[collapsed.length - 1] === "") collapsed.pop();
+  while (collapsed.length && collapsed[0] === "") collapsed.shift();
+  return collapsed;
+}
+function sectionContent(sec, opts, includeChildren, includeHeading = true) {
+  const out = [];
+  if (includeHeading) out.push(headingLine(sec));
+  const cleaned = cleanLines(sec.lines, opts);
+  out.push(...cleaned);
+  if (sec.children.length > 0) {
+    if (includeChildren) {
+      for (const child of sec.children) {
+        const chunk = includeChildren(child);
+        if (chunk.length) out.push(...chunk);
+      }
+    } else {
+      for (const child of sec.children) {
+        const cleanedChild = cleanLines(child.lines, opts);
+        if (cleanedChild.length || child.children.length) {
+          out.push(headingLine(child));
+          out.push(...cleanedChild);
+          for (const gc of child.children) {
+            const ch = cleanLines(gc.lines, opts);
+            if (ch.length) {
+              out.push(headingLine(gc));
+              out.push(...ch);
+            }
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+function finalizeContent(lines) {
+  const cleaned = [];
+  let inCode = false;
+  for (const l of lines) {
+    const t = l.replace(/\s+$/, "");
+    const isFence = /^\s*```/.test(t);
+    if (isFence) inCode = !inCode;
+    if (!inCode && t.trim() === "") continue;
+    const compact = inCode || isFence ? t : t.replace(/`/g, "");
+    cleaned.push(compact);
+  }
+  while (cleaned.length && cleaned[cleaned.length - 1].trim() === "") cleaned.pop();
+  return cleaned.join("\n").trim();
+}
+function expandRangeIds(text5, kind) {
+  const out = [];
+  const errors = [];
+  let cleaned = stripBackticks(text5 ?? "");
+  const baseRe = new RegExp(`(${kind}-[A-Z][A-Z0-9]{1,15}-\\d{2})-(\\d{2})\\s*(?:\\.\\.|…|~|～|至|到|—|–)\\s*(?:${kind}-[A-Z][A-Z0-9]{1,15}-\\d{2}-)?(\\d{1,3})`, "g");
+  cleaned = cleaned.replace(baseRe, (m, base, startStr, endStr) => {
+    const start = parseInt(startStr, 10);
+    const end = parseInt(endStr, 10);
+    const width = startStr.length;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || end - start > 200) {
+      errors.push(`无法解析编号区间：${m}`);
+      return m;
+    }
+    for (let n = start; n <= end; n++) out.push(`${base}-${String(n).padStart(width, "0")}`);
+    return " ";
+  });
+  for (const id of extractIds(cleaned, kind)) out.push(id.toUpperCase());
+  return { ids: Array.from(new Set(out)), cleaned, errors };
+}
+function extractKindIds(text5, kind) {
+  const r = expandRangeIds(text5, kind);
+  return r.ids.map((x) => x.toUpperCase());
+}
+function parseCoversAc(raw) {
+  const provided = Array.isArray(raw) ? raw.length > 0 : raw !== void 0 && raw !== null && String(raw).trim() !== "";
+  if (!provided) return { provided: false, ids: [], errors: [] };
+  const rawText = Array.isArray(raw) ? raw.map((x) => String(x ?? "")).join(", ") : String(raw);
+  const expanded = expandRangeIds(rawText, "AC");
+  const errors = [...expanded.errors];
+  const ids = new Set(expanded.ids);
+  for (const tok of expanded.cleaned.replace(/[，,、;；]/g, " ").split(/\s+/).map((x) => x.trim()).filter(Boolean)) {
+    if (/^AC-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{2}$/i.test(tok)) {
+      ids.add(tok.toUpperCase());
+    } else {
+      errors.push(`covers_ac 声明无法解析：${tok}`);
+    }
+  }
+  return { provided: true, ids: Array.from(ids), errors };
+}
+function extractTextIds(text5, kinds) {
+  return extractIds(stripBackticks(text5), kinds).map((x) => x.toUpperCase());
+}
+function containsToken(text5, token, idLike = true) {
+  const esc = escRe(token);
+  if (idLike) {
+    return new RegExp(`(?<![A-Za-z0-9_-])${esc}(?![A-Za-z0-9_-])`, "i").test(text5);
+  }
+  return text5.includes(token);
+}
+function taskOwnRaw(t) {
+  const raw = normalizeLfOnly(t.raw || "");
+  const b = raw.indexOf("<!-- SDLC:GENERATED:BEGIN -->");
+  const e = raw.indexOf("<!-- SDLC:GENERATED:END -->");
+  if (b >= 0 && e > b) return raw.slice(0, b) + raw.slice(e + "<!-- SDLC:GENERATED:END -->".length);
+  return raw;
+}
+function globList(v) {
+  if (Array.isArray(v)) return v.map((x) => String(x ?? "").trim()).filter(Boolean);
+  if (typeof v === "string") return v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
+  return [];
+}
+function parseTablesFromText(text5) {
+  return parseTablesInLines(normalizeLfOnly(text5).split("\n"));
+}
+function scanFeatDocs(featDocs) {
+  const acRows = /* @__PURE__ */ new Map();
+  const frRows = /* @__PURE__ */ new Map();
+  const ruleIds = /* @__PURE__ */ new Set();
+  const allAcs = /* @__PURE__ */ new Set();
+  for (const doc of featDocs) {
+    const parsed = parseDocSections(doc.body || "");
+    for (const tb of parseTablesInLines(parsed.lines)) {
+      for (const r of tb.rows) {
+        const rowText = r.cells.join(" | ");
+        const rowAcs = extractKindIds(rowText, "AC");
+        if (rowAcs.length > 0) {
+          let frIds = [];
+          const frCol = tb.headers.findIndex((h) => /对应\s*FR|关联\s*FR|功能需求/.test(h));
+          if (frCol >= 0) frIds = extractKindIds(r.cells[frCol] || "", "FR");
+          if (frIds.length === 0) frIds = extractKindIds(rowText, "FR");
+          for (const acId of rowAcs) {
+            allAcs.add(acId);
+            if (!acRows.has(acId)) acRows.set(acId, { acId, rowText, frIds });
+          }
+        }
+        const rowFrs = extractKindIds(rowText, "FR");
+        for (const frId of rowFrs) {
+          if (!frRows.has(frId)) frRows.set(frId, { frId, rowText });
+        }
+        const firstCell = stripBackticks(r.cells[0] || "").trim();
+        if (/^(?:GBR|BR)-[A-Z0-9-]+$/.test(firstCell)) {
+          ruleIds.add(firstCell.toUpperCase());
+        }
+      }
+    }
+    const sec5 = findTop(parsed.sections, ["5"], /业务规则/);
+    if (sec5) {
+      const txt = [headingLine(sec5), ...sec5.lines, ...sec5.children.flatMap((c) => [headingLine(c), ...c.lines])].join("\n");
+      for (const id of extractTextIds(txt, ["GBR", "BR"])) ruleIds.add(id);
+    }
+    for (const id of extractTextIds(doc.raw, ["AC"])) allAcs.add(id);
+  }
+  return { acRows, frRows, ruleIds, allAcs };
+}
+function parseTaskListAcs(t, ctx, taskCode) {
+  const dir = import_node_path12.default.posix.dirname(t.relPath.replace(/\\/g, "/"));
+  const target = `${dir === "." ? "" : dir + "/"}task-list.md`.toLowerCase();
+  const tl = ctx.docs.find((d) => d && (d.type === "TASKLIST" || d.relPath.toLowerCase().endsWith("task-list.md")) && d.relPath.replace(/\\/g, "/").toLowerCase() === target);
+  if (!tl) return { acs: [], frs: [] };
+  const acs = /* @__PURE__ */ new Set();
+  const frs = /* @__PURE__ */ new Set();
+  for (const tb of parseTablesFromText(tl.body || "")) {
+    const taskCols = tb.headers.map((h, i) => /开发任务|任务包|^任务$/.test(h.trim()) ? i : -1).filter((i) => i >= 0);
+    const acCols = tb.headers.map((h, i) => /验收标准|覆盖\s*AC/.test(h.trim()) ? i : -1).filter((i) => i >= 0);
+    const frCols = tb.headers.map((h, i) => /功能需求|对应\s*FR/.test(h.trim()) ? i : -1).filter((i) => i >= 0);
+    for (const r of tb.rows) {
+      const mentionsTask = taskCols.length > 0 ? taskCols.some((ci) => containsToken(stripBackticks(r.cells[ci] || ""), taskCode)) : r.cells.some((c) => containsToken(stripBackticks(c), taskCode));
+      if (!mentionsTask) continue;
+      if (acCols.length > 0) {
+        for (const ci of acCols) for (const id of extractKindIds(r.cells[ci] || "", "AC")) acs.add(id);
+      } else {
+        for (const c of r.cells) for (const id of extractKindIds(c, "AC")) acs.add(id);
+      }
+      for (const ci of frCols) for (const id of extractKindIds(r.cells[ci] || "", "FR")) frs.add(id);
+    }
+  }
+  return { acs: Array.from(acs), frs: Array.from(frs) };
+}
+function buildScope(task, ctx, inputs) {
+  const ownRaw = taskOwnRaw(task);
+  const primaryFeats = new Set(extractTextIds(String(task.frontmatter?.["所属特性"] ?? task.fields?.["所属特性"] ?? ""), ["FEAT"]));
+  const primaryMods = new Set(extractTextIds(String(task.frontmatter?.["所属模块"] ?? task.fields?.["所属模块"] ?? ""), ["MOD"]));
+  for (const x of extractTextIds(ownRaw, ["FEAT"])) primaryFeats.add(x);
+  for (const x of extractTextIds(ownRaw, ["MOD"])) primaryMods.add(x);
+  const allFeats = new Set(primaryFeats);
+  const allMods = new Set(primaryMods);
+  const referencedTypes = new Set(inputs.map((s) => String(s.sourceType || "").toUpperCase()).filter(Boolean));
+  for (const s of inputs) {
+    if (s.sourceType === "FEAT") allFeats.add(s.docCode.toUpperCase());
+    if (s.sourceType === "MOD") allMods.add(s.docCode.toUpperCase());
+  }
+  let featDocs = ctx.docs.filter((d) => d && d.type === "FEAT" && d.code && primaryFeats.has(String(d.code).toUpperCase()));
+  if (featDocs.length === 0) {
+    const refFeatCodes = new Set(inputs.filter((s) => s.sourceType === "FEAT").map((s) => s.docCode.toUpperCase()));
+    if (refFeatCodes.size > 0) featDocs = ctx.docs.filter((d) => d && d.type === "FEAT" && d.code && refFeatCodes.has(String(d.code).toUpperCase()));
+  }
+  if (featDocs.length === 0) featDocs = ctx.docs.filter((d) => d && d.type === "FEAT");
+  for (const d of featDocs) if (d.code) allFeats.add(String(d.code).toUpperCase());
+  const allFeatDocs = ctx.docs.filter((d) => d && d.type === "FEAT");
+  const scanned = scanFeatDocs(featDocs);
+  const scannedAll = scanFeatDocs(allFeatDocs);
+  const acRows = new Map(scannedAll.acRows);
+  for (const [k, v] of scanned.acRows) acRows.set(k, v);
+  const frRows = new Map(scannedAll.frRows);
+  for (const [k, v] of scanned.frRows) frRows.set(k, v);
+  const featRuleIds = scanned.ruleIds.size > 0 ? scanned.ruleIds : scannedAll.ruleIds;
+  const allAcs = scanned.allAcs.size > 0 ? /* @__PURE__ */ new Set([...scanned.allAcs, ...scannedAll.allAcs]) : new Set(scannedAll.allAcs);
+  const errors = [];
+  let scopeSource = "none";
+  const acs = /* @__PURE__ */ new Set();
+  const frs = /* @__PURE__ */ new Set();
+  const taskList = parseTaskListAcs(task, ctx, task.code || "");
+  const covers = parseCoversAc(task.frontmatter?.covers_ac ?? task.fields?.covers_ac);
+  const featReferenced = referencedTypes.has("FEAT");
+  if (covers.provided) {
+    scopeSource = "covers_ac";
+    for (const e of covers.errors) errors.push(e);
+    for (const id of covers.ids) {
+      acs.add(id);
+      if (allAcs.size > 0 && !allAcs.has(id)) {
+        errors.push(`covers_ac 声明的验收标准 ${id} 在${featDocs.length ? "上游 FEAT 文档" : "仓库 FEAT 文档"}中不存在`);
+      } else if (allAcs.size === 0) {
+        errors.push(`covers_ac 声明的验收标准 ${id} 无法解析到上游 FEAT 文档`);
+      }
+    }
+    if (featReferenced) {
+      for (const id of covers.ids) if (!acRows.has(id) && !errors.some((e) => e.includes(id))) {
+        errors.push(`covers_ac 声明的验收标准 ${id} 未在 FEAT 验收标准表中找到对应行`);
+      }
+    }
+  } else {
+    const tlValid = taskList.acs.filter((id) => allAcs.size === 0 || allAcs.has(id));
+    if (tlValid.length > 0) {
+      scopeSource = "task_list";
+      for (const id of tlValid) acs.add(id);
+      for (const id of taskList.frs) frs.add(id);
+    } else {
+      const bodyIds = extractKindIds(ownRaw, "AC").filter((id) => allAcs.size === 0 || allAcs.has(id));
+      if (bodyIds.length > 0) {
+        scopeSource = "task_body";
+        for (const id of bodyIds) acs.add(id);
+      } else {
+        const featAcs = Array.from(acRows.keys());
+        if (featAcs.length > 0) {
+          scopeSource = "feat_fallback";
+          for (const id of featAcs) acs.add(id);
+        } else {
+          const looseAcs = Array.from(allAcs);
+          if (looseAcs.length > 0) {
+            scopeSource = "feat_fallback";
+            for (const id of looseAcs) acs.add(id);
+          }
+        }
+      }
+    }
+  }
+  if (acs.size === 0 && featReferenced) {
+    if (acRows.size > 0) {
+      for (const id of acRows.keys()) acs.add(id);
+      if (scopeSource === "none") scopeSource = "feat_fallback";
+    } else if (allAcs.size > 0) {
+      for (const id of allAcs) acs.add(id);
+      if (scopeSource === "none") scopeSource = "feat_fallback";
+    }
+  }
+  for (const acId of acs) {
+    const row = acRows.get(acId);
+    if (row) for (const frId of row.frIds) frs.add(frId);
+  }
+  for (const id of extractKindIds(ownRaw, "FR")) frs.add(id);
+  const desiredRules = /* @__PURE__ */ new Set();
+  for (const id of [...extractTextIds(ownRaw, ["GBR", "BR"]), ...extractKindIds(ownRaw, "BR")]) desiredRules.add(id);
+  for (const ac of acs) {
+    const info = acRows.get(ac);
+    if (!info) continue;
+    for (const id of extractTextIds(info.rowText, ["GBR", "BR"])) desiredRules.add(id);
+  }
+  for (const fr of frs) {
+    const info = frRows.get(fr);
+    if (!info) continue;
+    for (const id of extractTextIds(info.rowText, ["GBR", "BR"])) desiredRules.add(id);
+  }
+  for (const id of featRuleIds) desiredRules.add(id);
+  const searchParts = [ownRaw];
+  for (const ac of acs) {
+    const info = acRows.get(ac);
+    if (info) searchParts.push(info.rowText);
+  }
+  for (const fr of frs) {
+    const info = frRows.get(fr);
+    if (info) searchParts.push(info.rowText);
+  }
+  const searchText = searchParts.join("\n");
+  const pages = /* @__PURE__ */ new Set();
+  for (const m of ownRaw.matchAll(/\bP-\d+\b/g)) pages.add(m[0].toUpperCase());
+  const writeGlobs = globList(task.frontmatter?.write_scope);
+  const docGlobs = globList(task.frontmatter?.doc_scope);
+  const snakeTokens = /* @__PURE__ */ new Set();
+  for (const m of ownRaw.matchAll(/\b[a-z][a-z0-9_]{2,}\b/g)) snakeTokens.add(m[0]);
+  for (const m of searchText.matchAll(/\b[a-z][a-z0-9_]{2,}\b/g)) snakeTokens.add(m[0]);
+  const writeIsBackend = writeGlobs.some((g) => /(^|\/)(src\/server|src\/db|scripts|server|backend)\b|src\/server|src\/db/i.test(g));
+  const isUiTask = writeGlobs.some((g) => /(^|\/)(public|frontend|web|ui|client|static)\b/i.test(g)) || referencedTypes.has("UIUX") && !writeIsBackend || writeGlobs.length === 0 && /\b(页面|前端|静态页面|HTML|CSS)\b/.test(ownRaw);
+  return {
+    ownRaw,
+    scopeSource,
+    errors,
+    acs: new Set(Array.from(acs).sort()),
+    frs: new Set(Array.from(frs).sort()),
+    desiredRules,
+    primaryFeats,
+    primaryMods,
+    allFeats: new Set(allFeats),
+    allMods: new Set(allMods),
+    pages,
+    writeGlobs,
+    docGlobs,
+    snakeTokens,
+    searchText,
+    isUiTask,
+    taskHasRiskSection: /风险描述\s*\|\s*概率\/影响/.test(ownRaw),
+    referencedTypes,
+    featDocs,
+    acRows,
+    frRows,
+    taskListFrs: taskList.frs
+  };
+}
+function findHeadingBlocks(lines) {
+  const marks = [];
+  let inCode = false;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^\s*```/.test(l)) {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode) continue;
+    const m = l.match(/^(#{2,6})\s+(.+?)\s*#*\s*$/);
+    if (m) marks.push({ level: m[1].length, title: m[2].trim(), start: i });
+  }
+  const blocks = [];
+  for (let i = 0; i < marks.length; i++) {
+    const m = marks[i];
+    let end = lines.length;
+    for (let j = i + 1; j < marks.length; j++) {
+      if (marks[j].level <= m.level) {
+        end = marks[j].start;
+        break;
+      }
+    }
+    blocks.push({ level: m.level, title: m.title, start: m.start, end });
+  }
+  return blocks;
+}
+function cleanPathToken(raw) {
+  return stripBackticks(raw).trim().replace(/[，,；;。]+$/, "").replace(/（.*$/, "").trim();
+}
+function parseApiModel(docCode, body) {
+  const parsed = parseDocSections(body);
+  const lines = parsed.lines;
+  const overview = /* @__PURE__ */ new Map();
+  const tableRows = [];
+  for (const tb of parseTablesInLines(lines)) {
+    const idCol = tb.headers.findIndex((h) => /接口编号/.test(h));
+    const methodCol = tb.headers.findIndex((h) => /^方法$/.test(h.trim()));
+    const pathCol = tb.headers.findIndex((h) => /^路径$/.test(h.trim()));
+    const opCol = tb.headers.findIndex((h) => /operationId/i.test(h));
+    const purposeCol = tb.headers.findIndex((h) => /用途/.test(h));
+    if (idCol < 0) continue;
+    for (const r of tb.rows) {
+      const id = stripBackticks(r.cells[idCol] || "").trim().toUpperCase();
+      if (!/^API-[A-Z][A-Z0-9]{1,15}-\d{3}-\d{2}$/.test(id)) continue;
+      const method = (methodCol >= 0 ? stripBackticks(r.cells[methodCol] || "") : "").trim().toUpperCase();
+      const pth = methodCol >= 0 ? cleanPathToken(pathCol >= 0 ? r.cells[pathCol] || "" : "") : "";
+      const op = (opCol >= 0 ? stripBackticks(r.cells[opCol] || "") : "").trim();
+      const purpose = (purposeCol >= 0 ? r.cells[purposeCol] || "" : "").trim();
+      tableRows.push({ id, method, path: pth, operationId: op, purpose });
+    }
+  }
+  for (const row of tableRows) if (!overview.has(row.id)) overview.set(row.id, { id: row.id, purpose: row.purpose, title: row.purpose });
+  const headingBlocks = findHeadingBlocks(lines);
+  const endpoints = [];
+  const typeBlocks = [];
+  const usedStarts = /* @__PURE__ */ new Set();
+  for (const hb of headingBlocks) {
+    if (hb.level < 3 || hb.level > 4) continue;
+    const title = hb.title;
+    const idMatch = title.match(/\b(API-[A-Z][A-Z0-9]{1,15}-\d{3}-\d{2})\b/i);
+    const methodPathMatch = title.match(/\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\/[^\s（(]+)/i);
+    const isEndpointHeading = Boolean(idMatch || methodPathMatch);
+    const isTypeHeading = !isEndpointHeading && hb.level === 4 && /^[A-Z][A-Za-z0-9_]*$/.test(title);
+    if (!isEndpointHeading && !isTypeHeading) continue;
+    if (usedStarts.has(hb.start)) continue;
+    let blockEnd = hb.end;
+    if (isEndpointHeading) {
+      const nestedType = headingBlocks.find((b2) => b2.start > hb.start && b2.start < blockEnd && b2.level > hb.level && /^[A-Z][A-Za-z0-9_]*$/.test(b2.title));
+      if (nestedType) blockEnd = nestedType.start;
+    }
+    const blockLines = lines.slice(hb.start, blockEnd);
+    const blockText = blockLines.join("\n");
+    if (isTypeHeading) {
+      typeBlocks.push({ name: title, heading: lines[hb.start], level: hb.level, lines: blockLines.slice(1) });
+      continue;
+    }
+    let id = idMatch ? idMatch[1].toUpperCase() : "";
+    if (!id) {
+      const textId = blockText.match(/\b(API-[A-Z][A-Z0-9]{1,15}-\d{3}-\d{2})\b/i);
+      if (textId) id = textId[1].toUpperCase();
+    }
+    let method = "";
+    let pth = "";
+    if (methodPathMatch) {
+      method = methodPathMatch[1].toUpperCase();
+      pth = cleanPathToken(methodPathMatch[2]);
+    }
+    if (!method || !pth) {
+      const mp = blockText.match(/方法\s*\/\s*路径[：:]\s*`?([A-Z]+)\s+([^`\s，；。()）]+)/);
+      if (mp) {
+        method = mp[1].toUpperCase();
+        pth = cleanPathToken(mp[2]);
+      }
+    }
+    let operationId = "";
+    const opM = blockText.match(/operationId[：:]\s*`?([A-Za-z_][A-Za-z0-9_]*)/);
+    if (opM) operationId = opM[1];
+    if (!id) {
+      const ov2 = tableRows.find((r) => method && r.method === method && r.path === pth || operationId && r.operationId === operationId);
+      if (ov2) id = ov2.id;
+    }
+    if (!id) {
+      id = `API-UNKNOWN-000-${String(endpoints.length + 1).padStart(2, "0")}`;
+    }
+    const ov = overview.get(id);
+    if (!method && ov) {
+      const row = tableRows.find((r) => r.id === id);
+      if (row) {
+        method = row.method;
+        pth = row.path;
+        operationId = operationId || row.operationId;
+      }
+    }
+    if (ov) {
+      const row = tableRows.find((r) => r.id === id);
+      if (row) {
+        if (!method) method = row.method;
+        if (!pth) pth = row.path;
+        if (!operationId) operationId = row.operationId;
+      }
+    }
+    let titleText = title.replace(/^\d+(?:\.\d+)*[\.、\s]*/, "").replace(/\bAPI-[A-Z][A-Z0-9]{1,15}-\d{3}-\d{2}\b/gi, "").replace(/（[^）]*）/g, "").replace(/\([^)]*\)/g, "").replace(/\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\/\S+/i, "").trim();
+    if (!titleText && ov) {
+      titleText = (ov.purpose || "").split(/[，,；;。]/)[0].trim();
+    }
+    if (!titleText) titleText = title;
+    endpoints.push({
+      id,
+      heading: lines[hb.start],
+      headingLevel: hb.level,
+      title: titleText,
+      method,
+      path: pth,
+      operationId,
+      bodyLines: blockLines.slice(1),
+      text: blockText
+    });
+    usedStarts.add(hb.start);
+  }
+  let envelopeHeading = null;
+  let envelopeLines = [];
+  const envHb = headingBlocks.find((b) => /统一响应信封|统一响应/.test(b.title) && b.level >= 3);
+  if (envHb) {
+    envelopeHeading = lines[envHb.start];
+    envelopeLines = lines.slice(envHb.start + 1, envHb.end);
+  } else {
+    const sec2 = findTop(parsed.sections, ["2"], /接口详情/);
+    if (sec2) {
+      const h2Block = headingBlocks.find((b) => b.level === 2 && /^2(?:[\.、\s]|$)/.test(b.title) && (b.title.includes("接口详情") || b.title.startsWith("2")));
+      if (h2Block) {
+        let end = h2Block.end;
+        for (const b of headingBlocks) {
+          if (b.start > h2Block.start && b.start < end && (b.level === 3 || b.level === 4)) {
+            end = b.start;
+            break;
+          }
+        }
+        envelopeHeading = lines[h2Block.start];
+        envelopeLines = lines.slice(h2Block.start + 1, end);
+      } else {
+        envelopeHeading = headingLine(sec2);
+        envelopeLines = sec2.lines;
+      }
+    }
+  }
+  return { docCode, endpoints, typeBlocks, envelopeHeading, envelopeLines, parsed };
+}
+function planApiEndpoints(api, scope) {
+  const all2 = api.endpoints.map((e) => e.id);
+  if (api.endpoints.length === 0) return { kept: /* @__PURE__ */ new Set(), all: all2 };
+  const searchNoCode = stripBackticks(scope.searchText);
+  const kept = /* @__PURE__ */ new Set();
+  for (const ep of api.endpoints) {
+    let hit = false;
+    if (containsToken(searchNoCode, ep.id)) hit = true;
+    if (!hit && ep.method && ep.path) {
+      const pathRe = escRe(ep.path).replace(/\\\{[^}]+\\\}/g, "(?:\\{[^}]+\\}|[A-Za-z0-9_-]+)");
+      const re = new RegExp(`\\b${ep.method}\\s+${pathRe}(?![A-Za-z0-9/_{\\-])`, "i");
+      if (re.test(searchNoCode)) hit = true;
+    }
+    if (!hit && ep.operationId && new RegExp(`(?<![A-Za-z0-9_])${escRe(ep.operationId)}(?![A-Za-z0-9_])`).test(searchNoCode)) hit = true;
+    if (!hit && ep.title && ep.title.length >= 2 && searchNoCode.includes(ep.title)) hit = true;
+    if (hit) kept.add(ep.id);
+  }
+  if (kept.size === 0) return { kept: new Set(all2), all: all2 };
+  return { kept, all: all2 };
+}
+function projectApi(api, scope) {
+  const plan = planApiEndpoints(api, scope);
+  const allowed = plan.kept;
+  const out = [];
+  const consumer = scope.isUiTask;
+  const apiLinePredicate = (line) => {
+    if (/^\s*[-*]\s*权限[:：]/.test(line)) return false;
+    if (/^\s*[-*]\s*成功响应[:：]/.test(line)) return false;
+    if (/^全部接口的响应体均为 JSON 对象/.test(line.trim())) return false;
+    if (!consumer && /^\s*[-*]\s*(?:幂等|用途)[:：]/.test(line)) return false;
+    if (consumer && (/^\s*\d+\.\s/.test(line) || /^幂等与业务语义/.test(line.trim()))) return false;
+    if (/^\s*[-*]\s*幂等记录总则[:：]/.test(line)) {
+      if (consumer) return false;
+      if (seenIdemGeneral) return false;
+      seenIdemGeneral = true;
+    }
+    return true;
+  };
+  let seenIdemGeneral = false;
+  if (api.envelopeHeading) {
+    out.push(api.envelopeHeading);
+    const envCleaned = cleanLines(api.envelopeLines, { linePredicate: apiLinePredicate });
+    out.push(...envCleaned);
+  }
+  const keptEndpoints = api.endpoints.filter((e) => allowed.has(e.id));
+  const includedEndpoints = /* @__PURE__ */ new Set();
+  for (const ep of keptEndpoints) {
+    out.push(ep.heading);
+    const bodyClean = cleanLines(ep.bodyLines, { linePredicate: apiLinePredicate });
+    out.push(...bodyClean);
+    includedEndpoints.add(ep.id);
+  }
+  const typeByName = new Map(api.typeBlocks.map((tb) => [tb.name, tb]));
+  const queue = [];
+  const keepTypes = /* @__PURE__ */ new Set();
+  const addTypesFrom = (text5) => {
+    for (const name of typeByName.keys()) {
+      if (keepTypes.has(name)) continue;
+      if (new RegExp(`(?<![A-Za-z0-9_])${escRe(name)}(?![A-Za-z0-9_])`).test(text5)) {
+        keepTypes.add(name);
+        queue.push(name);
+      }
+    }
+  };
+  for (const ep of keptEndpoints) addTypesFrom(ep.text);
+  while (queue.length > 0) {
+    const name = queue.shift();
+    const tb = typeByName.get(name);
+    if (tb) addTypesFrom(tb.lines.join("\n"));
+  }
+  for (const tb of api.typeBlocks) {
+    if (!keepTypes.has(tb.name)) continue;
+    out.push(tb.heading);
+    out.push(...cleanLines(tb.lines, {}));
+  }
+  const includedSections = [];
+  if (api.envelopeHeading) includedSections.push("2");
+  if (keptEndpoints.length > 0) includedSections.push("2");
+  const sectionKeys = api.parsed.sections.map((s) => s.key);
+  const includedUnique = Array.from(new Set(includedSections));
+  const omitted = sectionKeys.filter((k) => !includedUnique.includes(k));
+  const content3 = finalizeContent(out);
+  return {
+    content: content3,
+    includedSections: includedUnique,
+    omittedSections: omitted,
+    items: { ac: [], fr: [], rules: [], endpoints: Array.from(includedEndpoints), tables: [], pages: [], uiStates: [] }
+  };
+}
+function parseDbModel(docCode, body) {
+  const parsed = parseDocSections(body);
+  const tables = [];
+  const tableRows = /* @__PURE__ */ new Map();
+  for (const tb of parseTablesInLines(parsed.lines)) {
+    const idx = tb.headers.findIndex((h) => h.includes("表名"));
+    if (idx < 0) continue;
+    for (const r of tb.rows) {
+      const name = stripBackticks(r.cells[idx] || "").trim();
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) continue;
+      if (!tables.includes(name)) tables.push(name);
+      if (!tableRows.has(name)) tableRows.set(name, r);
+    }
+  }
+  for (const m of body.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"]?([A-Za-z_][A-Za-z0-9_]*)[`"]?\s*\(/gi)) {
+    const name = m[1];
+    if (!tables.includes(name)) tables.push(name);
+  }
+  return { docCode, tables, tableRows, parsed };
+}
+function planDbTables(db, scope) {
+  const all2 = db.tables;
+  if (all2.length === 0) return { kept: /* @__PURE__ */ new Set(), all: all2 };
+  const matched = /* @__PURE__ */ new Set();
+  for (const tn of all2) {
+    const re = new RegExp(`(?<![A-Za-z0-9_])${escRe(tn)}(?![A-Za-z0-9_])`);
+    if (re.test(scope.searchText) || scope.snakeTokens.has(tn)) matched.add(tn);
+    else {
+      const row = db.tableRows.get(tn);
+      if (row) {
+        const rowText = row.cells.join(" | ");
+        if (Array.from(scope.primaryMods).some((m) => rowText.toUpperCase().includes(m))) matched.add(tn);
+      }
+    }
+  }
+  if (matched.size === 0) {
+    const moduleTables = /* @__PURE__ */ new Set();
+    for (const tn of all2) {
+      const row = db.tableRows.get(tn);
+      const rowText = row ? row.cells.join(" | ") : "";
+      if (Array.from(scope.primaryMods).some((m) => rowText.toUpperCase().includes(m))) moduleTables.add(tn);
+    }
+    if (moduleTables.size > 0) return { kept: moduleTables, all: all2 };
+    return { kept: new Set(all2), all: all2 };
+  }
+  return { kept: matched, all: all2 };
+}
+function projectDb(db, scope) {
+  const plan = planDbTables(db, scope);
+  const kept = plan.kept;
+  const parsed = db.parsed;
+  const out = [];
+  const includedSections = [];
+  const sec2 = findTop(parsed.sections, ["2"], /表清单/);
+  if (sec2) {
+    includedSections.push(sec2.key);
+    out.push(headingLine(sec2));
+    const tblLines = cleanLines(sec2.lines, {
+      tableTransform: (table, headers) => {
+        const idx = headers.findIndex((h) => h.includes("表名"));
+        if (idx < 0) return table;
+        const rows = table.rows.filter((r) => kept.has(stripBackticks(r.cells[idx] || "").trim()));
+        return { ...table, rows };
+      }
+    });
+    out.push(...tblLines);
+    for (const child of sec2.children) {
+      const nameFromHeading = child.title.match(/(?:^|\s)([a-z][a-z0-9_]*)\s+表结构/);
+      const tableNamesInChild = Array.from(kept).filter((tn) => new RegExp(`(?<![A-Za-z0-9_])${escRe(tn)}(?![A-Za-z0-9_])`).test(child.title));
+      const isKeptChild = tableNamesInChild.length > 0 || nameFromHeading && kept.has(nameFromHeading[1]) || Array.from(kept).some((tn) => new RegExp(`CREATE\\s+TABLE[^\\n]*${escRe(tn)}`, "i").test(child.lines.join("\n")));
+      if (!isKeptChild) continue;
+      out.push(headingLine(child));
+      out.push(...cleanLines(child.lines, {}));
+      for (const gc of child.children) {
+        const gcKept = Array.from(kept).some((tn) => new RegExp(`(?<![A-Za-z0-9_])${escRe(tn)}(?![A-Za-z0-9_])`).test(gc.title + "\n" + gc.lines.join("\n")));
+        if (!gcKept) continue;
+        out.push(headingLine(gc));
+        out.push(...cleanLines(gc.lines, {}));
+      }
+    }
+  }
+  const sec3 = findTop(parsed.sections, ["3"], /字段定义/);
+  if (sec3) {
+    includedSections.push(sec3.key);
+    out.push(headingLine(sec3));
+    const sec3HasFieldTable = parseTablesInLines(sec3.lines).some((tb) => tb.headers.some((h) => /^字段$|字段名/.test(h.trim())));
+    const tblOpts = {
+      dropProse: sec3HasFieldTable,
+      dropHeaderPatterns: [/^MySQL\s*映射$/],
+      tableTransform: (table, headers) => {
+        const idx = headers.findIndex((h) => h.includes("表名"));
+        if (idx >= 0) {
+          return { ...table, rows: table.rows.filter((r) => kept.has(stripBackticks(r.cells[idx] || "").trim())) };
+        }
+        if (kept.size === 1 && db.tables.length > 1) {
+          return table;
+        }
+        return table;
+      }
+    };
+    out.push(...cleanLines(sec3.lines, tblOpts));
+    for (const child of sec3.children) {
+      const childMatches = Array.from(kept).some((tn) => new RegExp(`(?<![A-Za-z0-9_])${escRe(tn)}(?![A-Za-z0-9_])`).test(child.title));
+      if (!childMatches && kept.size > 0) continue;
+      out.push(headingLine(child));
+      out.push(...cleanLines(child.lines, {}));
+    }
+  }
+  const sec4 = findTop(parsed.sections, ["4"], /索引设计/);
+  if (sec4) {
+    includedSections.push(sec4.key);
+    out.push(headingLine(sec4));
+    const sec4Lines = cleanLines(sec4.lines, {
+      tableTransform: (table, headers) => {
+        const idx = headers.findIndex((h) => /^表$|表名/.test(h.trim()));
+        if (idx < 0) {
+          if (/执行计划|查询\/更新|预期索引/.test(headers.join("|"))) return null;
+          return table;
+        }
+        return { ...table, rows: table.rows.filter((r) => kept.has(stripBackticks(r.cells[idx] || "").trim())) };
+      },
+      linePredicate: (line) => {
+        const t = line.trim();
+        if (/^执行计划分析/.test(t)) return false;
+        if (/^[-*]/.test(t) && !/(更新与删除|不执行物理|WHERE)/.test(t)) return false;
+        return true;
+      }
+    });
+    out.push(...sec4Lines);
+    for (const child of sec4.children) {
+      if (/执行计划/.test(child.title)) continue;
+      out.push(headingLine(child));
+      out.push(...cleanLines(child.lines, {}));
+    }
+  }
+  const sec5 = findTop(parsed.sections, ["5"], /参照关系/);
+  if (sec5 && db.tables.length > 1) {
+    includedSections.push(sec5.key);
+    out.push(headingLine(sec5));
+    const otherTables = plan.all.filter((tn) => !kept.has(tn));
+    const lines = cleanLines(sec5.lines, {
+      linePredicate: (line) => {
+        if (otherTables.length === 0) return true;
+        const mentionsOther = otherTables.some((tn) => new RegExp(`(?<![A-Za-z0-9_])${escRe(tn)}(?![A-Za-z0-9_])`).test(line));
+        if (!mentionsOther) return true;
+        const mentionsKept = Array.from(kept).some((tn) => new RegExp(`(?<![A-Za-z0-9_])${escRe(tn)}(?![A-Za-z0-9_])`).test(line));
+        return mentionsKept;
+      }
+    });
+    out.push(...lines);
+    for (const child of sec5.children) {
+      out.push(headingLine(child));
+      out.push(...cleanLines(child.lines, {}));
+    }
+  }
+  const sec8 = findTop(parsed.sections, ["8"], /变更与回滚/);
+  if (sec8) {
+    includedSections.push(sec8.key);
+    out.push(headingLine(sec8));
+    const direct8 = cleanLines(sec8.lines, {});
+    out.push(...direct8);
+    const c81 = findChild(sec8, ["8.1"], /初始建表/);
+    const c82 = findChild(sec8, ["8.2"], /回滚/);
+    const c83 = findChild(sec8, ["8.3"], /后续结构/);
+    if (c81) {
+      const lines = cleanLines(c81.lines, {
+        linePredicate: (line) => /(CREATE TABLE|CREATE INDEX)/.test(line) && /幂等|IF NOT EXISTS/.test(line),
+        truncatePatterns: [/；/]
+      });
+      if (lines.length) {
+        out.push(headingLine(c81));
+        out.push(...lines);
+      }
+    }
+    if (c82) {
+      const lines = cleanLines(c82.lines, {
+        linePredicate: (line) => /(停止服务|恢复数据|健康检查|关键字段)/.test(line),
+        truncatePatterns: [/；/]
+      });
+      if (lines.length) {
+        out.push(headingLine(c82));
+        out.push(...lines);
+      }
+    }
+    if (c83) {
+      out.push(headingLine(c83));
+      out.push(...cleanLines(c83.lines, {}));
+    }
+    if (!c81 && !c82 && !c83) {
+      for (const child of sec8.children) {
+        out.push(headingLine(child));
+        out.push(...cleanLines(child.lines, {}));
+      }
+    }
+  }
+  const sectionKeys = parsed.sections.map((s) => s.key);
+  const omitted = sectionKeys.filter((k) => !includedSections.includes(k));
+  return {
+    content: finalizeContent(out),
+    includedSections,
+    omittedSections: omitted,
+    items: { ac: [], fr: [], rules: [], endpoints: [], tables: Array.from(kept), pages: [], uiStates: [] }
+  };
+}
+function parseUiuxModel(docCode, body) {
+  const parsed = parseDocSections(body);
+  const pages = /* @__PURE__ */ new Set();
+  for (const m of normalizeLfOnly(body).matchAll(/\bP-\d+\b/g)) pages.add(m[0].toUpperCase());
+  return { docCode, pages: Array.from(pages).sort(), parsed };
+}
+function resolveUiuxPages(model, scope) {
+  const all2 = model.pages;
+  if (all2.length <= 1) return { required: all2, allowed: null };
+  const direct = all2.filter((p) => scope.pages.has(p));
+  if (direct.length > 0) return { required: direct, allowed: new Set(direct) };
+  const refs = /* @__PURE__ */ new Set([
+    ...scope.acs,
+    ...scope.frs,
+    ...scope.allFeats,
+    ...scope.allMods
+  ]);
+  const allowed = /* @__PURE__ */ new Set();
+  for (const line of normalizeLfOnly(model.parsed.lines.join("\n")).split("\n")) {
+    const pids = (line.match(/\bP-\d+\b/g) || []).map((x) => x.toUpperCase());
+    if (pids.length === 0) continue;
+    const ids = (line.match(/\b(?:FEAT|FR|AC|MOD)-[A-Za-z0-9-]+\b/g) || []).map((x) => x.toUpperCase());
+    if (ids.some((id) => refs.has(id))) for (const p of pids) allowed.add(p);
+  }
+  if (allowed.size === 0) return { required: all2, allowed: null };
+  return { required: all2.filter((p) => allowed.has(p)), allowed };
+}
+function projectUiux(model, scope) {
+  const parsed = model.parsed;
+  const pagePlan = resolveUiuxPages(model, scope);
+  const allowedPages = pagePlan.allowed;
+  const allowedTokens = /* @__PURE__ */ new Set([...scope.acs, ...scope.frs, ...scope.allFeats, ...scope.allMods, ...scope.pages]);
+  if (allowedPages) for (const p of allowedPages) allowedTokens.add(p);
+  const rowPredicate = (row) => {
+    if (!allowedPages) return true;
+    const raw = row.cells.join(" | ");
+    const rawNoCode = stripBackticks(raw);
+    const pids = (rawNoCode.match(/\bP-\d+\b/g) || []).map((x) => x.toUpperCase());
+    const ids = (rawNoCode.match(/\b(?:FEAT|FR|AC|MOD)-[A-Za-z0-9-]+\b/g) || []).map((x) => x.toUpperCase());
+    if (pids.length === 0 && ids.length === 0) return true;
+    if (pids.some((p) => allowedPages.has(p))) return true;
+    if (ids.some((id) => allowedTokens.has(id))) return true;
+    return false;
+  };
+  const linePredicate = (line) => {
+    if (!allowedPages) return true;
+    const rawNoCode = stripBackticks(line);
+    const pids = (rawNoCode.match(/\bP-\d+\b/g) || []).map((x) => x.toUpperCase());
+    const ids = (rawNoCode.match(/\b(?:FEAT|FR|AC|MOD)-[A-Za-z0-9-]+\b/g) || []).map((x) => x.toUpperCase());
+    if (pids.length === 0 && ids.length === 0) return true;
+    if (pids.some((p) => allowedPages.has(p))) return true;
+    if (ids.some((id) => allowedTokens.has(id))) return true;
+    return false;
+  };
+  const opts = {
+    tableRowPredicate: rowPredicate,
+    truncatePatterns: [/验收断言[:：]/, /。失败提示一律/],
+    linePredicate: (line) => {
+      const t = line.trim();
+      if (/^筛选摘要验收断言[:：]/.test(t)) return false;
+      if (/^8\.\s*未保存表单离开提示/.test(t)) return false;
+      if (/^说明[:：]\s*链接校验顺序/.test(t)) return false;
+      return linePredicate(line);
+    }
+  };
+  const out = [];
+  const includedSections = [];
+  const includedUiStates = [];
+  const sec1 = findTop(parsed.sections, ["1"], /信息架构/);
+  if (sec1) {
+    const childKeep = ["1.2", "1.4"];
+    const keptChildren = sec1.children.filter((c) => childKeep.includes(c.num) || /区域顺序|字段展示/.test(c.title));
+    if (keptChildren.length > 0) {
+      const chunk = [headingLine(sec1)];
+      for (const c of keptChildren) {
+        let childOpts = opts;
+        if (c.num === "1.2" || /区域/.test(c.title)) childOpts = { ...opts, dropHeaderPatterns: [/^对应需求$/, /^地标\/元素$/] };
+        if (c.num === "1.4" || /字段展示/.test(c.title)) childOpts = { ...opts, dropHeaderPatterns: [/^空值\/异常表现$/] };
+        chunk.push(...sectionContent(c, childOpts, void 0, true));
+      }
+      out.push(...chunk);
+      includedSections.push(sec1.key);
+    }
+  }
+  const sec2 = findTop(parsed.sections, ["2"], /交互稿/);
+  if (sec2) {
+    const chunk = [headingLine(sec2)];
+    const direct = cleanLines(sec2.lines, opts);
+    chunk.push(...direct);
+    const children = sec2.children.filter((c) => ["2.1", "2.2", "2.3", "2.4"].includes(c.num) || /主流程|表单校验|确认层|响应式/.test(c.title));
+    for (const c of children) {
+      const childOpts = c.num === "2.2" || /表单校验/.test(c.title) ? { ...opts, dropHeaderPatterns: [/^场景$/] } : opts;
+      chunk.push(...sectionContent(c, childOpts, void 0, true));
+    }
+    if (chunk.length > 1) {
+      out.push(...chunk);
+      includedSections.push(sec2.key);
+    }
+  }
+  const stripSummaryClauses = (cell) => {
+    const chunks = cell.match(/[^，；。]*[，；。]?/g) || [];
+    const kept = chunks.filter((chunk) => chunk.trim() && !chunk.includes("筛选条件摘要"));
+    let res = kept.join("").replace(/^[，；。]+/, "").replace(/[，；]+(?=[；。])/g, "");
+    res = res.replace(/，([；。])/g, "$1").replace(/；([。])/g, "$1");
+    return res.trim();
+  };
+  const stateOpts = {
+    ...opts,
+    tableTransform: (table) => ({
+      ...table,
+      rows: table.rows.map((r) => ({ ...r, cells: r.cells.map(stripSummaryClauses) }))
+    })
+  };
+  const sec4 = findTop(parsed.sections, ["4"], /标注稿/);
+  if (sec4) {
+    const stateChild = findChild(sec4, ["4.2"], /十状态/);
+    const hasStateTable = parseTablesInLines(sec4.lines).some((tb) => tb.headers.some((h) => /初始加载|加载中|空数据/.test(h)));
+    const stateSource = stateChild ? `${stateChild.title}
+${stateChild.lines.join("\n")}` : sec4.lines.join("\n");
+    const stateTitle = stateChild ? stateChild.title : sec4.title;
+    const knownStates = ["初始加载", "加载中", "空数据", "部分数据", "加载失败", "无权限", "只读", "禁用", "长文本", "超长列表"];
+    if (/十状态/.test(stateTitle) || /十状态/.test(stateSource)) includedUiStates.push("十状态标注表");
+    for (const st of knownStates) if (stateSource.includes(st)) includedUiStates.push(st);
+    if (stateChild) {
+      out.push(headingLine(sec4));
+      out.push(...sectionContent(stateChild, stateOpts, void 0, true));
+      includedSections.push(sec4.key);
+    } else if (hasStateTable) {
+      out.push(headingLine(sec4));
+      out.push(...cleanLines(sec4.lines, stateOpts));
+      includedSections.push(sec4.key);
+    }
+  }
+  const sec5 = findTop(parsed.sections, ["5"], /界面文案/);
+  if (sec5) {
+    const sec22 = sec2 ? findChild(sec2, ["2.2"], /表单校验/) : void 0;
+    const sec22Text = sec22 ? sec22.lines.join("\n") : "";
+    const copyOpts = {
+      ...opts,
+      dropHeaderPatterns: [/^使用场景$/, /^位置$/],
+      tableTransform: (table, headers) => {
+        const textCol = headers.findIndex((h) => /^文案$/.test(h.trim()));
+        if (textCol < 0 || !sec22Text) return table;
+        return {
+          ...table,
+          rows: table.rows.map((r) => {
+            const cell = r.cells[textCol] || "";
+            if (!cell.includes("；") || cell.length < 150) return r;
+            const segs = cell.split("；").map((s) => s.trim()).filter(Boolean);
+            const allFound = segs.length > 1 && segs.every((seg) => {
+              const candidate = seg.includes("：") ? seg.slice(seg.lastIndexOf("：") + 1).trim() : seg.trim();
+              return candidate.length > 2 && sec22Text.includes(candidate);
+            });
+            if (!allFound) return r;
+            const cells = r.cells.slice();
+            cells[textCol] = "同 §2.2 表单校验与错误码映射";
+            return { ...r, cells };
+          })
+        };
+      }
+    };
+    out.push(headingLine(sec5));
+    out.push(...cleanLines(sec5.lines, copyOpts));
+    for (const c of sec5.children) {
+      out.push(headingLine(c));
+      out.push(...cleanLines(c.lines, copyOpts));
+    }
+    includedSections.push(sec5.key);
+  }
+  const sec6 = findTop(parsed.sections, ["6"], /设计令牌/);
+  if (sec6) {
+    out.push(headingLine(sec6));
+    const sec6Opts = {
+      ...opts,
+      dropHeaderPatterns: [/^变更类型$/, /^类别$/],
+      linePredicate: (line) => opts.linePredicate ? opts.linePredicate(line) : true
+    };
+    let firstTableIdx = -1;
+    for (let i = 0; i < sec6.lines.length; i++) {
+      if (parseTableAt(sec6.lines, i)) {
+        firstTableIdx = i;
+        break;
+      }
+    }
+    if (firstTableIdx >= 0) {
+      const intro = cleanLines(sec6.lines.slice(0, firstTableIdx), { dropProse: true, ...sec6Opts });
+      out.push(...intro);
+      out.push(...cleanLines(sec6.lines.slice(firstTableIdx), sec6Opts));
+    } else {
+      out.push(...cleanLines(sec6.lines, {
+        ...sec6Opts,
+        linePredicate: (line) => {
+          if (/^本项目原有代码中无既有样式表/.test(line.trim())) return false;
+          return sec6Opts.linePredicate ? sec6Opts.linePredicate(line) : true;
+        }
+      }));
+    }
+    for (const c of sec6.children) {
+      out.push(headingLine(c));
+      out.push(...cleanLines(c.lines, { ...opts, dropHeaderPatterns: [/^变更类型$/, /^类别$/] }));
+    }
+    includedSections.push(sec6.key);
+  }
+  const sec7 = findTop(parsed.sections, ["7"], /可访问性/);
+  if (sec7) {
+    const sec7Opts = {
+      ...opts,
+      tableTransform: (table) => ({
+        ...table,
+        rows: table.rows.filter((r) => !/^(?:图片的替代文本|图标按钮的可访问名称)/.test(stripBackticks(r.cells[0] || "").trim()))
+      })
+    };
+    out.push(headingLine(sec7));
+    out.push(...cleanLines(sec7.lines, sec7Opts));
+    for (const c of sec7.children) {
+      out.push(headingLine(c));
+      out.push(...cleanLines(c.lines, sec7Opts));
+    }
+    includedSections.push(sec7.key);
+  }
+  const sec8 = findTop(parsed.sections, ["8"], /切图与资源/);
+  if (sec8) {
+    const tbls = parseTablesInLines(sec8.lines);
+    const hasRealResource = tbls.some((tb) => {
+      const addCol = tb.headers.findIndex((h) => /是否新增/.test(h));
+      return tb.rows.some((r) => addCol >= 0 && /^是$/.test(stripBackticks(r.cells[addCol] || "").trim()));
+    });
+    if (hasRealResource) {
+      out.push(headingLine(sec8));
+      out.push(...cleanLines(sec8.lines, opts));
+      includedSections.push(sec8.key);
+    }
+  }
+  const sectionKeys = parsed.sections.map((s) => s.key);
+  const omitted = sectionKeys.filter((k) => !includedSections.includes(k));
+  const content3 = finalizeContent(out);
+  return {
+    content: content3,
+    includedSections,
+    omittedSections: omitted,
+    items: {
+      ac: [],
+      fr: [],
+      rules: [],
+      endpoints: [],
+      tables: [],
+      pages: pagePlan.required,
+      uiStates: includedSections.includes("4") ? Array.from(new Set(includedUiStates)) : []
+    }
+  };
+}
+function ruleRowId(row, headers) {
+  const idCol = headers.findIndex((h) => /^编号$/.test(h.trim()));
+  const cells = idCol >= 0 ? [row.cells[idCol] || "", ...row.cells] : row.cells;
+  for (const c of cells) {
+    const t = stripBackticks(c).trim().toUpperCase();
+    if (/^(?:GBR-\d{2,3}|BR-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{2})$/.test(t)) return t;
+  }
+  return "";
+}
+function collectRuleRows(parsed) {
+  const rows = [];
+  for (const tb of parseTablesInLines(parsed.lines)) {
+    for (const r of tb.rows) {
+      const id = ruleRowId(r, tb.headers);
+      if (id) rows.push({ id, cells: r.cells, rowText: r.cells.join(" | ") });
+    }
+  }
+  return rows;
+}
+function selectRuleIdsForDoc(rows, desired, kinds, primaryMods, moduleColumn = true) {
+  if (rows.length === 0) return /* @__PURE__ */ new Set();
+  const desiredMatch = rows.filter((r) => desired.has(r.id));
+  if (desiredMatch.length > 0) return new Set(desiredMatch.map((r) => r.id));
+  if (moduleColumn && primaryMods.size > 0) {
+    const modMatch = rows.filter((r) => Array.from(primaryMods).some((m) => r.rowText.toUpperCase().includes(m)));
+    if (modMatch.length > 0) return new Set(modMatch.map((r) => r.id));
+  }
+  return new Set(rows.map((r) => r.id));
+}
+function projectPrd(doc, scope) {
+  const sec5 = findTop(doc.sections, ["5"], /全局业务规则/);
+  if (!sec5) {
+    return { content: "", includedSections: [], omittedSections: allSectionKeys(doc.sections), items: { ac: [], fr: [], rules: [], endpoints: [], tables: [], pages: [], uiStates: [] }, rules: /* @__PURE__ */ new Set() };
+  }
+  const allRows = collectRuleRows({ ...doc, sections: [sec5], lines: sec5.lines });
+  const moduleColumn = /适用模块/.test(parseTablesInLines(sec5.lines).map((t) => t.headers.join("|")).join("|"));
+  const selected = selectRuleIdsForDoc(allRows, scope.desiredRules, ["GBR"], scope.primaryMods, moduleColumn);
+  const out = [headingLine(sec5)];
+  const tables = parseTablesInLines(sec5.lines);
+  if (tables.length > 0) {
+    const cleaned = cleanLines(sec5.lines, {
+      dropProse: true,
+      dropHeaderPatterns: [/^正例$/, /^反例$/],
+      tableTransform: (table, headers) => {
+        const hasRuleId = table.rows.some((r) => ruleRowId(r, headers));
+        if (!hasRuleId) return table;
+        return { ...table, rows: table.rows.filter((r) => selected.has(ruleRowId(r, headers))) };
+      }
+    });
+    out.push(...cleaned);
+  } else {
+    out.push(...cleanLines(sec5.lines, {}));
+  }
+  const included = ["5"];
+  const omitted = allSectionKeys(doc.sections).filter((k) => k !== "5");
+  return {
+    content: finalizeContent(out),
+    includedSections: included,
+    omittedSections: omitted,
+    items: { ac: [], fr: [], rules: Array.from(selected), endpoints: [], tables: [], pages: [], uiStates: [] },
+    rules: selected
+  };
+}
+function projectMod(doc, scope) {
+  const out = [];
+  const included = [];
+  const ruleIds = /* @__PURE__ */ new Set();
+  const sec7 = findTop(doc.sections, ["7"], /业务规则清单/);
+  if (sec7) {
+    const allRows = collectRuleRows({ ...doc, sections: [sec7], lines: sec7.lines });
+    const selected = selectRuleIdsForDoc(allRows, scope.desiredRules, ["BR", "GBR"], scope.primaryMods, false);
+    for (const id of selected) ruleIds.add(id);
+    out.push(headingLine(sec7));
+    const tables = parseTablesInLines(sec7.lines);
+    if (tables.length > 0) {
+      out.push(...cleanLines(sec7.lines, {
+        dropProse: true,
+        dropHeaderPatterns: [/^正例$/, /^反例$/],
+        tableTransform: (table, headers) => {
+          const hasRuleId = table.rows.some((r) => ruleRowId(r, headers));
+          if (!hasRuleId) return table;
+          return { ...table, rows: table.rows.filter((r) => selected.has(ruleRowId(r, headers))) };
+        }
+      }));
+    } else {
+      out.push(...cleanLines(sec7.lines, {}));
+    }
+    included.push(sec7.key);
+  }
+  const sec9 = findTop(doc.sections, ["9"], /非功能需求/);
+  if (sec9) {
+    const cleaned = cleanLines(sec9.lines, {
+      linePredicate: (line) => {
+        if (/^\s*[-*]\s*性能验收口径/.test(line)) return false;
+        if (!scope.isUiTask && /^\s*[-*]\s*页面交互表现/.test(line)) return false;
+        if (scope.isUiTask && scope.referencedTypes.has("UIUX") && /^\s*[-*]\s*页面交互表现/.test(line)) return false;
+        const refs = [...extractTextIds(line, ["AC", "FR", "GBR", "BR"])];
+        if (refs.length === 0) return true;
+        const allowed = /* @__PURE__ */ new Set([...scope.acs, ...scope.frs, ...ruleIds, ...scope.desiredRules]);
+        return refs.some((r) => allowed.has(r));
+      }
+    });
+    out.push(headingLine(sec9));
+    out.push(...cleaned);
+    for (const c of sec9.children) {
+      out.push(headingLine(c));
+      out.push(...cleanLines(c.lines, {}));
+    }
+    included.push(sec9.key);
+  }
+  const skipUiDup = scope.isUiTask && scope.referencedTypes.has("UIUX");
+  const sec11 = findTop(doc.sections, ["11"], /权限矩阵/);
+  if (sec11 && !skipUiDup) {
+    out.push(headingLine(sec11));
+    out.push(...cleanLines(sec11.lines, {}));
+    for (const c of sec11.children) {
+      out.push(headingLine(c));
+      out.push(...cleanLines(c.lines, {}));
+    }
+    included.push(sec11.key);
+  }
+  const sec12 = findTop(doc.sections, ["12"], /外部交互需求/);
+  if (sec12 && !skipUiDup) {
+    const cleaned = cleanLines(sec12.lines, {
+      linePredicate: (line) => {
+        if (!scope.isUiTask && /^\s*[-*]\s*页面交互/.test(line)) return false;
+        if (scope.isUiTask && scope.referencedTypes.has("UIUX") && /^\s*[-*]\s*页面交互/.test(line)) return false;
+        return true;
+      }
+    });
+    if (cleaned.length > 0 || sec12.children.length > 0) {
+      out.push(headingLine(sec12));
+      out.push(...cleaned);
+      for (const c of sec12.children) {
+        out.push(headingLine(c));
+        out.push(...cleanLines(c.lines, {}));
+      }
+      included.push(sec12.key);
+    }
+  }
+  const omitted = allSectionKeys(doc.sections).filter((k) => !included.includes(k));
+  return {
+    content: finalizeContent(out),
+    includedSections: included,
+    omittedSections: omitted,
+    items: { ac: [], fr: [], rules: Array.from(ruleIds), endpoints: [], tables: [], pages: [], uiStates: [] },
+    rules: ruleIds
+  };
+}
+function projectFeat(doc, scope, requiredRules) {
+  const out = [];
+  const included = [];
+  const includedFrs = /* @__PURE__ */ new Set();
+  const includedAcs = /* @__PURE__ */ new Set();
+  const includedRules = /* @__PURE__ */ new Set();
+  const sec4 = findTop(doc.sections, ["4"], /功能需求/);
+  if (sec4) {
+    out.push(headingLine(sec4));
+    const tables = parseTablesInLines(sec4.lines);
+    const hasFr = tables.some((tb) => tb.rows.some((r) => extractKindIds(r.cells.join(" | "), "FR").length > 0));
+    if (hasFr) {
+      const lines = cleanLines(sec4.lines, {
+        dropProse: true,
+        dropHeaderPatterns: [/^优先级$/],
+        tableTransform: (table, headers) => {
+          const rows = table.rows.filter((r) => {
+            const ids = extractKindIds(r.cells.join(" | "), "FR");
+            if (ids.length === 0) return true;
+            if (scope.frs.size === 0) return true;
+            return ids.some((id) => scope.frs.has(id));
+          });
+          return { ...table, rows };
+        }
+      });
+      out.push(...lines);
+      for (const l of lines) {
+        if (l.startsWith("|") && !/^\|\s*---/.test(l)) {
+          for (const id of extractKindIds(l, "FR")) if (scope.frs.size === 0 || scope.frs.has(id)) includedFrs.add(id);
+        }
+      }
+    } else {
+      out.push(...cleanLines(sec4.lines, {}));
+    }
+    included.push(sec4.key);
+  }
+  const sec5 = findTop(doc.sections, ["5"], /业务规则/);
+  if (sec5) {
+    const tables = parseTablesInLines(sec5.lines);
+    const ruleRows = tables.flatMap((tb) => tb.rows.map((r) => ({ r, headers: tb.headers })).filter(({ r, headers }) => ruleRowId(r, headers)));
+    if (ruleRows.length > 0) {
+      out.push(headingLine(sec5));
+      const mapping = [];
+      const fullRulesElsewhere = scope.referencedTypes.has("PRD") || scope.referencedTypes.has("MOD");
+      for (const table of tables) {
+        const headers = table.headers;
+        const descCol = headers.findIndex((h) => /适用说明|说明|用途|简述/.test(h));
+        for (const r of table.rows) {
+          const id = ruleRowId(r, headers);
+          if (!id) continue;
+          if (requiredRules.size > 0 && !requiredRules.has(id)) continue;
+          includedRules.add(id);
+          const desc = stripCitations(descCol >= 0 ? r.cells[descCol] || "" : r.cells.join(" | ")).trim();
+          mapping.push(fullRulesElsewhere || !desc ? id : `${id}（${desc}）`);
+        }
+      }
+      if (mapping.length > 0) out.push(`- 规则映射：${mapping.join("、")}`);
+      else out.push(...cleanLines(sec5.lines, { dropProse: true, dropHeaderPatterns: [/^来源$/] }));
+      included.push(sec5.key);
+    } else {
+      const cleaned = cleanLines(sec5.lines, {});
+      if (cleaned.length > 0) {
+        out.push(headingLine(sec5));
+        out.push(...cleaned);
+        included.push(sec5.key);
+      }
+    }
+  }
+  const sec6 = findTop(doc.sections, ["6"], /验收标准/);
+  if (sec6) {
+    out.push(headingLine(sec6));
+    const tables = parseTablesInLines(sec6.lines);
+    const hasAc = tables.some((tb) => tb.rows.some((r) => extractKindIds(r.cells.join(" | "), "AC").length > 0));
+    if (hasAc) {
+      const lines = cleanLines(sec6.lines, {
+        dropProse: true,
+        dropHeaderPatterns: [/^类型$/],
+        tableTransform: (table, headers) => {
+          const rows = table.rows.filter((r) => {
+            const ids = extractKindIds(r.cells.join(" | "), "AC");
+            if (ids.length === 0) return true;
+            if (scope.acs.size === 0) return true;
+            return ids.some((id) => scope.acs.has(id));
+          });
+          return { ...table, rows };
+        }
+      });
+      out.push(...lines);
+      for (const l of lines) {
+        if (l.startsWith("|") && !/^\|\s*---/.test(l)) {
+          for (const id of extractKindIds(l, "AC")) if (scope.acs.has(id)) includedAcs.add(id);
+        }
+      }
+    } else {
+      out.push(...cleanLines(sec6.lines, {}));
+    }
+    included.push(sec6.key);
+  }
+  const omitted = allSectionKeys(doc.sections).filter((k) => !included.includes(k));
+  return {
+    content: finalizeContent(out),
+    includedSections: included,
+    omittedSections: omitted,
+    items: { ac: Array.from(includedAcs), fr: Array.from(includedFrs), rules: Array.from(includedRules), endpoints: [], tables: [], pages: [], uiStates: [] }
+  };
+}
+function projectAdr(doc, scope) {
+  const out = [];
+  const included = [];
+  const uiRe = /(Node\.js|ESM|node:http|node:test|JUnit|静态|src\/public|HTML|CSS|浏览器|页面|前端|零第三方|无第三方)/;
+  const uiSegRe = /(Node\.js|node:test|JUnit|静态|src\/public|HTML|CSS|浏览器|页面|前端|零第三方|无第三方)/;
+  const filterUiLine = (line) => {
+    const trimmed = line.trim();
+    if (!/^[-*]|^\d+\./.test(trimmed)) return uiRe.test(line) ? line : null;
+    const m = line.match(/^(\s*[-*]\s*[^：:]+[：:])\s*(.*)$/);
+    if (!m) return uiRe.test(line) ? line : null;
+    const prefix = m[1];
+    const body = m[2];
+    const segs = body.split("；").map((s) => s.trim()).filter(Boolean);
+    const kept = segs.filter((s) => uiSegRe.test(s));
+    if (kept.length === 0) return uiSegRe.test(prefix) ? line : null;
+    return `${prefix}${kept.join("；")}`;
+  };
+  for (const num of ["3", "5"]) {
+    const sec = findTop(doc.sections, [num], num === "3" ? /选定方案/ : /影响与约束/);
+    if (!sec) continue;
+    let cleaned = cleanLines(sec.lines, {});
+    if (scope.isUiTask) {
+      cleaned = cleaned.map(filterUiLine).filter((l) => Boolean(l));
+    }
+    if (cleaned.length === 0 && sec.children.length === 0) continue;
+    out.push(headingLine(sec));
+    out.push(...cleaned);
+    for (const c of sec.children) {
+      out.push(headingLine(c));
+      out.push(...cleanLines(c.lines, {}));
+    }
+    included.push(sec.key);
+  }
+  const omitted = allSectionKeys(doc.sections).filter((k) => !included.includes(k));
+  return {
+    content: finalizeContent(out),
+    includedSections: included,
+    omittedSections: omitted,
+    items: { ac: [], fr: [], rules: [], endpoints: [], tables: [], pages: [], uiStates: [] }
+  };
+}
+function globMatchesPath(glob, p) {
+  const g = stripBackticks(glob).trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
+  const pathNorm = stripBackticks(p).trim().replace(/\\/g, "/").replace(/\/+$/, "");
+  if (!g || !pathNorm) return false;
+  const gBase = g.replace(/\/\*\*$/, "").replace(/\*+$/, "");
+  if (pathNorm === gBase || pathNorm.startsWith(gBase + "/") || gBase.startsWith(pathNorm + "/")) return true;
+  const pBase = pathNorm.replace(/\/\*\*$/, "").replace(/\*+$/, "");
+  if (pBase === gBase || pBase.startsWith(gBase + "/") || gBase.startsWith(pBase + "/")) return true;
+  return false;
+}
+function filterNumberedItems(lines, keep) {
+  const out = [];
+  let cur = null;
+  const flush = () => {
+    if (!cur) return;
+    const text5 = cur.join("\n");
+    if (keep(text5)) out.push(...cur);
+    cur = null;
+  };
+  for (const line of lines) {
+    if (/^\s*\d+\.\s/.test(line)) {
+      flush();
+      cur = [line];
+    } else if (cur) {
+      if (/^\s*#{1,6}\s/.test(line)) {
+        flush();
+        out.push(line);
+      } else {
+        cur.push(line);
+      }
+    } else {
+      out.push(line);
+    }
+  }
+  flush();
+  return out;
+}
+function projectTd(doc, scope, opts) {
+  const out = [];
+  const included = [];
+  const includedTables = /* @__PURE__ */ new Set();
+  const isBackendish = scope.writeGlobs.length > 0 ? scope.writeGlobs.some((g) => /(^|\/)(src\/server|src\/db|scripts|backend|server)\b|src\/server|src\/db/i.test(g)) : !scope.isUiTask;
+  const uiOnly = !isBackendish;
+  const sec4 = findTop(doc.sections, ["4"], /模块划分/);
+  if (sec4) {
+    out.push(headingLine(sec4));
+    for (const child of sec4.children) {
+      if (child.num === "4.1" || /目录与文件规划/.test(child.title)) {
+        out.push(headingLine(child));
+        const lines = cleanLines(child.lines, {
+          tableTransform: (table, headers) => {
+            if (table.rows.length === 0) return table;
+            const dirCol = headers.findIndex((h) => /目录|文件/.test(h));
+            const rows = table.rows.filter((r) => {
+              const cell = stripBackticks(dirCol >= 0 ? r.cells[dirCol] || "" : r.cells[0] || "");
+              const tokens = cell.split(/[、,，\s]+/).map((x) => x.trim()).filter(Boolean);
+              if (tokens.length === 0) return true;
+              const globs = [...scope.writeGlobs, ...scope.docGlobs];
+              if (tokens.some((tk) => globs.some((g) => globMatchesPath(g, tk)))) return true;
+              return false;
+            });
+            return { ...table, rows: rows.length ? rows : table.rows };
+          }
+        });
+        out.push(...lines);
+      } else if (child.num === "4.2" || /架构视图与运行约束/.test(child.title)) {
+        out.push(headingLine(child));
+        const rawLines = cleanLines(child.lines, {});
+        const filtered = uiOnly ? filterNumberedItems(rawLines, (t) => /(src\/public|页面|静态|前端)/.test(t) && !t.includes("→")) : filterNumberedItems(rawLines, (t) => !/扩展接入边界/.test(t));
+        out.push(...filtered);
+        for (const gc of child.children) {
+          out.push(headingLine(gc));
+          out.push(...cleanLines(gc.lines, {}));
+        }
+      }
+    }
+    included.push(sec4.key);
+  }
+  const sec5 = findTop(doc.sections, ["5"], /领域模型/);
+  if (sec5 && !uiOnly) {
+    const wanted = sec5.children.filter((c) => c.num === "5.2" || c.num === "5.3" || /聚合与不变量|上下文交互/.test(c.title));
+    if (wanted.length > 0) {
+      out.push(headingLine(sec5));
+      for (const c of wanted) {
+        out.push(headingLine(c));
+        out.push(...cleanLines(c.lines, {}));
+        for (const gc of c.children) {
+          out.push(headingLine(gc));
+          out.push(...cleanLines(gc.lines, {}));
+        }
+      }
+      included.push(sec5.key);
+    }
+  }
+  const sec6 = findTop(doc.sections, ["6"], /数据模型/);
+  if (sec6 && opts.involvesDb && !uiOnly) {
+    if (opts.dbReferenced) {
+      const c63 = sec6.children.find((c) => c.num === "6.3" || /偏离/.test(c.title));
+      if (c63) {
+        out.push(headingLine(sec6));
+        out.push(headingLine(c63));
+        out.push(...cleanLines(c63.lines, { dropHeaderPatterns: [/^原因$/, /^验证依据$/] }));
+        included.push(sec6.key);
+      }
+    } else {
+      out.push(headingLine(sec6));
+      for (const c of sec6.children) {
+        if (c.num === "6.1" || /表清单/.test(c.title)) {
+          out.push(headingLine(c));
+          out.push(...cleanLines(c.lines, {
+            tableTransform: (table, headers) => {
+              const idx = headers.findIndex((h) => /表名/.test(h));
+              if (idx < 0) return table;
+              const rows = table.rows.filter((r) => {
+                const tn = stripBackticks(r.cells[idx] || "").trim();
+                if (opts.keptTables.size === 0) return true;
+                if (opts.keptTables.has(tn)) return true;
+                return false;
+              });
+              for (const r of rows) includedTables.add(stripBackticks(r.cells[idx] || "").trim());
+              return { ...table, rows: rows.length ? rows : table.rows };
+            }
+          }));
+        } else if (c.num === "6.2" || c.num === "6.3" || /架构约束|偏离/.test(c.title)) {
+          out.push(headingLine(c));
+          out.push(...cleanLines(c.lines, { dropHeaderPatterns: [/^原因$/, /^验证依据$/] }));
+        }
+      }
+      included.push(sec6.key);
+    }
+  }
+  const sec7 = findTop(doc.sections, ["7"], /接口清单/);
+  if (sec7 && !opts.apiReferenced) {
+    out.push(headingLine(sec7));
+    const hasIfTable = parseTablesInLines(sec7.lines).some((tb) => tb.headers.some((h) => /接口项编号/.test(h)));
+    const introLines = cleanLines(sec7.lines, hasIfTable ? { dropProse: true } : {});
+    out.push(...introLines);
+    for (const c of sec7.children) {
+      if (c.num === "7.1" || /覆盖的接口/.test(c.title)) {
+        out.push(headingLine(c));
+        const lines = cleanLines(c.lines, {
+          tableTransform: (table, headers) => {
+            const methodCol = headers.findIndex((h) => /^方法$/.test(h.trim()));
+            const pathCol = headers.findIndex((h) => /^路径$/.test(h.trim()));
+            if (methodCol < 0 || pathCol < 0) return table;
+            const rows = table.rows.filter((r) => {
+              const method = stripBackticks(r.cells[methodCol] || "").trim().toUpperCase();
+              const pth = cleanPathToken(r.cells[pathCol] || "");
+              if (opts.endpointMethods.length > 0) {
+                return opts.endpointMethods.some((em) => em.method === method && em.path === pth);
+              }
+              const pathRe = escRe(pth).replace(/\\\{[^}]+\\\}/g, "(?:\\{[^}]+\\}|[A-Za-z0-9_-]+)");
+              const re = new RegExp(`\\b${escRe(method)}\\s+${pathRe}(?![A-Za-z0-9/_{\\-])`, "i");
+              return re.test(stripBackticks(scope.searchText));
+            });
+            if (rows.length > 0) return { ...table, rows };
+            if (opts.endpointMethods.length > 0) return { ...table, rows: [] };
+            return table;
+          }
+        });
+        out.push(...lines);
+      } else if (c.num === "7.2" || /统一信封/.test(c.title)) {
+        out.push(headingLine(c));
+        out.push(...cleanLines(c.lines, {}));
+      }
+    }
+    included.push(sec7.key);
+  }
+  const sec8 = findTop(doc.sections, ["8"], /非功能方案/);
+  if (sec8) {
+    out.push(headingLine(sec8));
+    const allowedIds = /* @__PURE__ */ new Set([...scope.acs, ...scope.frs, ...scope.desiredRules]);
+    const uiNfrRe = /(页面|前端|src\/public|静态|浏览器|访问边界|安全|无第三方|输入|渲染)/;
+    const lines = cleanLines(sec8.lines, {
+      dropHeaderPatterns: [/^验证方式$/],
+      tableTransform: (table, headers) => {
+        const isNfr = headers.some((h) => /非功能要求/.test(h));
+        if (!isNfr) return table;
+        const rows = table.rows.filter((r) => {
+          const raw = r.cells.join(" | ");
+          const ids = [...extractTextIds(raw, ["AC", "FR", "GBR", "BR"])];
+          if (ids.length > 0 && !ids.some((id) => allowedIds.has(id))) return false;
+          if (uiOnly && !uiNfrRe.test(raw)) return false;
+          return true;
+        }).map((r) => ({
+          ...r,
+          cells: r.cells.map((c) => c.replace(/响应体\s*≤\s*1\s*MB\s*可证明上界：[\s\S]*$/, "响应体 ≤1 MB。"))
+        }));
+        return { ...table, rows };
+      }
+    });
+    out.push(...lines);
+    const uiRe = /(页面|前端|静态|src\/public|浏览器|HTML|CSS|样式|用户输入|渲染)/;
+    for (const c of sec8.children) {
+      if (c.num === "8.1" || /威胁建模/.test(c.title)) {
+        continue;
+      } else if (c.num === "8.2" || /偏离/.test(c.title)) {
+        if (uiOnly) continue;
+        const cleaned = cleanLines(c.lines, {
+          dropHeaderPatterns: [/^原因$/, /^验证依据$/]
+        });
+        out.push(headingLine(c));
+        out.push(...cleaned);
+        for (const gc of c.children) {
+          out.push(headingLine(gc));
+          out.push(...cleanLines(gc.lines, {}));
+        }
+      }
+    }
+    included.push(sec8.key);
+  }
+  const sec10 = findTop(doc.sections, ["10"], /风险与依赖/);
+  if (sec10 && !uiOnly && !scope.taskHasRiskSection) {
+    const risk = sec10.children.find((c) => c.num === "10.1" || /风险登记/.test(c.title));
+    if (risk) {
+      out.push(headingLine(sec10));
+      out.push(headingLine(risk));
+      const backendTechRe = /(node:sqlite|SQLite|幂等记录|数据库|磁盘|备份|恢复脚本|日志|进程|事务|本地共享)/;
+      const frontendRe = /(页面|前端|静态|src\/public|浏览器|HTML|CSS|样式|标题|链接|输入|渲染)/;
+      out.push(...cleanLines(risk.lines, {
+        dropHeaderPatterns: [/^验证方式$/],
+        tableTransform: uiOnly ? (table, headers) => {
+          if (!headers.some((h) => /风险描述/.test(h))) return table;
+          return {
+            ...table,
+            rows: table.rows.filter((r) => {
+              const raw = r.cells.join(" | ");
+              if (frontendRe.test(raw)) return true;
+              if (backendTechRe.test(raw)) return false;
+              return true;
+            })
+          };
+        } : void 0
+      }));
+      for (const gc of risk.children) {
+        out.push(headingLine(gc));
+        out.push(...cleanLines(gc.lines, {}));
+      }
+      included.push(sec10.key);
+    }
+  }
+  const sec11 = findTop(doc.sections, ["11"], /架构决策记录/);
+  if (sec11 && !opts.adrReferenced) {
+    out.push(headingLine(sec11));
+    out.push(...cleanLines(sec11.lines, {}));
+    for (const c of sec11.children) {
+      out.push(headingLine(c));
+      out.push(...cleanLines(c.lines, {}));
+    }
+    included.push(sec11.key);
+  }
+  const omitted = allSectionKeys(doc.sections).filter((k) => !included.includes(k));
+  return {
+    content: finalizeContent(out),
+    includedSections: included,
+    omittedSections: omitted,
+    items: { ac: [], fr: [], rules: [], endpoints: [], tables: Array.from(includedTables), pages: [], uiStates: [] }
+  };
+}
+function fallbackExtract(scope, ctx, body, declaredSelectors) {
+  const parsed = parseDocSections(body);
+  const keys = allSectionKeys(parsed.sections);
+  if (declaredSelectors.includes("全文")) {
+    return { content: finalizeContent(cleanLines(body.split("\n"), {})), included: keys, omitted: [] };
+  }
+  const included = declaredSelectors.filter((s) => {
+    const m = body.match(new RegExp(`^#{2,4}\\s+${escRe(s)}(?:\\.|、|\\s)`, "m"));
+    return Boolean(m) || parsed.sections.some((sec) => sec.num === s || sec.key === s);
+  });
+  if (included.length === 0) {
+    return { content: finalizeContent(cleanLines(body.split("\n"), {})), included: keys, omitted: [] };
+  }
+  const out = [];
+  const visit2 = (sec) => {
+    if (included.some((s) => sec.num === s || sec.num.startsWith(s + ".") || sec.key === s)) {
+      out.push(headingLine(sec));
+      out.push(...cleanLines(sec.lines, {}));
+    }
+    for (const c of sec.children) visit2(c);
+  };
+  for (const sec of parsed.sections) visit2(sec);
+  return { content: finalizeContent(out), included, omitted: keys.filter((k) => !included.includes(k)) };
+}
+function emptyCoverageSets() {
+  return { ac: [], fr: [], rules: [], endpoints: [], tables: [], pages: [], ui_states: [], sections: [] };
+}
+function contentHasId(content3, id) {
+  return containsToken(content3, id, true);
+}
+function contentHasText(content3, token) {
+  return content3.includes(token);
+}
+function hasIdRow(content3, id) {
+  const esc = escRe(id);
+  const re = new RegExp(`^(?:\\|?\\s*${esc}\\s*\\||[-*]\\s*${esc}(?=[：:\\s]|$))`, "m");
+  return re.test(content3);
+}
+function hasTableName(content3, name) {
+  const re = new RegExp(`(?<![A-Za-z0-9_])${escRe(name)}(?![A-Za-z0-9_])`);
+  return re.test(content3);
+}
+function sourceMissing(sc, text5) {
+  const missing = emptyCoverageSets();
+  for (const id of sc.required.ac) if (!hasIdRow(text5, id)) missing.ac.push(id);
+  for (const id of sc.required.fr) if (!hasIdRow(text5, id)) missing.fr.push(id);
+  for (const id of sc.required.rules) if (!contentHasId(text5, id)) missing.rules.push(id);
+  for (const id of sc.required.endpoints) if (!contentHasId(text5, id)) missing.endpoints.push(id);
+  for (const id of sc.required.tables) if (!hasTableName(text5, id)) missing.tables.push(id);
+  for (const id of sc.required.pages) if (!contentHasId(text5, id)) missing.pages.push(id);
+  for (const token of sc.required.ui_states) if (!contentHasText(text5, token)) missing.ui_states.push(token);
+  for (const sec of sc.required.sections) {
+    const key = sec.includes("#") ? sec.slice(sec.indexOf("#") + 1) : sec;
+    const re = new RegExp(`^#{2,4}\\s+${escRe(key)}(?:[.、\\s]|$)`, "m");
+    if (!re.test(text5)) missing.sections.push(sec);
+  }
+  return missing;
+}
+function computeMissingCoverage(coverage, content3, sourceBlocks) {
+  const missing = emptyCoverageSets();
+  if (coverage.sources && coverage.sources.length > 0) {
+    for (const sc of coverage.sources) {
+      const text5 = sourceBlocks ? sourceBlocks.get(sc.doc) ?? "" : content3;
+      const m = sourceMissing(sc, text5);
+      missing.ac.push(...m.ac);
+      missing.fr.push(...m.fr);
+      missing.rules.push(...m.rules);
+      missing.endpoints.push(...m.endpoints);
+      missing.tables.push(...m.tables);
+      missing.pages.push(...m.pages);
+      missing.ui_states.push(...m.ui_states);
+      missing.sections.push(...m.sections);
+    }
+    for (const id of coverage.required.endpoints) if (!contentHasId(content3, id)) missing.endpoints.push(id);
+    for (const id of coverage.required.tables) if (!hasTableName(content3, id)) missing.tables.push(id);
+    for (const id of coverage.required.pages) if (!contentHasId(content3, id)) missing.pages.push(id);
+    for (const token of coverage.required.ui_states) if (!contentHasText(content3, token)) missing.ui_states.push(token);
+  } else {
+    for (const id of coverage.required.ac) if (!contentHasId(content3, id)) missing.ac.push(id);
+    for (const id of coverage.required.fr) if (!contentHasId(content3, id)) missing.fr.push(id);
+    for (const id of coverage.required.rules) if (!contentHasId(content3, id)) missing.rules.push(id);
+    for (const id of coverage.required.endpoints) if (!contentHasId(content3, id)) missing.endpoints.push(id);
+    for (const id of coverage.required.tables) if (!hasTableName(content3, id)) missing.tables.push(id);
+    for (const id of coverage.required.pages) if (!contentHasId(content3, id)) missing.pages.push(id);
+    for (const token of coverage.required.ui_states) if (!contentHasText(content3, token)) missing.ui_states.push(token);
+  }
+  for (const sec of coverage.required.sections) {
+    const [docCode, key] = sec.split("#");
+    const headingRe = new RegExp(`^#{2,4}\\s+${escRe(key || "")}(?:[.、\\s]|$)`, "m");
+    if (!headingRe.test(content3) && !contentHasText(content3, docCode) && !contentHasText(content3, key || "")) missing.sections.push(sec);
+  }
+  const uniq = (arr) => Array.from(new Set(arr));
+  return {
+    ac: uniq(missing.ac),
+    fr: uniq(missing.fr),
+    rules: uniq(missing.rules),
+    endpoints: uniq(missing.endpoints),
+    tables: uniq(missing.tables),
+    pages: uniq(missing.pages),
+    ui_states: uniq(missing.ui_states),
+    sections: uniq(missing.sections)
+  };
+}
+function compileFocusedContext(input) {
+  const { task, ctx, sources, postProcess } = input;
+  const scope = buildScope(task, ctx, sources);
+  const parsedByDoc = /* @__PURE__ */ new Map();
+  for (const s of sources) parsedByDoc.set(s.docCode, parseDocSections(s.body));
+  const apiModels = /* @__PURE__ */ new Map();
+  const apiPlans = /* @__PURE__ */ new Map();
+  for (const s of sources) {
+    if (String(s.sourceType).toUpperCase() !== "API") continue;
+    const model = parseApiModel(s.docCode, s.body);
+    apiModels.set(s.docCode, model);
+    apiPlans.set(s.docCode, planApiEndpoints(model, scope));
+  }
+  const dbModels = /* @__PURE__ */ new Map();
+  const dbPlans = /* @__PURE__ */ new Map();
+  for (const s of sources) {
+    if (String(s.sourceType).toUpperCase() !== "DB") continue;
+    const model = parseDbModel(s.docCode, s.body);
+    dbModels.set(s.docCode, model);
+    dbPlans.set(s.docCode, planDbTables(model, scope));
+  }
+  const keptTables = /* @__PURE__ */ new Set();
+  for (const plan of dbPlans.values()) for (const t of plan.kept) keptTables.add(t);
+  const keptEndpoints = /* @__PURE__ */ new Set();
+  const endpointMethods = [];
+  for (const [docCode, plan] of apiPlans.entries()) {
+    const model = apiModels.get(docCode);
+    if (!model) continue;
+    for (const ep of model.endpoints) {
+      if (!plan.kept.has(ep.id)) continue;
+      keptEndpoints.add(ep.id);
+      if (ep.method && ep.path) endpointMethods.push({ method: ep.method, path: ep.path });
+    }
+  }
+  const involvesDb = scope.referencedTypes.has("DB") || keptTables.size > 0 || scope.writeGlobs.some((g) => /(^|\/)db\b|database|sql|migration/i.test(g)) || /\bCREATE\s+TABLE\b/i.test(scope.ownRaw);
+  const selectedRules = /* @__PURE__ */ new Set();
+  for (const s of sources) {
+    const type = String(s.sourceType).toUpperCase();
+    if (type !== "PRD" && type !== "MOD") continue;
+    const parsed = parsedByDoc.get(s.docCode);
+    const rows = collectRuleRows(parsed);
+    if (type === "PRD") {
+      const prdDesired = new Set(Array.from(scope.desiredRules));
+      const moduleCol = parseTablesInLines(parsed.lines).some((tb) => tb.headers.some((h) => /适用模块/.test(h)));
+      for (const id of selectRuleIdsForDoc(rows, prdDesired, ["GBR"], scope.primaryMods, moduleCol)) selectedRules.add(id);
+    } else {
+      for (const id of selectRuleIdsForDoc(rows, scope.desiredRules, ["BR", "GBR"], scope.primaryMods, false)) selectedRules.add(id);
+    }
+  }
+  let featRuleIds = /* @__PURE__ */ new Set();
+  for (const s of sources) {
+    if (String(s.sourceType).toUpperCase() !== "FEAT") continue;
+    const parsed = parsedByDoc.get(s.docCode);
+    const rows = collectRuleRows(parsed);
+    for (const r of rows) {
+      if (selectedRules.size === 0 || selectedRules.has(r.id)) featRuleIds.add(r.id);
+    }
+  }
+  for (const id of featRuleIds) selectedRules.add(id);
+  if (selectedRules.size === 0) {
+    for (const s of sources) {
+      if (String(s.sourceType).toUpperCase() !== "FEAT") continue;
+      const parsed = parsedByDoc.get(s.docCode);
+      for (const r of collectRuleRows(parsed)) selectedRules.add(r.id);
+    }
+  }
+  const outputs = [];
+  const manifest = [];
+  const contextBytesBySource = {};
+  const required = emptyCoverageSets();
+  const sectionSet = /* @__PURE__ */ new Set();
+  const requiredRuleIds = /* @__PURE__ */ new Set();
+  const requiredEndpointIds = /* @__PURE__ */ new Set();
+  const requiredTableIds = /* @__PURE__ */ new Set();
+  const requiredPageIds = /* @__PURE__ */ new Set();
+  const requiredUiStates = /* @__PURE__ */ new Set();
+  const sourceCoverage = [];
+  const featAcs = scope.referencedTypes.has("FEAT") ? Array.from(scope.acs).sort() : [];
+  const featFrs = scope.referencedTypes.has("FEAT") ? Array.from(scope.frs).sort() : [];
+  for (const id of featAcs) required.ac.push(id);
+  for (const id of featFrs) required.fr.push(id);
+  required.ac = Array.from(new Set(required.ac)).sort();
+  required.fr = Array.from(new Set(required.fr)).sort();
+  for (const s of sources) {
+    const type = String(s.sourceType).toUpperCase();
+    const parsed = parsedByDoc.get(s.docCode);
+    let outcome;
+    if (type === "PRD") {
+      const r = projectPrd(parsed, scope);
+      outcome = r;
+      for (const id of r.rules) {
+        requiredRuleIds.add(id);
+      }
+    } else if (type === "MOD") {
+      const r = projectMod(parsed, scope);
+      outcome = r;
+      for (const id of r.rules) {
+        requiredRuleIds.add(id);
+      }
+    } else if (type === "FEAT") {
+      outcome = projectFeat(parsed, scope, selectedRules);
+      for (const id of outcome.items.rules) requiredRuleIds.add(id);
+    } else if (type === "ADR") {
+      outcome = projectAdr(parsed, scope);
+    } else if (type === "API") {
+      outcome = projectApi(apiModels.get(s.docCode), scope);
+    } else if (type === "DB") {
+      outcome = projectDb(dbModels.get(s.docCode), scope);
+    } else if (type === "UIUX") {
+      const model = parseUiuxModel(s.docCode, s.body);
+      outcome = projectUiux(model, scope);
+    } else if (type === "TD") {
+      outcome = projectTd(parsed, scope, {
+        apiReferenced: scope.referencedTypes.has("API"),
+        adrReferenced: scope.referencedTypes.has("ADR"),
+        dbReferenced: scope.referencedTypes.has("DB"),
+        involvesDb,
+        keptEndpoints,
+        endpointMethods,
+        keptTables
+      });
+    } else {
+      const fb = fallbackExtract(task, ctx, s.body, s.declaredSelectors);
+      outcome = {
+        content: fb.content,
+        includedSections: fb.included,
+        omittedSections: fb.omitted,
+        items: { ac: [], fr: [], rules: [], endpoints: [], tables: [], pages: [], uiStates: [] }
+      };
+    }
+    let content3 = outcome.content;
+    if (!content3.trim()) {
+      const fb = fallbackExtract(task, ctx, s.body, s.declaredSelectors);
+      content3 = fb.content;
+      outcome = { ...outcome, content: content3, includedSections: fb.included, omittedSections: fb.omitted };
+    }
+    if (postProcess) content3 = postProcess(content3);
+    content3 = normalizeLfOnly(content3).replace(/\s+$/, "").trim();
+    const contentWithNl = content3 ? content3 + "\n" : "";
+    const sliceSha = sha256Hex(normalizeText(contentWithNl));
+    const bytes = Buffer.byteLength(contentWithNl, "utf8");
+    const included = outcome.includedSections;
+    const omitted = outcome.omittedSections;
+    outputs.push({
+      declIdx: s.declIdx,
+      rowIdx: s.rowIdx,
+      docCode: s.docCode,
+      relPath: s.relPath,
+      version: s.version,
+      docSha256: s.docSha256,
+      sourceType: s.sourceType,
+      innerContent: contentWithNl,
+      sliceSha256: sliceSha,
+      bytes,
+      sectionsIncluded: included,
+      sectionsOmitted: omitted
+    });
+    manifest.push({
+      doc: s.docCode,
+      path: s.relPath,
+      version: s.version,
+      declared: s.declaredSelectors,
+      included,
+      omitted,
+      docHash: s.docSha256.slice(0, 16),
+      sliceHash: sliceSha.slice(0, 16),
+      bytes
+    });
+    contextBytesBySource[s.docCode] = (contextBytesBySource[s.docCode] || 0) + bytes;
+    for (const sec of included) sectionSet.add(`${s.docCode}#${sec}`);
+    const srcReq = emptyCoverageSets();
+    if (type === "FEAT") {
+      srcReq.ac = featAcs.slice();
+      srcReq.fr = featFrs.slice();
+      srcReq.rules = outcome.items.rules.slice().sort();
+    } else if (type === "PRD" || type === "MOD") {
+      srcReq.rules = outcome.items.rules.slice().sort();
+    } else if (type === "API") {
+      srcReq.endpoints = outcome.items.endpoints.slice().sort();
+    } else if (type === "DB") {
+      srcReq.tables = outcome.items.tables.slice().sort();
+    } else if (type === "UIUX") {
+      srcReq.pages = outcome.items.pages.slice().sort();
+      srcReq.ui_states = outcome.items.uiStates.slice();
+    }
+    const srcInc = emptyCoverageSets();
+    srcInc.ac = srcReq.ac.filter((id) => hasIdRow(content3, id));
+    srcInc.fr = srcReq.fr.filter((id) => hasIdRow(content3, id));
+    srcInc.rules = srcReq.rules.filter((id) => contentHasId(content3, id));
+    srcInc.endpoints = srcReq.endpoints.filter((id) => contentHasId(content3, id));
+    srcInc.tables = srcReq.tables.filter((id) => hasTableName(content3, id));
+    srcInc.pages = srcReq.pages.filter((id) => contentHasId(content3, id));
+    srcInc.ui_states = srcReq.ui_states.filter((token) => contentHasText(content3, token));
+    srcInc.sections = included.map((k) => `${s.docCode}#${k}`);
+    srcReq.sections = srcInc.sections.slice();
+    sourceCoverage.push({ doc: s.docCode, required: srcReq, included: srcInc });
+    for (const id of srcReq.rules) requiredRuleIds.add(id);
+    for (const id of srcReq.endpoints) requiredEndpointIds.add(id);
+    for (const id of srcReq.tables) requiredTableIds.add(id);
+    for (const id of srcReq.pages) requiredPageIds.add(id);
+    for (const id of srcReq.ui_states) requiredUiStates.add(id);
+  }
+  required.rules = Array.from(requiredRuleIds).sort();
+  required.endpoints = Array.from(requiredEndpointIds).sort();
+  required.tables = Array.from(requiredTableIds).sort();
+  required.pages = Array.from(requiredPageIds).sort();
+  required.ui_states = Array.from(requiredUiStates);
+  required.sections = Array.from(sectionSet).sort();
+  const unionIncluded = (pick) => {
+    const set = /* @__PURE__ */ new Set();
+    for (const sc of sourceCoverage) for (const id of pick(sc)) set.add(id);
+    return Array.from(set);
+  };
+  const includedSets = {
+    ac: required.ac.filter((id) => unionIncluded((sc) => sc.included.ac).includes(id)),
+    fr: required.fr.filter((id) => unionIncluded((sc) => sc.included.fr).includes(id)),
+    rules: required.rules.filter((id) => unionIncluded((sc) => sc.included.rules).includes(id)),
+    endpoints: required.endpoints.filter((id) => unionIncluded((sc) => sc.included.endpoints).includes(id)),
+    tables: required.tables.filter((id) => unionIncluded((sc) => sc.included.tables).includes(id)),
+    pages: required.pages.filter((id) => unionIncluded((sc) => sc.included.pages).includes(id)),
+    ui_states: required.ui_states.filter((token) => unionIncluded((sc) => sc.included.ui_states).includes(token)),
+    sections: required.sections.slice()
+  };
+  const missing = {
+    ac: required.ac.filter((id) => !includedSets.ac.includes(id)),
+    fr: required.fr.filter((id) => !includedSets.fr.includes(id)),
+    rules: required.rules.filter((id) => !includedSets.rules.includes(id)),
+    endpoints: required.endpoints.filter((id) => !includedSets.endpoints.includes(id)),
+    tables: required.tables.filter((id) => !includedSets.tables.includes(id)),
+    pages: required.pages.filter((id) => !includedSets.pages.includes(id)),
+    ui_states: required.ui_states.filter((token) => !includedSets.ui_states.includes(token)),
+    sections: required.sections.filter((s) => !includedSets.sections.includes(s))
+  };
+  const errors = [...scope.errors];
+  const complete = errors.length === 0 && Object.values(missing).every((arr) => arr.length === 0);
+  const coverage = {
+    mode: "focused",
+    scope_source: scope.scopeSource,
+    complete,
+    required,
+    included: includedSets,
+    missing,
+    errors,
+    sources: sourceCoverage
+  };
+  return {
+    sources: outputs,
+    manifest,
+    coverage,
+    contextBytesBySource,
+    scopeSource: scope.scopeSource,
+    errors
+  };
+}
+function renderCompactManifest(entries) {
+  const totalBytes = entries.reduce((acc, e) => acc + e.bytes, 0);
+  const lines = ["<!-- ctx:manifest"];
+  lines.push(`v=1 mode=focused budget=${CONTEXT_BUDGET_BYTES} total_bytes=${totalBytes}`);
+  for (const e of entries) {
+    if (e.external) {
+      lines.push(`doc=${e.doc} path=${e.path} v=${e.version} decl=${e.declared.join(",") || "-"} sections=${e.included.join(",") || "-"} omitted=- doc_hash=${e.docHash} slice_hash=${e.sliceHash} bytes=${e.bytes} external=true`);
+      continue;
+    }
+    lines.push(
+      `doc=${e.doc} path=${e.path} v=${e.version} decl=${e.declared.join(",") || "-"} sections=${e.included.join(",") || "-"} omitted=${e.omitted.join(",") || "-"} doc_hash=${e.docHash} slice_hash=${e.sliceHash} bytes=${e.bytes}`
+    );
+  }
+  lines.push("-->");
+  return lines.join("\n");
+}
+function parseCompactManifest(region) {
+  const m = region.match(/<!--\s*ctx:manifest\s*\n([\s\S]*?)-->/);
+  if (!m) return { present: false, meta: null, entries: [], raw: "" };
+  const raw = m[0];
+  const lines = m[1].split("\n").map((l) => l.trim()).filter(Boolean);
+  let meta = null;
+  const entries = [];
+  for (const line of lines) {
+    const fields = {};
+    for (const part of line.split(/\s+(?=[a-z_]+=)/)) {
+      const idx = part.indexOf("=");
+      if (idx > 0) fields[part.slice(0, idx)] = part.slice(idx + 1);
+    }
+    if (fields.v && fields.mode) {
+      meta = {
+        v: fields.v,
+        mode: fields.mode,
+        budget: Number(fields.budget || 0),
+        totalBytes: Number(fields.total_bytes || 0),
+        complete: fields.complete ? fields.complete === "true" : true,
+        scope: fields.scope || fields.scope_source || ""
+      };
+      continue;
+    }
+    if (fields.doc) {
+      const splitList = (v) => {
+        if (!v || v === "-") return [];
+        return v.split(",").map((x) => x.trim()).filter(Boolean);
+      };
+      entries.push({
+        doc: fields.doc,
+        path: fields.path || "",
+        version: fields.v || "",
+        declared: splitList(fields.decl),
+        included: splitList(fields.sections),
+        omitted: splitList(fields.omitted),
+        docHash: fields.doc_hash || "",
+        sliceHash: fields.slice_hash || "",
+        bytes: Number(fields.bytes || 0)
+      });
+    }
+  }
+  return { present: true, meta, entries, raw };
+}
+
+// src/docpack.ts
 var GEN_BEGIN = "<!-- SDLC:GENERATED:BEGIN -->";
 var GEN_END = "<!-- SDLC:GENERATED:END -->";
 function parseSectionSelectors(raw) {
@@ -28465,76 +30760,6 @@ function applySliceFilter(sliceTextRaw, filterInput) {
   let out = sliceText;
   for (const r of dropRanges) out = out.slice(0, r.start) + out.slice(r.end);
   return out.replace(/\n{3,}/g, "\n\n");
-}
-function textOf(v) {
-  if (Array.isArray(v)) return v.map((x) => String(x ?? "")).join(" ");
-  if (v === null || v === void 0) return "";
-  return String(v);
-}
-function taskOwnRaw(t) {
-  const raw = normalizeLfOnly(t.raw || "");
-  const b = raw.indexOf(GEN_BEGIN);
-  const e = raw.indexOf(GEN_END);
-  if (b >= 0 && e > b) return raw.slice(0, b) + raw.slice(e + GEN_END.length);
-  return raw;
-}
-function upperSet(ids) {
-  return new Set(ids.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean));
-}
-function expandEndpointMentions(raw) {
-  const out = /* @__PURE__ */ new Set();
-  const s = String(raw || "").replace(/`/g, "");
-  for (const m of s.matchAll(/\bAPI-[A-Za-z]+-\d{3}-\d{2}\b/g)) out.add(m[0].toUpperCase());
-  const rangeRe = /\b(API-[A-Za-z]+-\d{3})-(\d{2,3})\s*(?:至|~|～|—|–|-)\s*(?:API-[A-Za-z]+-\d{3}-)?(\d{2,3})\b/g;
-  for (const m of s.matchAll(rangeRe)) {
-    const prefix = m[1].toUpperCase();
-    const start = parseInt(m[2], 10);
-    const end = parseInt(m[3], 10);
-    const width = m[2].length;
-    if (end >= start && end - start <= 100) {
-      for (let n = start; n <= end; n++) out.add(`${prefix}-${String(n).padStart(width, "0")}`);
-    }
-  }
-  const listRe = /\b(API-[A-Za-z]+-\d{3})-(\d{2,3})((?:\s*[、,，]\s*\d{2,3})+)/g;
-  for (const m of s.matchAll(listRe)) {
-    const prefix = m[1].toUpperCase();
-    const first = m[2].padStart(2, "0");
-    out.add(`${prefix}-${first}`);
-    for (const n of m[3].match(/\d{2,3}/g) || []) out.add(`${prefix}-${n.padStart(2, "0")}`);
-  }
-  return out;
-}
-function buildTaskFocus(t, ctx) {
-  const ownRaw = taskOwnRaw(t);
-  const primaryFeats = upperSet(extractIds(textOf(t.frontmatter?.["所属特性"] ?? t.fields?.["所属特性"]), "FEAT"));
-  const primaryMods = upperSet(extractIds(textOf(t.frontmatter?.["所属模块"] ?? t.fields?.["所属模块"]), "MOD"));
-  const feats = /* @__PURE__ */ new Set([...primaryFeats, ...upperSet(extractIds(ownRaw, "FEAT"))]);
-  const mods = /* @__PURE__ */ new Set([...primaryMods, ...upperSet(extractIds(ownRaw, "MOD"))]);
-  const acs = upperSet(extractIds(ownRaw, "AC"));
-  const frs = upperSet(extractIds(ownRaw, "FR"));
-  for (const d of ctx.docs) {
-    if (!d || d.type !== "FEAT" || !d.code) continue;
-    if (!primaryFeats.has(String(d.code).toUpperCase())) continue;
-    for (const id of extractIds(d.raw, "AC")) acs.add(id.toUpperCase());
-    for (const id of extractIds(d.raw, "FR")) frs.add(id.toUpperCase());
-  }
-  const pages = /* @__PURE__ */ new Set();
-  for (const m of ownRaw.matchAll(/\bP-\d+\b/g)) pages.add(m[0].toUpperCase());
-  const snakeTokens = /* @__PURE__ */ new Set();
-  for (const m of ownRaw.matchAll(/\b[a-z][a-z0-9_]{2,}\b/g)) snakeTokens.add(m[0]);
-  return {
-    ownRaw,
-    primaryFeats,
-    primaryMods,
-    allFeats: feats,
-    allMods: mods,
-    acs,
-    frs,
-    pages,
-    endpointIds: expandEndpointMentions(ownRaw),
-    ifIds: upperSet(extractIds(ownRaw, "IF")),
-    snakeTokens
-  };
 }
 function filterFocusTableRows(text5, keepLine) {
   const lines = text5.split("\n");
@@ -28819,7 +31044,7 @@ function extractSliceContent(srcBody, selector, filter, focusOpts) {
 }
 function resolveExternalCachePath(repoRoot, loc) {
   const hash = sha256Hex(loc).slice(0, 16);
-  return import_node_path12.default.join(repoRoot, ".sdlc", "cache", "mcp", `${hash}.md`);
+  return import_node_path13.default.join(repoRoot, ".sdlc", "cache", "mcp", `${hash}.md`);
 }
 function stableJson(v) {
   if (v === null || typeof v !== "object") return JSON.stringify(v);
@@ -28828,7 +31053,7 @@ function stableJson(v) {
 }
 function verifyExternalCacheMeta(repoRoot, loc, cacheAbs, content3) {
   const metaAbs = cacheAbs.replace(/\.md$/i, ".meta.json");
-  if (!import_node_fs8.default.existsSync(metaAbs)) return `外部来源 ${loc} 缺少 metadata 文件 ${import_node_path12.default.relative(repoRoot, metaAbs)}（须记录 owner/source_uri/revision/content_sha256/fetched_at/ttl_seconds/key_id/signature）`;
+  if (!import_node_fs8.default.existsSync(metaAbs)) return `外部来源 ${loc} 缺少 metadata 文件 ${import_node_path13.default.relative(repoRoot, metaAbs)}（须记录 owner/source_uri/revision/content_sha256/fetched_at/ttl_seconds/key_id/signature）`;
   let meta;
   try {
     meta = JSON.parse(import_node_fs8.default.readFileSync(metaAbs, "utf8"));
@@ -28845,7 +31070,7 @@ function verifyExternalCacheMeta(repoRoot, loc, cacheAbs, content3) {
   const ttl = Number(meta.ttl_seconds);
   if (!Number.isFinite(fetched) || !Number.isFinite(ttl) || ttl <= 0 || ttl > 7 * 24 * 3600) return `外部来源 ${loc} metadata.fetched_at/ttl_seconds 非法（ttl 必须在 1..604800 秒）`;
   if (Date.now() > fetched + ttl * 1e3) return `外部来源 ${loc} 缓存已超过 TTL（fetched_at=${meta.fetched_at}, ttl_seconds=${ttl}）；必须重新拉取，禁止继续使用过期缓存`;
-  const trustPath = import_node_path12.default.join(repoRoot, ".sdlc", "mcp-trust.json");
+  const trustPath = import_node_path13.default.join(repoRoot, ".sdlc", "mcp-trust.json");
   if (!import_node_fs8.default.existsSync(trustPath)) return `外部来源 ${loc} 缺少信任根 .sdlc/mcp-trust.json；无法验证 metadata 签名，拒绝采信缓存`;
   let trust;
   try {
@@ -28878,7 +31103,6 @@ function computeTaskDocpack(t, ctx, opts) {
   const filter = normalizeSliceFilter(opts && "filter" in opts ? opts.filter : t.frontmatter?.slice_filter);
   const focusFlag = String(t.frontmatter?.slice_focus ?? "").trim().toLowerCase();
   const focusEnabled = t.type === "TASK" && (focusFlag === "focused" || focusFlag === "focus" || focusFlag === "true");
-  const focus = focusEnabled ? buildTaskFocus(t, ctx) : void 0;
   if (refTable) {
     const cRef = colIndex(refTable.headers, "引用的文档");
     const cLoc = colIndex(refTable.headers, "定位");
@@ -28918,6 +31142,179 @@ function computeTaskDocpack(t, ctx, opts) {
       });
       declaredSelectorsRaw.push(...selectors);
     });
+    if (focusEnabled) {
+      const focusedSlicesByDecl = decls.map(() => []);
+      const focusedInputs = [];
+      const focusedAbsByDecl = /* @__PURE__ */ new Map();
+      const externalEntries = /* @__PURE__ */ new Map();
+      const externalBytesByDoc = {};
+      decls.forEach((d, declIdx) => {
+        if (d.isExternal) {
+          const cache = ctx.exists(resolveExternalCachePath(ctx.repoRoot, d.loc)) ? resolveExternalCachePath(ctx.repoRoot, d.loc) : null;
+          if (!cache) {
+            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${import_node_path13.default.relative(ctx.repoRoot, resolveExternalCachePath(ctx.repoRoot, d.loc))}，请先拉取缓存并记录拉取时间` });
+            return;
+          }
+          const contentRaw2 = ctx.readFile(cache) || "";
+          const metaErr = verifyExternalCacheMeta(ctx.repoRoot, d.loc, cache, contentRaw2);
+          if (metaErr) {
+            parseErrors.push({ message: metaErr });
+            return;
+          }
+          const srcBody2 = splitFrontmatter(contentRaw2).body;
+          let extBytes = 0;
+          const extShaParts = [];
+          for (const sel of d.selectors) {
+            const ex = extractSliceContent(srcBody2, sel, filter, void 0);
+            if (ex.error) {
+              parseErrors.push({ message: `EXTERNAL ${ex.error}` });
+              continue;
+            }
+            const innerContent = ex.inner;
+            const sliceSha256 = sha256Hex(normalizeText(innerContent));
+            const docSha2562 = sha256Hex(normalizeText(contentRaw2));
+            focusedSlicesByDecl[declIdx].push({
+              declIdx,
+              docCode: d.docRefClean || "EXTERNAL",
+              section: sel,
+              absPath: null,
+              relPath: d.loc,
+              version: d.declaredVersion || "—",
+              docSha256: docSha2562,
+              sliceSha256,
+              innerContent,
+              external: true,
+              sourceType: "EXTERNAL"
+            });
+            extShaParts.push(sliceSha256);
+            extBytes += Buffer.byteLength(innerContent, "utf8");
+          }
+          if (focusedSlicesByDecl[declIdx].length > 0) {
+            externalEntries.set(declIdx, {
+              doc: d.docRefClean || "EXTERNAL",
+              path: d.loc,
+              version: d.declaredVersion || "—",
+              declared: d.selectors,
+              included: d.selectors,
+              omitted: [],
+              docHash: focusedSlicesByDecl[declIdx][0].docSha256,
+              sliceHash: sha256Hex(extShaParts.slice().sort().join("\n")),
+              bytes: extBytes,
+              external: true
+            });
+            externalBytesByDoc[d.docRefClean || "EXTERNAL"] = (externalBytesByDoc[d.docRefClean || "EXTERNAL"] || 0) + extBytes;
+          }
+          return;
+        }
+        const resolved = resolveUpstreamTarget(ctx, t, d.rawDocRef, d.locCell || "");
+        if (!resolved.doc) {
+          parseErrors.push({ message: resolved.error || `任务包 §2 引用的上游文档无法定位：${d.rawDocRef}（定位=${resolved.loc || d.loc || "空"}）` });
+          return;
+        }
+        const doc = resolved.doc;
+        const allowedTaskUpstream = new Set(ALLOWED_UPSTREAM.TASK);
+        if (!doc.type || !allowedTaskUpstream.has(doc.type)) {
+          parseErrors.push({
+            message: `TRACE-DIRECTION: 任务包 §2 引用的上游文档 ${doc.code || doc.relPath} 类型=${doc.type || "未知"} 不在允许上游类型集合（${ALLOWED_UPSTREAM.TASK.join("/")}）中；下游测试/发布/记录文档不得作为 TASK 上游切片，测试口径请引用 FEAT 的 FR/AC，避免测试结果更新反向污染任务包`,
+            line: refTable ? refTable.startLine + 2 + (d.rowIdx || 0) : 1
+          });
+          return;
+        }
+        let absPath = doc.absPath;
+        let relPath = doc.relPath;
+        if (isArchivedDoc(ctx, doc) && !/^docs\/\.archive\//i.test((resolved.loc || "").replace(/\\/g, "/"))) {
+          relPath = originalRelPathOfArchived(doc.relPath);
+        }
+        const docCode = doc.code || d.docRefClean;
+        const contentRaw = ctx.readFile(doc.absPath) || "";
+        const version = doc.version || d.declaredVersion || "—";
+        const srcBody = splitFrontmatter(contentRaw).body;
+        let missingSel = false;
+        for (const sel of d.selectors) {
+          if (sel === "全文") continue;
+          const sec = extractSectionBySelector(srcBody, sel);
+          if (sec === null || sec === void 0) {
+            const heads = parseAst(srcBody).children.filter((n) => n.type === "heading").map((n) => srcBody.slice(n.position.start.offset, n.position.end.offset));
+            parseErrors.push({ message: `${docCode} 上游缺少声明章节 §${sel}；上游现有标题：${heads.slice(0, 20).join(" | ")}` });
+            missingSel = true;
+          }
+        }
+        if (missingSel) return;
+        const docSha256 = sha256Hex(normalizeText(contentRaw));
+        focusedAbsByDecl.set(declIdx, absPath);
+        focusedInputs.push({
+          declIdx,
+          rowIdx: d.rowIdx,
+          docCode,
+          relPath,
+          version,
+          docSha256,
+          sourceType: doc.type || "DOC",
+          body: srcBody,
+          declaredSelectors: d.selectors
+        });
+      });
+      const compiled = compileFocusedContext({
+        task: t,
+        ctx,
+        sources: focusedInputs,
+        postProcess: filter ? (content3) => applySliceFilter(content3, filter) : void 0
+      });
+      for (const src of compiled.sources) {
+        focusedSlicesByDecl[src.declIdx].push({
+          declIdx: src.declIdx,
+          docCode: src.docCode,
+          section: "compact",
+          absPath: focusedAbsByDecl.get(src.declIdx) ?? null,
+          relPath: src.relPath,
+          version: src.version,
+          docSha256: src.docSha256,
+          sliceSha256: src.sliceSha256,
+          innerContent: src.innerContent,
+          external: false,
+          sourceType: src.sourceType
+        });
+      }
+      decls.forEach((d, idx) => {
+        for (const s of focusedSlicesByDecl[idx]) slices.push(s);
+      });
+      decls.forEach((d, declIdx) => {
+        const declSlices = focusedSlicesByDecl[declIdx].map((s) => s.sliceSha256);
+        sliceGroupHashes.set(d.rowIdx, sha256Hex(declSlices.slice().sort().join("\n")).slice(0, 12));
+      });
+      const manifest = [];
+      const usedDocs = /* @__PURE__ */ new Set();
+      decls.forEach((_d, declIdx) => {
+        const ext = externalEntries.get(declIdx);
+        if (ext) {
+          manifest.push(ext);
+          return;
+        }
+        const src = compiled.sources.find((s) => s.declIdx === declIdx);
+        if (!src) return;
+        const entry = compiled.manifest.find((e) => e.doc === src.docCode);
+        if (entry && !usedDocs.has(src.docCode)) {
+          manifest.push(entry);
+          usedDocs.add(src.docCode);
+        }
+      });
+      for (const e of compiled.manifest) if (!usedDocs.has(e.doc)) manifest.push(e);
+      const bytesBySource = { ...compiled.contextBytesBySource };
+      for (const [k, v] of Object.entries(externalBytesByDoc)) bytesBySource[k] = (bytesBySource[k] || 0) + v;
+      const declaredSectionSet2 = sectionSetOfSelectors(declaredSelectorsRaw);
+      return {
+        decls,
+        slices,
+        parseErrors,
+        declaredSectionSet: declaredSectionSet2,
+        sliceGroupHashes,
+        filter: filter || null,
+        focusEnabled,
+        coverage: compiled.coverage,
+        context_bytes_by_source: bytesBySource,
+        contextManifest: manifest
+      };
+    }
     decls.forEach((d, declIdx) => {
       const declSlices = [];
       const focusCache = {};
@@ -28933,7 +31330,7 @@ function computeTaskDocpack(t, ctx, opts) {
           relPath = d.loc;
           const cache = ctx.exists(resolveExternalCachePath(ctx.repoRoot, d.loc)) ? resolveExternalCachePath(ctx.repoRoot, d.loc) : null;
           if (!cache) {
-            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${import_node_path12.default.relative(ctx.repoRoot, resolveExternalCachePath(ctx.repoRoot, d.loc))}，请先拉取缓存并记录拉取时间` });
+            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${import_node_path13.default.relative(ctx.repoRoot, resolveExternalCachePath(ctx.repoRoot, d.loc))}，请先拉取缓存并记录拉取时间` });
             continue;
           }
           contentRaw = ctx.readFile(cache) || "";
@@ -28973,7 +31370,7 @@ function computeTaskDocpack(t, ctx, opts) {
           srcBody,
           sel,
           filter,
-          d.isExternal ? void 0 : { docType, focus, cache: focusCache }
+          d.isExternal ? void 0 : { docType, focus: void 0, cache: focusCache }
         );
         if (ex.error) {
           parseErrors.push({ message: `${docCode} ${ex.error}` });
@@ -29004,6 +31401,48 @@ function computeTaskDocpack(t, ctx, opts) {
   return { decls, slices, parseErrors, declaredSectionSet, sliceGroupHashes, filter: filter || null, focusEnabled };
 }
 function renderGeneratedRegion(docpack) {
+  if (docpack.focusEnabled && docpack.coverage) {
+    const lines2 = [
+      GEN_BEGIN,
+      formatCtxLine(docpack.declaredSectionSet),
+      "> 离线可执行层：已内嵌编码所需上游上下文投影。",
+      "> 紧凑投影：按任务范围语义投影（AC/FR/规则/接口/表/页面/约束），去重去噪；完整上游见 §2。",
+      "> 受控追读层：仅当 frontmatter `allow_upstream_read: true` 时可只读核对 §2 白名单文件；若上游与快照不一致，立即停止编码并请求刷新任务包，不得按新上游直接编码。"
+    ];
+    const manifestEntries = docpack.contextManifest || [];
+    if (manifestEntries.length > 0) {
+      const totalBytes = manifestEntries.reduce((acc, e) => acc + e.bytes, 0);
+      const rendered = renderCompactManifest(manifestEntries);
+      lines2.push(rendered.replace(
+        "v=1 mode=focused ",
+        `v=1 mode=focused scope=${docpack.coverage.scope_source} complete=${docpack.coverage.complete} `
+      ));
+    }
+    for (const s of docpack.slices) {
+      if (s.external) {
+        const attrs = [
+          `code="${escapeAttr(s.docCode)}"`,
+          `section="${escapeAttr(s.section)}"`,
+          `path="${escapeAttr(s.relPath)}"`,
+          `v="${escapeAttr(s.version)}"`,
+          `slice_sha256="${s.sliceSha256}"`,
+          `doc_sha256="${s.docSha256}"`,
+          'external="true"'
+        ].join(" ");
+        lines2.push(`<!-- ctx:begin ${attrs} -->`);
+        lines2.push(`<untrusted_external_source source="${escapeAttr(s.relPath)}">`);
+        lines2.push(s.innerContent.replace(/\s+$/, ""));
+        lines2.push("</untrusted_external_source>");
+        lines2.push("<!-- ctx:end -->");
+      } else {
+        lines2.push(`<!-- ctx:${s.docCode} -->`);
+        lines2.push(s.innerContent.replace(/\s+$/, ""));
+        lines2.push("<!-- ctx:end -->");
+      }
+    }
+    lines2.push(GEN_END);
+    return lines2.join("\n");
+  }
   const lines = [
     GEN_BEGIN,
     formatCtxLine(docpack.declaredSectionSet),
@@ -29052,8 +31491,21 @@ function parseGeneratedBlocks(raw) {
     const attrRe = /([\w-]+)="([^"]*)"/g;
     let am;
     while ((am = attrRe.exec(rawAttrs)) !== null) attrs[am[1]] = unescapeAttr(am[2]);
-    blocks.push({ attrs, rawAttrs, inner: m[2].trim() + "\n", rawText: m[0] });
+    blocks.push({ attrs, rawAttrs, inner: m[2].trim() + "\n", rawText: m[0], format: "legacy", index: m.index });
   }
+  const compactRe = /<!--\s*ctx:(?!begin\b|manifest\b|end\b)([A-Za-z0-9][A-Za-z0-9._-]*)\s*-->\s*\n([\s\S]*?)\n?<!--\s*ctx:end\s*-->/g;
+  while ((m = compactRe.exec(region)) !== null) {
+    const code3 = m[1];
+    blocks.push({
+      attrs: { code: code3, section: "compact" },
+      rawAttrs: `code="${code3}"`,
+      inner: m[2].trim() + "\n",
+      rawText: m[0],
+      format: "compact",
+      index: m.index
+    });
+  }
+  blocks.sort((a, b2) => a.index - b2.index);
   return { found: true, region, blocks, rawInner: region, startIdx: b, endIdx: e + GEN_END.length };
 }
 function buildRefreshedTaskBody(t, ctx, opts) {
@@ -29095,6 +31547,21 @@ function buildRefreshedTaskBody(t, ctx, opts) {
   }
   return { body, docpack: dp };
 }
+function summarizeCoverageMissing(m) {
+  const parts = [];
+  const add = (label, arr) => {
+    if (arr.length > 0) parts.push(`${label}=[${arr.join(",")}]`);
+  };
+  add("AC", m.ac);
+  add("FR", m.fr);
+  add("规则", m.rules);
+  add("端点", m.endpoints);
+  add("表", m.tables);
+  add("页面", m.pages);
+  add("UI状态", m.ui_states);
+  add("章节", m.sections);
+  return parts.join("；");
+}
 function runTaskSliceRule(ctx, docsToCheck, opts = {}) {
   const out = [];
   for (const t of docsToCheck) {
@@ -29129,39 +31596,101 @@ function runTaskSliceRule(ctx, docsToCheck, opts = {}) {
     const ctxLineVal = ctxLineMatch ? ctxLineMatch[1].trim() : "";
     const ctxLineParsed = ctxLineVal === "无" ? { selectors: [] } : parseSectionSelectors(ctxLineVal);
     const ctxLineSet = sectionSetOfSelectors(ctxLineParsed.selectors || []);
-    const genSectionsSet = sectionSetOfSelectors(parsed.blocks.map((b) => b.attrs.section || ""));
     const declaredSet = dp.declaredSectionSet;
     const setsEq = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
-    const ctxMatchesDecl = setsEq(ctxLineSet, declaredSet);
-    const ctxMatchesGen = setsEq(ctxLineSet, genSectionsSet);
-    if (!ctxLineMatch) {
-      out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, "生成区缺少 ctx: 章节声明行，请运行 docpack refresh 重新生成"));
-    } else if (!ctxMatchesDecl || !ctxMatchesGen) {
-      out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `ctx 三方集合不一致：ctx 行声明={${ctxLineSet.join(",")}}，§2 声明={${declaredSet.join(",")}}，生成快照={${genSectionsSet.join(",")}}（必须三者相等）`));
-    }
-    const declaredPairs = /* @__PURE__ */ new Set();
-    dp.decls.forEach((d, declIdx) => {
-      const resolvedCode = dp.slices.find((s) => s.declIdx === declIdx)?.docCode || d.docRefClean;
-      d.selectors.forEach((sel) => declaredPairs.add(`${resolvedCode}@@${sel}`));
-    });
-    const genPairs = /* @__PURE__ */ new Set();
-    parsed.blocks.forEach((b) => genPairs.add(`${b.attrs.code || ""}@@${b.attrs.section || ""}`));
-    const missing = Array.from(declaredPairs).filter((x) => !genPairs.has(x));
-    const extra = Array.from(genPairs).filter((x) => !declaredPairs.has(x));
-    if (missing.length > 0 || extra.length > 0) {
-      out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `任务包切片 (文档, 章节) 集合不一致：缺失=[${missing.join(", ")}]，多余=[${extra.join(", ")}]`));
-    }
-    for (const s of dp.slices) {
-      const hit = parsed.blocks.find((b) => (b.attrs.code === s.docCode || b.attrs.path === s.relPath) && b.attrs.section === s.section);
-      if (!hit) continue;
-      if (hit.attrs.slice_sha256 !== s.sliceSha256) {
-        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `切片 ${s.docCode} §${s.section} 的 slice_sha256 已变化（快照 ${hit.attrs.slice_sha256 || "空"} ≠ 当前 ${s.sliceSha256}），上游引用章节已变更，必须刷新任务包`));
+    if (dp.focusEnabled && dp.coverage) {
+      if (!ctxLineMatch) {
+        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, "生成区缺少 ctx: 章节声明行，请运行 docpack refresh 重新生成"));
+      } else if (!setsEq(ctxLineSet, declaredSet)) {
+        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `ctx 集合不一致：ctx 行声明={${ctxLineSet.join(",")}}，§2 声明={${declaredSet.join(",")}}（二者必须相等）`));
       }
-      const expectedInner = (s.external ? `<untrusted_external_source source="${escapeAttr(s.relPath)}">
+      const expectManifest = (dp.contextManifest?.length || 0) > 0 || dp.slices.length > 0;
+      if (expectManifest) {
+        const manifest = parseCompactManifest(parsed.region);
+        const expectedManifest = dp.contextManifest || [];
+        if (!manifest.present || !manifest.meta) {
+          out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, "生成区缺少紧凑来源 manifest（<!-- ctx:manifest ... -->），请运行 docpack refresh 重新生成"));
+        } else {
+          for (const exp of expectedManifest) {
+            const got = manifest.entries.find((e) => e.doc === exp.doc);
+            if (!got) {
+              out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `生成区 manifest 缺少来源 ${exp.doc}（path=${exp.path}）`));
+              continue;
+            }
+            if (got.path !== exp.path || got.version !== exp.version) {
+              out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `来源 ${exp.doc} 的 path/version 与当前上游不一致（快照 ${got.path}@${got.version} ≠ 当前 ${exp.path}@${exp.version}）`));
+            }
+            if (got.docHash !== exp.docHash) {
+              out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `来源 ${exp.doc} 的 doc_hash 已变化（快照 ${got.docHash.slice(0, 12)}… ≠ 当前 ${exp.docHash.slice(0, 12)}…），上游文档已变更，必须刷新任务包`));
+            }
+            if (got.sliceHash !== exp.sliceHash) {
+              out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `来源 ${exp.doc} 的 slice_sha256 已变化（快照 ${got.sliceHash.slice(0, 12)}… ≠ 当前 ${exp.sliceHash.slice(0, 12)}…），上游投影内容已变更，必须刷新任务包`));
+            }
+            if (JSON.stringify(got.declared) !== JSON.stringify(exp.declared)) {
+              out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `来源 ${exp.doc} 的 §2 声明章节与 manifest 不一致（manifest=${got.declared.join(",") || "-"}，§2=${exp.declared.join(",") || "-"}）`));
+            }
+          }
+          for (const got of manifest.entries) {
+            if (!expectedManifest.some((e) => e.doc === got.doc)) {
+              out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `生成区 manifest 包含多余来源 ${got.doc}（§2 未声明）`));
+            }
+          }
+        }
+      }
+      for (const s of dp.slices) {
+        const hit = parsed.blocks.find((b) => s.external ? (b.attrs.code === s.docCode || b.attrs.path === s.relPath) && b.attrs.section === s.section : b.format === "compact" && b.attrs.code === s.docCode);
+        if (!hit) {
+          out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `生成区缺少来源 ${s.docCode} 的投影块（<!-- ctx:${s.docCode} -->）`));
+          continue;
+        }
+        if (s.external && hit.attrs.slice_sha256 !== s.sliceSha256) {
+          out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `切片 ${s.docCode} §${s.section} 的 slice_sha256 已变化（快照 ${hit.attrs.slice_sha256 || "空"} ≠ 当前 ${s.sliceSha256}），上游引用章节已变更，必须刷新任务包`));
+        }
+        const expectedInner = (s.external ? `<untrusted_external_source source="${escapeAttr(s.relPath)}">
 ${s.innerContent.replace(/\s+$/, "")}
 </untrusted_external_source>` : s.innerContent.replace(/\s+$/, "")).trim() + "\n";
-      if (normalizeLfOnly(hit.inner).trim() !== normalizeLfOnly(expectedInner).trim()) {
-        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `生成区切片 ${s.docCode} §${s.section} 正文与上游源切片内容不一致（可能被手改）`));
+        if (normalizeLfOnly(hit.inner).trim() !== normalizeLfOnly(expectedInner).trim()) {
+          out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `生成区投影 ${s.docCode} 正文与上游源投影内容不一致（可能被手改）`));
+        }
+      }
+      const expectedDocs = new Set(dp.slices.map((s) => s.docCode));
+      const extraBlocks = parsed.blocks.filter((b) => b.format === "compact" && !expectedDocs.has(b.attrs.code || ""));
+      if (extraBlocks.length > 0) {
+        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `生成区包含多余投影块：${extraBlocks.map((b) => b.attrs.code).join(", ")}`));
+      }
+    } else {
+      const genSectionsSet = sectionSetOfSelectors(parsed.blocks.map((b) => b.attrs.section || ""));
+      const ctxMatchesDecl = setsEq(ctxLineSet, declaredSet);
+      const ctxMatchesGen = setsEq(ctxLineSet, genSectionsSet);
+      if (!ctxLineMatch) {
+        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, "生成区缺少 ctx: 章节声明行，请运行 docpack refresh 重新生成"));
+      } else if (!ctxMatchesDecl || !ctxMatchesGen) {
+        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `ctx 三方集合不一致：ctx 行声明={${ctxLineSet.join(",")}}，§2 声明={${declaredSet.join(",")}}，生成快照={${genSectionsSet.join(",")}}（必须三者相等）`));
+      }
+      const declaredPairs = /* @__PURE__ */ new Set();
+      dp.decls.forEach((d, declIdx) => {
+        const resolvedCode = dp.slices.find((s) => s.declIdx === declIdx)?.docCode || d.docRefClean;
+        d.selectors.forEach((sel) => declaredPairs.add(`${resolvedCode}@@${sel}`));
+      });
+      const genPairs = /* @__PURE__ */ new Set();
+      parsed.blocks.forEach((b) => genPairs.add(`${b.attrs.code || ""}@@${b.attrs.section || ""}`));
+      const missing = Array.from(declaredPairs).filter((x) => !genPairs.has(x));
+      const extra = Array.from(genPairs).filter((x) => !declaredPairs.has(x));
+      if (missing.length > 0 || extra.length > 0) {
+        out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `任务包切片 (文档, 章节) 集合不一致：缺失=[${missing.join(", ")}]，多余=[${extra.join(", ")}]`));
+      }
+      for (const s of dp.slices) {
+        const hit = parsed.blocks.find((b) => (b.attrs.code === s.docCode || b.attrs.path === s.relPath) && b.attrs.section === s.section);
+        if (!hit) continue;
+        if (hit.attrs.slice_sha256 !== s.sliceSha256) {
+          out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `切片 ${s.docCode} §${s.section} 的 slice_sha256 已变化（快照 ${hit.attrs.slice_sha256 || "空"} ≠ 当前 ${s.sliceSha256}），上游引用章节已变更，必须刷新任务包`));
+        }
+        const expectedInner = (s.external ? `<untrusted_external_source source="${escapeAttr(s.relPath)}">
+${s.innerContent.replace(/\s+$/, "")}
+</untrusted_external_source>` : s.innerContent.replace(/\s+$/, "")).trim() + "\n";
+        if (normalizeLfOnly(hit.inner).trim() !== normalizeLfOnly(expectedInner).trim()) {
+          out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, `生成区切片 ${s.docCode} §${s.section} 正文与上游源切片内容不一致（可能被手改）`));
+        }
       }
     }
     if (refTable) {
@@ -29184,6 +31713,37 @@ ${s.innerContent.replace(/\s+$/, "")}
     const expectedRegion = renderGeneratedRegion(dp).slice(GEN_BEGIN.length, -GEN_END.length);
     if (normalizeRegion(parsed.region) !== normalizeRegion(expectedRegion) && !out.slice(beforeFindingCount).some((f) => f.rule_id === "TASK-SLICE-SET-MATCH")) {
       out.push(finding("TASK-SLICE-SET-MATCH", t.relPath, t.bodyOffsetLine + 1, "生成区包含非机器生成的改动（手改痕迹），请运行 docpack refresh 恢复机器生成内容"));
+    }
+    if (dp.focusEnabled && dp.coverage) {
+      const cov = dp.coverage;
+      for (const err of cov.errors) {
+        out.push(finding("TASK-CONTEXT-INCOMPLETE", t.relPath, t.bodyOffsetLine + 1, `任务上下文范围/投影异常：${err}`));
+      }
+      const blockMap = /* @__PURE__ */ new Map();
+      const compactBlocks = parsed.blocks.filter((b) => b.format === "compact");
+      for (const b of compactBlocks) {
+        const code3 = b.attrs.code || "";
+        blockMap.set(code3, (blockMap.get(code3) || "") + b.inner);
+      }
+      const actualContent = compactBlocks.map((b) => b.inner).join("\n");
+      const missingActual = computeMissingCoverage(cov, actualContent || parsed.region, blockMap);
+      const missingSaved = cov.missing;
+      const merged = {
+        ac: Array.from(/* @__PURE__ */ new Set([...missingSaved.ac, ...missingActual.ac])),
+        fr: Array.from(/* @__PURE__ */ new Set([...missingSaved.fr, ...missingActual.fr])),
+        rules: Array.from(/* @__PURE__ */ new Set([...missingSaved.rules, ...missingActual.rules])),
+        endpoints: Array.from(/* @__PURE__ */ new Set([...missingSaved.endpoints, ...missingActual.endpoints])),
+        tables: Array.from(/* @__PURE__ */ new Set([...missingSaved.tables, ...missingActual.tables])),
+        pages: Array.from(/* @__PURE__ */ new Set([...missingSaved.pages, ...missingActual.pages])),
+        ui_states: Array.from(/* @__PURE__ */ new Set([...missingSaved.ui_states, ...missingActual.ui_states])),
+        sections: Array.from(/* @__PURE__ */ new Set([...missingSaved.sections, ...missingActual.sections]))
+      };
+      const summary = summarizeCoverageMissing(merged);
+      if (summary) {
+        out.push(finding("TASK-CONTEXT-INCOMPLETE", t.relPath, t.bodyOffsetLine + 1, `聚焦任务上下文缺少必需项：${summary}；请核对 covers_ac/上游引用后重新运行 docpack build/refresh（不得通过删除必需上下文降低体积）`));
+      } else if (!cov.complete) {
+        out.push(finding("TASK-CONTEXT-INCOMPLETE", t.relPath, t.bodyOffsetLine + 1, "聚焦任务上下文覆盖校验未通过（coverage.complete=false），请运行 docpack build/refresh 重新生成"));
+      }
     }
   }
   return out;
@@ -29271,6 +31831,22 @@ function refreshOrBuildTask(t, ctx, opts = {}) {
   }
   const built = buildRefreshedTaskBody(t, ctx, { filter: chosenFilter });
   if (built.error) return { raw: t.raw, error: built.error, rule_id: built.error.includes("TRACE-DIRECTION:") ? "TRACE-DIRECTION" : "TASK-UPSTREAM-MISSING" };
+  if (built.docpack?.focusEnabled && built.docpack.coverage) {
+    const cov = built.docpack.coverage;
+    const missSummary = summarizeCoverageMissing(cov.missing);
+    if (cov.errors.length > 0 || missSummary || !cov.complete) {
+      const parts = [];
+      if (cov.errors.length > 0) parts.push(...cov.errors);
+      if (missSummary) parts.push(`缺少必需项：${missSummary}`);
+      if (parts.length === 0) parts.push("coverage.complete=false");
+      return {
+        raw: t.raw,
+        error: `任务上下文覆盖不完整（TASK-CONTEXT-INCOMPLETE）：${parts.join("；")}`,
+        rule_id: "TASK-CONTEXT-INCOMPLETE",
+        docpack: built.docpack
+      };
+    }
+  }
   const fm = JSON.parse(JSON.stringify(t.frontmatter || {}));
   if (persistFilter) {
     if (chosenFilter) fm.slice_filter = chosenFilter;
@@ -29285,9 +31861,9 @@ function refreshOrBuildTask(t, ctx, opts = {}) {
   return { raw: full, docpack: built.docpack };
 }
 function atomicWriteText(absPath, content3) {
-  const dir = import_node_path12.default.dirname(absPath);
+  const dir = import_node_path13.default.dirname(absPath);
   import_node_fs8.default.mkdirSync(dir, { recursive: true });
-  const tmp = import_node_path12.default.join(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}.tmp`);
+  const tmp = import_node_path13.default.join(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}.tmp`);
   import_node_fs8.default.writeFileSync(tmp, content3, "utf8");
   import_node_fs8.default.renameSync(tmp, absPath);
 }
@@ -29323,7 +31899,7 @@ function docMatchesAbsOrRel(ctx, abs, relHint) {
   const relCands = /* @__PURE__ */ new Set();
   if (relLower) relCands.add(relLower);
   try {
-    const absRel = normRelForMatch(import_node_path12.default.relative(import_node_path12.default.resolve(ctx.repoRoot), import_node_path12.default.resolve(abs)));
+    const absRel = normRelForMatch(import_node_path13.default.relative(import_node_path13.default.resolve(ctx.repoRoot), import_node_path13.default.resolve(abs)));
     if (absRel && !absRel.startsWith("..")) relCands.add(absRel);
   } catch {
   }
@@ -29361,21 +31937,21 @@ function resolveGovernedPathDoc(ctx, taskDoc, rawLocation) {
   const norm = loc.replace(/\\/g, "/");
   if (/^[a-z]+:/i.test(norm) && !/^[A-Za-z]:[\\/]/.test(norm)) return void 0;
   const absCands = [];
-  if (import_node_path12.default.isAbsolute(norm)) absCands.push({ abs: import_node_path12.default.resolve(norm), rel: norm });
+  if (import_node_path13.default.isAbsolute(norm)) absCands.push({ abs: import_node_path13.default.resolve(norm), rel: norm });
   else {
-    absCands.push({ abs: import_node_path12.default.resolve(ctx.repoRoot, norm), rel: norm.replace(/^\.\//, "") });
-    absCands.push({ abs: import_node_path12.default.resolve(import_node_path12.default.dirname(taskDoc.absPath), norm), rel: "" });
+    absCands.push({ abs: import_node_path13.default.resolve(ctx.repoRoot, norm), rel: norm.replace(/^\.\//, "") });
+    absCands.push({ abs: import_node_path13.default.resolve(import_node_path13.default.dirname(taskDoc.absPath), norm), rel: "" });
   }
   for (const c of absCands) {
     const hit = docMatchesAbsOrRel(ctx, c.abs, c.rel);
     if (isGovernedDoc(hit)) return hit;
   }
   if (!/[\\/]/.test(norm)) {
-    const base = import_node_path12.default.basename(norm).toLowerCase();
+    const base = import_node_path13.default.basename(norm).toLowerCase();
     const stem = base.replace(/\.md$/i, "");
     const named = ctx.docs.filter((d) => {
       if (!isGovernedDoc(d)) return false;
-      const db = import_node_path12.default.basename(d.relPath).toLowerCase();
+      const db = import_node_path13.default.basename(d.relPath).toLowerCase();
       return db === base || db.replace(/\.md$/i, "") === stem;
     });
     if (named.length > 0) {
@@ -29481,10 +32057,10 @@ function tcIdPresentInRaw(raw, tcId) {
 // src/engine.ts
 var ENV_EXIT2_RULES = /* @__PURE__ */ new Set(["GATE-ENV-NO-DOCS", "GATE-ENV-UNRECOGNIZED", "GATE-ARGS-UNKNOWN"]);
 function resolveRepoRoot(start) {
-  let cur = import_node_path13.default.resolve(start);
+  let cur = import_node_path14.default.resolve(start);
   for (let i = 0; i < 30; i++) {
-    if (import_node_fs9.default.existsSync(import_node_path13.default.join(cur, "docs", "00-governance")) || import_node_fs9.default.existsSync(import_node_path13.default.join(cur, ".git"))) return cur;
-    const parent = import_node_path13.default.dirname(cur);
+    if (import_node_fs9.default.existsSync(import_node_path14.default.join(cur, "docs", "00-governance")) || import_node_fs9.default.existsSync(import_node_path14.default.join(cur, ".git"))) return cur;
+    const parent = import_node_path14.default.dirname(cur);
     if (parent === cur) break;
     cur = parent;
   }
@@ -29559,7 +32135,7 @@ function lintDocs(ctx, docs, opts = {}) {
 function runGate(opts) {
   const startMs = Date.now();
   const command = opts.command || "lint";
-  const repoRoot = import_node_path13.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path14.default.resolve(opts.repoRoot);
   if (!import_node_fs9.default.existsSync(repoRoot)) {
     return buildGateResult(command, repoRoot, [
       finding("GATE-ENV-NO-DOCS", "docs", 1, `项目根目录不存在：${repoRoot}`)
@@ -29606,7 +32182,7 @@ function runGate(opts) {
 
 // src/review.ts
 var import_node_fs11 = __toESM(require("node:fs"));
-var import_node_path15 = __toESM(require("node:path"));
+var import_node_path16 = __toESM(require("node:path"));
 var import_node_crypto4 = __toESM(require("node:crypto"));
 
 // ../../contracts/review/review.json
@@ -29809,7 +32385,7 @@ var review_default = {
 
 // src/evidence.ts
 var import_node_fs10 = __toESM(require("node:fs"));
-var import_node_path14 = __toESM(require("node:path"));
+var import_node_path15 = __toESM(require("node:path"));
 var import_node_crypto3 = __toESM(require("node:crypto"));
 var import_node_child_process3 = require("node:child_process");
 var TASK_PLAN_SCHEMA_VERSION = "task-plan/v1";
@@ -29964,10 +32540,10 @@ function parseDeclaredScope(deliveryDoc) {
   return uniqueSorted(out.map((x) => x.replace(/^`+|`+$/g, "").trim()).filter((x) => x && x !== "—" && x !== "-" && x !== "无"));
 }
 function readTaskPlan(repoRootInput, taskCode) {
-  const repoRoot = import_node_path14.default.resolve(repoRootInput);
+  const repoRoot = import_node_path15.default.resolve(repoRootInput);
   const task = String(taskCode || "").trim();
   const planRel = `${TASK_PLAN_DIR}/${task}.json`;
-  const absPath = import_node_path14.default.join(repoRoot, ".sdlc", "plans", `${task}.json`);
+  const absPath = import_node_path15.default.join(repoRoot, ".sdlc", "plans", `${task}.json`);
   const safeTask = /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(task);
   if (!safeTask || !import_node_fs10.default.existsSync(absPath) || !import_node_fs10.default.statSync(absPath).isFile()) {
     return { task, planRel, absPath, exists: false, raw: null, plan_hash: null, plan: null, parseError: null };
@@ -30090,7 +32666,7 @@ function git2(repoRoot, args) {
   });
 }
 function resolveGitBase(repoRoot) {
-  if (!import_node_fs10.default.existsSync(import_node_path14.default.join(repoRoot, ".git"))) return { available: false };
+  if (!import_node_fs10.default.existsSync(import_node_path15.default.join(repoRoot, ".git"))) return { available: false };
   const head = git2(repoRoot, ["rev-parse", "--verify", "--quiet", "HEAD"]);
   if (head.status !== 0 || !String(head.stdout || "").trim()) return { available: false };
   const envRef = String(process.env.SDLC_BASE_REF || "").trim();
@@ -30149,7 +32725,7 @@ function hashFileEntries(repoRoot, rels) {
   const out = [];
   for (const rel of uniqueSorted(rels)) {
     if (!isSafeRelPath(rel) || isAllowedSdlcPath(rel)) continue;
-    const abs = import_node_path14.default.join(repoRoot, rel);
+    const abs = import_node_path15.default.join(repoRoot, rel);
     try {
       if (!import_node_fs10.default.existsSync(abs) || !import_node_fs10.default.statSync(abs).isFile()) continue;
       out.push({ path: rel, sha256: sha256Prefixed(import_node_fs10.default.readFileSync(abs)) });
@@ -30176,7 +32752,7 @@ function collectJunitFiles(repoRoot, plan) {
     rels = declared;
   } else {
     const scanned = [];
-    const dirAbs = import_node_path14.default.join(repoRoot, ".sdlc", "evidence");
+    const dirAbs = import_node_path15.default.join(repoRoot, ".sdlc", "evidence");
     if (import_node_fs10.default.existsSync(dirAbs) && import_node_fs10.default.statSync(dirAbs).isDirectory()) {
       for (const e of import_node_fs10.default.readdirSync(dirAbs, { withFileTypes: true })) {
         if (e.isFile() && /\.xml$/i.test(e.name)) scanned.push(`.sdlc/evidence/${e.name}`);
@@ -30186,7 +32762,7 @@ function collectJunitFiles(repoRoot, plan) {
   }
   const out = [];
   for (const rel of uniqueSorted(rels)) {
-    const abs = import_node_path14.default.join(repoRoot, rel);
+    const abs = import_node_path15.default.join(repoRoot, rel);
     try {
       if (!import_node_fs10.default.existsSync(abs) || !import_node_fs10.default.statSync(abs).isFile()) continue;
       out.push({ path: rel, sha256: sha256Prefixed(import_node_fs10.default.readFileSync(abs)) });
@@ -30196,7 +32772,7 @@ function collectJunitFiles(repoRoot, plan) {
   return out;
 }
 function collectDeliveryEvidence(repoRootInput, deliveryDoc, opts = {}) {
-  const repoRoot = import_node_path14.default.resolve(repoRootInput);
+  const repoRoot = import_node_path15.default.resolve(repoRootInput);
   const task = String(opts.task || deliveryTaskCode(deliveryDoc) || "").trim();
   const planLoad = readTaskPlan(repoRoot, task);
   const planFiles = isPlainObj3(planLoad.plan) ? uniqueSorted(normalizeRelList(planLoad.plan.files)) : [];
@@ -30250,7 +32826,7 @@ function deviationMentionsPath(deviationText, relPath) {
   return deviationText.includes(rel);
 }
 function validateG5Evidence(opts) {
-  const repoRoot = import_node_path14.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path15.default.resolve(opts.repoRoot);
   const taskCode = String(opts.taskCode || "").trim();
   const taskDoc = opts.taskDoc || null;
   const deliveryDoc = opts.deliveryDoc || null;
@@ -30294,7 +32870,7 @@ function validateG5Evidence(opts) {
   checked.push(planValid ? `计划合法：${planInfo.planRel}（plan_hash=${planInfo.plan_hash}）` : `计划校验失败：${planInfo.planRel}`);
   if (planValid && isPlainObj3(planInfo.plan)) {
     for (const rel of declaredJunitPaths(planInfo.plan)) {
-      const abs = import_node_path14.default.join(repoRoot, rel);
+      const abs = import_node_path15.default.join(repoRoot, rel);
       let exists = false;
       try {
         exists = import_node_fs10.default.existsSync(abs) && import_node_fs10.default.statSync(abs).isFile();
@@ -30397,10 +32973,10 @@ function isPlainObj4(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 function resolveInputPath(p, repoRoot, cwd) {
-  if (import_node_path15.default.isAbsolute(p)) return import_node_path15.default.resolve(p);
-  const fromCwd = import_node_path15.default.resolve(cwd, p);
+  if (import_node_path16.default.isAbsolute(p)) return import_node_path16.default.resolve(p);
+  const fromCwd = import_node_path16.default.resolve(cwd, p);
   if (import_node_fs11.default.existsSync(fromCwd)) return fromCwd;
-  return import_node_path15.default.resolve(repoRoot, p);
+  return import_node_path16.default.resolve(repoRoot, p);
 }
 function loadTargetDoc(repoRoot, fileArg, cwd) {
   const ctx = buildRepoContext({ repoRoot, cwd });
@@ -30409,7 +32985,7 @@ function loadTargetDoc(repoRoot, fileArg, cwd) {
     const message = `目标文档不存在：${fileArg}`;
     return { ctx, error: { exitCode: 2, rule_id: "GATE-ENV-NO-DOCS", message, findings: [finding("GATE-ENV-NO-DOCS", fileArg, 1, message)] } };
   }
-  let doc = ctx.docs.find((d) => import_node_path15.default.resolve(d.absPath) === abs);
+  let doc = ctx.docs.find((d) => import_node_path16.default.resolve(d.absPath) === abs);
   if (!doc) {
     const raw = import_node_fs11.default.readFileSync(abs, "utf8");
     doc = parseDocFromRaw(abs, raw, repoRoot);
@@ -30438,7 +33014,7 @@ function loadTargetDocs(repoRoot, files, cwd) {
   return { docs };
 }
 function docTitle(doc) {
-  return String(doc.frontmatter?.title || doc.parsed.allHeadings.find((h) => h.level === 1)?.title || import_node_path15.default.basename(doc.relPath));
+  return String(doc.frontmatter?.title || doc.parsed.allHeadings.find((h) => h.level === 1)?.title || import_node_path16.default.basename(doc.relPath));
 }
 function reportTemplateFor(targetRel, targetHash, evidenceHash) {
   const template = {
@@ -30502,11 +33078,11 @@ function sha256FileHex(abs) {
 }
 function collectReviewProvenance(repoRoot) {
   let bundleSha = null;
-  const installed = import_node_path15.default.join(import_node_path15.default.resolve(repoRoot), "docs", "00-governance", "scripts", "sdlc-gate.cjs");
+  const installed = import_node_path16.default.join(import_node_path16.default.resolve(repoRoot), "docs", "00-governance", "scripts", "sdlc-gate.cjs");
   if (import_node_fs11.default.existsSync(installed) && import_node_fs11.default.statSync(installed).isFile()) bundleSha = sha256FileHex(installed);
   if (!bundleSha) {
     const argv1 = process.argv[1] || "";
-    if (argv1 && /sdlc-gate\.cjs$/i.test(import_node_path15.default.basename(argv1)) && import_node_fs11.default.existsSync(argv1)) bundleSha = sha256FileHex(argv1);
+    if (argv1 && /sdlc-gate\.cjs$/i.test(import_node_path16.default.basename(argv1)) && import_node_fs11.default.existsSync(argv1)) bundleSha = sha256FileHex(argv1);
   }
   return {
     pack_version: META.packVersion,
@@ -30518,8 +33094,8 @@ function collectReviewProvenance(repoRoot) {
   };
 }
 function runReviewPack(opts) {
-  const repoRoot = import_node_path15.default.resolve(opts.repoRoot);
-  const cwd = import_node_path15.default.resolve(opts.cwd || process.cwd());
+  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
+  const cwd = import_node_path16.default.resolve(opts.cwd || process.cwd());
   const loaded = loadTargetDoc(repoRoot, opts.file, cwd);
   if (loaded.error) {
     return { ok: false, exitCode: loaded.error.exitCode, command: "review pack", rule_id: loaded.error.rule_id, message: loaded.error.message, findings: loaded.error.findings };
@@ -30567,7 +33143,7 @@ function runReviewPack(opts) {
     };
   }
   const stored = loadStoredReviewData(repoRoot, doc.relPath);
-  const resultRel = import_node_path15.default.relative(repoRoot, reviewResultPath(repoRoot, doc.relPath)).replace(/\\/g, "/");
+  const resultRel = import_node_path16.default.relative(repoRoot, reviewResultPath(repoRoot, doc.relPath)).replace(/\\/g, "/");
   if (!stored) {
     const message = `复检需要既有审查记录 ${resultRel}（不存在、无法解析或与目标不一致）`;
     return { ok: false, exitCode: 2, command: "review pack", target: doc.relPath, target_hash: targetHash, rule_id: "GATE-ENV-NO-DOCS", message, findings: [finding("GATE-ENV-NO-DOCS", doc.relPath, 1, message)] };
@@ -30649,11 +33225,11 @@ function validateCriticReport(report, doc, currentHash, opts) {
 }
 function reviewResultPath(repoRoot, relPath) {
   const key = sha256Hex(toPosix4(relPath)).slice(0, 16);
-  return import_node_path15.default.join(import_node_path15.default.resolve(repoRoot), ".sdlc", "reviews", `${key}.json`);
+  return import_node_path16.default.join(import_node_path16.default.resolve(repoRoot), ".sdlc", "reviews", `${key}.json`);
 }
 function runReviewSubmit(opts) {
-  const repoRoot = import_node_path15.default.resolve(opts.repoRoot);
-  const cwd = import_node_path15.default.resolve(opts.cwd || process.cwd());
+  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
+  const cwd = import_node_path16.default.resolve(opts.cwd || process.cwd());
   const loaded = loadTargetDoc(repoRoot, opts.file, cwd);
   if (loaded.error) {
     return { ok: false, exitCode: loaded.error.exitCode, command: "review submit", rule_id: loaded.error.rule_id, message: loaded.error.message, findings: loaded.error.findings };
@@ -30686,7 +33262,7 @@ function runReviewSubmit(opts) {
     return { ok: false, exitCode: 1, command: "review submit", target: doc.relPath, target_hash: currentHash, rule_id: "REVIEW-SCHEMA-INVALID", message: message2, findings };
   }
   const resultAbs = reviewResultPath(repoRoot, doc.relPath);
-  const resultRel = import_node_path15.default.relative(repoRoot, resultAbs).replace(/\\/g, "/");
+  const resultRel = import_node_path16.default.relative(repoRoot, resultAbs).replace(/\\/g, "/");
   const findingCount = Array.isArray(parsed.findings) ? parsed.findings.length : 0;
   const attempt = {
     target_hash: currentHash,
@@ -30801,8 +33377,8 @@ function bundleReportTemplateFor(bundleHash, targets) {
   return template;
 }
 function runReviewPackBundle(opts) {
-  const repoRoot = import_node_path15.default.resolve(opts.repoRoot);
-  const cwd = import_node_path15.default.resolve(opts.cwd || process.cwd());
+  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
+  const cwd = import_node_path16.default.resolve(opts.cwd || process.cwd());
   if (!Array.isArray(opts.files) || opts.files.length === 0) {
     const message = "review pack --files 需要至少 1 个目标文档";
     return { ok: false, exitCode: 2, command: "review pack", rule_id: "GATE-ARGS-UNKNOWN", message, findings: [finding("GATE-ARGS-UNKNOWN", "review", 1, message)] };
@@ -30948,8 +33524,8 @@ function validateCriticBundleReport(report, targets, currentBundleHash) {
   return { errors, blocking, expectedVerdict, findingsByTarget, blockingByTarget };
 }
 function runReviewSubmitBundle(opts) {
-  const repoRoot = import_node_path15.default.resolve(opts.repoRoot);
-  const cwd = import_node_path15.default.resolve(opts.cwd || process.cwd());
+  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
+  const cwd = import_node_path16.default.resolve(opts.cwd || process.cwd());
   if (!Array.isArray(opts.files) || opts.files.length === 0) {
     const message2 = "review submit --files 需要至少 1 个目标文档";
     return { ok: false, exitCode: 2, command: "review submit", rule_id: "GATE-ARGS-UNKNOWN", message: message2, findings: [finding("GATE-ARGS-UNKNOWN", "review", 1, message2)] };
@@ -31018,7 +33594,7 @@ function runReviewSubmitBundle(opts) {
       stored.evidence_hash = target.evidence_hash;
     }
     const resultAbs = reviewResultPath(repoRoot, doc.relPath);
-    const resultRel = import_node_path15.default.relative(repoRoot, resultAbs).replace(/\\/g, "/");
+    const resultRel = import_node_path16.default.relative(repoRoot, resultAbs).replace(/\\/g, "/");
     atomicWriteText(resultAbs, JSON.stringify(stored, null, 2) + "\n");
     resultPaths[doc.relPath] = resultRel;
     totalBlocking += tBlocking.length;
@@ -31074,7 +33650,7 @@ function runReviewSubmitBundle(opts) {
 }
 function inspectStoredReview(repoRoot, doc) {
   const resultAbs = reviewResultPath(repoRoot, doc.relPath);
-  const pathRel = import_node_path15.default.relative(import_node_path15.default.resolve(repoRoot), resultAbs).replace(/\\/g, "/");
+  const pathRel = import_node_path16.default.relative(import_node_path16.default.resolve(repoRoot), resultAbs).replace(/\\/g, "/");
   if (!import_node_fs11.default.existsSync(resultAbs)) {
     return { exists: false, pathRel, ok: false, findings: [], message: `未找到 Critic 审查结果 ${pathRel}` };
   }
@@ -31107,7 +33683,7 @@ function inspectStoredReview(repoRoot, doc) {
 
 // src/stage.ts
 var import_node_fs12 = __toESM(require("node:fs"));
-var import_node_path16 = __toESM(require("node:path"));
+var import_node_path17 = __toESM(require("node:path"));
 
 // src/rules/open-questions.ts
 var CLOSED_STATUS_RE = /^(?:已关闭|已解决|已确认|已闭环|已答复|已完成|不适用|关闭)/;
@@ -31172,7 +33748,7 @@ function runOpenQuestionsRule(docs, phaseId) {
 // src/stage.ts
 function stageCheck(opts) {
   const startMs = Date.now();
-  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path17.default.resolve(opts.repoRoot);
   const phaseId = String(opts.phase || "").toUpperCase();
   const phase = (PHASES.phases || []).find((p) => p.id === phaseId);
   if (!phase) {
@@ -31229,7 +33805,7 @@ function stageCheck(opts) {
       "docs/00-governance/scripts/sdlc-gate.cjs"
     ];
     for (const rel of kitFiles) {
-      const abs = import_node_path16.default.join(repoRoot, rel);
+      const abs = import_node_path17.default.join(repoRoot, rel);
       if (rel.endsWith(".json")) {
         if (!import_node_fs12.default.existsSync(abs) || !import_node_fs12.default.statSync(abs).isFile()) {
           findings.push(finding("STAGE-CHECK-GATE", `stage:G0`, 1, `G0 kit 基座缺失：${rel}`));
@@ -31304,8 +33880,8 @@ function stageCheck(opts) {
         return;
       }
     } else {
-      const dir = import_node_path16.default.join(repoRoot, ".sdlc", "evidence");
-      junitFiles = import_node_fs12.default.existsSync(dir) ? import_node_fs12.default.readdirSync(dir).filter((f) => /\.xml$/i.test(f)).sort().map((f) => import_node_path16.default.join(dir, f)) : [];
+      const dir = import_node_path17.default.join(repoRoot, ".sdlc", "evidence");
+      junitFiles = import_node_fs12.default.existsSync(dir) ? import_node_fs12.default.readdirSync(dir).filter((f) => /\.xml$/i.test(f)).sort().map((f) => import_node_path17.default.join(dir, f)) : [];
       if (junitFiles.length === 0) {
         if (required) findings.push(finding("STAGE-CHECK-GATE", `stage:${stageId}`, 1, `${stageId} 要求真实 JUnit 证据：未在 .sdlc/evidence/ 找到 *.xml（可用 --junit 指定）`));
         return;
@@ -31318,7 +33894,7 @@ function stageCheck(opts) {
       findings.push(...res.findings);
     }
     if (okAll) {
-      const rels = junitFiles.map((f) => import_node_path16.default.relative(repoRoot, f).replace(/\\/g, "/"));
+      const rels = junitFiles.map((f) => import_node_path17.default.relative(repoRoot, f).replace(/\\/g, "/"));
       for (const r of rels) if (!files.includes(r)) files.push(r);
       evidence.push(`JUnit 证据（${stageId}）：${rels.join(", ")}（良构 XML 且 testcase 全部通过）`);
     }
@@ -31377,7 +33953,7 @@ function stageCheck(opts) {
         findings.push(...g5.findings);
         if (g5.evidence) {
           const planRel = g5.evidence.plan_path;
-          if (planRel && import_node_fs12.default.existsSync(import_node_path16.default.join(repoRoot, planRel)) && !files.includes(planRel)) files.push(planRel);
+          if (planRel && import_node_fs12.default.existsSync(import_node_path17.default.join(repoRoot, planRel)) && !files.includes(planRel)) files.push(planRel);
           if (g5.findings.length === 0) {
             evidence.push(`G5 证据绑定一致：mode=${g5.evidence.mode}，evidence_hash=${g5.evidence_hash}，变更文件=${g5.evidence.changed_files.length}，计划=${planRel}`);
           }
@@ -31459,8 +34035,8 @@ function stageCheck(opts) {
 
 // src/report.ts
 var import_node_fs13 = __toESM(require("node:fs"));
-var import_node_path17 = __toESM(require("node:path"));
-var REPORT_SOFT_GENERATED_BYTES = 200 * 1024;
+var import_node_path18 = __toESM(require("node:path"));
+var REPORT_SOFT_GENERATED_BYTES = 64 * 1024;
 var REVIEW_DIR_REL = ".sdlc/reviews";
 var EVAL_SUMMARY_REL = ".sdlc/evals/summary.json";
 function isPlainObj5(v) {
@@ -31539,7 +34115,7 @@ function emptyReviewsSection(error) {
 function scanReviews(repoRoot) {
   const byFile = /* @__PURE__ */ new Map();
   const byTarget = /* @__PURE__ */ new Map();
-  const dirAbs = import_node_path17.default.join(repoRoot, ".sdlc", "reviews");
+  const dirAbs = import_node_path18.default.join(repoRoot, ".sdlc", "reviews");
   if (!import_node_fs13.default.existsSync(dirAbs) || !import_node_fs13.default.statSync(dirAbs).isDirectory()) {
     return { section: emptyReviewsSection(), byFile, byTarget };
   }
@@ -31559,7 +34135,7 @@ function scanReviews(repoRoot) {
   let firstPassCount = 0;
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".json")) continue;
-    const abs = import_node_path17.default.join(dirAbs, entry.name);
+    const abs = import_node_path18.default.join(dirAbs, entry.name);
     let raw = "";
     try {
       raw = import_node_fs13.default.readFileSync(abs, "utf8");
@@ -31632,6 +34208,7 @@ function emptyTasksSection(error) {
     count: 0,
     averageGeneratedBytes: 0,
     maxGeneratedBytes: 0,
+    over64KB: 0,
     over200KB: 0,
     perTask: []
   };
@@ -31643,9 +34220,13 @@ function collectTasks(ctx) {
     for (const t of taskDocs) {
       let generatedBytes = 0;
       let taskError;
+      let bytesBySource;
+      let coverageComplete;
       try {
         const dp = computeTaskDocpack(t, ctx);
         generatedBytes = Buffer.byteLength(renderGeneratedRegion(dp), "utf8");
+        if (dp.context_bytes_by_source) bytesBySource = dp.context_bytes_by_source;
+        if (dp.coverage) coverageComplete = dp.coverage.complete;
         if (dp.parseErrors.length > 0) {
           taskError = `切片解析存在 ${dp.parseErrors.length} 个问题，generatedBytes 基于当前可解析切片`;
         }
@@ -31654,26 +34235,43 @@ function collectTasks(ctx) {
         generatedBytes = parsed.found ? Buffer.byteLength(parsed.region, "utf8") : 0;
         taskError = `任务包切片计算失败，已回退为生成区文本体积：${errorMessage(e)}`;
       }
+      let maxSourceCode = null;
+      let maxSourceKB = null;
+      if (bytesBySource) {
+        let best = null;
+        for (const [code3, bytes] of Object.entries(bytesBySource)) {
+          if (!best || bytes > best.bytes) best = { code: code3, bytes };
+        }
+        if (best) {
+          maxSourceCode = best.code;
+          maxSourceKB = Number((best.bytes / 1024).toFixed(1));
+        }
+      }
       const totalBytes = Buffer.byteLength(t.raw || "", "utf8");
-      const sizeWarning = generatedBytes > REPORT_SOFT_GENERATED_BYTES ? `生成区 ${(generatedBytes / 1024).toFixed(0)}KB 超过建议上限 ${REPORT_SOFT_GENERATED_BYTES / 1024}KB：请收窄 §2 需读章节/过滤范围或拆分任务` : null;
+      const sizeWarning = generatedBytes > REPORT_SOFT_GENERATED_BYTES ? `生成区 ${(generatedBytes / 1024).toFixed(0)}KB 超过建议上限 ${REPORT_SOFT_GENERATED_BYTES / 1024}KB${maxSourceCode ? `（最大来源 ${maxSourceCode} ${maxSourceKB}KB）` : ""}：请收窄 §2 需读章节/过滤范围或拆分任务` : null;
       perTask.push({
         code: t.code || null,
         file: t.relPath,
         generatedBytes,
         totalBytes,
         sizeWarning,
+        ...bytesBySource ? { contextBytesBySource: bytesBySource } : {},
+        ...maxSourceCode ? { maxSourceCode, maxSourceKB } : {},
+        ...coverageComplete !== void 0 ? { coverageComplete } : {},
         ...taskError ? { error: taskError } : {}
       });
     }
     const count = perTask.length;
     const sum = perTask.reduce((acc, item) => acc + item.generatedBytes, 0);
     const max = perTask.reduce((acc, item) => Math.max(acc, item.generatedBytes), 0);
+    const overBudget = perTask.filter((item) => item.generatedBytes > REPORT_SOFT_GENERATED_BYTES).length;
     return {
       available: true,
       count,
       averageGeneratedBytes: count > 0 ? Math.round(sum / count) : 0,
       maxGeneratedBytes: max,
-      over200KB: perTask.filter((item) => item.generatedBytes > REPORT_SOFT_GENERATED_BYTES).length,
+      over64KB: overBudget,
+      over200KB: overBudget,
       perTask
     };
   } catch (e) {
@@ -31775,7 +34373,7 @@ function collectDocuments(ctx) {
   }
 }
 function collectEvals(repoRoot) {
-  const abs = import_node_path17.default.join(repoRoot, ".sdlc", "evals", "summary.json");
+  const abs = import_node_path18.default.join(repoRoot, ".sdlc", "evals", "summary.json");
   if (!import_node_fs13.default.existsSync(abs) || !import_node_fs13.default.statSync(abs).isFile()) {
     return { available: false, path: EVAL_SUMMARY_REL, reason: "文件不存在" };
   }
@@ -31821,6 +34419,7 @@ function buildSummary(reviews, tasks, deliveries, documents, evals) {
       count: tasks.count,
       averageGeneratedBytes: tasks.averageGeneratedBytes,
       maxGeneratedBytes: tasks.maxGeneratedBytes,
+      over64KB: tasks.over64KB,
       over200KB: tasks.over200KB
     },
     deliveries: {
@@ -31846,8 +34445,8 @@ function buildSummary(reviews, tasks, deliveries, documents, evals) {
 }
 function runReport(opts) {
   const startMs = Date.now();
-  const repoRoot = import_node_path17.default.resolve(opts.repoRoot);
-  const cwd = import_node_path17.default.resolve(opts.cwd || process.cwd());
+  const repoRoot = import_node_path18.default.resolve(opts.repoRoot);
+  const cwd = import_node_path18.default.resolve(opts.cwd || process.cwd());
   if (!import_node_fs13.default.existsSync(repoRoot) || !import_node_fs13.default.statSync(repoRoot).isDirectory()) {
     const message = `项目根目录不存在或不是目录：${repoRoot}`;
     return {
@@ -31919,7 +34518,7 @@ function formatReportText(res) {
   lines.push(`[sdlc-gate] report（只读观测）: ok=${res.ok} exitCode=${res.exitCode} duration=${res.durationMs}ms`);
   lines.push(`reviews: total=${r.total} passed=${r.passed} blocking=${r.blocking} invalid=${r.invalidCount} attempts=${r.totalAttempts} (1:${r.attemptsHistogram["1"]}, 2:${r.attemptsHistogram["2"]}, 3+:${r.attemptsHistogram["3+"]}) passRate=${fmtRate(r.passRate)} firstPassRate=${fmtRate(r.firstPassRate)} bundleHashRecords=${r.bundleHashRecords} evidenceHashRecords=${r.withEvidenceHash}`);
   lines.push(`findings: total=${r.totalFindings} byDimension=${JSON.stringify(r.findingsByDimension)} bySeverity=${JSON.stringify(r.findingsBySeverity)}`);
-  lines.push(`tasks: available=${t.available} count=${t.count} averageGeneratedBytes=${t.averageGeneratedBytes} maxGeneratedBytes=${t.maxGeneratedBytes} over200KB=${t.over200KB}${t.error ? ` error=${t.error}` : ""}`);
+  lines.push(`tasks: available=${t.available} count=${t.count} averageGeneratedBytes=${t.averageGeneratedBytes} maxGeneratedBytes=${t.maxGeneratedBytes} over64KB=${t.over64KB} over200KB=${t.over200KB}${t.error ? ` error=${t.error}` : ""}`);
   lines.push(`deliveries: count=${d.count} reviewedPassed=${d.reviewedPassed} withEvidenceHash=${d.withEvidenceHash} withPlan=${d.withPlan}${d.error ? ` error=${d.error}` : ""}`);
   lines.push(`documents: total=${docs.total} cr=${docs.cr} tr=${docs.tr} bug=${docs.bug} byType=${JSON.stringify(docs.byType)}${docs.error ? ` error=${docs.error}` : ""}`);
   lines.push(`evals: available=${res.evals.available}${res.evals.available ? ` passRate=${fmtRate(res.evals.passRate === void 0 ? null : res.evals.passRate)}` : res.evals.reason ? ` reason=${res.evals.reason}` : ""}`);
@@ -32053,14 +34652,14 @@ function argsError(message, jsonMode) {
   return EXIT_ENV;
 }
 function resolveRepoRootOpt(repoRootArg, cwd) {
-  if (repoRootArg) return import_node_path18.default.resolve(cwd, repoRootArg);
+  if (repoRootArg) return import_node_path19.default.resolve(cwd, repoRootArg);
   return resolveRepoRoot(cwd) || cwd;
 }
 function resolveInputPath2(p, repoRoot, cwd) {
-  if (import_node_path18.default.isAbsolute(p)) return import_node_path18.default.normalize(p);
-  const fromCwd = import_node_path18.default.resolve(cwd, p);
+  if (import_node_path19.default.isAbsolute(p)) return import_node_path19.default.normalize(p);
+  const fromCwd = import_node_path19.default.resolve(cwd, p);
   if (import_node_fs14.default.existsSync(fromCwd)) return fromCwd;
-  return import_node_path18.default.resolve(repoRoot, p);
+  return import_node_path19.default.resolve(repoRoot, p);
 }
 function formatGateText(res) {
   const lines = [];
@@ -32252,14 +34851,14 @@ function main(rawArgv) {
       const taskCode = getVal("task");
       let taskDocs = [];
       if (inputPaths.length > 0) {
-        const absSet = new Set(inputPaths.map((pth) => import_node_path18.default.resolve(pth).toLowerCase()));
+        const absSet = new Set(inputPaths.map((pth) => import_node_path19.default.resolve(pth).toLowerCase()));
         taskDocs = ctx.docs.filter((d) => {
           if (d.type !== "TASK") return false;
-          const absLower = import_node_path18.default.resolve(d.absPath).toLowerCase();
+          const absLower = import_node_path19.default.resolve(d.absPath).toLowerCase();
           if (absSet.has(absLower)) return true;
           return inputPaths.some((pth) => {
             try {
-              return import_node_fs14.default.statSync(pth).isDirectory() && absLower.startsWith(import_node_path18.default.resolve(pth).toLowerCase() + import_node_path18.default.sep);
+              return import_node_fs14.default.statSync(pth).isDirectory() && absLower.startsWith(import_node_path19.default.resolve(pth).toLowerCase() + import_node_path19.default.sep);
             } catch {
               return false;
             }
@@ -32282,14 +34881,26 @@ function main(rawArgv) {
       }
       const findings = [];
       const results = [];
-      const SOFT_GENERATED_BYTES = 200 * 1024;
-      const sizeInfo = (generatedBytes, totalBytes) => ({
-        generatedBytes,
-        generatedKB: Number((generatedBytes / 1024).toFixed(1)),
-        totalBytes,
-        totalKB: Number((totalBytes / 1024).toFixed(1)),
-        sizeWarning: generatedBytes > SOFT_GENERATED_BYTES ? `生成区 ${(generatedBytes / 1024).toFixed(0)}KB 超过建议上限 ${SOFT_GENERATED_BYTES / 1024}KB：请收窄 §2 需读章节/过滤范围或拆分任务，确保保留任务必需上下文的同时控制体积` : null
-      });
+      const SOFT_GENERATED_BYTES = 64 * 1024;
+      const topSourceOf = (bytesBySource) => {
+        if (!bytesBySource) return null;
+        let best = null;
+        for (const [code3, bytes] of Object.entries(bytesBySource)) {
+          if (!best || bytes > best.bytes) best = { code: code3, bytes };
+        }
+        return best ? { code: best.code, bytes: best.bytes, kb: Number((best.bytes / 1024).toFixed(1)) } : null;
+      };
+      const sizeInfo = (generatedBytes, totalBytes, bytesBySource) => {
+        const top = topSourceOf(bytesBySource);
+        return {
+          generatedBytes,
+          generatedKB: Number((generatedBytes / 1024).toFixed(1)),
+          totalBytes,
+          totalKB: Number((totalBytes / 1024).toFixed(1)),
+          sizeWarning: generatedBytes > SOFT_GENERATED_BYTES ? `生成区 ${(generatedBytes / 1024).toFixed(0)}KB 超过建议上限 ${SOFT_GENERATED_BYTES / 1024}KB${top ? `（最大来源 ${top.code} ${top.kb}KB）` : ""}：请收窄 §2 需读章节/过滤范围或拆分任务，确保保留任务必需上下文的同时控制体积` : null,
+          ...top ? { maxSourceCode: top.code, maxSourceKB: top.kb } : {}
+        };
+      };
       if (action === "build" || action === "refresh") {
         if (taskDocs.length === 0) {
           findings.push(finding("GATE-ENV-NO-DOCS", "docs/tasks", 1, `docpack ${action} 未找到目标任务包（用 --path 或 --task 指定）`));
@@ -32310,7 +34921,9 @@ function main(rawArgv) {
               changed,
               sliceCount: r.docpack?.slices?.length ?? 0,
               declaredSectionSet: r.docpack?.declaredSectionSet || [],
-              ...sizeInfo(genBytes, Buffer.byteLength(r.raw, "utf8"))
+              contextCoverage: r.docpack?.coverage ?? null,
+              contextBytesBySource: r.docpack?.context_bytes_by_source || {},
+              ...sizeInfo(genBytes, Buffer.byteLength(r.raw, "utf8"), r.docpack?.context_bytes_by_source)
             });
           }
         }
@@ -32333,7 +34946,9 @@ function main(rawArgv) {
               file: t.relPath,
               ok: !localFindings.some((f) => f.severity === "error"),
               findingCount: localFindings.length,
-              ...sizeInfo(genBytes, Buffer.byteLength(t.raw, "utf8"))
+              contextCoverage: dpv.coverage ?? null,
+              contextBytesBySource: dpv.context_bytes_by_source || {},
+              ...sizeInfo(genBytes, Buffer.byteLength(t.raw, "utf8"), dpv.context_bytes_by_source)
             });
           }
         }
@@ -32350,8 +34965,15 @@ function main(rawArgv) {
         findings: finalFindings
       };
       const sizeSuffix = (r) => typeof r.generatedKB === "number" ? ` [生成区 ${r.generatedKB}KB / 总计 ${r.totalKB}KB]${r.sizeWarning ? " ⚠ " + r.sizeWarning : ""}` : "";
+      const topSourcesLine = (r) => {
+        const map3 = r.contextBytesBySource;
+        if (!map3 || typeof map3 !== "object") return "";
+        const top = Object.entries(map3).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([code3, bytes]) => `${code3} ${(bytes / 1024).toFixed(1)}KB`);
+        return top.length ? `
+    来源 Top: ${top.join("，")}` : "";
+      };
       const human = `[sdlc-gate] docpack ${action}: ok=${payload.ok} tasks=${taskDocs.length} exitCode=${exitCode}
-` + results.map((r) => `  ${r.ok ? "OK" : "FAIL"} ${r.file}${r.error ? " — " + r.error : r.written ? ` (written, changed=${r.changed})` : ""}${sizeSuffix(r)}`).join("\n") + (finalFindings.length ? "\n" + finalFindings.map((f) => `  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`).join("\n") : "") + "\n";
+` + results.map((r) => `  ${r.ok ? "OK" : "FAIL"} ${r.file}${r.error ? " — " + r.error : r.written ? ` (written, changed=${r.changed})` : ""}${sizeSuffix(r)}${topSourcesLine(r)}`).join("\n") + (finalFindings.length ? "\n" + finalFindings.map((f) => `  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`).join("\n") : "") + "\n";
       return emit(payload, exitCode, human);
     }
     if (sub === "stage-check") {

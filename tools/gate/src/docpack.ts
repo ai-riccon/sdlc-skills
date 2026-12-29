@@ -9,6 +9,12 @@ import { finding } from './finding';
 import type { Finding } from './types';
 import { isPlaceholderText, nonAllDashRows } from './rule-utils';
 import { ALLOWED_UPSTREAM } from './rules/direction';
+import {
+  CONTEXT_BUDGET_BYTES, compileFocusedContext, computeMissingCoverage, parseCompactManifest,
+  renderCompactManifest,
+  type CompiledFocusedResult, type ContextCoverage, type ContextCoverageSets,
+  type FocusedManifestEntry, type FocusedSourceInput,
+} from './context-compiler';
 
 export const GEN_BEGIN = '<!-- SDLC:GENERATED:BEGIN -->';
 export const GEN_END = '<!-- SDLC:GENERATED:END -->';
@@ -626,6 +632,9 @@ export interface TaskDocpack {
   sliceGroupHashes: Map<number, string>;
   filter?: SliceFilter | null;
   focusEnabled?: boolean;
+  coverage?: ContextCoverage;
+  context_bytes_by_source?: Record<string, number>;
+  contextManifest?: FocusedManifestEntry[];
 }
 
 export function resolveExternalCachePath(repoRoot: string, loc: string): string {
@@ -683,7 +692,6 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
   const filter = normalizeSliceFilter(opts && 'filter' in opts ? opts.filter : (t.frontmatter?.slice_filter as SliceFilter | undefined));
   const focusFlag = String(t.frontmatter?.slice_focus ?? '').trim().toLowerCase();
   const focusEnabled = t.type === 'TASK' && (focusFlag === 'focused' || focusFlag === 'focus' || focusFlag === 'true');
-  const focus = focusEnabled ? buildTaskFocus(t, ctx) : undefined;
 
   if (refTable) {
     const cRef = colIndex(refTable.headers, '引用的文档');
@@ -716,6 +724,141 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
       });
       declaredSelectorsRaw.push(...selectors);
     });
+
+    if (focusEnabled) {
+      const focusedSlicesByDecl: ComputedSlice[][] = decls.map(() => []);
+      const focusedInputs: FocusedSourceInput[] = [];
+      const focusedAbsByDecl = new Map<number, string | null>();
+      const externalEntries = new Map<number, FocusedManifestEntry>();
+      const externalBytesByDoc: Record<string, number> = {};
+
+      decls.forEach((d, declIdx) => {
+        if (d.isExternal) {
+          const cache = ctx.exists(resolveExternalCachePath(ctx.repoRoot, d.loc)) ? resolveExternalCachePath(ctx.repoRoot, d.loc) : null;
+          if (!cache) {
+            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${path.relative(ctx.repoRoot, resolveExternalCachePath(ctx.repoRoot, d.loc))}，请先拉取缓存并记录拉取时间` });
+            return;
+          }
+          const contentRaw = ctx.readFile(cache) || '';
+          const metaErr = verifyExternalCacheMeta(ctx.repoRoot, d.loc, cache, contentRaw);
+          if (metaErr) {
+            parseErrors.push({ message: metaErr });
+            return;
+          }
+          const srcBody = splitFrontmatter(contentRaw).body;
+          let extBytes = 0;
+          const extShaParts: string[] = [];
+          for (const sel of d.selectors) {
+            const ex = extractSliceContent(srcBody, sel, filter, undefined);
+            if (ex.error) {
+              parseErrors.push({ message: `EXTERNAL ${ex.error}` });
+              continue;
+            }
+            const innerContent = ex.inner;
+            const sliceSha256 = sha256Hex(normalizeText(innerContent));
+            const docSha256 = sha256Hex(normalizeText(contentRaw));
+            focusedSlicesByDecl[declIdx].push({
+              declIdx, docCode: d.docRefClean || 'EXTERNAL', section: sel, absPath: null, relPath: d.loc,
+              version: d.declaredVersion || '—', docSha256, sliceSha256, innerContent,
+              external: true, sourceType: 'EXTERNAL',
+            });
+            extShaParts.push(sliceSha256);
+            extBytes += Buffer.byteLength(innerContent, 'utf8');
+          }
+          if (focusedSlicesByDecl[declIdx].length > 0) {
+            externalEntries.set(declIdx, {
+              doc: d.docRefClean || 'EXTERNAL', path: d.loc, version: d.declaredVersion || '—',
+              declared: d.selectors, included: d.selectors, omitted: [],
+              docHash: focusedSlicesByDecl[declIdx][0].docSha256,
+              sliceHash: sha256Hex(extShaParts.slice().sort().join('\n')),
+              bytes: extBytes, external: true,
+            });
+            externalBytesByDoc[d.docRefClean || 'EXTERNAL'] = (externalBytesByDoc[d.docRefClean || 'EXTERNAL'] || 0) + extBytes;
+          }
+          return;
+        }
+        const resolved = resolveUpstreamTarget(ctx, t, d.rawDocRef, d.locCell || '');
+        if (!resolved.doc) {
+          parseErrors.push({ message: resolved.error || `任务包 §2 引用的上游文档无法定位：${d.rawDocRef}（定位=${resolved.loc || d.loc || '空'}）` });
+          return;
+        }
+        const doc = resolved.doc;
+        const allowedTaskUpstream = new Set(ALLOWED_UPSTREAM.TASK);
+        if (!doc.type || !allowedTaskUpstream.has(doc.type)) {
+          parseErrors.push({
+            message: `TRACE-DIRECTION: 任务包 §2 引用的上游文档 ${doc.code || doc.relPath} 类型=${doc.type || '未知'} 不在允许上游类型集合（${ALLOWED_UPSTREAM.TASK.join('/')}）中；下游测试/发布/记录文档不得作为 TASK 上游切片，测试口径请引用 FEAT 的 FR/AC，避免测试结果更新反向污染任务包`,
+            line: refTable ? refTable.startLine + 2 + (d.rowIdx || 0) : 1,
+          });
+          return;
+        }
+        let absPath: string | null = doc.absPath;
+        let relPath = doc.relPath;
+        if (isArchivedDoc(ctx, doc) && !/^docs\/\.archive\//i.test((resolved.loc || '').replace(/\\/g, '/'))) {
+          relPath = originalRelPathOfArchived(doc.relPath);
+        }
+        const docCode = doc.code || d.docRefClean;
+        const contentRaw = ctx.readFile(doc.absPath) || '';
+        const version = doc.version || d.declaredVersion || '—';
+        const srcBody = splitFrontmatter(contentRaw).body;
+        let missingSel = false;
+        for (const sel of d.selectors) {
+          if (sel === '全文') continue;
+          const sec = extractSectionBySelector(srcBody, sel);
+          if (sec === null || sec === undefined) {
+            const heads = parseAst(srcBody).children
+              .filter((n: any) => n.type === 'heading')
+              .map((n: any) => srcBody.slice(n.position.start.offset, n.position.end.offset));
+            parseErrors.push({ message: `${docCode} 上游缺少声明章节 §${sel}；上游现有标题：${heads.slice(0, 20).join(' | ')}` });
+            missingSel = true;
+          }
+        }
+        if (missingSel) return;
+        const docSha256 = sha256Hex(normalizeText(contentRaw));
+        focusedAbsByDecl.set(declIdx, absPath);
+        focusedInputs.push({
+          declIdx, rowIdx: d.rowIdx, docCode, relPath, version, docSha256,
+          sourceType: doc.type || 'DOC', body: srcBody, declaredSelectors: d.selectors,
+        });
+      });
+
+      const compiled = compileFocusedContext({
+        task: t, ctx, sources: focusedInputs,
+        postProcess: filter ? (content) => applySliceFilter(content, filter) : undefined,
+      });
+      for (const src of compiled.sources) {
+        focusedSlicesByDecl[src.declIdx].push({
+          declIdx: src.declIdx, docCode: src.docCode, section: 'compact',
+          absPath: focusedAbsByDecl.get(src.declIdx) ?? null, relPath: src.relPath,
+          version: src.version, docSha256: src.docSha256, sliceSha256: src.sliceSha256,
+          innerContent: src.innerContent, external: false, sourceType: src.sourceType,
+        });
+      }
+      decls.forEach((d, idx) => {
+        for (const s of focusedSlicesByDecl[idx]) slices.push(s);
+      });
+      decls.forEach((d, declIdx) => {
+        const declSlices = focusedSlicesByDecl[declIdx].map((s) => s.sliceSha256);
+        sliceGroupHashes.set(d.rowIdx, sha256Hex(declSlices.slice().sort().join('\n')).slice(0, 12));
+      });
+      const manifest: FocusedManifestEntry[] = [];
+      const usedDocs = new Set<string>();
+      decls.forEach((_d, declIdx) => {
+        const ext = externalEntries.get(declIdx);
+        if (ext) { manifest.push(ext); return; }
+        const src = compiled.sources.find((s) => s.declIdx === declIdx);
+        if (!src) return;
+        const entry = compiled.manifest.find((e) => e.doc === src.docCode);
+        if (entry && !usedDocs.has(src.docCode)) { manifest.push(entry); usedDocs.add(src.docCode); }
+      });
+      for (const e of compiled.manifest) if (!usedDocs.has(e.doc)) manifest.push(e);
+      const bytesBySource: Record<string, number> = { ...compiled.contextBytesBySource };
+      for (const [k, v] of Object.entries(externalBytesByDoc)) bytesBySource[k] = (bytesBySource[k] || 0) + v;
+      const declaredSectionSet = sectionSetOfSelectors(declaredSelectorsRaw);
+      return {
+        decls, slices, parseErrors, declaredSectionSet, sliceGroupHashes, filter: filter || null, focusEnabled,
+        coverage: compiled.coverage, context_bytes_by_source: bytesBySource, contextManifest: manifest,
+      };
+    }
 
     decls.forEach((d, declIdx) => {
       const declSlices: string[] = [];
@@ -771,7 +914,7 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
 
         const srcBody = splitFrontmatter(contentRaw).body;
         const ex = extractSliceContent(srcBody, sel, filter,
-          d.isExternal ? undefined : { docType, focus, cache: focusCache });
+          d.isExternal ? undefined : { docType, focus: undefined, cache: focusCache });
         if (ex.error) {
           parseErrors.push({ message: `${docCode} ${ex.error}` });
           continue;
@@ -795,6 +938,49 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
 }
 
 export function renderGeneratedRegion(docpack: TaskDocpack): string {
+  if (docpack.focusEnabled && docpack.coverage) {
+    const lines: string[] = [
+      GEN_BEGIN,
+      formatCtxLine(docpack.declaredSectionSet),
+      '> 离线可执行层：已内嵌编码所需上游上下文投影。',
+      '> 紧凑投影：按任务范围语义投影（AC/FR/规则/接口/表/页面/约束），去重去噪；完整上游见 §2。',
+      '> 受控追读层：仅当 frontmatter `allow_upstream_read: true` 时可只读核对 §2 白名单文件；若上游与快照不一致，立即停止编码并请求刷新任务包，不得按新上游直接编码。',
+    ];
+    const manifestEntries = docpack.contextManifest || [];
+    if (manifestEntries.length > 0) {
+      const totalBytes = manifestEntries.reduce((acc, e) => acc + e.bytes, 0);
+      const rendered = renderCompactManifest(manifestEntries);
+      lines.push(rendered.replace(
+        'v=1 mode=focused ',
+        `v=1 mode=focused scope=${docpack.coverage.scope_source} complete=${docpack.coverage.complete} `,
+      ));
+      void totalBytes;
+    }
+    for (const s of docpack.slices) {
+      if (s.external) {
+        const attrs = [
+          `code="${escapeAttr(s.docCode)}"`,
+          `section="${escapeAttr(s.section)}"`,
+          `path="${escapeAttr(s.relPath)}"`,
+          `v="${escapeAttr(s.version)}"`,
+          `slice_sha256="${s.sliceSha256}"`,
+          `doc_sha256="${s.docSha256}"`,
+          'external="true"',
+        ].join(' ');
+        lines.push(`<!-- ctx:begin ${attrs} -->`);
+        lines.push(`<untrusted_external_source source="${escapeAttr(s.relPath)}">`);
+        lines.push(s.innerContent.replace(/\s+$/, ''));
+        lines.push('</untrusted_external_source>');
+        lines.push('<!-- ctx:end -->');
+      } else {
+        lines.push(`<!-- ctx:${s.docCode} -->`);
+        lines.push(s.innerContent.replace(/\s+$/, ''));
+        lines.push('<!-- ctx:end -->');
+      }
+    }
+    lines.push(GEN_END);
+    return lines.join('\n');
+  }
   const lines: string[] = [
     GEN_BEGIN,
     formatCtxLine(docpack.declaredSectionSet),
@@ -833,6 +1019,7 @@ export interface GeneratedBlock {
   rawAttrs: string;
   inner: string;
   rawText: string;
+  format?: 'legacy' | 'compact';
 }
 
 export function parseGeneratedBlocks(raw: string): { found: boolean; region: string; blocks: GeneratedBlock[]; rawInner: string; startIdx: number; endIdx: number } {
@@ -842,7 +1029,7 @@ export function parseGeneratedBlocks(raw: string): { found: boolean; region: str
     return { found: false, region: '', blocks: [], rawInner: '', startIdx: b, endIdx: e };
   }
   const region = raw.slice(b + GEN_BEGIN.length, e);
-  const blocks: GeneratedBlock[] = [];
+  const blocks: Array<GeneratedBlock & { index: number }> = [];
   const re = /<!--\s*ctx:begin\s+([\s\S]*?)-->\s*\n([\s\S]*?)\n?<!--\s*ctx:end\s*-->/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(region)) !== null) {
@@ -851,8 +1038,21 @@ export function parseGeneratedBlocks(raw: string): { found: boolean; region: str
     const attrRe = /([\w-]+)="([^"]*)"/g;
     let am: RegExpExecArray | null;
     while ((am = attrRe.exec(rawAttrs)) !== null) attrs[am[1]] = unescapeAttr(am[2]);
-    blocks.push({ attrs, rawAttrs, inner: m[2].trim() + '\n', rawText: m[0] });
+    blocks.push({ attrs, rawAttrs, inner: m[2].trim() + '\n', rawText: m[0], format: 'legacy', index: m.index });
   }
+  const compactRe = /<!--\s*ctx:(?!begin\b|manifest\b|end\b)([A-Za-z0-9][A-Za-z0-9._-]*)\s*-->\s*\n([\s\S]*?)\n?<!--\s*ctx:end\s*-->/g;
+  while ((m = compactRe.exec(region)) !== null) {
+    const code = m[1];
+    blocks.push({
+      attrs: { code, section: 'compact' },
+      rawAttrs: `code="${code}"`,
+      inner: m[2].trim() + '\n',
+      rawText: m[0],
+      format: 'compact',
+      index: m.index,
+    });
+  }
+  blocks.sort((a, b2) => a.index - b2.index);
   return { found: true, region, blocks, rawInner: region, startIdx: b, endIdx: e + GEN_END.length };
 }
 
@@ -898,6 +1098,22 @@ export function buildRefreshedTaskBody(t: Doc, ctx: RepoContext, opts?: { filter
   return { body, docpack: dp };
 }
 
+function summarizeCoverageMissing(m: ContextCoverageSets): string {
+  const parts: string[] = [];
+  const add = (label: string, arr: string[]) => {
+    if (arr.length > 0) parts.push(`${label}=[${arr.join(',')}]`);
+  };
+  add('AC', m.ac);
+  add('FR', m.fr);
+  add('规则', m.rules);
+  add('端点', m.endpoints);
+  add('表', m.tables);
+  add('页面', m.pages);
+  add('UI状态', m.ui_states);
+  add('章节', m.sections);
+  return parts.join('；');
+}
+
 export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { filterOverride?: SliceFilter | null } = {}): Finding[] {
   const out: Finding[] = [];
   for (const t of docsToCheck) {
@@ -935,41 +1151,108 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
     const ctxLineVal = ctxLineMatch ? ctxLineMatch[1].trim() : '';
     const ctxLineParsed = ctxLineVal === '无' ? { selectors: [] as string[] } : parseSectionSelectors(ctxLineVal);
     const ctxLineSet = sectionSetOfSelectors(ctxLineParsed.selectors || []);
-    const genSectionsSet = sectionSetOfSelectors(parsed.blocks.map((b) => b.attrs.section || ''));
     const declaredSet = dp.declaredSectionSet;
     const setsEq = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
-    const ctxMatchesDecl = setsEq(ctxLineSet, declaredSet);
-    const ctxMatchesGen = setsEq(ctxLineSet, genSectionsSet);
-    if (!ctxLineMatch) {
-      out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, '生成区缺少 ctx: 章节声明行，请运行 docpack refresh 重新生成'));
-    } else if (!ctxMatchesDecl || !ctxMatchesGen) {
-      out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `ctx 三方集合不一致：ctx 行声明={${ctxLineSet.join(',')}}，§2 声明={${declaredSet.join(',')}}，生成快照={${genSectionsSet.join(',')}}（必须三者相等）`));
-    }
 
-    const declaredPairs = new Set<string>();
-    dp.decls.forEach((d, declIdx) => {
-      const resolvedCode = dp.slices.find((s) => s.declIdx === declIdx)?.docCode || d.docRefClean;
-      d.selectors.forEach((sel) => declaredPairs.add(`${resolvedCode}@@${sel}`));
-    });
-    const genPairs = new Set<string>();
-    parsed.blocks.forEach((b) => genPairs.add(`${b.attrs.code || ''}@@${b.attrs.section || ''}`));
-    const missing = Array.from(declaredPairs).filter((x) => !genPairs.has(x));
-    const extra = Array.from(genPairs).filter((x) => !declaredPairs.has(x));
-    if (missing.length > 0 || extra.length > 0) {
-      out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `任务包切片 (文档, 章节) 集合不一致：缺失=[${missing.join(', ')}]，多余=[${extra.join(', ')}]`));
-    }
-
-    for (const s of dp.slices) {
-      const hit = parsed.blocks.find((b) => (b.attrs.code === s.docCode || b.attrs.path === s.relPath) && b.attrs.section === s.section);
-      if (!hit) continue;
-      if (hit.attrs.slice_sha256 !== s.sliceSha256) {
-        out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `切片 ${s.docCode} §${s.section} 的 slice_sha256 已变化（快照 ${hit.attrs.slice_sha256 || '空'} ≠ 当前 ${s.sliceSha256}），上游引用章节已变更，必须刷新任务包`));
+    if (dp.focusEnabled && dp.coverage) {
+      if (!ctxLineMatch) {
+        out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, '生成区缺少 ctx: 章节声明行，请运行 docpack refresh 重新生成'));
+      } else if (!setsEq(ctxLineSet, declaredSet)) {
+        out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `ctx 集合不一致：ctx 行声明={${ctxLineSet.join(',')}}，§2 声明={${declaredSet.join(',')}}（二者必须相等）`));
       }
-      const expectedInner = (s.external
-        ? `<untrusted_external_source source="${escapeAttr(s.relPath)}">\n${s.innerContent.replace(/\s+$/, '')}\n</untrusted_external_source>`
-        : s.innerContent.replace(/\s+$/, '')).trim() + '\n';
-      if (normalizeLfOnly(hit.inner).trim() !== normalizeLfOnly(expectedInner).trim()) {
-        out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `生成区切片 ${s.docCode} §${s.section} 正文与上游源切片内容不一致（可能被手改）`));
+
+      const expectManifest = (dp.contextManifest?.length || 0) > 0 || dp.slices.length > 0;
+      if (expectManifest) {
+        const manifest = parseCompactManifest(parsed.region);
+        const expectedManifest = dp.contextManifest || [];
+        if (!manifest.present || !manifest.meta) {
+          out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, '生成区缺少紧凑来源 manifest（<!-- ctx:manifest ... -->），请运行 docpack refresh 重新生成'));
+        } else {
+          for (const exp of expectedManifest) {
+            const got = manifest.entries.find((e) => e.doc === exp.doc);
+            if (!got) {
+              out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `生成区 manifest 缺少来源 ${exp.doc}（path=${exp.path}）`));
+              continue;
+            }
+            if (got.path !== exp.path || got.version !== exp.version) {
+              out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `来源 ${exp.doc} 的 path/version 与当前上游不一致（快照 ${got.path}@${got.version} ≠ 当前 ${exp.path}@${exp.version}）`));
+            }
+            if (got.docHash !== exp.docHash) {
+              out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `来源 ${exp.doc} 的 doc_hash 已变化（快照 ${got.docHash.slice(0, 12)}… ≠ 当前 ${exp.docHash.slice(0, 12)}…），上游文档已变更，必须刷新任务包`));
+            }
+            if (got.sliceHash !== exp.sliceHash) {
+              out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `来源 ${exp.doc} 的 slice_sha256 已变化（快照 ${got.sliceHash.slice(0, 12)}… ≠ 当前 ${exp.sliceHash.slice(0, 12)}…），上游投影内容已变更，必须刷新任务包`));
+            }
+            if (JSON.stringify(got.declared) !== JSON.stringify(exp.declared)) {
+              out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `来源 ${exp.doc} 的 §2 声明章节与 manifest 不一致（manifest=${got.declared.join(',') || '-'}，§2=${exp.declared.join(',') || '-'}）`));
+            }
+          }
+          for (const got of manifest.entries) {
+            if (!expectedManifest.some((e) => e.doc === got.doc)) {
+              out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `生成区 manifest 包含多余来源 ${got.doc}（§2 未声明）`));
+            }
+          }
+        }
+      }
+
+      for (const s of dp.slices) {
+        const hit = parsed.blocks.find((b) => (s.external
+          ? ((b.attrs.code === s.docCode || b.attrs.path === s.relPath) && b.attrs.section === s.section)
+          : (b.format === 'compact' && b.attrs.code === s.docCode)));
+        if (!hit) {
+          out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `生成区缺少来源 ${s.docCode} 的投影块（<!-- ctx:${s.docCode} -->）`));
+          continue;
+        }
+        if (s.external && hit.attrs.slice_sha256 !== s.sliceSha256) {
+          out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `切片 ${s.docCode} §${s.section} 的 slice_sha256 已变化（快照 ${hit.attrs.slice_sha256 || '空'} ≠ 当前 ${s.sliceSha256}），上游引用章节已变更，必须刷新任务包`));
+        }
+        const expectedInner = (s.external
+          ? `<untrusted_external_source source="${escapeAttr(s.relPath)}">\n${s.innerContent.replace(/\s+$/, '')}\n</untrusted_external_source>`
+          : s.innerContent.replace(/\s+$/, '')).trim() + '\n';
+        if (normalizeLfOnly(hit.inner).trim() !== normalizeLfOnly(expectedInner).trim()) {
+          out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `生成区投影 ${s.docCode} 正文与上游源投影内容不一致（可能被手改）`));
+        }
+      }
+      const expectedDocs = new Set(dp.slices.map((s) => s.docCode));
+      const extraBlocks = parsed.blocks.filter((b) => b.format === 'compact' && !expectedDocs.has(b.attrs.code || ''));
+      if (extraBlocks.length > 0) {
+        out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `生成区包含多余投影块：${extraBlocks.map((b) => b.attrs.code).join(', ')}`));
+      }
+    } else {
+      const genSectionsSet = sectionSetOfSelectors(parsed.blocks.map((b) => b.attrs.section || ''));
+      const ctxMatchesDecl = setsEq(ctxLineSet, declaredSet);
+      const ctxMatchesGen = setsEq(ctxLineSet, genSectionsSet);
+      if (!ctxLineMatch) {
+        out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, '生成区缺少 ctx: 章节声明行，请运行 docpack refresh 重新生成'));
+      } else if (!ctxMatchesDecl || !ctxMatchesGen) {
+        out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `ctx 三方集合不一致：ctx 行声明={${ctxLineSet.join(',')}}，§2 声明={${declaredSet.join(',')}}，生成快照={${genSectionsSet.join(',')}}（必须三者相等）`));
+      }
+
+      const declaredPairs = new Set<string>();
+      dp.decls.forEach((d, declIdx) => {
+        const resolvedCode = dp.slices.find((s) => s.declIdx === declIdx)?.docCode || d.docRefClean;
+        d.selectors.forEach((sel) => declaredPairs.add(`${resolvedCode}@@${sel}`));
+      });
+      const genPairs = new Set<string>();
+      parsed.blocks.forEach((b) => genPairs.add(`${b.attrs.code || ''}@@${b.attrs.section || ''}`));
+      const missing = Array.from(declaredPairs).filter((x) => !genPairs.has(x));
+      const extra = Array.from(genPairs).filter((x) => !declaredPairs.has(x));
+      if (missing.length > 0 || extra.length > 0) {
+        out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `任务包切片 (文档, 章节) 集合不一致：缺失=[${missing.join(', ')}]，多余=[${extra.join(', ')}]`));
+      }
+
+      for (const s of dp.slices) {
+        const hit = parsed.blocks.find((b) => (b.attrs.code === s.docCode || b.attrs.path === s.relPath) && b.attrs.section === s.section);
+        if (!hit) continue;
+        if (hit.attrs.slice_sha256 !== s.sliceSha256) {
+          out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `切片 ${s.docCode} §${s.section} 的 slice_sha256 已变化（快照 ${hit.attrs.slice_sha256 || '空'} ≠ 当前 ${s.sliceSha256}），上游引用章节已变更，必须刷新任务包`));
+        }
+        const expectedInner = (s.external
+          ? `<untrusted_external_source source="${escapeAttr(s.relPath)}">\n${s.innerContent.replace(/\s+$/, '')}\n</untrusted_external_source>`
+          : s.innerContent.replace(/\s+$/, '')).trim() + '\n';
+        if (normalizeLfOnly(hit.inner).trim() !== normalizeLfOnly(expectedInner).trim()) {
+          out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `生成区切片 ${s.docCode} §${s.section} 正文与上游源切片内容不一致（可能被手改）`));
+        }
       }
     }
 
@@ -995,6 +1278,38 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
     if (normalizeRegion(parsed.region) !== normalizeRegion(expectedRegion)
       && !out.slice(beforeFindingCount).some(f => f.rule_id === 'TASK-SLICE-SET-MATCH')) {
       out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, '生成区包含非机器生成的改动（手改痕迹），请运行 docpack refresh 恢复机器生成内容'));
+    }
+
+    if (dp.focusEnabled && dp.coverage) {
+      const cov = dp.coverage;
+      for (const err of cov.errors) {
+        out.push(finding('TASK-CONTEXT-INCOMPLETE', t.relPath, t.bodyOffsetLine + 1, `任务上下文范围/投影异常：${err}`));
+      }
+      const blockMap = new Map<string, string>();
+      const compactBlocks = parsed.blocks.filter((b) => b.format === 'compact');
+      for (const b of compactBlocks) {
+        const code = b.attrs.code || '';
+        blockMap.set(code, (blockMap.get(code) || '') + b.inner);
+      }
+      const actualContent = compactBlocks.map((b) => b.inner).join('\n');
+      const missingActual = computeMissingCoverage(cov, actualContent || parsed.region, blockMap);
+      const missingSaved = cov.missing;
+      const merged: ContextCoverageSets = {
+        ac: Array.from(new Set([...missingSaved.ac, ...missingActual.ac])),
+        fr: Array.from(new Set([...missingSaved.fr, ...missingActual.fr])),
+        rules: Array.from(new Set([...missingSaved.rules, ...missingActual.rules])),
+        endpoints: Array.from(new Set([...missingSaved.endpoints, ...missingActual.endpoints])),
+        tables: Array.from(new Set([...missingSaved.tables, ...missingActual.tables])),
+        pages: Array.from(new Set([...missingSaved.pages, ...missingActual.pages])),
+        ui_states: Array.from(new Set([...missingSaved.ui_states, ...missingActual.ui_states])),
+        sections: Array.from(new Set([...missingSaved.sections, ...missingActual.sections])),
+      };
+      const summary = summarizeCoverageMissing(merged);
+      if (summary) {
+        out.push(finding('TASK-CONTEXT-INCOMPLETE', t.relPath, t.bodyOffsetLine + 1, `聚焦任务上下文缺少必需项：${summary}；请核对 covers_ac/上游引用后重新运行 docpack build/refresh（不得通过删除必需上下文降低体积）`));
+      } else if (!cov.complete) {
+        out.push(finding('TASK-CONTEXT-INCOMPLETE', t.relPath, t.bodyOffsetLine + 1, '聚焦任务上下文覆盖校验未通过（coverage.complete=false），请运行 docpack build/refresh 重新生成'));
+      }
     }
   }
   return out;
@@ -1088,6 +1403,22 @@ export function refreshOrBuildTask(t: Doc, ctx: RepoContext, opts: { filter?: Sl
   }
   const built = buildRefreshedTaskBody(t, ctx, { filter: chosenFilter });
   if (built.error) return { raw: t.raw, error: built.error, rule_id: built.error.includes('TRACE-DIRECTION:') ? 'TRACE-DIRECTION' : 'TASK-UPSTREAM-MISSING' };
+  if (built.docpack?.focusEnabled && built.docpack.coverage) {
+    const cov = built.docpack.coverage;
+    const missSummary = summarizeCoverageMissing(cov.missing);
+    if (cov.errors.length > 0 || missSummary || !cov.complete) {
+      const parts: string[] = [];
+      if (cov.errors.length > 0) parts.push(...cov.errors);
+      if (missSummary) parts.push(`缺少必需项：${missSummary}`);
+      if (parts.length === 0) parts.push('coverage.complete=false');
+      return {
+        raw: t.raw,
+        error: `任务上下文覆盖不完整（TASK-CONTEXT-INCOMPLETE）：${parts.join('；')}`,
+        rule_id: 'TASK-CONTEXT-INCOMPLETE',
+        docpack: built.docpack,
+      };
+    }
+  }
   const fm = JSON.parse(JSON.stringify(t.frontmatter || {}));
   if (persistFilter) {
     if (chosenFilter) fm.slice_filter = chosenFilter;

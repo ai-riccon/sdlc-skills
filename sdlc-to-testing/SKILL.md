@@ -16,7 +16,7 @@ version: "4.0.0"
 
 ## 2. 输入、交付物与模板入口
 
-- 输入：FEAT（FR/AC）与 TD/API/DB 契约。
+- 输入：FEAT（FR/AC）与 TD/API/DB 契约（可按任务 §3 compact 上下文定位相关契约）。
 - 交付物：TP 测试计划与 TC 测试用例集。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - TP：`docs/00-governance/templates/test-plan-template.md`（`docs/testing/`；编号 `TP-[A-Z][A-Z0-9]{1,15}-\d{3}`；必填：对应需求、被测版本）

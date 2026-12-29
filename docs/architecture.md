@@ -7,7 +7,7 @@
 - **单一模式**：不分档、无最小团队与角色配置；一个人或多人搭配任意数量 Agent 均可完成 0→1 交付。
 - **交付物不删减**：保留 22 类文档模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）与 G0–G8 阶段产出要求；大型/多微服务项目可按业务域拆多个需求/设计/任务文档，编号全库唯一并由追溯矩阵与任务清单统一覆盖。
 - **结果正确性门禁**：只检查内容、结构、一致性、可测性、可追溯性、API/DB/UIUX 规范、安全与测试证据，不检查角色/签批等流程合规；`stage-check` 核对本阶段交付物当前哈希的独立 Critic 通过记录，作为交付质量证据（TASKLIST 活文档除外）；G5 额外绑定交付证据与实现计划。
-- **轻量自动独立 Critic**：技能自动派生只读新上下文审查正确性（初始/复检/级联每轮均新建 Critic 子会话，不得复用上一轮上下文）；无签名、终审卡、人工派发或轮次状态机；自动审查默认每审查周期 1 轮全量 + 至多 1 次阻断复检（原阻断全关但修复引入新阻断可级联 1 次，单周期≤3 次），超限仍阻断须停止上报，不得写通过（细则见 `contracts/review/review.json` 的 `reviewBudget`）；支持 `review pack|submit --files` 批量审查与逐文档写记录。
+- **轻量自动独立 Critic**：技能自动派生只读新上下文审查正确性（初始/复检/级联每轮均新建子会话，不得复用上一轮）；无签名、终审卡、人工派发或轮次状态机；默认每周期 1 轮全量 + 至多 1 次阻断复检（修复引入新阻断可级联 1 次，单周期≤3 次），超限仍阻断须停止上报，不得写通过（细则见 `contracts/review/review.json` 的 `reviewBudget`）；支持 `review pack|submit --files` 批量审查与逐文档写记录。
 - **Plan-first 与执行期护栏**：实现前用 `.sdlc/plans/<TASK>.json`（`task-plan/v1`）固定文件清单、步骤、风险/回滚与验证命令并经人类确认；OpenCode guard 在工具执行前阻断受保护路径、敏感读取、TASK §3 生成区篡改、越界写、bugfix 既有测试修改与危险 shell。
 - **证据绑定**：G5 审查记录绑定 `delivery-evidence/v1` 规范化哈希（代码 diff/JUnit/计划），`stage-check --phase G5 --task` 校验证据新鲜度、写域、受保护路径与计划一致性。
 - **持续评测**：`evals/` 以零依赖 harness 与语料任务回归 Agent 行为配置，`--self-test` 纳入全量验证。
@@ -48,7 +48,7 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► plan (.sdlc/plans/<TASK
 | `contracts/meta.json` | `manifest.yaml` 与 `kit-policy.json` 版本号、`templateVersion` | `tools/codegen/generate.mjs` |
 | `tools/gate/src/**` | 自包含 `sdlc-gate.cjs`（dist 与 kit 同步） | `tools/gate/scripts/build.mjs` |
 | `sdlc-install/assets/kit/**` + `kit-policy.json` | 项目 kit 安装/检查/升级；`.opencode` guard/权限、`.sdlc/guard-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`CLAUDE.md`/`REVIEW.md` 与 CI seed 作为项目 seed | `sdlc-install/scripts/install-kit.ps1` |
-| `contracts/rules.json`、`contracts/review/review.json` | 规则注册表（45 条：ID、严重级别、说明）与 Critic 契约（单文档/批量报告 schema、预算、维度） | 人工维护 + `scripts/check-rule-registry.mjs` 校验 |
+| `contracts/rules.json`、`contracts/review/review.json` | 规则注册表（46 条：ID、严重级别、说明，含 `TASK-CONTEXT-INCOMPLETE`）与 Critic 契约（单文档/批量报告 schema、预算、维度） | 人工维护 + `scripts/check-rule-registry.mjs` 校验 |
 | `evals/run-evals.mjs` + `evals/corpus/*.json` + `evals/seeds/seeded-kit/` | 行为评测 harness、8 个语料任务与种子夹具；报告仅显式 `--out` 写入 | 人工维护 + `--self-test` / `evals-harness.test.mjs` |
 
 规则：任何口径只改 `contracts/` 或 `tools/` 源码；不得手改模板、`SKILL.md`、kit 内 bundle 或契约副本。
@@ -58,17 +58,18 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► plan (.sdlc/plans/<TASK
 | 模块 | 命令 | 职责 |
 |---|---|---|
 | 版本 | `version [--json]` | 输出 pack / kit / 模板版本 |
-| 内容规则 | `lint` | 模板结构、编号唯一、占位零容忍、AC 可测、需求分层、API/DB 契约、安全扫描、上游新鲜度；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/`change-map` 标注，`BASELINE-IMMUTABLE` 按 Git 基线与工作区/分支 diff 校验已提交基线文档原地改写（仅 TASKLIST/矩阵活文档豁免）与归档原文一致性，`TASKLIST-CONSISTENCY` 校验任务清单 `task-list.md`（与任务包同目录；含 task-order 执行顺序/并行/依赖顺序、状态/计数/双向索引与多任务目录总览+明细分片，并拒绝同执行顺序任务的 `write_scope`/`doc_scope` 重叠）；`CR-IMPACT-SYNC` 校验 CR 全部关联文档影响评估覆盖、显式声明行与 Git 基线实际 diff 自洽（不追溯旧 CR 的后续替代版本）；`TRACE-DIRECTION` 校验结构化引用方向（TASK §2 仅允许上游需求/设计文档，禁止下游/执行/记录文档作上游依赖）；规则共 45 条 |
-| 切片 | `docpack build\|refresh\|verify` | TASK §2 引用与 §3 生成区切片一致性；TASK 设置 `slice_focus: focused`（新模板默认）时按任务范围聚焦裁剪 UIUX/API/DB 无关页面/接口/表与条目，保留通用规则/任务关联内容/跨模块约束并输出 generatedBytes（>200KB 提示收窄或拆分）；存量 TASK 无该字段保持全量切片兼容旧基线；活动文档未命中时回退归档文档原相对路径（旧 TASK §2 原定位解析归档旧版本切片） |
+| 内容规则 | `lint` | 模板结构、编号唯一、占位零容忍、AC 可测、需求分层、API/DB 契约、安全扫描、上游新鲜度；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/`change-map` 标注，`BASELINE-IMMUTABLE` 按 Git 基线 diff 校验已提交基线文档原地改写（仅 TASKLIST/矩阵活文档豁免）与归档原文一致性，`TASKLIST-CONSISTENCY` 校验 `task-list.md`（同目录；含 task-order 顺序/并行/依赖、状态/计数/双向索引与总览+明细分片，拒绝同序任务 `write_scope`/`doc_scope` 重叠）；`CR-IMPACT-SYNC` 校验 CR 全部关联文档影响评估覆盖、显式声明行与 Git 基线实际 diff 自洽（不追溯旧 CR 的后续替代版本）；`TRACE-DIRECTION` 校验结构化引用方向（TASK §2 仅允许上游需求/设计文档，禁止下游/执行/记录文档作上游依赖）；规则共 46 条 |
+| 切片 | `docpack build\|refresh\|verify` | TASK §2 引用与 §3 生成区一致性；`slice_focus: focused`（新模板默认，frontmatter `covers_ac`）按任务范围对 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 做语义投影（仅实现必需内容、去重去噪、紧凑标记 + 头部来源清单，输出 `contextCoverage`/`contextBytesBySource`），软预算 64KB（>64KB `sizeWarning` 提示收窄/拆分），`TASK-CONTEXT-INCOMPLETE` 校验覆盖；无 `slice_focus` 存量保持全量兼容，旧 focused 需 refresh；活动文档未命中时回退归档原路径（旧 TASK 解析归档旧版本切片） |
 | 追溯 | `trace` | 矩阵、覆盖检查、引用有效性（CR 目标文档允许活动或归档编号）与 JUnit 证据；同时暴露 `LINEAGE-ARCHIVE-TRACE`、`BASELINE-IMMUTABLE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC` 与 `TRACE-DIRECTION` |
 | 变更辅助 | `change impact --file <CR>` | 自动计算 CR 目标文档、实际变更文档、引用变更文档的全部活动下游/同级关联文档与 `change-impact` 缺失评估行，输出待评估清单；减少手工检索，不替代语义判断 |
-| 阶段 | `stage-check --phase G0..G8` | 阶段产出完整性与正确性核对；`STAGE-OPEN-QUESTIONS` 阻断所有阶段未关闭开放问题；G1–G8 按阶段核对本阶段交付物（G1 PRD/MOD/FEAT；G2 TD/ADR/API/DB/UIUX；G3 TP/TC/TASK；G4 TASK；G5 DELIVERY；G6 TR/BUG；G7 RELEASE/ITER/RUNBOOK/SECURITY；G8 REVIEW/INCIDENT/CR；TASKLIST 活文档除外）的 `.sdlc/reviews` 通过记录，缺失/过期/阻断即阻断；G3/G5/G6 要求 TASKLIST 存在并 lint（G5 `--task` 在任一分片校验该任务交付与任务索引/清单引用，G6 聚合全部明细分片校验全部有效 AC 开发完成且测试通过/不适用）；G5 `--task` 另校验 `delivery-evidence/v1` 哈希新鲜度（`G5-EVIDENCE-STALE`）、写域/受保护路径（`TASK-SCOPE-DIFF`）、计划合法存在（`TASK-PLAN-MISSING`）与偏差登记（`TASK-PLAN-MISMATCH`） |
+| 阶段 | `stage-check --phase G0..G8` | 阶段产出完整性与正确性核对；`STAGE-OPEN-QUESTIONS` 阻断所有阶段未关闭开放问题；G1–G8 按阶段核对交付物当前哈希的 `.sdlc/reviews` 通过记录（TASKLIST 活文档除外），缺失/过期/阻断即阻断；G3/G5/G6 要求 TASKLIST 存在并 lint（G5 `--task` 在分片校验任务交付与索引引用，G6 聚合全部分片校验有效 AC 开发完成且测试通过/不适用）；G5 `--task` 另校验 `delivery-evidence/v1` 哈希新鲜度（`G5-EVIDENCE-STALE`）、写域/受保护路径（`TASK-SCOPE-DIFF`）、计划合法存在（`TASK-PLAN-MISSING`）与偏差登记（`TASK-PLAN-MISMATCH`） |
 | 审查 | `review pack\|submit --file` / `--files` | 自动独立 Critic 的只读评审/复检材料与结果校验（含当前周期 `attempts` 历史）；批量模式 `critic-report-bundle/v1`（`bundle_hash`、`targets[]`）按目标写入 `.sdlc/reviews/<hash16>.json`；DELIVERY 绑定 `evidence_hash` 并保存 `evidence`/`provenance` |
 | 观测 | `report [--repo-root <dir>] [--json]` | 只读聚合审查通过率/轮次/finding 分布、TASK 生成区体积、DELIVERY 证据与计划覆盖、受管文档计数与可选 `.sdlc/evals/summary.json`；不写文件、不新增规则或阻断 |
 
 - Gate 按领域拆分为内容规则、docpack、trace、review、evidence、report、阶段检查与 CLI。
 - 输出统一含 `ok`、`exitCode`、`findings`（`rule_id`/`severity`/`file`/`line`/`message`）。
 - 退出码：`0` 通过；`1` 规则/审查阻断；`2` 环境、参数或版本锁错误；`report` 成功 exit 0（只读、不阻断）、环境错误 exit 2。
+- 上下文质量保障：focused 投影保留任务范围全部实现必需 AC/FR/规则/端点/表/页面/约束，`TASK-CONTEXT-INCOMPLETE` 校验覆盖（非法或不存在的 `covers_ac` 亦报错）；超 64KB 须收窄范围或拆分任务，不得删必需上下文；无 `slice_focus` 存量 TASK 保持全量切片兼容，旧 focused 任务须 `docpack refresh`。该保障与 G5 证据绑定（代码/JUnit/计划哈希与 Critic）并行，不替代真实执行证据。
 
 ### 4.1 计划与 G5 证据绑定
 
@@ -84,12 +85,12 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► plan (.sdlc/plans/<TASK
 - `.sdlc/guard-policy.json`：`enabled`、`extraDenyPaths`、`extraDenyShell` 扩展策略；缺失/非法 JSON 回退默认策略保持开启（fail-safe）；`enabled:false` 仅用于紧急排障。`.opencode/opencode.json` 权限 seed 以有序 `permissions` 规则作第二道防线（已有配置升级保留，需人工合并）。Claude Code hooks 为后续可选适配。详见 [adapters/opencode/README.md](../adapters/opencode/README.md)。
 - 阶段产出定义在 `contracts/workflow/phases.json`；文档结构与领域约束在 `contracts/docs/*.json` 与领域契约。
 - 阶段门禁统一执行 `STAGE-OPEN-QUESTIONS`：任一受治理文档的开放问题表存在未关闭行（状态非明确关闭值或结论为空/待定/占位）即 error exit 1，G0（有文档时）至 G8 均阻断；须先经 `sdlc-grilling` 向用户澄清并回填结论/状态。
-- 定稿变更与归档：`docs/.archive/**/*.md` 在 `doc-model` 中单独加载为 `archivedDocs`（不进入活动 `docs`/行定义/编号索引/矩阵/评审），按去掉归档日期前缀后的原相对路径分类；已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照，新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD（新文档以 `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯，新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）；与既有范围/规则/归属/已实现行为冲突时对受影响 PRD/MOD/FEAT 同等按替代版本处理，新替代文档 frontmatter 含 `version`/`原文档版本`/`变更来源`/`替代文档` 并在变更记录章节放 `change-map` 表；活文档仅 `docs/00-governance/traceability-matrix.md` 与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片）。
-- 自上而下与 CR 影响同步：下游不得反向改写上游；下游发现上游矛盾/缺口须先按 `sdlc-change-request` 发起 CR，并加载对应领域技能（`sdlc-to-requirements`/`sdlc-to-tech-design`/`sdlc-to-api`/`sdlc-to-database`/`sdlc-to-uiux`）修订上游，过上游门禁与独立 Critic 后再同步下游/同级，不得由下游 skill 直接代写上游。CR 采用轻量历史快照流程：§2 `change-impact` 必须评估全部关联文档（目标/实际变更文档与全部下游/同级引用方）；`change impact --file <CR>` 自动按活动文档结构化引用（frontmatter 字段、关系/追溯/任务/测试/发布表、TASK §2 task-refs；含同级 FEAT 依赖与归档旧定义映射）计算目标文档、实际变更文档、全部被引用关联文档与缺失评估行，供补齐关系/处置/依据；`CR-IMPACT-SYNC` 校验全部关联文档覆盖、变更来源/处置与 Git 基线实际 diff 自洽（`核对无需修改/不适用` 与真实修改冲突即报错），旧 CR 不因后续替代版本继承 `变更来源` 被追溯重算；`BASELINE-IMMUTABLE` 校验已提交基线文档不得原地改写（仅 TASKLIST/矩阵活文档豁免）、删除/移走须原样归档且归档内容与基线一致。旧 CR 保持历史快照，后续 CR 可引用/关闭旧 CR 遗留项；已提交但缺 Critic 的存量文档只读补审留证，revise 须走 CR 替代版本而非原地修复。`TRACE-DIRECTION` 按允许上游类型集合校验引用方向，防止下游/执行/记录文档成为上游依赖或任务切片：TASK §2 task-refs 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX（禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等，测试口径引用 FEAT FR/AC，`docpack build/refresh/verify` 同样拒绝反向引用）；其他类型仅校验显式上游声明字段（所属总纲/所属模块/对应需求/所属技术方案/关联技术方案/关联接口项/任务包等）与指定关系表（TD trace-map、FEAT dependency、TC test-cases 关联验收标准、BUG bug-list 关联需求或用例、RELEASE release-scope），普通目录/对照/证据表格引用不误判；测试执行不得刷新 TASK 迁就 TC 变更；CR/REVIEW/TASKLIST 豁免。
-- 拆分粒度：PRD 按业务域/产品线拆分；MOD 按业务能力/限界上下文且只归一个 PRD（`所属总纲`）；FEAT 是可独立验收切片且只属一个 MOD（建议约 ≤15–20 条 AC、不跨多端/多服务）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，不按技术层拆 MOD；每个可独立部署服务可有独立 TD/API/DB/ADR，每服务数据主权不共享表；TASK 是可独立实现/测试/验证的垂直切片，通常只覆盖一个微服务/部署单元/模块的 `write_scope`，跨服务拆多个 TASK 用 `blocked_by` 与集成验证任务衔接。
-- 受管文档子文件夹划分（kit `docs/README.md`）：`docs/requirements/<domain>/[<module>/]`（单域小型 PRD 可在 requirements 根，PRD 可嵌套子产品，MOD/FEAT 在域[模块]目录）、`docs/design/<domain>/[<service>/]`（每服务独立 TD/API+OpenAPI/DB/ADR 分服务目录）、`docs/tasks/<domain>/[<service>/]`（单域单服务小型可平铺根）、`docs/testing/<domain>/[<service>/]`（TP/TC/TR/BUG 按域/服务分组）；任务清单 `task-list.md` 与任务包同目录（平铺根为 `docs/tasks/task-list.md`；多任务目录根总览+各目录明细分片），追溯矩阵 `docs/00-governance/traceability-matrix.md` 固定根入口；归档镜像 `docs/.archive/<YYYYMMDD>/<原相对路径>`（含子目录）。`contracts/docs/types.json` 的 `pathMatchers` 允许 requirements/design/testing 多级嵌套，`roots`、文件名与编号推导不变；单域小型项目兼容现有布局，不强制搬迁存量文档。
-- 大规模项目分片与归档（kit `docs/README.md`「大规模项目分片与归档策略」）：任务清单明细须与任务包同目录（平铺根 `docs/tasks/task-list.md`，域目录 `docs/tasks/<domain>/[<service>/]task-list.md` 或 `task-list-<scope>.md`，`清单模式: 明细`，第 2 节 task-order 执行顺序/并行调度与 blocked_by 一致）；多个任务目录/上千任务时根 `docs/tasks/task-list.md` 用 `清单模式: 总览`（task-order/task-progress/task-checklist/task-index 空表）+ §3 `task-list-index` 索引 + 各目录明细分片（同一 FEAT 全部 AC 同分片；规则校验同目录、跨分片重复/漏覆盖，G5 `--task` 与 G6 聚合全部明细分片）。追溯矩阵 17 项检查固定根 `docs/00-governance/traceability-matrix.md`，大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md`（`doc-model` 单独加载为 `matrixShards`，不进入 22 类文档 lint/rowDefs），根增加 `traceability-index` 索引，`trace` 聚合根+分片校验 FEAT 恰好一次覆盖并指向实际矩阵/分片行号。`docs/project/`（ITER/RELEASE）支持年份/版本可选子目录，`INCIDENT/SECURITY/CR/REVIEW` 支持年份/迭代/发布分组，BUG 支持 `<period>-bugs.md` 周期拆分，RUNBOOK 保持根单例 `ops-runbook.md`，`docs/00-governance/error-codes.yaml` 项目级单文件不拆分。
-- 技能默认前置：需求/设计类技能强制加载并真实执行 `sdlc-grilling` 后才写正式文档；`sdlc-implement` 编码前强制调用 skill 工具加载并真实执行 `sdlc-test-driven-development`；每个技能 `SKILL.md` 列出分阶段必读规范（`docs/standards/<名>-standard.md`，如 implement/TDD 的 `java-backend-coding`、`frontend-coding`、`secure-development`、`testing`），开始前必须实际读取，缺失或未读即停；DELIVERY 逐章自检须含适用编码/安全规范强制条款、偏差与遗留；独立 Critic 必须实际读取适用规范、引用条款核对，未核对不得 pass；所有技能执行上游/上下文门禁，上游不足即停止并提示需补充项，上游补齐后提示已解锁本技能及下游操作；领域技能发现上游矛盾/缺口时不得直接改上游或代写，须先按 `sdlc-change-request` 发起 CR 并加载对应上游领域技能修订、过其门禁与独立 Critic 后再同步本层。
+- 定稿变更与归档：`docs/.archive/**/*.md` 在 `doc-model` 中单独加载为 `archivedDocs`（不进入活动索引/矩阵/评审），按去掉归档日期前缀后的原相对路径分类；已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照，新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 无需回写旧 PRD/MOD（新文档以 `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯，新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）；与既有范围/规则/归属/已实现行为冲突时对受影响 PRD/MOD/FEAT 同等按替代版本处理，新替代文档 frontmatter 含 `version`/`原文档版本`/`变更来源`/`替代文档` 并在变更记录章节放 `change-map` 表；活文档仅 `docs/00-governance/traceability-matrix.md` 与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片）。
+- 自上而下与 CR 影响同步：下游不得反向改写上游；上游矛盾/缺口须先按 `sdlc-change-request` 发起 CR 并加载对应领域技能修订上游，过上游门禁与独立 Critic 后再同步下游/同级，不得由下游 skill 代写上游。CR 为轻量历史快照：§2 `change-impact` 必须评估全部关联文档；`change impact --file <CR>` 自动按活动文档结构化引用（frontmatter 字段、关系/追溯/任务/测试/发布表、TASK §2 task-refs、同级 FEAT 依赖与归档旧定义映射）计算目标/实际变更/关联文档与缺失评估行；`CR-IMPACT-SYNC` 校验全部关联文档覆盖、变更来源/处置与 Git 基线实际 diff 自洽（`核对无需修改/不适用` 与真实修改冲突即报错），旧 CR 不因后续替代版本继承 `变更来源` 被追溯重算；`BASELINE-IMMUTABLE` 校验已提交基线文档不得原地改写（仅 TASKLIST/矩阵活文档豁免）、删除/移走须原样归档且归档内容与基线一致；旧 CR 保持历史快照，后续 CR 可引用/关闭遗留项；已提交但缺 Critic 的存量文档只读补审留证，revise 须走 CR 替代版本。`TRACE-DIRECTION` 校验结构化引用方向：TASK §2 task-refs 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX（禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等，测试口径引用 FEAT FR/AC，`docpack build/refresh/verify` 同样拒绝反向引用）；其他类型仅校验显式上游声明字段与指定关系表（TD trace-map、FEAT dependency、TC 关联验收标准、BUG 关联需求或用例、RELEASE release-scope），普通目录/对照/证据表格引用不误判；测试执行不得刷新 TASK 迁就 TC 变更；CR/REVIEW/TASKLIST 豁免。
+- 拆分粒度：PRD 按业务域/产品线拆分；MOD 按业务能力/限界上下文且只归一个 PRD（`所属总纲`）；FEAT 是可独立验收切片且只属一个 MOD（建议约 ≤15–20 条 AC、不跨多端/多服务）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD（不按技术层拆），每服务数据主权不共享表、可有独立 TD/API/DB/ADR；TASK 是可独立实现/测试/验证的垂直切片，通常只覆盖一个微服务/部署单元/模块的 `write_scope`，跨服务拆多个 TASK 用 `blocked_by` 与集成验证任务衔接。
+- 受管文档子文件夹划分（kit `docs/README.md`）：`docs/requirements/<domain>/[<module>/]`（单域小型 PRD 可在 requirements 根，MOD/FEAT 在域[模块]目录）、`docs/design/<domain>/[<service>/]`（每服务独立 TD/API+OpenAPI/DB/ADR）、`docs/tasks/<domain>/[<service>/]`（小型可平铺根）、`docs/testing/<domain>/[<service>/]`；任务清单 `task-list.md` 与任务包同目录（平铺根 `docs/tasks/task-list.md`；多任务目录根总览+各目录明细分片），追溯矩阵 `docs/00-governance/traceability-matrix.md` 固定根入口；归档镜像 `docs/.archive/<YYYYMMDD>/<原相对路径>`。`contracts/docs/types.json` 的 `pathMatchers` 允许 requirements/design/testing 多级嵌套，`roots`、文件名与编号推导不变；单域小型兼容现有布局，不强制搬迁存量文档。
+- 大规模项目分片与归档（kit `docs/README.md`「大规模项目分片与归档策略」）：任务清单明细须与任务包同目录（平铺根 `docs/tasks/task-list.md`，域目录 `docs/tasks/<domain>/[<service>/]task-list.md` 或 `task-list-<scope>.md`，`清单模式: 明细`，第 2 节 task-order 与 blocked_by 一致）；多任务目录/上千任务时根 `docs/tasks/task-list.md` 用 `清单模式: 总览`（四张明细表空）+ §3 `task-list-index` + 各目录明细分片（同一 FEAT 全部 AC 同分片；规则校验同目录、跨分片重复/漏覆盖，G5 `--task` 与 G6 聚合全部明细分片）。追溯矩阵 17 项检查固定根 `docs/00-governance/traceability-matrix.md`，大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md`（`doc-model` 加载为 `matrixShards`，不进入 22 类文档 lint/rowDefs），根填 `traceability-index`，`trace` 聚合校验 FEAT 恰好一次覆盖与行号。`docs/project/`（ITER/RELEASE）支持年份/版本子目录，`INCIDENT/SECURITY/CR/REVIEW` 支持分组，BUG 支持 `<period>-bugs.md` 周期拆分，RUNBOOK 保持根单例 `ops-runbook.md`，`error-codes.yaml` 单文件不拆分。
+- 技能默认前置：需求/设计类技能强制加载并真实执行 `sdlc-grilling` 后才写正式文档；`sdlc-implement` 编码前强制调用 skill 工具加载并真实执行 `sdlc-test-driven-development`；每个技能 `SKILL.md` 列出分阶段必读规范（`docs/standards/<名>-standard.md`，如 implement/TDD 的 `java-backend-coding`、`frontend-coding`、`secure-development`、`testing`），开始前必须实际读取，缺失或未读即停；DELIVERY 逐章自检须含适用编码/安全规范强制条款、偏差与遗留；独立 Critic 必须实际读取适用规范、引用条款核对，未核对不得 pass；所有技能执行上游/上下文门禁，上游不足即停并提示需补充项，补齐后提示已解锁本技能及下游；领域技能遇上游矛盾/缺口须先按 `sdlc-change-request` 发 CR 并加载对应上游领域技能修订、过其门禁与独立 Critic 后再同步本层。
 
 ## 5. 技能与自动独立 Critic
 
@@ -154,22 +155,22 @@ v4 彻底删除（不留可选开关）：
 1. 编辑 `contracts/docs/types.json`（类型键、模板名、roots、filePattern、requiredFields、h2、tables 等）。
    - 在 `contracts/docs/section-specs.json` 补充每节 purpose/required_fields/must_include/validation_rules。
 2. 如涉及编号，更新 `contracts/conventions/id-patterns.json`；如涉及追溯矩阵，更新 `contracts/docs/matrix.json`。
-3. 运行 `node tools/codegen/generate.mjs` 重新生成模板与模板索引；`tools/codegen/lib/templates.mjs` 中的示例文案/落位按需调整（保持无流程术语）。
+3. 运行 `node tools/codegen/generate.mjs` 重新生成模板与模板索引；`tools/codegen/lib/templates.mjs` 中的示例文案/落位按需调整（保持无流程术语；TASK 模板 frontmatter 保持 `covers_ac` 示例与 focused compact 说明，不改 H2/表列）。
 4. 运行 `node tools/codegen/generate.mjs --check` 与 `node tools/codegen/check-consistency.mjs` 确认零漂移与结构一致。
    - 调整目录匹配时保持 `docs/requirements`、`docs/design`、`docs/testing` 支持域/服务/模块多层嵌套，任务清单与任务包同目录（多任务目录根总览+明细分片），并同步 kit `docs/README.md`、规范与 `lint-rules`/`source-health`/`sharding` 测试；项目级/类型目录平铺类型保持原契约。
 
 ### 8.2 新增/修改规则
 
-1. 在 `tools/gate/src/rules/*.ts` 或 `tools/gate/src/evidence.ts`/`stage.ts` 实现或修改规则逻辑（如 `lineage.ts`、`tasklist.ts`、`cr-impact.ts`、`direction.ts`、`evidence.ts` 的 G5 证据/计划/写域校验、`report.ts` 观测），并在 `contracts/rules.json` 登记规则 ID、严重级别、说明（当前 45 条）。
+1. 在 `tools/gate/src/rules/*.ts` 或 `tools/gate/src/evidence.ts`/`stage.ts` 实现或修改规则逻辑（如 `lineage.ts`、`tasklist.ts`、`cr-impact.ts`、`direction.ts`、`evidence.ts` 的 G5 证据/计划/写域校验、`report.ts` 观测、docpack 的 `TASK-CONTEXT-INCOMPLETE` 覆盖校验），并在 `contracts/rules.json` 登记规则 ID、严重级别、说明（当前 46 条）。
    - `scripts/check-rule-registry.mjs` 校验规则注册与引擎发射一致。
-2. 补充行为测试（正例不误报、反例命中目标 `rule_id`）；避免恢复仅检查流程合规的规则。
+2. 补充行为测试（正例不误报、反例命中目标 `rule_id`）；上下文投影/覆盖规则变更须同步模板/技能/CLI 文档与覆盖测试；避免恢复仅检查流程合规的规则。
 3. 重新构建：`node tools/gate/scripts/build.mjs`（同步更新 kit 内 `sdlc-gate.cjs`）。
 4. 运行类型检查与验证脚本（见 `docs/maintainers.md`）。
 
 ### 8.3 新增/修改技能
 
 1. 在 `manifest.yaml` 的 `skills:` 下登记技能名（`sdlc-` 前缀）；`tools/codegen/generate.mjs` 当前校验技能数为 16，新增时同步调整 Codegen 与校验脚本。
-2. 在 `tools/codegen/lib/skills-md.mjs` 补充技能定义（描述、输入、输出、门禁命令），不要手改 `sdlc-*/SKILL.md`。
+2. 在 `tools/codegen/lib/skills-md.mjs` 补充技能定义（描述、输入、输出、门禁命令；`sdlc-to-tasks` 填 `covers_ac` 并清零 `TASK-CONTEXT-INCOMPLETE`，`sdlc-implement` 默认只读 §3 compact 上下文、缺信息按 §2 追读），不要手改 `sdlc-*/SKILL.md`。
 3. 运行 `node tools/codegen/generate.mjs` 与 `--check`。
 
 ### 8.4 新增/调整 kit 文件

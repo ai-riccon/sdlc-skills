@@ -8,7 +8,7 @@ import { sha256Hex } from './normalize';
 import { finding } from './finding';
 import type { Finding } from './types';
 
-export const REPORT_SOFT_GENERATED_BYTES = 200 * 1024;
+export const REPORT_SOFT_GENERATED_BYTES = 64 * 1024;
 const REVIEW_DIR_REL = '.sdlc/reviews';
 const EVAL_SUMMARY_REL = '.sdlc/evals/summary.json';
 
@@ -57,6 +57,10 @@ export interface TaskReportItem {
   generatedBytes: number;
   totalBytes: number;
   sizeWarning: string | null;
+  contextBytesBySource?: Record<string, number>;
+  maxSourceCode?: string | null;
+  maxSourceKB?: number | null;
+  coverageComplete?: boolean | null;
   error?: string;
 }
 
@@ -66,6 +70,8 @@ export interface TasksSection {
   count: number;
   averageGeneratedBytes: number;
   maxGeneratedBytes: number;
+  over64KB: number;
+  /** @deprecated 兼容旧字段，含义同 over64KB（64KB 软预算计数） */
   over200KB: number;
   perTask: TaskReportItem[];
 }
@@ -133,6 +139,7 @@ export interface ReportSummary {
     count: number;
     averageGeneratedBytes: number;
     maxGeneratedBytes: number;
+    over64KB: number;
     over200KB: number;
   };
   deliveries: {
@@ -388,6 +395,7 @@ function emptyTasksSection(error?: string): TasksSection {
     count: 0,
     averageGeneratedBytes: 0,
     maxGeneratedBytes: 0,
+    over64KB: 0,
     over200KB: 0,
     perTask: [],
   };
@@ -402,9 +410,13 @@ function collectTasks(ctx: RepoContext): TasksSection {
     for (const t of taskDocs) {
       let generatedBytes = 0;
       let taskError: string | undefined;
+      let bytesBySource: Record<string, number> | undefined;
+      let coverageComplete: boolean | null | undefined;
       try {
         const dp = computeTaskDocpack(t, ctx);
         generatedBytes = Buffer.byteLength(renderGeneratedRegion(dp), 'utf8');
+        if (dp.context_bytes_by_source) bytesBySource = dp.context_bytes_by_source;
+        if (dp.coverage) coverageComplete = dp.coverage.complete;
         if (dp.parseErrors.length > 0) {
           taskError = `切片解析存在 ${dp.parseErrors.length} 个问题，generatedBytes 基于当前可解析切片`;
 
@@ -414,9 +426,21 @@ function collectTasks(ctx: RepoContext): TasksSection {
         generatedBytes = parsed.found ? Buffer.byteLength(parsed.region, 'utf8') : 0;
         taskError = `任务包切片计算失败，已回退为生成区文本体积：${errorMessage(e)}`;
       }
+      let maxSourceCode: string | null = null;
+      let maxSourceKB: number | null = null;
+      if (bytesBySource) {
+        let best: { code: string; bytes: number } | null = null;
+        for (const [code, bytes] of Object.entries(bytesBySource)) {
+          if (!best || bytes > best.bytes) best = { code, bytes };
+        }
+        if (best) {
+          maxSourceCode = best.code;
+          maxSourceKB = Number((best.bytes / 1024).toFixed(1));
+        }
+      }
       const totalBytes = Buffer.byteLength(t.raw || '', 'utf8');
       const sizeWarning = generatedBytes > REPORT_SOFT_GENERATED_BYTES
-        ? `生成区 ${(generatedBytes / 1024).toFixed(0)}KB 超过建议上限 ${REPORT_SOFT_GENERATED_BYTES / 1024}KB：请收窄 §2 需读章节/过滤范围或拆分任务`
+        ? `生成区 ${(generatedBytes / 1024).toFixed(0)}KB 超过建议上限 ${REPORT_SOFT_GENERATED_BYTES / 1024}KB${maxSourceCode ? `（最大来源 ${maxSourceCode} ${maxSourceKB}KB）` : ''}：请收窄 §2 需读章节/过滤范围或拆分任务`
         : null;
       perTask.push({
         code: t.code || null,
@@ -424,18 +448,23 @@ function collectTasks(ctx: RepoContext): TasksSection {
         generatedBytes,
         totalBytes,
         sizeWarning,
+        ...(bytesBySource ? { contextBytesBySource: bytesBySource } : {}),
+        ...(maxSourceCode ? { maxSourceCode, maxSourceKB } : {}),
+        ...(coverageComplete !== undefined ? { coverageComplete } : {}),
         ...(taskError ? { error: taskError } : {}),
       });
     }
     const count = perTask.length;
     const sum = perTask.reduce((acc, item) => acc + item.generatedBytes, 0);
     const max = perTask.reduce((acc, item) => Math.max(acc, item.generatedBytes), 0);
+    const overBudget = perTask.filter((item) => item.generatedBytes > REPORT_SOFT_GENERATED_BYTES).length;
     return {
       available: true,
       count,
       averageGeneratedBytes: count > 0 ? Math.round(sum / count) : 0,
       maxGeneratedBytes: max,
-      over200KB: perTask.filter((item) => item.generatedBytes > REPORT_SOFT_GENERATED_BYTES).length,
+      over64KB: overBudget,
+      over200KB: overBudget,
       perTask,
     };
   } catch (e: any) {
@@ -600,6 +629,7 @@ function buildSummary(
       count: tasks.count,
       averageGeneratedBytes: tasks.averageGeneratedBytes,
       maxGeneratedBytes: tasks.maxGeneratedBytes,
+      over64KB: tasks.over64KB,
       over200KB: tasks.over200KB,
     },
     deliveries: {
@@ -701,7 +731,7 @@ export function formatReportText(res: ReportResult): string {
   lines.push(`[sdlc-gate] report（只读观测）: ok=${res.ok} exitCode=${res.exitCode} duration=${res.durationMs}ms`);
   lines.push(`reviews: total=${r.total} passed=${r.passed} blocking=${r.blocking} invalid=${r.invalidCount} attempts=${r.totalAttempts} (1:${r.attemptsHistogram['1']}, 2:${r.attemptsHistogram['2']}, 3+:${r.attemptsHistogram['3+']}) passRate=${fmtRate(r.passRate)} firstPassRate=${fmtRate(r.firstPassRate)} bundleHashRecords=${r.bundleHashRecords} evidenceHashRecords=${r.withEvidenceHash}`);
   lines.push(`findings: total=${r.totalFindings} byDimension=${JSON.stringify(r.findingsByDimension)} bySeverity=${JSON.stringify(r.findingsBySeverity)}`);
-  lines.push(`tasks: available=${t.available} count=${t.count} averageGeneratedBytes=${t.averageGeneratedBytes} maxGeneratedBytes=${t.maxGeneratedBytes} over200KB=${t.over200KB}${t.error ? ` error=${t.error}` : ''}`);
+  lines.push(`tasks: available=${t.available} count=${t.count} averageGeneratedBytes=${t.averageGeneratedBytes} maxGeneratedBytes=${t.maxGeneratedBytes} over64KB=${t.over64KB} over200KB=${t.over200KB}${t.error ? ` error=${t.error}` : ''}`);
   lines.push(`deliveries: count=${d.count} reviewedPassed=${d.reviewedPassed} withEvidenceHash=${d.withEvidenceHash} withPlan=${d.withPlan}${d.error ? ` error=${d.error}` : ''}`);
   lines.push(`documents: total=${docs.total} cr=${docs.cr} tr=${docs.tr} bug=${docs.bug} byType=${JSON.stringify(docs.byType)}${docs.error ? ` error=${docs.error}` : ''}`);
   lines.push(`evals: available=${res.evals.available}${res.evals.available ? ` passRate=${fmtRate(res.evals.passRate === undefined ? null : res.evals.passRate)}` : (res.evals.reason ? ` reason=${res.evals.reason}` : '')}`);

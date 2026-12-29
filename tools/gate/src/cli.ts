@@ -391,16 +391,28 @@ export function main(rawArgv?: string[]): number {
 
       const findings: Finding[] = [];
       const results: any[] = [];
-      const SOFT_GENERATED_BYTES = 200 * 1024;
-      const sizeInfo = (generatedBytes: number, totalBytes: number) => ({
-        generatedBytes,
-        generatedKB: Number((generatedBytes / 1024).toFixed(1)),
-        totalBytes,
-        totalKB: Number((totalBytes / 1024).toFixed(1)),
-        sizeWarning: generatedBytes > SOFT_GENERATED_BYTES
-          ? `生成区 ${(generatedBytes / 1024).toFixed(0)}KB 超过建议上限 ${SOFT_GENERATED_BYTES / 1024}KB：请收窄 §2 需读章节/过滤范围或拆分任务，确保保留任务必需上下文的同时控制体积`
-          : null,
-      });
+      const SOFT_GENERATED_BYTES = 64 * 1024;
+      const topSourceOf = (bytesBySource?: Record<string, number>): { code: string; bytes: number; kb: number } | null => {
+        if (!bytesBySource) return null;
+        let best: { code: string; bytes: number } | null = null;
+        for (const [code, bytes] of Object.entries(bytesBySource)) {
+          if (!best || bytes > best.bytes) best = { code, bytes };
+        }
+        return best ? { code: best.code, bytes: best.bytes, kb: Number((best.bytes / 1024).toFixed(1)) } : null;
+      };
+      const sizeInfo = (generatedBytes: number, totalBytes: number, bytesBySource?: Record<string, number>) => {
+        const top = topSourceOf(bytesBySource);
+        return {
+          generatedBytes,
+          generatedKB: Number((generatedBytes / 1024).toFixed(1)),
+          totalBytes,
+          totalKB: Number((totalBytes / 1024).toFixed(1)),
+          sizeWarning: generatedBytes > SOFT_GENERATED_BYTES
+            ? `生成区 ${(generatedBytes / 1024).toFixed(0)}KB 超过建议上限 ${SOFT_GENERATED_BYTES / 1024}KB${top ? `（最大来源 ${top.code} ${top.kb}KB）` : ''}：请收窄 §2 需读章节/过滤范围或拆分任务，确保保留任务必需上下文的同时控制体积`
+            : null,
+          ...(top ? { maxSourceCode: top.code, maxSourceKB: top.kb } : {}),
+        };
+      };
       if (action === 'build' || action === 'refresh') {
         if (taskDocs.length === 0) {
           findings.push(finding('GATE-ENV-NO-DOCS', 'docs/tasks', 1, `docpack ${action} 未找到目标任务包（用 --path 或 --task 指定）`));
@@ -418,7 +430,9 @@ export function main(rawArgv?: string[]): number {
               file: t.relPath, ok: true, written: true, changed,
               sliceCount: r.docpack?.slices?.length ?? 0,
               declaredSectionSet: r.docpack?.declaredSectionSet || [],
-              ...sizeInfo(genBytes, Buffer.byteLength(r.raw, 'utf8')),
+              contextCoverage: r.docpack?.coverage ?? null,
+              contextBytesBySource: r.docpack?.context_bytes_by_source || {},
+              ...sizeInfo(genBytes, Buffer.byteLength(r.raw, 'utf8'), r.docpack?.context_bytes_by_source),
             });
           }
         }
@@ -440,7 +454,9 @@ export function main(rawArgv?: string[]): number {
             results.push({
               file: t.relPath, ok: !localFindings.some(f => f.severity === 'error'),
               findingCount: localFindings.length,
-              ...sizeInfo(genBytes, Buffer.byteLength(t.raw, 'utf8')),
+              contextCoverage: dpv.coverage ?? null,
+              contextBytesBySource: dpv.context_bytes_by_source || {},
+              ...sizeInfo(genBytes, Buffer.byteLength(t.raw, 'utf8'), dpv.context_bytes_by_source),
             });
           }
         }
@@ -458,8 +474,17 @@ export function main(rawArgv?: string[]): number {
         findings: finalFindings,
       };
       const sizeSuffix = (r: any) => typeof r.generatedKB === 'number' ? ` [生成区 ${r.generatedKB}KB / 总计 ${r.totalKB}KB]${r.sizeWarning ? ' ⚠ ' + r.sizeWarning : ''}` : '';
+      const topSourcesLine = (r: any) => {
+        const map = r.contextBytesBySource;
+        if (!map || typeof map !== 'object') return '';
+        const top = Object.entries(map as Record<string, number>)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 4)
+          .map(([code, bytes]) => `${code} ${(bytes / 1024).toFixed(1)}KB`);
+        return top.length ? `\n    来源 Top: ${top.join('，')}` : '';
+      };
       const human = `[sdlc-gate] docpack ${action}: ok=${payload.ok} tasks=${taskDocs.length} exitCode=${exitCode}\n` +
-        results.map(r => `  ${r.ok ? 'OK' : 'FAIL'} ${r.file}${r.error ? ' — ' + r.error : r.written ? ` (written, changed=${r.changed})` : ''}${sizeSuffix(r)}`).join('\n') +
+        results.map(r => `  ${r.ok ? 'OK' : 'FAIL'} ${r.file}${r.error ? ' — ' + r.error : r.written ? ` (written, changed=${r.changed})` : ''}${sizeSuffix(r)}${topSourcesLine(r)}`).join('\n') +
         (finalFindings.length ? '\n' + finalFindings.map(f => `  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`).join('\n') : '') + '\n';
       return emit(payload, exitCode, human);
     }

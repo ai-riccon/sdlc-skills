@@ -11,6 +11,7 @@
 | G5 | Gate CLI 集成（report 命令）、TASKLIST 并行写域重叠校验、测试同步 | subagent gate-integration | 8 组命令帮助/测试/文档一致；重叠负例拦截；report JSON 可核对 | Accepted |
 | G6 | 全仓文档/契约/模板/kit 同步与整体回归 | subagent docs-integration + lead | generate --check、sync-kit-contracts、verify-all --full、test-pack.ps1 全绿 | Accepted |
 | G7 | 试点项目全流程真实执行、逐阶段验收、缺陷回滚修复、新会话重跑 | lead + pilot session subagents | 试点 G0–G8 全绿；每阶段 Critic/门禁证据真实；修复迭代记录完整 | Pending |
+| G-C | 任务上下文编译器（根因解决 TASK 体积过大）：任务范围语义投影、去重去噪、紧凑 manifest、覆盖校验 `TASK-CONTEXT-INCOMPLETE`、软预算 64KB、模板/技能/文档同步、试点 TASK 重新生成与质量复验 | subagent context-compiler + codegen + lead | 试点 TASK 生成区较当前 128–135KB 显著下降（目标单任务总文件 ≤~60KB），任务 AC/FR/规则/API/DB/UIUX/TD 关键上下文完整；新增覆盖规则与兼容测试通过；全量回归通过；试点 Critic 复核上下文充分且后续 G5 实现交付成功 | Pending |
 | G8 | 最终交付：本地安装一致、试点证据汇总、诚实交付说明 | lead | install -Check、试点证据、无未修复缺陷、工作区提交/状态清晰 | Pending |
 
 ## 验收记录

@@ -2,6 +2,13 @@
   "schema_version": "task-plan/v1",
   "task": "TASK-AUTH-02-01",
   "mode": "feature",
+  "context": {
+    "task_pack": "docs/tasks/auth/auth-task-02-01-freeze.md",
+    "covers_ac": [
+      "AC-AUTH-01-01"
+    ],
+    "note": "TASK 默认 slice_focus: focused，§3 为 docpack 按 covers_ac 生成的紧凑语义投影；编码前运行 docpack verify 并清零 TASK-CONTEXT-INCOMPLETE（生成区软预算 64KB）。本 context 为说明字段，G5 task-plan/v1 校验与证据哈希/计划约定不受影响，计划字段仍以 schema_version/task/mode/files/steps/risks/verification 为准。"
+  },
   "files": [
     "src/main/java/auth/CardFreezeHandler.java",
     "src/test/java/auth/CardFreezeHandlerTest.java"

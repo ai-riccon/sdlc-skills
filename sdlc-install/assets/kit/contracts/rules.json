@@ -184,6 +184,13 @@
       "title": "TASK 引用的上游文档/定位/章节缺失或无法解析"
     },
     {
+      "id": "TASK-CONTEXT-INCOMPLETE",
+      "severity": "error",
+      "tier": "P0",
+      "exitCode": 1,
+      "title": "focused 任务生成区语义投影缺少任务范围必需上下文（AC/FR/规则/端点/表/UI 状态/页面）或 covers_ac 声明非法/上游不存在"
+    },
+    {
       "id": "TASK-WRITE-SCOPE",
       "severity": "error",
       "tier": "P0",

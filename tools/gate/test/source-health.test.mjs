@@ -270,7 +270,14 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     assert.equal(rule.severity, 'error', `${rid} 必须为 error`);
     assert.equal(rule.exitCode, 1, `${rid} exitCode 必须为 1`);
   }
-  assert.equal(rules.length, 45, 'rules.json 应登记 45 条规则');
+  assert.equal(rules.length, 46, 'rules.json 应登记 46 条规则');
+  {
+    const ctxRule = rules.find((r) => r.id === 'TASK-CONTEXT-INCOMPLETE');
+    assert.ok(ctxRule, 'rules.json 必须登记 TASK-CONTEXT-INCOMPLETE');
+    assert.equal(ctxRule.severity, 'error', 'TASK-CONTEXT-INCOMPLETE 必须为 error');
+    assert.equal(ctxRule.tier, 'P0', 'TASK-CONTEXT-INCOMPLETE 必须为 P0');
+    assert.equal(ctxRule.exitCode, 1, 'TASK-CONTEXT-INCOMPLETE exitCode 必须为 1');
+  }
   for (const rid of ['CR-IMPACT-SYNC', 'TRACE-DIRECTION', 'BASELINE-IMMUTABLE']) {
     const rule = rules.find((r) => r.id === rid);
     assert.ok(rule, `rules.json 必须登记 ${rid}`);

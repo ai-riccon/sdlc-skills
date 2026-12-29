@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {
   DEFAULT_TASK, cleanupTemp, cloneProject, createCleanProject, listFilesRecursive, makeTempDir,
-  runGate, sha256File, writeText,
+  mutateDoc, runGate, sha256File, writeText,
 } from './helpers/sandbox.mjs';
 
 let base;
@@ -69,6 +69,7 @@ test('report 干净项目：聚合审查/TASK 体积/DELIVERY 证据与计划/�
 
   assert.equal(j.tasks.available, true);
   assert.equal(j.tasks.count, 1);
+  assert.equal(j.tasks.over64KB, 0);
   assert.equal(j.tasks.over200KB, 0);
   const task = j.tasks.perTask[0];
   assert.equal(task.code, DEFAULT_TASK);
@@ -78,6 +79,10 @@ test('report 干净项目：聚合审查/TASK 体积/DELIVERY 证据与计划/�
   assert.equal(task.sizeWarning, null);
   assert.equal(j.tasks.maxGeneratedBytes, task.generatedBytes);
   assert.equal(j.tasks.averageGeneratedBytes, task.generatedBytes);
+  assert.equal(task.coverageComplete, true, res.out);
+  assert.ok(task.contextBytesBySource && task.contextBytesBySource['MOD-AUTH'] > 0, res.out);
+  assert.equal(task.maxSourceCode, 'MOD-AUTH', res.out);
+  assert.ok(task.maxSourceKB > 0, res.out);
 
   assert.equal(j.deliveries.count, 1);
   assert.equal(j.deliveries.reviewedPassed, 1);
@@ -211,6 +216,36 @@ test('report 聚合：阻断/多次尝试/finding 维度与严重度/非法 JSON
     assert.match(String(invalidEval.json.evals.reason || ''), /eval-report\/v1/);
   } finally {
     cleanupTemp(root);
+  }
+});
+
+test('report 软预算 64KB：生成区超限提示 64KB 与最大来源贡献', () => {
+  const p = cloneProject(base, 'sdlc-report-soft64-');
+  try {
+    const bulkRows = [];
+    for (let i = 1; i <= 99; i++) {
+      const id = `BR-BULK-01-${String(i).padStart(2, '0')}`;
+      bulkRows.push(`| ${id} | 条件-${i}：${'需要完整校验字段与状态值；'.repeat(8)} | 结果-${i}：${'返回结果码 0 或 100001 并保持数据一致；'.repeat(6)} | 公式-${i}：无计算，不涉及时间 | 正例-${i} | 反例-${i} |`);
+    }
+    mutateDoc(p.root, p.docs.MOD, (s) => s.replace(
+      '| BR-AUTH-01-01 | 持卡人完成实名核验且卡片当前状态为正常 | 卡片消费权限立即中止并生成挂失记录 | 规则值按整数记录；时区 UTC+8 | 实名持卡人挂失本人卡片后消费请求被拒绝 | 非本人未通过核验时提交挂失被拦截且原状态不变 |',
+      [
+        '| BR-AUTH-01-01 | 持卡人完成实名核验且卡片当前状态为正常 | 卡片消费权限立即中止并生成挂失记录 | 规则值按整数记录；时区 UTC+8 | 实名持卡人挂失本人卡片后消费请求被拒绝 | 非本人未通过核验时提交挂失被拦截且原状态不变 |',
+        ...bulkRows,
+      ].join('\n'),
+    ));
+    const res = runGate(p.root, ['report', '--json']);
+    assert.equal(res.code, 0, res.out);
+    const item = res.json.tasks.perTask[0];
+    assert.ok(item.generatedBytes > 64 * 1024, res.out);
+    assert.match(String(item.sizeWarning || ''), /64KB/, res.out);
+    assert.match(String(item.sizeWarning || ''), /最大来源 MOD-AUTH/, res.out);
+    assert.equal(item.maxSourceCode, 'MOD-AUTH', res.out);
+    assert.equal(res.json.tasks.over64KB, 1, res.out);
+    assert.equal(res.json.tasks.over200KB, 1, res.out);
+    assert.equal(res.json.summary.tasks.over64KB, 1, res.out);
+  } finally {
+    cleanupTemp(p.root);
   }
 });
 
