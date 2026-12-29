@@ -579,13 +579,13 @@ export function renderSkillMarkdown(skillName, contracts) {
     for (const c of m.commands) L.push(fill(c).replaceAll('{gate}', 'node $GATE'));
     L.push('```');
     L.push('');
-    L.push(`- 命令块为 PowerShell 7 语法；bash 下把首行 \`$GATE\` 改为 \`GATE\` 即可（其余各行通用）。`);
+    L.push(`- 命令块为 PowerShell 7；bash 下把首行 \`$GATE\` 改为 \`GATE\`。`);
   } else {
     L.push('- 本 skill 不执行门禁命令（访谈本身不走文档门禁）；结论写入受管文档后由对应领域技能执行门禁与独立 Critic 留证。');
   }
   if (m.gateNote) L.push(`- 门禁说明：${m.gateNote}`);
   if (m.owned.length) {
-    L.push('- Critic：`review pack --file <交付物> --json` 取材料（策略强制时加 `--author-session <作者会话>`），交只读新上下文 Critic 子会话按 `contracts/review/review.json` 出 `critic-report/v1`（报告含 `critic_session`/`standards_checked`，DELIVERY 另加 `verification_runs`），`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。');
+    L.push('- Critic：`review pack --file <交付物> --json`（批量 `--files` 出 `critic-report-bundle/v1`）取材料；`--author-session <作者会话>` pack 仅标注、submit 强制；交只读新子会话按 `contracts/review/review.json` 出 `critic-report/v1` 或 bundle（含 `critic_session`/`standards_checked`，DELIVERY 加 `verification_runs`），prompt 用完整仓库相对路径、报告写 `.sdlc/review-packs/`；`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。');
     L.push('- 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。');
   } else {
     L.push('- 本 skill 无受管交付物：不执行 `review pack`/`review submit`；其产出的受管文档由对应领域技能执行 lint 与独立 Critic 留证。');
@@ -594,11 +594,11 @@ export function renderSkillMarkdown(skillName, contracts) {
   if (m.trace === true || m.commands.some((c) => c.includes('trace'))) {
     L.push(skillName === 'sdlc-governance' ? TRACE_NOTE_GOV : TRACE_NOTE);
   }
-  L.push('- 质量优先：门禁或 Critic 报错须修复；不得改门禁、契约、模板生成物、删失败测试或伪造证据。');
+  L.push('- 质量优先：门禁或 Critic 报错须修复；不得改门禁/契约/模板、删失败测试或伪造证据。');
   L.push('');
 
   // 4
   L.push('## 4. 交付与自检', '');
-  L.push('- 交付：改动摘要、命令与退出码、证据与等级（实测/静态核验/未验证）、遗留与下一步；阻断全部修复复检通过后再结束，超限或无法完成如实报告；未执行不得写为通过；模板与契约生成物不得手改。');
+  L.push('- 交付：改动摘要、命令与退出码、证据与等级（实测/静态核验/未验证）、遗留与下一步；阻断修复复检通过后结束，超限或无法完成如实报告；未执行不得写为通过；生成物不得手改。');
   return L.join('\n').replace(/\r?\n/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }

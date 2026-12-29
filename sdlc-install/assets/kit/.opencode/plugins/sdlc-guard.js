@@ -6,7 +6,7 @@
 // respect to project files: it never writes logs or other side-effect files.
 //
 // Policy: built-in defaults + optional `.sdlc/guard-policy.json`
-// (`{ schema_version, enabled, extraDenyPaths, extraDenyShell }`).
+// (`{ schema_version, enabled, extraDenyPaths, extraDenyShell, allowedExternalWriteRoots }`).
 // Active implementation scope: `.sdlc/active-task.json` `{ task, plan? }`.
 
 import fs from 'node:fs';
@@ -23,7 +23,7 @@ export const DEFAULT_PROTECTED_WRITE = [
   'docs/.archive',
 ];
 
-const ALLOWED_SDLC_DIRS = ['.sdlc/plans', '.sdlc/evidence', '.sdlc/grilling', '.sdlc/reviews'];
+const ALLOWED_SDLC_DIRS = ['.sdlc/plans', '.sdlc/evidence', '.sdlc/grilling', '.sdlc/reviews', '.sdlc/review-packs'];
 
 const SENSITIVE_DIR_SEGMENTS = new Set(['secrets', '.aws', '.ssh', '.gnupg', '.azure']);
 const SENSITIVE_BASENAMES = new Set([
@@ -34,6 +34,7 @@ const SENSITIVE_EXTENSIONS = ['.pem', '.key', '.p12', '.pfx', '.p8', '.jks', '.k
 
 const FIX_SENSITIVE = '使用 `.env.example` 等脱敏模板，密钥交由项目密钥管理/环境变量注入；不要把凭据读入会话或写入仓库。';
 const FIX_PROTECTED = '不要直接修改 kit 受保护文件；模板/契约/脚本由 sdlc-skills 受控维护并通过 kit 升级同步，审查记录与证据由门禁/审查命令生成。';
+const FIX_EXTERNAL = '仅在项目根目录内写入；审查包与临时报告使用 `.sdlc/review-packs/`。确需写入外部目录时，由项目负责人在 `.sdlc/guard-policy.json` 的 `allowedExternalWriteRoots` 显式配置允许的绝对目录（默认空）。';
 const FIX_DOCPACK = '只编辑 TASK 生成区之外的章节；需要刷新上游切片时修改 §2 引用后运行 `node docs/00-governance/scripts/sdlc-gate.cjs docpack refresh --task <TASK编号>`（首次生成用 `docpack build`）。';
 const FIX_SHELL = '改用安全的等价操作（如不带 --force 的 git push、备份后手动操作、通过专用工具/门禁命令处理）；确需高风险操作时由人工在受控终端执行，不要通过 Agent shell 执行。';
 
@@ -239,7 +240,7 @@ function normalizePatternList(rootAbs, list) {
 }
 
 function loadPolicy(rootAbs) {
-  const defaults = { enabled: true, extraDenyPaths: [], extraDenyShell: [] };
+  const defaults = { enabled: true, extraDenyPaths: [], extraDenyShell: [], allowedExternalWriteRoots: [] };
   let parsed = null;
   try {
     const raw = fs.readFileSync(path.join(rootAbs, '.sdlc', 'guard-policy.json'), 'utf8');
@@ -267,7 +268,32 @@ function loadPolicy(rootAbs) {
       }
     }
   }
-  return { enabled: !disabled, extraDenyPaths, extraDenyShell };
+  const allowedExternalWriteRoots = [];
+  if (Array.isArray(merged.allowedExternalWriteRoots)) {
+    for (const item of merged.allowedExternalWriteRoots) {
+      if (typeof item !== 'string') continue;
+      const raw = item.trim();
+      if (!raw || !path.isAbsolute(raw)) continue;
+      allowedExternalWriteRoots.push(path.resolve(raw));
+    }
+  }
+  return { enabled: !disabled, extraDenyPaths, extraDenyShell, allowedExternalWriteRoots };
+}
+
+function normAbsForCompare(absPath) {
+  const resolved = path.resolve(absPath);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
+function isInsideDirectory(absPath, dirAbs) {
+  const rel = path.relative(normAbsForCompare(dirAbs), normAbsForCompare(absPath));
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+function isAllowedExternalWritePath(absPath, policy) {
+  const roots = policy && Array.isArray(policy.allowedExternalWriteRoots) ? policy.allowedExternalWriteRoots : [];
+  if (roots.length === 0) return false;
+  return roots.some((root) => isInsideDirectory(absPath, root));
 }
 
 function parseFrontmatter(text) {
@@ -786,12 +812,13 @@ function checkWriteTarget(opts) {
     return deny('GUARD-SENSITIVE-PATH', `${tool} 命中敏感文件/目录：${displayPath(target)}`, FIX_SENSITIVE);
   }
 
-  // 2) Writes outside the project root are refused.
+  // 2) Writes outside the project root are refused unless explicitly allowlisted by policy.
   if (!target.inside) {
+    if (isAllowedExternalWritePath(target.abs, policy)) return { allowed: true, tool };
     return deny(
       'GUARD-EXTERNAL-WRITE',
       `${tool} 目标位于项目根目录之外：${toPosix(target.abs)}`,
-      `仅在项目根目录（${rootAbs}）内修改文件；外部文件请由人工处理。`,
+      FIX_EXTERNAL,
     );
   }
 
@@ -1196,7 +1223,15 @@ function classifyShellWriteToken(rootAbs, cwd, token, policy, options = {}) {
   if (rawToken === '-' || rawToken === '/dev/null' || rawToken.toLowerCase() === 'nul') return null;
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(rawToken)) return null;
   const target = resolveShellPath(rootAbs, cwd, rawToken);
-  if (!target || !target.inside) return null;
+  if (!target) return null;
+  if (!target.inside) {
+    if (isAllowedExternalWritePath(target.abs, policy)) return null;
+    return deny(
+      'GUARD-SHELL-EXTERNAL-WRITE',
+      `shell 写入目标位于项目根目录之外：${toPosix(target.abs)}`,
+      FIX_EXTERNAL,
+    );
+  }
   const relLower = target.rel.toLowerCase();
   const protectedHit = isProtectedWriteTarget(relLower, policy.extraDenyPaths);
   if (protectedHit) {
@@ -1460,6 +1495,45 @@ function checkShellWriteApiCalls(raw, cwd, rootAbs, policy) {
   return null;
 }
 
+function collectPowerShellWriteTargets(args) {
+  const pathOptions = new Set(['-path', '-filepath', '-literalpath', '-pspath']);
+  const valueOptions = new Set(['-value', '-inputobject', '-encoding', '-stream', '-width', '-itemtype', '-type', '-name']);
+  const targets = [];
+  let sawPathOption = false;
+  let sawPositional = false;
+  for (let i = 0; i < args.length; i++) {
+    const raw = String(args[i] ?? '');
+    const lower = raw.toLowerCase();
+    if (lower.startsWith('-')) {
+      const colon = lower.indexOf(':');
+      const opt = colon > 0 ? lower.slice(0, colon) : lower;
+      if (colon > 0 && pathOptions.has(opt)) {
+        const val = raw.slice(colon + 1).trim();
+        if (val) { targets.push(val); sawPathOption = true; }
+        continue;
+      }
+      if (pathOptions.has(opt)) {
+        if (args[i + 1] !== undefined && !String(args[i + 1]).startsWith('-')) {
+          targets.push(args[i + 1]);
+          sawPathOption = true;
+          i++;
+        }
+        continue;
+      }
+      if (valueOptions.has(opt)) {
+        if (args[i + 1] !== undefined) i++;
+        continue;
+      }
+      continue;
+    }
+    if (!sawPathOption && !sawPositional) {
+      targets.push(raw);
+      sawPositional = true;
+    }
+  }
+  return targets;
+}
+
 function checkShellProtectedWrites(raw, cwd, rootAbs, policy, segments) {
   // 1) Redirection targets (> file, >> file, 2> file, Out-File handled below).
   const redirRe = /(?:^|[^<>])(?:&>>?|\d?>>?)\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|<>]+))/g;
@@ -1520,7 +1594,11 @@ function checkShellProtectedWrites(raw, cwd, rootAbs, policy, segments) {
 
     if (destructive.has(info.cmd)) {
       const directoryCreate = isDirectoryCreateCommand(info.cmd, args);
-      for (const token of args) {
+      const psWriteCmdlets = new Set(['set-content', 'add-content', 'out-file', 'new-item']);
+      const targetTokens = psWriteCmdlets.has(info.cmd)
+        ? collectPowerShellWriteTargets(args)
+        : args;
+      for (const token of targetTokens) {
         if (token.startsWith('-')) continue;
         if ((info.cmd === 'xcopy' || info.cmd === 'robocopy') && token.startsWith('/')) continue;
         const result = classifyShellWriteToken(rootAbs, cwd, token, policy, { directoryCreate });

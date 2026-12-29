@@ -24,7 +24,7 @@ test('干净项目：22 类文档（原 21 类 + TASKLIST）全部通过 lint（
   assert.equal(res.json.checkedCount, 22);
 });
 
-test('DOC-FILLER-ZERO：拦截模板填写指引与未替换 fill 指令', () => {
+test('DOC-FILLER-ZERO：拦截模板填写指引、change-map 指引句与未替换 fill 指令', () => {
   const p1 = cloneProject(base);
   writeText(p1.root, p1.docs.MOD, renderDoc('MOD', { fillGuidance: false }));
   const r1 = runGate(p1.root, ['lint', '--path', p1.docs.MOD]);
@@ -40,6 +40,16 @@ test('DOC-FILLER-ZERO：拦截模板填写指引与未替换 fill 指令', () =>
   const f2 = findingsOf(r2, 'DOC-FILLER-ZERO');
   assert.ok(f2.length >= 1, `应命中 fill 指令：${r2.out}`);
   assert.match(f2[0].message, /fill:/);
+
+  const p3 = cloneProject(base);
+  mutateDoc(p3.root, p3.docs.PRD, (s) => s.replace(
+    '<!-- table:change-map -->',
+    '仅替代/修订版本（frontmatter 含 `替代文档`）必填；初始版本保留空表。变更类型取 沿用/新增/修改/废止，每行填写 编号/对象、原归属版本、原编号/对象、说明。\n\n<!-- table:change-map -->',
+  ));
+  const r3 = runGate(p3.root, ['lint', '--path', p3.docs.PRD]);
+  assert.equal(r3.code, 1, r3.out);
+  const f3 = findingsOf(r3, 'DOC-FILLER-ZERO');
+  assert.ok(f3.length >= 1, `应命中 change-map 模板指引句：${r3.out}`);
 });
 
 test('LINT-PLACEHOLDER-ZERO：尖括号与下划线占位符零容忍', () => {

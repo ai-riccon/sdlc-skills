@@ -129,6 +129,8 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     if (!NON_REVIEWABLE_SKILLS.has(skill)) {
       assert.ok(raw.includes('预算（每周期）') && raw.includes('review pack --recheck'), `${skill} 缺少 Critic 审查周期预算与复检命令口径`);
       assert.ok(raw.includes('≤1 次复检') && raw.includes('总≤3'), `${skill} 缺少 Critic 复检次数上限口径`);
+      assert.ok(raw.includes('critic-report-bundle/v1') && raw.includes('--files'), `${skill} 缺少批量 Critic 审查口径`);
+      assert.ok(raw.includes('--author-session') && raw.includes('.sdlc/review-packs/'), `${skill} 缺少作者会话与审查临时目录口径`);
     } else {
       assert.ok(raw.includes('本 skill 无受管交付物'), `${skill} 应声明无受管交付物且不执行 review pack/submit`);
       assert.ok(!raw.includes('review pack --file <交付物>'), `${skill} 无受管交付物不得注入 review pack --file 命令`);

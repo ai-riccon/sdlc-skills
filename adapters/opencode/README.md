@@ -22,7 +22,7 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
 
 - **V2 主路径（默认导出 `id` + `setup(ctx)`）**：OpenCode 从 `.opencode/plugins/` 自动发现直接 `.js/.ts` 文件并调用 `setup(ctx)`。插件不 `import @opencode/plugin`，直接默认导出对象以兼容本地运行环境：
   - `ctx.tool.hook("execute.before", (event) => { ... })`：检查 `read`/`write`/`edit`/`patch`/`glob`/`grep` 工具调用（兼容 `filePath`/`path`、`oldString`/`old_string`、`newString`/`new_string`、`patchText`/`patch` 等参数键）；违规时 `throw new Error(reason)` 阻断，原因包含 `[规则编号]` 与“修复方法”。
-  - `ctx.shell.hook("create.before", (event) => { ... })`：检查 `event.command`/`event.cwd` 危险命令、敏感读取与受保护路径写入；违规同样 `throw Error`。
+  - `ctx.shell.hook("create.before", (event) => { ... })`：检查 `event.command`/`event.cwd` 危险命令、敏感读取、受保护路径写入与项目外写入；违规同样 `throw Error`。
   - `ctx.permission.hook("evaluate", (event) => { ... })`（宿主/版本提供时注册）：对 `read`/`edit`/`shell` 资源复核，命中时设置 `event.effect = "deny"` 与 `event.message`，作为配置权限规则之外的第二道防线。
   - 插件不写日志/证据/临时文件，除只读检查项目状态（`.sdlc/active-task.json`、计划、TASK、策略）外无副作用。
 - **V1 兜底（`async server(input)`）**：同一默认导出保留 `server()`，返回 `{ "tool.execute.before": async (hookInput, output) => ... }`，兼容旧版 OpenCode（V1 调用 `server()` 并忽略 `setup()`）。V1 的 `output.args` 与 `hookInput` 参数形态均已兼容（含 `bash`/`shell` 工具的 `command`）。注意 V1 权限字段/动作名与 V2 不同（V1 使用 `permission`/`bash` 等），`.opencode/opencode.json` 的 `permissions` 规则仅 V2 生效；V1 主要由插件 hooks 防护。
@@ -41,8 +41,9 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
 | bugfix 测试保护 | 活动计划 `mode === "bugfix"`，目标匹配 `**/test/**`、`**/tests/**`、`**/__tests__/**`、`*.test.*`、`*.spec.*` | 已存在测试文件一律拒绝；仅允许计划 `new_test_files` 中列出且当前不存在的新测试文件创建（`write` 或 `patch` Add File） |
 | Shell 危险命令 | `git push --force*` / `git push -f`、`git reset --hard`、`git clean -f*`、`rm -rf /` / `rm -rf /*`、`DROP DATABASE` / `DROP TABLE`、`truncate -s 0`、嵌套 `bash -c` / `pwsh -Command` 等 | 拒绝；常规 `git status/diff/add/commit`、`node docs/00-governance/scripts/sdlc-gate.cjs ...`、`npm test`、`pwsh -File ...` 允许 |
 | Shell 敏感/受保护写入 | `cat`/`type`/`Get-Content` 等访问 `.env`、`secrets`、证书密钥；重定向/拷贝/`Set-Content`/`Out-File`/Node 写 API 等改写受保护路径或既有 TASK 文档。Node 写 API 仅检查目标参数（`writeFileSync(target, ...)`、`createWriteStream(target)`、`unlinkSync(target)`/`rmSync(target)`；`copyFileSync(src, dst)`/`renameSync(src, dst)` 检查第 2 参数），读取/执行路径（如 `execFileSync(..., [sdlc-gate.cjs, ...])`）不作为写入目标 | 拒绝（简单命令启发式，非完整 shell 沙箱） |
+| Shell 项目外写入 | shell 重定向、`Set-Content`/`Out-File`/`New-Item`/`cp`/`mv` 或 Node 写 API 目标在项目根目录之外（且不在 `allowedExternalWriteRoots` 白名单内） | 拒绝（`GUARD-SHELL-EXTERNAL-WRITE`）；审查包/报告等临时文件写入项目内 `.sdlc/review-packs/`（允许）；确需外部目录时由项目在 `.sdlc/guard-policy.json` 显式配置白名单 |
 | Shell 目录创建例外 | `mkdir`/`md`/`New-Item -ItemType Directory`（以及 `node -e fs.mkdirSync`/`fs.mkdir`）目标为 `.sdlc/evidence` 或其子目录 | 放行（Node 内置 JUnit reporter 等需先建证据目录）；`.sdlc/evidence` 下文件写入仍拒绝（`Set-Content`/`Out-File`/重定向/`writeFileSync` 等），`rm` 删除、`New-Item -ItemType File` 以及其他受保护路径（contracts/templates/scripts/reviews 等）的目录创建/写入仍拒绝；证据文件由测试命令/门禁生成 |
-| 任意写入路径兜底 | `write`/`edit`/`patch` 目标在项目根目录之外 | 拒绝外部写入（`read` 仅在敏感时拒绝） |
+| 任意写入路径兜底 | `write`/`edit`/`patch` 目标在项目根目录之外 | 拒绝外部写入（`GUARD-EXTERNAL-WRITE`）；`allowedExternalWriteRoots` 显式白名单目录除外；`read` 仅在敏感时拒绝 |
 | 权限 hook 复核 | `ctx.permission.hook("evaluate")` 可用时，对 `read`/`edit`/`shell` 资源复用上述判定（`edit` 无内容，仅检查路径/写域/bugfix 规则） | 命中时置 `effect="deny"` + `message`，不覆盖配置中已有的 `deny` |
 
 ## 4. 策略配置 `.sdlc/guard-policy.json`
@@ -54,12 +55,14 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
   "schema_version": 1,
   "enabled": true,
   "extraDenyPaths": [],
-  "extraDenyShell": []
+  "extraDenyShell": [],
+  "allowedExternalWriteRoots": []
 }
 ```
 
 - `extraDenyPaths`：字符串数组，项目相对 glob/路径；扩展受保护写入路径（`read` 仍允许，除非同时命中敏感规则）；按 glob 语义（`*` 不跨目录，`**` 跨目录）。例如 `["generated/**", "**/*.secret.md"]`。
 - `extraDenyShell`：字符串或 `{ "pattern": "...", "reason": "..." }` 数组，按不区分大小写的正则匹配 shell 命令文本；例如 `["curl .*evil\\.example"]`。非法正则会被忽略，不影响默认红线。
+- `allowedExternalWriteRoots`：绝对目录路径数组（默认空，即禁止一切项目外写入）；命中目录前缀的外部写入对工具与 shell 同时放行（相对路径/非法项忽略）。项目内临时产物优先使用 `.sdlc/review-packs/`，不要为普通审查开放外部目录。
 - `enabled: false` 或 `disabled: true`：**仅用于紧急排障**，会关闭插件所有 hooks（包括核心红线）；默认必须保持开启。即使显式关闭，`.opencode/opencode.json` 的 read/edit 路径权限仍有效，但 shell 护栏会随插件关闭，需人工避免高风险命令。
 - 策略文件缺失或 JSON 非法时回退为默认策略且保持开启（fail-safe）；插件不使用策略做任何写盘操作。
 
@@ -90,7 +93,7 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
 node --test tools/gate/test/opencode-guard.test.mjs
 ```
 
-测试覆盖：模拟 V2 `tool.hook("execute.before")` / `shell.hook("create.before")` / `permission.hook("evaluate")` 正负例、V1 `server()` 兜底、受保护路径/敏感文件/TASK 生成区/active-task 越界/bugfix 新老测试/危险与常规 shell（含写 API 目标参数解析：允许 `execFileSync` 读取门禁脚本 + 写 `.sdlc/review-packs`，拒绝直接写受保护路径；允许创建 `.sdlc/evidence` 目录，拒绝写入/删除该目录文件与其他受保护路径目录创建）/策略扩展开关、`.opencode/opencode.json` 可 `JSON.parse` 及规则匹配、插件零外部 import、`install-kit.ps1 -Action init` 带入 seed 且保留已有 `opencode.json`、`upgrade` 恢复被篡改插件且保留权限/策略本地内容。
+测试覆盖：模拟 V2 `tool.hook("execute.before")` / `shell.hook("create.before")` / `permission.hook("evaluate")` 正负例、V1 `server()` 兜底、受保护路径/敏感文件/TASK 生成区/active-task 越界/bugfix 新老测试/危险与常规 shell（含写 API 目标参数解析：允许 `execFileSync` 读取门禁脚本 + 写 `.sdlc/review-packs`，拒绝直接写受保护路径与项目外写入；允许创建 `.sdlc/evidence` 目录，拒绝写入/删除该目录文件与其他受保护路径目录创建）/策略扩展开关（`extraDenyPaths`/`extraDenyShell`/`allowedExternalWriteRoots`）、`.opencode/opencode.json` 可 `JSON.parse` 及规则匹配、插件零外部 import、`install-kit.ps1 -Action init` 带入 seed 且保留已有 `opencode.json`、`upgrade` 恢复被篡改插件且保留权限/策略本地内容。
 
 在业务项目（已 `install-kit.ps1 -Action init`）：
 

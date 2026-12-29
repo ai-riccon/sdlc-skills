@@ -429,6 +429,7 @@ test('active-task 写域：计划/TASK scope/受控目录允许，越界与外�
     'docs/tasks/notes.md', // doc_scope
     '.sdlc/plans/TASK-AUTH-02-01.json',
     '.sdlc/grilling/session-01.md',
+    '.sdlc/review-packs/report.json',
   ];
   for (const rel of allowed) {
     const result = guard.checkToolCall('write', { filePath: rel, content: 'allowed' });
@@ -612,7 +613,6 @@ test('shell 护栏：危险命令/敏感读取/受保护路径写入拒绝，常
     'git reset --soft HEAD~1',
     'cat .env.example',
     'type .env.example',
-    'cp contracts/rules.json /tmp/rules-backup.json',
     'node -e "console.log(process.env.NODE_ENV)"',
     'pwsh -Command "Write-Output ok"',
     'bash -c "cat .env.example"',
@@ -630,6 +630,65 @@ test('shell 护栏：危险命令/敏感读取/受保护路径写入拒绝，常
     () => callShell(hooks, 'echo x > rules.json', path.join(root, 'contracts')),
     /GUARD-SHELL-PROTECTED/,
   );
+});
+
+test('shell 外部写默认拒绝：重定向/写 API/PowerShell 写命令均拦截，项目内 review-packs 允许', async () => {
+  const root = makeProject({ withTask: false, withPlan: false });
+  const hooks = await setupV2(root);
+  const guard = createGuard(root);
+  const outsideFile = path.join(os.tmpdir(), `sdlc-guard-outside-${Date.now()}.txt`);
+  const outsideDir = path.join(os.tmpdir(), `sdlc-guard-outside-dir-${Date.now()}`);
+  const outsidePosix = outsideFile.replace(/\\/g, '/');
+  const outsideDirPosix = outsideDir.replace(/\\/g, '/');
+  const denied = [
+    `echo x > ${outsidePosix}`,
+    `echo x > ../outside-${Date.now()}.txt`,
+    `node -e "require('fs').writeFileSync(${JSON.stringify(outsidePosix)},'x')"`,
+    `Set-Content -Path ${outsidePosix} -Value 'x'`,
+    `Out-File -FilePath ${outsidePosix} -Value 'x'`,
+    `cp contracts/rules.json ${outsidePosix}`,
+    `mkdir -p ${outsideDirPosix}`,
+    `New-Item -ItemType Directory -Force ${outsideDirPosix}`,
+  ];
+  for (const command of denied) {
+    const result = guard.checkShell(command, root);
+    assert.equal(result.allowed, false, `应拒绝外部写入：${command}`);
+    assert.equal(result.rule, 'GUARD-SHELL-EXTERNAL-WRITE', command);
+    assert.match(result.reason, /修复方法：/, command);
+  }
+  await expectDeny(
+    () => callShell(hooks, `node -e "require('fs').writeFileSync(${JSON.stringify(outsidePosix)},'x')"`, root),
+    /GUARD-SHELL-EXTERNAL-WRITE/,
+  );
+  assert.equal(guard.checkShell(`Set-Content docs/requirements/note.md 'C:\\temp\\value'`, root).allowed, true, '正文内容含外部路径不应误判为写入目标');
+  assert.equal(guard.checkShell(`Out-File -FilePath .sdlc/review-packs/out.md -Value 'C:\\temp\\value'`, root).allowed, true);
+  assert.equal(guard.checkShell(`node -e "require('fs').writeFileSync('.sdlc/review-packs/g1-pack.json','{}')"`, root).allowed, true);
+});
+
+test('allowedExternalWriteRoots 显式白名单：仅允许配置目录内的工具与 shell 写入，目录外仍拒绝', () => {
+  const root = makeProject({ withTask: false, withPlan: false });
+  const allowedDir = makeTempDir('sdlc-guard-allowed-');
+  const otherDir = makeTempDir('sdlc-guard-other-');
+  writeText(root, '.sdlc/guard-policy.json', JSON.stringify({
+    schema_version: 1,
+    enabled: true,
+    extraDenyPaths: [],
+    extraDenyShell: [],
+    allowedExternalWriteRoots: [allowedDir],
+  }) + '\n');
+  const guard = createGuard(root);
+  const allowedFile = path.join(allowedDir, 'report.json');
+  const allowedFilePosix = allowedFile.replace(/\\/g, '/');
+  const otherFile = path.join(otherDir, 'report.json');
+  const otherFilePosix = otherFile.replace(/\\/g, '/');
+  assert.equal(guard.checkToolCall('write', { filePath: allowedFile, content: '{}' }).allowed, true);
+  assert.equal(guard.checkShell(`node -e "require('fs').writeFileSync(${JSON.stringify(allowedFilePosix)},'{}')"`, root).allowed, true);
+  assert.equal(guard.checkShell(`echo x > ${allowedFilePosix}`, root).allowed, true);
+  assert.equal(guard.checkToolCall('write', { filePath: otherFile, content: '{}' }).rule, 'GUARD-EXTERNAL-WRITE');
+  assert.equal(guard.checkShell(`node -e "require('fs').writeFileSync(${JSON.stringify(otherFilePosix)},'{}')"`, root).rule, 'GUARD-SHELL-EXTERNAL-WRITE');
+  const loaded = guard.loadPolicy();
+  assert.equal(loaded.allowedExternalWriteRoots.length, 1);
+  assert.equal(path.resolve(loaded.allowedExternalWriteRoots[0]), path.resolve(allowedDir));
 });
 
 test('shell protected-write API 目标解析：不误伤 execFileSync 读取门禁脚本 + 写 review-packs，直接写受保护路径仍拒绝', async () => {
@@ -844,6 +903,7 @@ test('guard-policy.json：extraDenyPaths/extraDenyShell 扩展生效，非法配
     enabled: true,
     extraDenyPaths: ['generated/**', '**/*.secret.md'],
     extraDenyShell: ['curl .*evil\\.example'],
+    allowedExternalWriteRoots: ['relative/ignored', 123],
   }) + '\n');
   const guard = createGuard(root);
 
@@ -861,12 +921,14 @@ test('guard-policy.json：extraDenyPaths/extraDenyShell 扩展生效，非法配
   assert.equal(guard.checkShell('curl https://good.example/data', root).allowed, true);
   assert.equal(guard.checkShell('git push --force', root).rule, 'GUARD-SHELL-DANGER', '扩展策略不得削弱默认红线');
   assert.equal(guard.checkShell('echo x > generated/out.txt', root).rule, 'GUARD-SHELL-PROTECTED');
+  assert.deepEqual(guard.loadPolicy().allowedExternalWriteRoots, [], '非法/相对 allowedExternalWriteRoots 项应忽略');
 
   // 非法 JSON：回落默认开启，核心保护仍在
   writeText(root, '.sdlc/guard-policy.json', '{ invalid json');
   const fallback = createGuard(root);
   assert.equal(fallback.loadPolicy().enabled, true);
   assert.equal(fallback.loadPolicy().extraDenyPaths.length, 0);
+  assert.deepEqual(fallback.loadPolicy().allowedExternalWriteRoots, []);
   assert.equal(fallback.checkToolCall('write', { filePath: 'contracts/rules.json', content: 'x' }).rule, 'GUARD-PROTECTED-PATH');
 
   // enabled:false / disabled:true：显式紧急关闭（权限 seed 仍为独立第二层）
@@ -989,6 +1051,7 @@ test('OpenCode 权限 seed：JSON 可解析、含插件加载与关键 deny/allo
   assert.equal(policy.enabled, true);
   assert.deepEqual(policy.extraDenyPaths, []);
   assert.deepEqual(policy.extraDenyShell, []);
+  assert.deepEqual(policy.allowedExternalWriteRoots, []);
 
   // .env.example allow 规则位于 read deny 之后
   const lastReadEnvDeny = Math.max(...rules.map((r, i) => (r.action === 'read' && r.effect === 'deny' && wildcardMatch(r.resource, '.env.local') ? i : -1)));

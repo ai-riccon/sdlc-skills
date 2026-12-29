@@ -17,6 +17,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs review submit --files docs/require
 - `--file` 与 `--files` 互斥（单文档或批量二选一）；批量 `--files` 可重复或逗号分隔；`--recheck` 仅支持单文档 `review pack --file`；`--report` 仅用于 `submit`；`--author-session <id>`（回退环境变量 `SDLC_AUTHOR_SESSION`）在 `pack` 与 `submit` 均可传：`pack` 仅用于在材料中标注 `author_session` 并生成会话隔离指令（不校验、不阻断），`submit` 在 `sessionIsolation=enforce` 时必填，缺失即 `REVIEW-SESSION-MISSING` exit 1 且不写审查记录。
 - 批量目标重复报 `GATE-ARGS-UNKNOWN`（exit 2）；目标缺失/不在 22 类受管文档内报 `GATE-ENV-NO-DOCS` / `GATE-ENV-UNRECOGNIZED`。
 - 不要求人工派发、签卡或签名；技能自动派生只读新上下文 Critic 并直接使用结果。
+- review pack 输出与 Critic 报告等临时文件统一写入项目内 `.sdlc/review-packs/`（guard 允许且不会污染受保护路径）；不要写项目外目录：`sdlc-guard` 对工具与 shell 的项目外写入默认拒绝（`GUARD-EXTERNAL-WRITE` / `GUARD-SHELL-EXTERNAL-WRITE`），确需外部目录须在 `.sdlc/guard-policy.json` 的 `allowedExternalWriteRoots` 显式配置绝对目录白名单。
 
 ## 2. 证据可信度（v4.1）
 

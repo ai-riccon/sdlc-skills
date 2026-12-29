@@ -42,7 +42,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
 - 证据可信度（v4.1）：`review submit` 须带 `--author-session <id>`（或环境变量 `SDLC_AUTHOR_SESSION`），Critic 报告须含 `critic_session`（`isolated=true` 且与作者会话不同）、`standards_checked[]`（规范文件与条款可在仓库内命中）、DELIVERY 的 `verification_runs[]`（`exit_code=0`），策略要求时另需 `manual_review`；`review pack` 传 `--author-session` 仅在材料中标注作者会话并生成隔离指令，不校验。审查记录写入 `record_hash`/`prev_record_hash` 哈希链，手工改写记录在 `stage-check` 报 `REVIEW-RECORD-TAMPERED`（须重新 `review pack`/`submit`）；策略默认值与 fail-safe 见 `.sdlc/review-policy.json`（seed，升级不覆盖）与 `REVIEW.md`「证据可信度字段（v4.1）」。
 - 任务上下文编译器（compact focused context）：新 TASK frontmatter 填 `covers_ac`（FEAT AC 编号数组，与 task-list 映射一致）；`slice_focus: focused` 时 docpack 按任务范围对 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 做语义投影（仅保留相关 AC/FR/规则/契约/约束，去重去噪，紧凑标记 + 头部来源清单），输出 `generatedBytes`/`contextCoverage`/`contextBytesBySource`，软预算 64KB（`sizeWarning` 提示收窄需读范围或拆分任务，不得删必需上下文），`TASK-CONTEXT-INCOMPLETE` 校验任务范围覆盖（`covers_ac` 非法/上游不存在亦报错）；无 `slice_focus` 的存量 TASK 保持全量切片兼容，旧 `slice_focus: focused` 任务须 `docpack refresh` 重建。`sdlc-to-tasks` 构建后清零 `TASK-CONTEXT-INCOMPLETE`/`TASK-SLICE-SET-MATCH`；`sdlc-implement` 默认只读 §3 compact 上下文，缺信息按 §2 引用追读或 refresh，不得臆测。
 - 计划与证据：实现前按 `docs/00-governance/plans/README.md` 与 `docs/00-governance/plans/task-plan-template.json` 创建 `.sdlc/plans/<TASK>.json` 并经人类确认；`sdlc-implement` 写 `.sdlc/active-task.json`、结束清理；`delivery-evidence/v1` 绑定代码 diff/JUnit/计划哈希并随审查记录保存。
-- 执行期护栏：`.opencode/plugins/sdlc-guard.js`（replace 托管，随 kit 升级覆盖并备份）的 hooks 阻断受保护路径、敏感文件、TASK §3 生成区、越界写、bugfix 既有测试与危险 shell（`read`/`edit` 路径另由 `.opencode/opencode.json` 权限 seed 限制，不配置 shell deny 规则以免 portable scanner 误伤复杂命令）；`.sdlc/guard-policy.json` 为策略 seed；无 active-task 时仅全局护栏。
+- 执行期护栏：`.opencode/plugins/sdlc-guard.js`（replace 托管，随 kit 升级覆盖并备份）的 hooks 阻断受保护路径、敏感文件、TASK §3 生成区、项目外写入、bugfix 既有测试与危险 shell（`read`/`edit` 路径另由 `.opencode/opencode.json` 权限 seed 限制，不配置 shell deny 规则以免 portable scanner 误伤复杂命令）；审查包/报告等临时产物使用 `.sdlc/review-packs/`；`.sdlc/guard-policy.json` 为策略 seed（`allowedExternalWriteRoots` 默认空）；无 active-task 时仅全局护栏。
 
 ## 目录
 
@@ -54,7 +54,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
 | `docs/README.md` | 文档目录布局、受管文档子文件夹划分策略、22 类交付物入口（原 21 类 + TASKLIST）与落位规则 |
 | `.opencode/plugins/sdlc-guard.js` | OpenCode 执行期 guard 插件（V2 hooks + V1 兜底、零依赖；replace 托管，随 kit 升级覆盖并备份） |
 | `.opencode/opencode.json` | OpenCode V2 权限规则 seed（敏感读取/受保护路径编辑；不配置 shell 规则，shell 护栏由插件 hooks 负责）；已有 `opencode.json` 升级保留 |
-| `.sdlc/guard-policy.json` | guard 扩展策略 seed（`extraDenyPaths`/`extraDenyShell`，默认开启；升级不覆盖） |
+| `.sdlc/guard-policy.json` | guard 扩展策略 seed（`extraDenyPaths`/`extraDenyShell`/`allowedExternalWriteRoots`，默认开启且禁止外部写；升级不覆盖） |
 | `.sdlc/review-policy.json` | 审查策略 seed（`sessionIsolation`/`requireStandardsEvidence`/`requireVerificationRuns`/`requireManualReview`/`junitMetadata`；默认强制会话隔离与规范/复跑证据，升级不覆盖） |
 | `.sdlc/plans/`、`docs/00-governance/plans/` | 任务实现计划（`task-plan/v1`）与计划模板/说明（非受管文档） |
 | `docs/00-governance/seed/` | 维护改进 seed：intent、scan-triage、外部工单 source of truth 映射（非受管文档） |
