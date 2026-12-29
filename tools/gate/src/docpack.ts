@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { colIndex } from './contracts';
+import { colIndex, extractIds } from './contracts';
 import { Doc, RepoContext, normalizeAbs, originalRelPathOfArchived, renderDocWithFrontmatter } from './doc-model';
 import { extractSectionBySelector, parseAst } from './markdown';
 import { normalizeLfOnly, normalizeText, sha256Hex, splitFrontmatter } from './normalize';
@@ -213,10 +213,398 @@ export function applySliceFilter(sliceTextRaw: string, filterInput?: SliceFilter
   return out.replace(/\n{3,}/g, '\n\n');
 }
 
-function extractSliceContent(srcBody: string, selector: string, filter?: SliceFilter | null): { inner: string; error?: string } {
+interface TaskFocus {
+  ownRaw: string;
+  primaryFeats: Set<string>;
+  primaryMods: Set<string>;
+  allFeats: Set<string>;
+  allMods: Set<string>;
+  acs: Set<string>;
+  frs: Set<string>;
+  pages: Set<string>;
+  endpointIds: Set<string>;
+  ifIds: Set<string>;
+  snakeTokens: Set<string>;
+}
+
+function textOf(v: unknown): string {
+  if (Array.isArray(v)) return v.map((x) => String(x ?? '')).join(' ');
+  if (v === null || v === undefined) return '';
+  return String(v);
+}
+
+function taskOwnRaw(t: Doc): string {
+  const raw = normalizeLfOnly(t.raw || '');
+  const b = raw.indexOf(GEN_BEGIN);
+  const e = raw.indexOf(GEN_END);
+  if (b >= 0 && e > b) return raw.slice(0, b) + raw.slice(e + GEN_END.length);
+  return raw;
+}
+
+function upperSet(ids: string[]): Set<string> {
+  return new Set(ids.map((x) => String(x || '').trim().toUpperCase()).filter(Boolean));
+}
+
+function expandEndpointMentions(raw: string): Set<string> {
+  const out = new Set<string>();
+  const s = String(raw || '').replace(/`/g, '');
+  for (const m of s.matchAll(/\bAPI-[A-Za-z]+-\d{3}-\d{2}\b/g)) out.add(m[0].toUpperCase());
+  const rangeRe = /\b(API-[A-Za-z]+-\d{3})-(\d{2,3})\s*(?:至|~|～|—|–|-)\s*(?:API-[A-Za-z]+-\d{3}-)?(\d{2,3})\b/g;
+  for (const m of s.matchAll(rangeRe)) {
+    const prefix = m[1].toUpperCase();
+    const start = parseInt(m[2], 10);
+    const end = parseInt(m[3], 10);
+    const width = m[2].length;
+    if (end >= start && end - start <= 100) {
+      for (let n = start; n <= end; n++) out.add(`${prefix}-${String(n).padStart(width, '0')}`);
+    }
+  }
+  const listRe = /\b(API-[A-Za-z]+-\d{3})-(\d{2,3})((?:\s*[、,，]\s*\d{2,3})+)/g;
+  for (const m of s.matchAll(listRe)) {
+    const prefix = m[1].toUpperCase();
+    const first = m[2].padStart(2, '0');
+    out.add(`${prefix}-${first}`);
+    for (const n of m[3].match(/\d{2,3}/g) || []) out.add(`${prefix}-${n.padStart(2, '0')}`);
+  }
+  return out;
+}
+
+function buildTaskFocus(t: Doc, ctx: RepoContext): TaskFocus {
+  const ownRaw = taskOwnRaw(t);
+  const primaryFeats = upperSet(extractIds(textOf(t.frontmatter?.['所属特性'] ?? t.fields?.['所属特性']), 'FEAT'));
+  const primaryMods = upperSet(extractIds(textOf(t.frontmatter?.['所属模块'] ?? t.fields?.['所属模块']), 'MOD'));
+  const feats = new Set<string>([...primaryFeats, ...upperSet(extractIds(ownRaw, 'FEAT'))]);
+  const mods = new Set<string>([...primaryMods, ...upperSet(extractIds(ownRaw, 'MOD'))]);
+  const acs = upperSet(extractIds(ownRaw, 'AC'));
+  const frs = upperSet(extractIds(ownRaw, 'FR'));
+  for (const d of ctx.docs) {
+    if (!d || d.type !== 'FEAT' || !d.code) continue;
+    if (!primaryFeats.has(String(d.code).toUpperCase())) continue;
+    for (const id of extractIds(d.raw, 'AC')) acs.add(id.toUpperCase());
+    for (const id of extractIds(d.raw, 'FR')) frs.add(id.toUpperCase());
+  }
+  const pages = new Set<string>();
+  for (const m of ownRaw.matchAll(/\bP-\d+\b/g)) pages.add(m[0].toUpperCase());
+  const snakeTokens = new Set<string>();
+  for (const m of ownRaw.matchAll(/\b[a-z][a-z0-9_]{2,}\b/g)) snakeTokens.add(m[0]);
+  return {
+    ownRaw,
+    primaryFeats,
+    primaryMods,
+    allFeats: feats,
+    allMods: mods,
+    acs,
+    frs,
+    pages,
+    endpointIds: expandEndpointMentions(ownRaw),
+    ifIds: upperSet(extractIds(ownRaw, 'IF')),
+    snakeTokens,
+  };
+}
+
+function filterFocusTableRows(text: string, keepLine: (line: string) => boolean): string {
+  const lines = text.split('\n');
+  const out: string[] = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('|') && !/^\|\s*---/.test(trimmed)) {
+      if (!keepLine(line)) continue;
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+function uiuxPagesForFocus(fullBody: string, focus: TaskFocus): Set<string> {
+  const allowed = new Set<string>([...focus.allFeats, ...focus.acs, ...focus.frs, ...focus.pages, ...focus.allMods]);
+  if (allowed.size === 0) return allowed;
+  for (const line of fullBody.split('\n')) {
+    const refs = line.match(/\b(?:FEAT|FR|AC)-[A-Za-z0-9-]+\b/g) || [];
+    if (refs.some((x) => allowed.has(x.toUpperCase()))) {
+      for (const p of line.match(/\bP-\d+\b/g) || []) allowed.add(p.toUpperCase());
+    }
+  }
+  return allowed;
+}
+
+function applyUiuxFocus(text: string, fullBody: string, focus: TaskFocus, cache: Record<string, any>): string {
+  if (!cache.uiuxAllowed) cache.uiuxAllowed = uiuxPagesForFocus(fullBody, focus);
+  const allowed: Set<string> = cache.uiuxAllowed;
+  if (!allowed || allowed.size === 0) return text;
+  return filterFocusTableRows(text, (line) => {
+    const ids = line.match(/\b(?:FEAT|FR|AC|MOD|P)-[A-Za-z0-9-]+\b/g) || [];
+    if (ids.length === 0) return true;
+    return ids.some((id) => allowed.has(id.toUpperCase()));
+  });
+}
+
+interface DbFocusPlan {
+  apply: boolean;
+  allTables: Map<string, Set<string>>;
+  keepTables: Set<string>;
+  allowedMods: Set<string>;
+}
+
+function splitMdCells(line: string): string[] {
+  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.replace(/`/g, '').trim());
+}
+
+function buildDbFocusPlan(fullBody: string, focus: TaskFocus): DbFocusPlan {
+  const allTables = new Map<string, Set<string>>();
+  const lines = fullBody.replace(/\r\n?/g, '\n').split('\n');
+  let header: string[] | null = null;
+  let sepSeen = false;
+  for (const line of lines) {
+    const t = line.trim();
+    if (t.startsWith('|')) {
+      if (!header) { header = splitMdCells(line); sepSeen = false; continue; }
+      if (/^\|\s*---/.test(t)) { sepSeen = true; continue; }
+      if (!sepSeen) continue;
+      const ti = header.findIndex((h) => h.includes('表名'));
+      if (ti >= 0) {
+        const cells = splitMdCells(line);
+        const tn = (cells[ti] || '').trim();
+        if (tn) {
+          const mods = new Set((line.match(/\bMOD-[A-Za-z0-9-]+\b/g) || []).map((x) => x.toUpperCase()));
+          allTables.set(tn, mods);
+        }
+      }
+    } else {
+      header = null;
+      sepSeen = false;
+    }
+  }
+  // 补充 §2 等章节里以 "### <表名> 表结构" 形式出现的表定义
+  for (let i = 0; i < lines.length; i++) {
+    const hm = lines[i].match(/^#{3,4}\s+([a-z][a-z0-9_]+)\b.*(?:表结构|字段定义)/);
+    if (!hm || allTables.has(hm[1])) continue;
+    const mods = new Set<string>();
+    for (let j = i + 1; j < lines.length && !/^#{1,3}\s+/.test(lines[j]); j++) {
+      for (const m of lines[j].match(/\bMOD-[A-Za-z0-9-]+\b/g) || []) mods.add(m.toUpperCase());
+    }
+    allTables.set(hm[1], mods);
+  }
+  const keepTables = new Set<string>();
+  for (const [tn, mods] of allTables.entries()) {
+    if (focus.snakeTokens.has(tn)) keepTables.add(tn);
+    if (Array.from(mods).some((m) => focus.primaryMods.has(m))) keepTables.add(tn);
+  }
+  const allowedMods = new Set<string>([...focus.primaryMods]);
+  for (const tn of keepTables) for (const m of allTables.get(tn) || []) allowedMods.add(m);
+  const apply = allTables.size > 0 && keepTables.size > 0 && keepTables.size < allTables.size;
+  if (!apply) return { apply: false, allTables, keepTables: new Set(allTables.keys()), allowedMods };
+  return { apply: true, allTables, keepTables, allowedMods };
+}
+
+function escapeRegexText(s: string): string {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function applyDbFocus(text: string, fullBody: string, focus: TaskFocus, cache: Record<string, any>): string {
+  if (!cache.dbPlan) cache.dbPlan = buildDbFocusPlan(fullBody, focus);
+  const plan: DbFocusPlan = cache.dbPlan;
+  if (!plan.apply) return text;
+  const lines = text.split('\n');
+  const out: string[] = [];
+  let skipLevel = 0;
+  for (const line of lines) {
+    const hm = line.match(/^(#{1,6})\s+(.*)$/);
+    if (hm) {
+      const level = hm[1].length;
+      if (skipLevel && level <= skipLevel) skipLevel = 0;
+      if (!skipLevel && level >= 3) {
+        const title = hm[2];
+        for (const tn of plan.allTables.keys()) {
+          if (!plan.keepTables.has(tn) && new RegExp(`(^|[^A-Za-z0-9_])${escapeRegexText(tn)}([^A-Za-z0-9_]|$)`).test(title)) {
+            skipLevel = level;
+            break;
+          }
+        }
+      }
+      if (!skipLevel) out.push(line);
+      continue;
+    }
+    if (skipLevel) continue;
+    const t = line.trim();
+    if (t.startsWith('|') && !/^\|\s*---/.test(t)) {
+      const first = splitMdCells(line)[0] || '';
+      if (plan.allTables.has(first) && !plan.keepTables.has(first)) continue;
+      const mods = (line.match(/\bMOD-[A-Za-z0-9-]+\b/g) || []).map((x) => x.toUpperCase());
+      if (mods.length > 0 && !mods.some((m) => plan.allowedMods.has(m))) continue;
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+interface ApiFocusBlock {
+  name: string;
+  kind: 'endpoint' | 'type' | 'other';
+  endpointId?: string;
+  text: string;
+}
+
+interface ApiFocusPlan {
+  apply: boolean;
+  allEndpoints: Set<string>;
+  keepEndpoints: Set<string>;
+  allTypes: Set<string>;
+  keepTypes: Set<string>;
+  keepIfs: Set<string>;
+}
+
+function splitApiBlocks(fullBody: string): ApiFocusBlock[] {
+  const lines = fullBody.replace(/\r\n?/g, '\n').split('\n');
+  const blocks: ApiFocusBlock[] = [];
+  let cur: { name: string; level: number; lines: string[] } | null = null;
+  let inCode = false;
+  const flush = () => {
+    if (!cur) return;
+    const name = cur.name.trim();
+    const endpointId = name.match(/^(API-[A-Za-z]+-\d{3}-\d{2})\b/)?.[1]?.toUpperCase();
+    const kind: ApiFocusBlock['kind'] = endpointId
+      ? 'endpoint'
+      : (/^[A-Z][A-Za-z0-9_]*$/.test(name) ? 'type' : 'other');
+    blocks.push({ name, kind, endpointId, text: cur.lines.join('\n') });
+  };
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) inCode = !inCode;
+    const hm = !inCode ? line.match(/^(#{1,6})\s+(.*)$/) : null;
+    if (hm && hm[1].length <= 4) {
+      flush();
+      cur = { name: hm[2], level: hm[1].length, lines: [line] };
+      continue;
+    }
+    if (cur) cur.lines.push(line);
+  }
+  flush();
+  return blocks;
+}
+
+function buildApiFocusPlan(fullBody: string, focus: TaskFocus): ApiFocusPlan {
+  const blocks = splitApiBlocks(fullBody);
+  const endpointBlocks = blocks.filter((b) => b.kind === 'endpoint');
+  const allEndpoints = new Set(endpointBlocks.map((b) => b.endpointId!));
+  const allTypes = new Set(blocks.filter((b) => b.kind === 'type').map((b) => b.name));
+  const keepEndpoints = new Set<string>();
+  const keepIfs = new Set<string>();
+  const ownNoCode = focus.ownRaw.replace(/`/g, '');
+  for (const b of endpointBlocks) {
+    const ep = b.endpointId!;
+    let hit = focus.endpointIds.has(ep);
+    if (!hit) {
+      for (const ifId of focus.ifIds) {
+        if (new RegExp(`(?<![A-Za-z0-9-])${escapeRegexText(ifId)}(?![A-Za-z0-9-])`, 'i').test(b.text)) { hit = true; break; }
+      }
+    }
+    if (!hit) {
+      const mm = b.text.match(/方法\/路径[：:]\s*`?([A-Z]+)\s+(\/[^`\s，；)）；]+)/);
+      if (mm) {
+        const method = mm[1].toUpperCase();
+        const pth = mm[2].replace(/[，；）)]+$/, '');
+        const re = new RegExp(`${escapeRegexText(method)}\\s+${escapeRegexText(pth)}(?![A-Za-z0-9/_{\\-])`);
+        if (re.test(ownNoCode)) hit = true;
+      }
+      const opM = b.text.match(/operationId[：:]\s*`?([A-Za-z_][A-Za-z0-9_]*)/);
+      if (!hit && opM && new RegExp(`(?<![A-Za-z0-9_])${escapeRegexText(opM[1])}(?![A-Za-z0-9_])`).test(ownNoCode)) hit = true;
+      const title = b.name.replace(/^API-[A-Za-z]+-\d{3}-\d{2}\s*/, '').trim();
+      if (!hit && title.length >= 4 && ownNoCode.includes(title)) hit = true;
+    }
+    if (hit) keepEndpoints.add(ep);
+  }
+  if (allEndpoints.size === 0 || keepEndpoints.size === 0) {
+    return { apply: false, allEndpoints, keepEndpoints: new Set(allEndpoints), allTypes, keepTypes: new Set(allTypes), keepIfs: new Set() };
+  }
+  for (const b of endpointBlocks) {
+    if (!keepEndpoints.has(b.endpointId!)) continue;
+    for (const m of b.text.matchAll(/\bIF-[A-Za-z]+-\d+\b/g)) keepIfs.add(m[0].toUpperCase());
+  }
+  for (const ifId of focus.ifIds) keepIfs.add(ifId);
+  const keepTypes = new Set<string>();
+  const queue: string[] = [];
+  const addTypesFromText = (text: string) => {
+    for (const tn of allTypes) {
+      if (keepTypes.has(tn)) continue;
+      if (new RegExp(`(?<![A-Za-z0-9_])${escapeRegexText(tn)}(?![A-Za-z0-9_])`).test(text)) {
+        keepTypes.add(tn);
+        queue.push(tn);
+      }
+    }
+  };
+  for (const b of blocks) {
+    if (b.kind === 'endpoint' && keepEndpoints.has(b.endpointId!)) addTypesFromText(b.text);
+    if (b.kind === 'type' && new RegExp(`(?<![A-Za-z0-9_])${escapeRegexText(b.name)}(?![A-Za-z0-9_])`).test(focus.ownRaw)) {
+      keepTypes.add(b.name);
+      queue.push(b.name);
+    }
+  }
+  const typeBlockByName = new Map(blocks.filter((b) => b.kind === 'type').map((b) => [b.name, b]));
+  const processed = new Set<string>();
+  while (queue.length > 0) {
+    const tn = queue.shift()!;
+    if (processed.has(tn)) continue;
+    processed.add(tn);
+    const tb = typeBlockByName.get(tn);
+    if (tb) addTypesFromText(tb.text);
+  }
+  return { apply: true, allEndpoints, keepEndpoints, allTypes, keepTypes, keepIfs };
+}
+
+function applyApiFocus(text: string, fullBody: string, focus: TaskFocus, cache: Record<string, any>): string {
+  if (!cache.apiPlan) cache.apiPlan = buildApiFocusPlan(fullBody, focus);
+  const plan: ApiFocusPlan = cache.apiPlan;
+  if (!plan.apply) return text;
+  const lines = text.split('\n');
+  const out: string[] = [];
+  let skipLevel = 0;
+  let inCode = false;
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) inCode = !inCode;
+    const hm = !inCode ? line.match(/^(#{1,6})\s+(.*)$/) : null;
+    if (hm) {
+      const level = hm[1].length;
+      if (skipLevel && level <= skipLevel) skipLevel = 0;
+      if (!skipLevel && level === 4) {
+        const name = hm[2].trim();
+        const ep = name.match(/^(API-[A-Za-z]+-\d{3}-\d{2})\b/)?.[1]?.toUpperCase();
+        if (ep && plan.allEndpoints.has(ep) && !plan.keepEndpoints.has(ep)) skipLevel = 4;
+        else if (!ep && plan.allTypes.has(name) && !plan.keepTypes.has(name)) skipLevel = 4;
+      }
+      if (!skipLevel) out.push(line);
+      continue;
+    }
+    if (skipLevel) continue;
+    const t = line.trim();
+    if (t.startsWith('|') && !/^\|\s*---/.test(t)) {
+      const eps = (line.match(/\bAPI-[A-Za-z]+-\d{3}-\d{2}\b/g) || []).map((x) => x.toUpperCase());
+      if (eps.length > 0 && !eps.some((e) => plan.keepEndpoints.has(e))) continue;
+      const ifs = (line.match(/\bIF-[A-Za-z]+-\d+\b/g) || []).map((x) => x.toUpperCase());
+      if (ifs.length > 0 && plan.keepIfs.size > 0 && !ifs.some((i) => plan.keepIfs.has(i))) continue;
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+function applyDocFocus(docType: string, fullBody: string, sliceText: string, focus: TaskFocus | undefined, cache: Record<string, any> | undefined): string {
+  if (!focus || !cache) return sliceText;
+  const t = String(docType || '').toUpperCase();
+  if (t === 'UIUX') return applyUiuxFocus(sliceText, fullBody, focus, cache);
+  if (t === 'DB') return applyDbFocus(sliceText, fullBody, focus, cache);
+  if (t === 'API') return applyApiFocus(sliceText, fullBody, focus, cache);
+  return sliceText;
+}
+
+function extractSliceContent(
+  srcBody: string,
+  selector: string,
+  filter?: SliceFilter | null,
+  focusOpts?: { docType?: string; focus?: TaskFocus; cache?: Record<string, any> },
+): { inner: string; error?: string } {
   if (selector === '全文') {
-    const filtered = filter ? applySliceFilter(srcBody, filter) : srcBody;
-    return { inner: normalizeLfOnly(filtered).trim() + '\n' };
+    let current = applyDocFocus(focusOpts?.docType || '', srcBody, srcBody, focusOpts?.focus, focusOpts?.cache);
+    if (filter) current = applySliceFilter(current, filter);
+    return { inner: normalizeLfOnly(current).trim() + '\n' };
   }
   const sec = extractSectionBySelector(srcBody, selector);
   if (sec === null || sec === undefined) {
@@ -225,8 +613,9 @@ function extractSliceContent(srcBody: string, selector: string, filter?: SliceFi
       .map((n: any) => srcBody.slice(n.position.start.offset, n.position.end.offset));
     return { inner: '', error: `上游缺少声明章节 §${selector}；上游现有标题：${heads.slice(0, 20).join(' | ')}` };
   }
-  const filtered = filter ? applySliceFilter(sec, filter) : sec;
-  return { inner: normalizeLfOnly(filtered).trim() + '\n' };
+  let current = applyDocFocus(focusOpts?.docType || '', srcBody, sec, focusOpts?.focus, focusOpts?.cache);
+  if (filter) current = applySliceFilter(current, filter);
+  return { inner: normalizeLfOnly(current).trim() + '\n' };
 }
 
 export interface TaskDocpack {
@@ -236,6 +625,7 @@ export interface TaskDocpack {
   declaredSectionSet: string[];
   sliceGroupHashes: Map<number, string>;
   filter?: SliceFilter | null;
+  focusEnabled?: boolean;
 }
 
 export function resolveExternalCachePath(repoRoot: string, loc: string): string {
@@ -291,6 +681,9 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
   const declaredSelectorsRaw: string[] = [];
   const sliceGroupHashes = new Map<number, string>();
   const filter = normalizeSliceFilter(opts && 'filter' in opts ? opts.filter : (t.frontmatter?.slice_filter as SliceFilter | undefined));
+  const focusFlag = String(t.frontmatter?.slice_focus ?? '').trim().toLowerCase();
+  const focusEnabled = t.type === 'TASK' && (focusFlag === 'focused' || focusFlag === 'focus' || focusFlag === 'true');
+  const focus = focusEnabled ? buildTaskFocus(t, ctx) : undefined;
 
   if (refTable) {
     const cRef = colIndex(refTable.headers, '引用的文档');
@@ -326,6 +719,7 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
 
     decls.forEach((d, declIdx) => {
       const declSlices: string[] = [];
+      const focusCache: Record<string, any> = {};
       for (const sel of d.selectors) {
         let absPath: string | null = null;
         let relPath = '';
@@ -333,6 +727,7 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
         let contentRaw = '';
         let sourceType = 'EXTERNAL';
         let version = d.declaredVersion || '—';
+        let docType = '';
 
         if (d.isExternal) {
           relPath = d.loc;
@@ -370,11 +765,13 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
           docCode = doc.code || d.docRefClean;
           contentRaw = ctx.readFile(doc.absPath) || '';
           sourceType = doc.type || 'DOC';
+          docType = doc.type || '';
           version = doc.version || d.declaredVersion || '—';
         }
 
         const srcBody = splitFrontmatter(contentRaw).body;
-        const ex = extractSliceContent(srcBody, sel, filter);
+        const ex = extractSliceContent(srcBody, sel, filter,
+          d.isExternal ? undefined : { docType, focus, cache: focusCache });
         if (ex.error) {
           parseErrors.push({ message: `${docCode} ${ex.error}` });
           continue;
@@ -394,7 +791,7 @@ export function computeTaskDocpack(t: Doc, ctx: RepoContext, opts?: { filter?: S
   }
 
   const declaredSectionSet = sectionSetOfSelectors(declaredSelectorsRaw);
-  return { decls, slices, parseErrors, declaredSectionSet, sliceGroupHashes, filter: filter || null };
+  return { decls, slices, parseErrors, declaredSectionSet, sliceGroupHashes, filter: filter || null, focusEnabled };
 }
 
 export function renderGeneratedRegion(docpack: TaskDocpack): string {
@@ -402,8 +799,11 @@ export function renderGeneratedRegion(docpack: TaskDocpack): string {
     GEN_BEGIN,
     formatCtxLine(docpack.declaredSectionSet),
     '> 离线可执行层：本生成区已内嵌编码所需上游切片，正常编码只需读本文件。',
-    '> 受控追读层：仅当 frontmatter `allow_upstream_read: true` 时可只读核对 §2 白名单文件；若上游与快照不一致，立即停止编码并请求刷新任务包，不得按新上游直接编码。',
   ];
+  if (docpack.focusEnabled) {
+    lines.push('> 聚焦切片：已按任务范围裁剪无关页面/接口/表与条目，保留通用规则、任务关联内容与跨模块约束；完整上游见 §2 引用。');
+  }
+  lines.push('> 受控追读层：仅当 frontmatter `allow_upstream_read: true` 时可只读核对 §2 白名单文件；若上游与快照不一致，立即停止编码并请求刷新任务包，不得按新上游直接编码。');
   for (const s of docpack.slices) {
     const attrs = [
       `code="${escapeAttr(s.docCode)}"`,

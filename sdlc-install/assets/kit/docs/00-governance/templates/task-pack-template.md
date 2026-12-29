@@ -23,6 +23,7 @@ denied_actions:
   - db-destructive
 environment: local-dev-container
 blocked_by: []
+slice_focus: focused
 ---
 
 # 卡片冻结接口实现任务包

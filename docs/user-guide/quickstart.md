@@ -36,7 +36,7 @@ Pop-Location
 | 需求澄清（可选） | `sdlc-grilling` | 模糊想法、边界问题 | 澄清结论与问题清单 |
 | G1 需求 | `sdlc-to-requirements` | 业务目标与场景 | PRD、MOD、FEAT |
 | G2 设计 | `sdlc-to-tech-design` / `sdlc-to-api` / `sdlc-to-database` / `sdlc-to-uiux` | 上游需求 | TD、ADR、API+OpenAPI、DB、UIUX |
-| G3 任务与测试设计 | `sdlc-to-tasks` / `sdlc-to-testing` | 上游设计 | TASK、TASKLIST（`docs/tasks/task-list.md` 活清单）、TP、TC |
+| G3 任务与测试设计 | `sdlc-to-tasks` / `sdlc-to-testing` | 上游设计 | TASK、TASKLIST（与任务包同目录的 task-list.md 活清单，含执行顺序与并行调度）、TP、TC |
 | G4–G5 实现 | `sdlc-implement`（内联 TDD，或 `sdlc-test-driven-development`） | TASK、AC、契约 | 代码、测试、DELIVERY、JUnit、任务清单开发状态更新 |
 | G6 测试执行 | `sdlc-test-execution` | 可测构建、TP/TC | TR、BUG、回归记录、任务清单测试状态更新 |
 | G7 发布与运维 | `sdlc-to-release` / `sdlc-to-operations` | TR、部署架构 | RELEASE、ITER、RUNBOOK、INCIDENT、SECURITY |
@@ -48,9 +48,9 @@ Pop-Location
 ## 3. 产出 22 类文档
 
 - 模板位于 `docs/00-governance/templates/`（22 份：原 21 类交付物不删减 + 新增 TASKLIST 活清单，由 Codegen 生成，禁止手改）；索引见 `templates/README.md`。
-- 落位目录与文件名规则见项目内 `docs/README.md` 的「22 类交付物入口（原 21 类不删减 + 新增 TASKLIST 活清单）」与「受管文档子文件夹划分策略」：需求/设计/任务/测试按业务域/服务/模块子目录分组（单域小型项目兼容 PRD 根、tasks 根等现有布局）；`docs/tasks/task-list.md` 与追溯矩阵固定根单例；`project/`、`operations/` 项目级平铺；归档镜像原相对路径；文件名与编号规则不变。
-- TASK 任务包声明上游引用后，由 `sdlc-to-tasks` 自动执行 `docpack build` 生成 §3 切片；禁止手改生成区。`sdlc-to-tasks` 同时初始化 `docs/tasks/task-list.md`（列出全部有效 AC 的开发/测试状态、进度总览与自下而上任务索引）。
-- 大规模项目分片：任务清单上千任务时根 `docs/tasks/task-list.md` 用 `清单模式: 总览` + `task-list-index` 索引并列明细分片（`清单模式: 明细`，放域/服务目录，`task-list.md` 或 `task-list-<scope>.md`，同一 FEAT 全部 AC 必须在同一分片），G5 `--task`/G6 聚合全部明细分片；追溯矩阵 17 项检查固定根 `docs/00-governance/traceability-matrix.md`，大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md` 并在根填写 `traceability-index`；ITER/RELEASE、INCIDENT/SECURITY、CR/REVIEW 可按年份/迭代/发布分组，RUNBOOK 保持根单例 `ops-runbook.md`，BUG 可按周期 `<period>-bugs.md` 拆分，`error-codes.yaml` 项目级单文件不拆分（详见项目内 `docs/README.md`「大规模项目分片与归档策略」）。
+- 落位目录与文件名规则见项目内 `docs/README.md` 的「22 类交付物入口（原 21 类不删减 + 新增 TASKLIST 活清单）」与「受管文档子文件夹划分策略」：需求/设计/任务/测试按业务域/服务/模块子目录分组（单域小型项目兼容 PRD 根、tasks 根等现有布局）；任务清单 `task-list.md` 与任务包同目录（平铺根为 `docs/tasks/task-list.md`；多任务目录根总览+各目录明细分片）、追溯矩阵固定根单例；`project/`、`operations/` 项目级平铺；归档镜像原相对路径；文件名与编号规则不变。
+- TASK 任务包声明上游引用后，由 `sdlc-to-tasks` 自动执行 `docpack build` 生成 §3 切片（新模板默认 `slice_focus: focused`，按任务范围聚焦裁剪无关页面/接口/表，保留通用规则与任务关联内容/跨模块约束并输出 generatedBytes；超过 200KB 收窄或拆任务；存量 TASK 无该字段保持全量切片以兼容旧基线）；禁止手改生成区。`sdlc-to-tasks` 同时在任务包同目录初始化 `task-list.md`：第 2 节 `task-order` 给出执行顺序、依赖、可并行任务与人类可读调度说明供调度 Agent，第 3 节进度总览，第 4 节全部有效 AC 开发/测试状态，第 5 节自下而上任务索引。
+- 大规模项目分片：存在多个任务目录或上千任务时，根 `docs/tasks/task-list.md` 用 `清单模式: 总览` + §3 `task-list-index` 索引（task-order/task-progress/task-checklist/task-index 为空表），各任务目录维护与任务包同目录的明细分片（`清单模式: 明细`，`task-list.md` 或 `task-list-<scope>.md`，同一 FEAT 全部 AC 必须在同一分片），G5 `--task`/G6 聚合全部明细分片；追溯矩阵 17 项检查固定根 `docs/00-governance/traceability-matrix.md`，大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md` 并在根填写 `traceability-index`；ITER/RELEASE、INCIDENT/SECURITY、CR/REVIEW 可按年份/迭代/发布分组，RUNBOOK 保持根单例 `ops-runbook.md`，BUG 可按周期 `<period>-bugs.md` 拆分，`error-codes.yaml` 项目级单文件不拆分（详见项目内 `docs/README.md`「大规模项目分片与归档策略」）。
 - 定稿变更：已通过阶段门禁并提交的受管文档/任务包不得原地改写（`BASELINE-IMMUTABLE` 按 Git 基线自动检测原地修改、删除/移走未原样归档）；无冲突新增只建新文档/新编号（旧 PRD/MOD 清单为基线快照，无需回写，新文档写 `变更来源: CR-...` 并通过 CR、追溯矩阵与任务清单纳入追溯）；冲突或已实现变更用 `sdlc-change-request` 新建替代版本（新文件名保留编号段、原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`、新文档标注 `version`/`原文档版本`/`变更来源`/`替代文档` 与 `change-map` 变更标注表），不反向修改上游迁就下游。变更须自上而下且 CR 为轻量历史快照：下游发现上游矛盾/缺口须先 CR 修订上游并关闭上游门禁，再同步下游/同级；CR §2 `change-impact` 必须评估全部关联文档（先运行 `change impact --file <CR>` 自动计算实际变更文档、全部被引用关联文档与缺失行，再逐项登记处置与依据），`CR-IMPACT-SYNC` 校验覆盖、处置与 Git 基线实际 diff 自洽（核对无需修改/不适用与实际改写冲突即报错），旧 CR 不因后续替代版本继承变更来源被追溯重算；已提交但缺 Critic 的存量文档只读补审留证，revise 须走 CR 替代版本；TASK §2 只引用 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游测试/发布/记录文档，测试口径取自 FEAT 的 FR/AC，测试执行不得刷新 TASK 迁就 TC 变更）；其他文档仅校验显式上游声明字段与指定关系表，普通目录/对照/证据表格引用不误判，`TRACE-DIRECTION` 清零。
 - 拆分粒度：中大型/多微服务项目可按业务域拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档；PRD 按业务域/产品线、MOD 按业务能力/限界上下文且只归一个 PRD、FEAT 只属一个 MOD（建议 ≤15–20 条 AC）、TASK 是垂直切片且通常只覆盖一个微服务/部署单元/模块的 `write_scope`；编号全库唯一，由追溯矩阵与任务清单统一覆盖。
 
@@ -63,7 +63,7 @@ Pop-Location
 | G0 | `stage-check --phase G0` | kit 基座与 `.sdlc/constitution.yaml` 完整 |
 | G1 | `lint --path <PRD/MOD/FEAT>`、`stage-check --phase G1` | 0 error，需求无技术细节，AC 可测；结构化引用方向合法（`TRACE-DIRECTION`）；PRD/MOD/FEAT 均有当前哈希 Critic 通过记录 |
 | G2 | `lint --path <TD/ADR/API/DB/UIUX>`、`stage-check --phase G2` | 模板/契约一致，API 与 OpenAPI 匹配，引用方向合法（`TRACE-DIRECTION`）；本阶段产出的 TD/ADR/API/DB/UIUX 均有当前哈希 Critic 通过记录 |
-| G3 | `docpack build/verify --task <TASK>`、`lint --path docs/tasks/task-list.md`、`trace`、`stage-check --phase G3` | 切片新鲜、引用与编号一致（TASK §2 仅引用上游需求/设计，`TRACE-DIRECTION` 清零）；`docs/tasks/task-list.md` 存在且 `TASKLIST-CONSISTENCY` 清零；TP/TC/TASK 均有当前哈希 Critic 通过记录（TASKLIST 活文档除外） |
+| G3 | `docpack build/verify --task <TASK>`、`lint --path <与任务包同目录的 task-list.md>`、`trace`、`stage-check --phase G3` | 切片新鲜、引用与编号一致（TASK §2 仅引用上游需求/设计，`TRACE-DIRECTION` 清零）；`task-list.md` 存在且 `TASKLIST-CONSISTENCY` 清零（含同目录、task-order 执行顺序/并行/依赖顺序）；TP/TC/TASK 均有当前哈希 Critic 通过记录（TASKLIST 活文档除外） |
 | G4 | `docpack verify --task <TASK>` | TASK 就绪可开工 |
 | G5 | `lint --path <DELIVERY> --junit .sdlc/evidence/*.xml`、`trace --junit`、`stage-check --phase G5 --task <TASK>` | 代码/测试/DELIVERY/JUnit/Critic 齐全；任务清单更新任务索引与已交付 AC 状态，`--task` 校验；上游变更须 `CR-IMPACT-SYNC` 清零 |
 | G6 | `trace --junit <xml>`、`stage-check --phase G6` | TR、BUG（如有缺陷）、全量 JUnit、回归记录齐全；全部有效 AC 开发完成且测试通过/不适用；`TASKLIST-CONSISTENCY` 清零 |
@@ -83,6 +83,6 @@ Pop-Location
 ## 5. 常见问题与下一步
 
 - 安装 kit 报 replace 冲突（exit 2）：确认后加 `-BackupConflicts` 重新执行，旧文件备份到 `.sdlc-backup/`。
-- 升级 kit：先 `pwsh -NoProfile -File install.ps1 -Force` 更新技能包，再 `install-kit.ps1 -Action upgrade -ProjectRoot <项目>`；升级保留项目活文档 `docs/00-governance/traceability-matrix.md`（含 `traceability/` 分片）、`docs/tasks/task-list.md`（含明细分片）与 `docs/.archive/`。
+- 升级 kit：先 `pwsh -NoProfile -File install.ps1 -Force` 更新技能包，再 `install-kit.ps1 -Action upgrade -ProjectRoot <项目>`；升级保留项目活文档 `docs/00-governance/traceability-matrix.md`（含 `traceability/` 分片）、任务清单 `task-list.md`（含根总览与各目录明细分片）与 `docs/.archive/`。
 - 定稿文档需变更：触发 `sdlc-change-request`，按新增（不冲突）或替代版本（新文件名+归档原文档到 `docs/.archive/YYYYMMDD/原相对路径`+`change-map` 变更标注表）处理；CR 写完先运行 `change impact --file <CR> --json` 自动列出全部关联文档与缺失评估行，补齐 `change-impact` 后重跑受影响阶段与 `LINEAGE-ARCHIVE-TRACE`/`BASELINE-IMMUTABLE`/`CR-IMPACT-SYNC`/`TASKLIST-CONSISTENCY`/独立 Critic。
 - 需要理解内部结构或扩展规则/模板/技能：见 [architecture.md](../architecture.md) 与 [maintainers.md](../maintainers.md)。

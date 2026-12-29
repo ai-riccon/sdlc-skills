@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { colIndex, expandRangeTokens, extractIds, matchesIdKind } from '../contracts';
 import { Doc, RepoContext } from '../doc-model';
 import { finding } from '../finding';
@@ -12,6 +13,7 @@ const OVERVIEW_STATUSES = ['未开始', '进行中', '已完成', '阻塞'];
 const PROGRESS_COLS = ['模块', '特性', 'FR 数', 'AC 总数', '开发完成 AC 数', '测试通过 AC 数', '特性状态', '最近更新'];
 const CHECKLIST_COLS = ['模块', '特性', '功能需求', '验收标准', '开发任务', '开发状态', '测试用例', '测试状态', '证据'];
 const INDEX_COLS = ['任务包', '交付说明/提交', '覆盖 AC', '对应 FR', '对应特性', '对应模块', '证据'];
+const ORDER_COLS = ['执行顺序', '任务包', '依赖任务', '可并行任务', '调度说明'];
 const OVERVIEW_INDEX_COLS = ['清单范围', '清单路径', '类型', '特性数', 'AC 总数', '开发完成 AC 数', '测试通过 AC 数', '状态', '最近更新'];
 const ROOT_TASKLIST_REL = 'docs/tasks/task-list.md';
 
@@ -54,6 +56,8 @@ interface TasklistModel {
   modCodes: Set<string>;
   taskCodes: Set<string>;
   taskFeat: Map<string, string>;
+  taskDocs: Map<string, Doc>;
+  taskBlockedBy: Map<string, string[]>;
   deliveryTasks: Map<string, Doc[]>;
   tcMap: Map<string, TcInfo>;
   hasTr: boolean;
@@ -103,6 +107,18 @@ interface IndexBaseRow {
   modTokens: KindTokens;
   deliveryCell: string;
   evidenceCell: string;
+}
+
+interface OrderBaseRow {
+  line: number;
+  orderCell: string;
+  taskCell: string;
+  taskTokens: KindTokens;
+  depsCell: string;
+  depsTokens: KindTokens;
+  parallelCell: string;
+  parallelTokens: KindTokens;
+  noteCell: string;
 }
 
 interface ProgressBaseRow {
@@ -169,6 +185,8 @@ function buildModel(ctx: RepoContext): TasklistModel {
     modCodes: new Set(),
     taskCodes: new Set(),
     taskFeat: new Map(),
+    taskDocs: new Map(),
+    taskBlockedBy: new Map(),
     deliveryTasks: new Map(),
     tcMap: new Map(),
     hasTr: false,
@@ -179,8 +197,11 @@ function buildModel(ctx: RepoContext): TasklistModel {
     if (d.type === 'MOD' && d.code) model.modCodes.add(d.code);
     if (d.type === 'TASK' && d.code) {
       model.taskCodes.add(d.code);
+      if (!model.taskDocs.has(d.code)) model.taskDocs.set(d.code, d);
       const featOfTask = extractIds(String(d.frontmatter?.['所属特性'] ?? d.fields?.['所属特性'] ?? ''), 'FEAT')[0] || '';
       if (featOfTask) model.taskFeat.set(d.code, featOfTask);
+      const rawBlocked = fieldText(d.frontmatter?.blocked_by ?? d.fields?.blocked_by);
+      model.taskBlockedBy.set(d.code, looseKindTokens(rawBlocked, 'TASK').valid);
     }
     if (d.type === 'TR') model.hasTr = true;
     if (d.type === 'TASKLIST') model.tasklists.push(d);
@@ -322,6 +343,167 @@ function parseIndexRows(table: DocTable): IndexBaseRow[] {
       evidenceCell: c(r, '证据'),
     };
   });
+}
+
+function parseOrderRows(table: DocTable): OrderBaseRow[] {
+  const c = (r: { cells: string[] }, name: string): string => {
+    const i = colIndex(table.headers, name);
+    return i >= 0 ? cleanCell(r.cells[i]) : '';
+  };
+  return table.rows.filter((r) => isMeaningfulCells(r.cells)).map((r) => {
+    const taskCell = c(r, '任务包');
+    const depsCell = c(r, '依赖任务');
+    const parallelCell = c(r, '可并行任务');
+    return {
+      line: r.line,
+      orderCell: c(r, '执行顺序'),
+      taskCell,
+      taskTokens: looseKindTokens(taskCell, 'TASK'),
+      depsCell,
+      depsTokens: looseKindTokens(depsCell, 'TASK'),
+      parallelCell,
+      parallelTokens: looseKindTokens(parallelCell, 'TASK'),
+      noteCell: c(r, '调度说明'),
+    };
+  });
+}
+
+function markdownLinkHref(raw: string): string | null {
+  const m = String(raw || '').match(/\[[^\]]+\]\(([^)]+)\)/);
+  return m ? m[1].trim() : null;
+}
+
+function validateTaskOrderTable(
+  doc: Doc,
+  model: TasklistModel,
+  table: DocTable,
+  expectedTaskCodes: string[],
+  push: (line: number, msg: string) => void,
+): void {
+  const missCols = missingTableCols(table, ORDER_COLS);
+  if (missCols.length > 0) {
+    push(table.startLine, `task-order 表缺少必需列：${missCols.join('、')}`);
+  }
+  const rows = parseOrderRows(table);
+  if (rows.length === 0) {
+    if (expectedTaskCodes.length > 0) {
+      push(table.startLine, 'task-order 表为空：须按活动任务包填写执行顺序、依赖任务、可并行任务与调度说明，供开发人员调度 Agent');
+    }
+    return;
+  }
+  const expectedSet = new Set(expectedTaskCodes);
+  const entryByTask = new Map<string, { row: OrderBaseRow; order: number | null }>();
+  const tasksByOrder = new Map<number, string[]>();
+  let prevOrder = 0;
+  for (const row of rows) {
+    for (const bad of row.taskTokens.invalid) push(row.line, `task-order 任务包 列含非法 TASK 编号：${bad}`);
+    if (row.taskTokens.valid.length !== 1) {
+      push(row.line, `task-order 行 任务包 列必须恰好包含 1 个 TASK 编号，实际=${row.taskTokens.valid.join('、') || '(空)'}`);
+    }
+    const taskId = row.taskTokens.valid[0] || '';
+    if (taskId && !model.taskCodes.has(taskId)) {
+      push(row.line, `task-order 任务包 ${taskId} 不存在于活动 TASK 文档（禁止幽灵任务）`);
+    }
+    if (taskId && model.taskCodes.has(taskId) && !expectedSet.has(taskId)) {
+      push(row.line, `task-order 任务包 ${taskId} 不属于本任务清单范围（未在本清单进度/清单表中覆盖其特性）`);
+    }
+    if (taskId && entryByTask.has(taskId)) {
+      push(row.line, `task-order 任务包 ${taskId} 重复出现（前一行在第 ${entryByTask.get(taskId)!.row.line} 行）`);
+    }
+    const href = markdownLinkHref(row.taskCell);
+    if (href && taskId && model.taskDocs.has(taskId)) {
+      const expectedRel = normalizePathCell(model.taskDocs.get(taskId)!.relPath);
+      const docDir = path.posix.dirname(normalizePathCell(doc.relPath));
+      const hrefNorm = normalizePathCell(href);
+      const resolved = path.posix.normalize(path.posix.join(docDir, hrefNorm)).replace(/^\.\//, '');
+      if (resolved.toLowerCase() !== expectedRel.toLowerCase() && hrefNorm.toLowerCase() !== expectedRel.toLowerCase()) {
+        push(row.line, `task-order 任务包 ${taskId} 的文档链接 ${href} 未指向该任务包 ${expectedRel}`);
+      }
+    }
+    const orderNum = parseNonNegInt(row.orderCell);
+    if (orderNum === null || orderNum <= 0) {
+      push(row.line, `task-order 任务包 ${taskId || '(空)'} 的 执行顺序 必须为正整数，实际=${row.orderCell || '(空)'}`);
+    } else {
+      if (orderNum < prevOrder) {
+        push(row.line, `task-order 表须按 执行顺序 升序排列：任务包 ${taskId || '(空)'} 的执行顺序 ${orderNum} 小于前序行 ${prevOrder}`);
+      }
+      prevOrder = orderNum;
+      if (taskId) {
+        if (!tasksByOrder.has(orderNum)) tasksByOrder.set(orderNum, []);
+        tasksByOrder.get(orderNum)!.push(taskId);
+      }
+    }
+    for (const bad of row.depsTokens.invalid) push(row.line, `task-order 依赖任务 列含非法 TASK 编号：${bad}`);
+    const expectedDeps = new Set(model.taskBlockedBy.get(taskId) || []);
+    const actualDeps = new Set(row.depsTokens.valid);
+    if (expectedDeps.size === 0) {
+      if (actualDeps.size > 0) {
+        push(row.line, `task-order 任务包 ${taskId || '(空)'} 无 blocked_by 依赖，依赖任务 应写 无，实际=${Array.from(actualDeps).join('、')}`);
+      } else if (cleanCell(row.depsCell) !== '无') {
+        push(row.line, `task-order 任务包 ${taskId || '(空)'} 无依赖，依赖任务 须写 无（实际=${cleanCell(row.depsCell) || '(空)'}）`);
+      }
+    } else if (!setEq(actualDeps, expectedDeps)) {
+      push(row.line, `task-order 任务包 ${taskId || '(空)'} 的 依赖任务 与 TASK frontmatter blocked_by 不一致：实际=${setList(actualDeps)}，应为=${setList(expectedDeps)}`);
+    }
+    for (const dep of actualDeps) {
+      if (dep === taskId) push(row.line, `task-order 任务包 ${taskId} 的依赖任务不得指向自身`);
+      else if (!model.taskCodes.has(dep)) push(row.line, `task-order 依赖任务 ${dep} 不存在于活动 TASK 文档`);
+    }
+    if (isTasklistPlaceholder(row.noteCell)) {
+      push(row.line, `task-order 任务包 ${taskId || '(空)'} 的 调度说明 不得为空或占位`);
+    }
+    if (taskId && !entryByTask.has(taskId)) entryByTask.set(taskId, { row, order: orderNum });
+  }
+  const orderKeys = Array.from(tasksByOrder.keys()).sort((a, b) => a - b);
+  for (let i = 0; i < orderKeys.length; i++) {
+    if (orderKeys[i] !== i + 1) {
+      push(table.startLine, `task-order 执行顺序 须从 1 开始连续编号：实际序列=${orderKeys.join('、')}`);
+      break;
+    }
+  }
+  for (const task of expectedTaskCodes) {
+    if (!entryByTask.has(task)) push(table.startLine, `task-order 缺少活动 TASK 行：${task}`);
+  }
+  for (const [taskId, entry] of entryByTask.entries()) {
+    if (entry.order === null) continue;
+    const row = entry.row;
+    for (const bad of row.parallelTokens.invalid) push(row.line, `task-order 可并行任务 列含非法 TASK 编号：${bad}`);
+    const actual = new Set(row.parallelTokens.valid);
+    const expected = new Set((tasksByOrder.get(entry.order) || []).filter((t) => t !== taskId));
+    if (expected.size === 0) {
+      if (actual.size > 0) {
+        push(row.line, `task-order 任务包 ${taskId} 为单独执行顺序 ${entry.order}，可并行任务 应写 无，实际=${Array.from(actual).join('、')}`);
+      } else if (cleanCell(row.parallelCell) !== '无') {
+        push(row.line, `task-order 任务包 ${taskId} 为单独执行顺序 ${entry.order}，可并行任务 须写 无（实际=${cleanCell(row.parallelCell) || '(空)'}）`);
+      }
+    } else if (!setEq(actual, expected)) {
+      push(row.line, `task-order 任务包 ${taskId} 的 可并行任务 与同执行顺序任务不一致：实际=${setList(actual)}，应为=${setList(expected)}`);
+    }
+    for (const dep of model.taskBlockedBy.get(taskId) || []) {
+      if (dep === taskId) {
+        if (!row.depsTokens.valid.includes(dep)) push(row.line, `task-order 任务包 ${taskId} 的 blocked_by 不得依赖自身`);
+        continue;
+      }
+      const depEntry = entryByTask.get(dep);
+      if (depEntry && depEntry.order !== null && depEntry.order >= entry.order) {
+        push(row.line, `task-order 任务包 ${taskId} 的执行顺序 ${entry.order} 不晚于依赖任务 ${dep}（顺序 ${depEntry.order}）：依赖任务必须位于更小的执行顺序`);
+      }
+    }
+  }
+}
+
+function validateTasklistPlacement(doc: Doc, model: TasklistModel, expectedTaskCodes: string[], push: (line: number, msg: string) => void): void {
+  const docDir = path.posix.dirname(normalizePathCell(doc.relPath));
+  const mismatched: string[] = [];
+  for (const task of expectedTaskCodes) {
+    const td = model.taskDocs.get(task);
+    if (!td) continue;
+    const tdir = path.posix.dirname(normalizePathCell(td.relPath));
+    if (tdir.toLowerCase() !== docDir.toLowerCase()) mismatched.push(`${task}(${tdir}/)`);
+  }
+  if (mismatched.length > 0) {
+    push(1, `任务清单应与任务包同目录：当前清单位于 ${docDir}/，但以下任务包位于其他目录：${mismatched.slice(0, 8).join('、')}${mismatched.length > 8 ? ' 等' : ''}；请将 task-list.md 放到任务包同目录（多任务目录使用根 docs/tasks/task-list.md 总览 + 各目录明细分片）`);
+  }
 }
 
 function parseProgressRows(table: DocTable): ProgressBaseRow[] {
@@ -539,18 +721,27 @@ function validateTasklistDoc(doc: Doc, model: TasklistModel, out: Finding[], sco
   const checklistTable = findTable(doc, 'task-checklist', CHECKLIST_COLS);
   const progressTable = findTable(doc, 'task-progress', PROGRESS_COLS);
   const indexTable = findTable(doc, 'task-index', INDEX_COLS);
+  const orderTable = findTable(doc, 'task-order', ORDER_COLS);
+  const expectedTaskCodes = (scope
+    ? Array.from(scope.tasks).filter((t) => model.taskCodes.has(t))
+    : Array.from(model.taskCodes)).sort();
 
+  if (!orderTable) {
+    push(1, '缺少 task-order 表（第 2 节 任务执行顺序与并行调度）：须包含列 ' + ORDER_COLS.join('、'));
+  }
   if (!checklistTable) {
-    push(1, '缺少 task-checklist 表（第 3 节 需求开发与测试清单）：须包含列 ' + CHECKLIST_COLS.join('、'));
+    push(1, '缺少 task-checklist 表（第 4 节 需求开发与测试清单）：须包含列 ' + CHECKLIST_COLS.join('、'));
   }
   if (!progressTable) {
-    push(1, '缺少 task-progress 表（第 2 节 进度总览）：须包含列 ' + PROGRESS_COLS.join('、'));
+    push(1, '缺少 task-progress 表（第 3 节 进度总览）：须包含列 ' + PROGRESS_COLS.join('、'));
   }
   if (!indexTable) {
-    push(1, '缺少 task-index 表（第 4 节 任务执行索引（自下而上））：须包含列 ' + INDEX_COLS.join('、'));
+    push(1, '缺少 task-index 表（第 5 节 任务执行索引（自下而上））：须包含列 ' + INDEX_COLS.join('、'));
   }
+  if (orderTable) validateTaskOrderTable(doc, model, orderTable, expectedTaskCodes, push);
+  validateTasklistPlacement(doc, model, expectedTaskCodes, push);
 
-  // ---------------- 3. task-checklist ----------------
+  // ---------------- 4. task-checklist ----------------
   if (checklistTable) {
     const missCols = missingTableCols(checklistTable, CHECKLIST_COLS);
     if (missCols.length > 0) {
@@ -826,7 +1017,7 @@ function validateTasklistDoc(doc: Doc, model: TasklistModel, out: Finding[], sco
     }
   }
 
-  // ---------------- 4. task-index ----------------
+  // ---------------- 5. task-index ----------------
   if (indexTable) {
     const missCols = missingTableCols(indexTable, INDEX_COLS);
     if (missCols.length > 0) {
@@ -903,10 +1094,7 @@ function validateTasklistDoc(doc: Doc, model: TasklistModel, out: Finding[], sco
       }
     }
 
-    const expectedTaskCodes = scope
-      ? Array.from(scope.tasks).filter((t) => model.taskCodes.has(t))
-      : Array.from(model.taskCodes);
-    for (const task of expectedTaskCodes.sort()) {
+    for (const task of expectedTaskCodes) {
       const idx = state.indexByTask.get(task);
       if (!idx) {
         push(indexTable.startLine, `task-index 缺少活动 TASK 行：${task}`);
@@ -946,9 +1134,14 @@ function validateOverviewDoc(doc: Doc, shards: Doc[], _model: TasklistModel, out
   const progressTable = findTable(doc, 'task-progress', PROGRESS_COLS);
   const checklistTable = findTable(doc, 'task-checklist', CHECKLIST_COLS);
   const taskIndexTable = findTable(doc, 'task-index', INDEX_COLS);
-  if (!progressTable) push(1, '总览模式缺少 task-progress 表（第 2 节 进度总览，可为空表）');
-  if (!checklistTable) push(1, '总览模式缺少 task-checklist 表（第 3 节 需求开发与测试清单，可为空表）');
-  if (!taskIndexTable) push(1, '总览模式缺少 task-index 表（第 4 节 任务执行索引，可为空表）');
+  const orderTable = findTable(doc, 'task-order', ORDER_COLS);
+  if (!orderTable) push(1, '总览模式缺少 task-order 表（第 2 节 任务执行顺序与并行调度，可为空表）');
+  if (!progressTable) push(1, '总览模式缺少 task-progress 表（第 3 节 进度总览，可为空表）');
+  if (!checklistTable) push(1, '总览模式缺少 task-checklist 表（第 4 节 需求开发与测试清单，可为空表）');
+  if (!taskIndexTable) push(1, '总览模式缺少 task-index 表（第 5 节 任务执行索引，可为空表）');
+  if (orderTable && parseOrderRows(orderTable).length > 0) {
+    push(orderTable.startLine, '总览模式根清单 task-order 必须为空表（任务执行顺序由明细分片承载，不得错把总览当明细）');
+  }
   if (progressTable && parseProgressRows(progressTable).length > 0) {
     push(progressTable.startLine, '总览模式根清单 task-progress 必须为空表（进度明细由明细分片承载，不得错把总览当明细）');
   }
@@ -961,7 +1154,7 @@ function validateOverviewDoc(doc: Doc, shards: Doc[], _model: TasklistModel, out
 
   const indexTable = doc.tables.find((t) => t.anchor === 'task-list-index') || null;
   if (!indexTable) {
-    push(1, `总览模式缺少明细分片索引表（须在 §2 增加 <!-- table:task-list-index -->，列：${OVERVIEW_INDEX_COLS.join('、')}）`);
+    push(1, `总览模式缺少明细分片索引表（须在 §3 进度总览增加 <!-- table:task-list-index -->，列：${OVERVIEW_INDEX_COLS.join('、')}）`);
     return;
   }
   const missCols = missingTableCols(indexTable, OVERVIEW_INDEX_COLS);

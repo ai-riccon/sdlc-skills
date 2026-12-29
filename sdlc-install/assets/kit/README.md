@@ -13,11 +13,11 @@
 
 ## 交付物与模板
 
-22 类受管文档模板位于 `docs/00-governance/templates/`（原 21 类交付物不删减 + 新增 TASKLIST 活清单；由 `tools/codegen/generate.mjs` 依据 `contracts/` 生成，禁止手改），文档默认落位 `docs/`。文档清单、路径模式、目录布局与「受管文档子文件夹划分策略」见 `docs/README.md`：需求/设计/任务/测试按业务域/服务/模块子目录分组（单域小型项目兼容 PRD 根、tasks 根等现有布局），`docs/tasks/task-list.md` 与追溯矩阵固定根单例，`docs/project/`、`docs/operations/` 项目级平铺，归档镜像原相对路径；规范库位于 `docs/standards/`（`docs/standards/AGENTS.md` 为按任务类型选读的索引）。
+22 类受管文档模板位于 `docs/00-governance/templates/`（原 21 类交付物不删减 + 新增 TASKLIST 活清单；由 `tools/codegen/generate.mjs` 依据 `contracts/` 生成，禁止手改），文档默认落位 `docs/`。文档清单、路径模式、目录布局与「受管文档子文件夹划分策略」见 `docs/README.md`：需求/设计/任务/测试按业务域/服务/模块子目录分组（单域小型项目兼容 PRD 根、tasks 根等现有布局），任务清单 `task-list.md` 与任务包同目录（平铺根用 `docs/tasks/task-list.md`；多任务目录根总览+各目录明细分片），追溯矩阵固定根单例，`docs/project/`、`docs/operations/` 项目级平铺，归档镜像原相对路径；规范库位于 `docs/standards/`（`docs/standards/AGENTS.md` 为按任务类型选读的索引）。
 
-G0–G8 阶段产出与必需交付物保留：G0 kit 基座与 `.sdlc/constitution.yaml`，G1 PRD/MOD/FEAT，G2 TD/ADR（按需 API/DB/UIUX），G3 TP/TC/TASK/TASKLIST，G4 TASK 就绪核对，G5 代码/测试/DELIVERY/JUnit/Critic 结果（含 `docs/tasks/task-list.md` 开发状态更新），G6 TR/BUG（零缺陷可不建）/全量 JUnit 与回归记录（含全部有效 AC 测试通过/不适用），G7 RELEASE/ITER/RUNBOOK（按需 SECURITY），G8 REVIEW 复盘记录/上线验证/改进项（按需 INCIDENT/CR）。
+G0–G8 阶段产出与必需交付物保留：G0 kit 基座与 `.sdlc/constitution.yaml`，G1 PRD/MOD/FEAT，G2 TD/ADR（按需 API/DB/UIUX），G3 TP/TC/TASK/TASKLIST，G4 TASK 就绪核对，G5 代码/测试/DELIVERY/JUnit/Critic 结果（含同目录任务清单 task-list.md 开发状态更新），G6 TR/BUG（零缺陷可不建）/全量 JUnit 与回归记录（含全部有效 AC 测试通过/不适用），G7 RELEASE/ITER/RUNBOOK（按需 SECURITY），G8 REVIEW 复盘记录/上线验证/改进项（按需 INCIDENT/CR）。
 
-已定稿并提交的受管文档/任务包是定稿基线，不得原地改写：已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照，新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 时无需回写旧 PRD/MOD，新文档以 `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯（新 FEAT 声明所属模块/所属总纲，新 MOD 声明所属总纲）；无冲突新增只建新文档/新编号；冲突或已实现变更改走 `sdlc-change-request` 新建替代版本（新文件名保留编号段，原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`，新文档用 `change-map` 变更标注表逐项说明沿用/新增/修改/废止，PRD/MOD/FEAT 同等适用）；下游发现上游缺口须先按 `sdlc-change-request` 发起 CR 并加载对应领域 skill 修订上游，过上游门禁与独立 Critic 后再同步下游，不得由下游代写上游。`BASELINE-IMMUTABLE` 按 Git 基线与工作区/分支 diff 校验原地修改与归档原文一致；CR 为轻量历史快照：`change-impact` 必须评估全部关联文档（先运行 `change impact --file <CR>` 自动计算全部被引用关联文档与缺失行，再逐项登记处置与依据），`CR-IMPACT-SYNC` 自动校验覆盖、处置与基线实际 diff（核对无需修改/不适用 与实际改写冲突即报错），不追溯旧 CR 的后续替代版本；已提交但缺 Critic 的存量文档只读补审留证，revise 须走 CR 替代版本，不得以补审为名原地修改基线。活文档为 `docs/00-governance/traceability-matrix.md`（含 `traceability/` 分片）与 `docs/tasks/task-list.md`（含明细分片；列出全部有效 AC 的开发/测试状态与自下而上任务索引），可随进度更新；大型/多微服务项目可按业务域拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档并由追溯矩阵与任务清单统一覆盖。规模较大时按 `docs/README.md`「大规模项目分片与归档策略」启用：任务清单上千任务用根 `清单模式: 总览` + `task-list-index` + 域/服务明细分片（`清单模式: 明细`，同一 FEAT 全部 AC 同分片），追溯矩阵 17 项检查固定根、主表可拆至 `docs/00-governance/traceability/**` 并在根填写 `traceability-index`；`project/`、`operations/`、CR/REVIEW 可按年份/迭代/发布分组，RUNBOOK 保持根单例 `ops-runbook.md`，BUG 可按周期 `<period>-bugs.md` 拆分，`error-codes.yaml` 不拆分。
+已定稿并提交的受管文档/任务包是定稿基线，不得原地改写：已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照，新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 时无需回写旧 PRD/MOD，新文档以 `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯（新 FEAT 声明所属模块/所属总纲，新 MOD 声明所属总纲）；无冲突新增只建新文档/新编号；冲突或已实现变更改走 `sdlc-change-request` 新建替代版本（新文件名保留编号段，原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`，新文档用 `change-map` 变更标注表逐项说明沿用/新增/修改/废止，PRD/MOD/FEAT 同等适用）；下游发现上游缺口须先按 `sdlc-change-request` 发起 CR 并加载对应领域 skill 修订上游，过上游门禁与独立 Critic 后再同步下游，不得由下游代写上游。`BASELINE-IMMUTABLE` 按 Git 基线与工作区/分支 diff 校验原地修改与归档原文一致；CR 为轻量历史快照：`change-impact` 必须评估全部关联文档（先运行 `change impact --file <CR>` 自动计算全部被引用关联文档与缺失行，再逐项登记处置与依据），`CR-IMPACT-SYNC` 自动校验覆盖、处置与基线实际 diff（核对无需修改/不适用 与实际改写冲突即报错），不追溯旧 CR 的后续替代版本；已提交但缺 Critic 的存量文档只读补审留证，revise 须走 CR 替代版本，不得以补审为名原地修改基线。活文档为 `docs/00-governance/traceability-matrix.md`（含 `traceability/` 分片）与任务清单 `task-list.md`（与任务包同目录；含执行顺序/并行调度、全部有效 AC 开发/测试状态与自下而上任务索引；多任务目录含根总览与各目录明细分片），可随进度更新；大型/多微服务项目可按业务域拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档并由追溯矩阵与任务清单统一覆盖。规模较大时按 `docs/README.md`「大规模项目分片与归档策略」启用：多任务目录/上千任务时任务清单用根 `清单模式: 总览`（四张明细表为空）+ §3 `task-list-index` + 各任务目录与任务包同目录的明细分片（`清单模式: 明细`，同一 FEAT 全部 AC 同分片），追溯矩阵 17 项检查固定根、主表可拆至 `docs/00-governance/traceability/**` 并在根填写 `traceability-index`；`project/`、`operations/`、CR/REVIEW 可按年份/迭代/发布分组，RUNBOOK 保持根单例 `ops-runbook.md`，BUG 可按周期 `<period>-bugs.md` 拆分，`error-codes.yaml` 不拆分。
 
 ## 正确性门禁
 
@@ -34,7 +34,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --re
 node docs/00-governance/scripts/sdlc-gate.cjs change impact --file <CR> --json
 ```
 
-退出码：`0` 通过，`1` 规则/审查阻断，`2` 环境或参数错误。JUnit 证据归档到 `.sdlc/evidence/*.xml`。轻量自动独立 Critic 由技能自动触发，只审查结果正确性，不要求人工派发；默认每审查周期 1 轮全量 + 至多 1 次阻断复检（修复引入新阻断可级联 1 次，单周期≤3 次），无效提交不计数，通过/新版本/CR 重置周期，超限仍阻断须停止并如实上报、不得写通过。`stage-check` 在 G0–G8 全阶段执行开放问题门禁 `STAGE-OPEN-QUESTIONS`：任一受管文档开放问题表存在未关闭行即 exit 1；按阶段核对本阶段交付物（G1 PRD/MOD/FEAT；G2 TD/ADR/API/DB/UIUX；G3 TP/TC/TASK；G4 TASK；G5 DELIVERY；G6 TR/BUG；G7 RELEASE/ITER/RUNBOOK/SECURITY；G8 REVIEW/INCIDENT/CR；TASKLIST 活文档除外）的 `.sdlc/reviews` Critic 通过记录，缺失/过期/阻断即 exit 1；G3/G5/G6 要求 `docs/tasks/task-list.md` 存在且通过 `TASKLIST-CONSISTENCY`（G5 带 `--task` 校验该任务及交付、G6 校验全部有效 AC 开发完成且测试通过/不适用；大项目聚合全部明细分片）；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/变更标注链；`BASELINE-IMMUTABLE` 校验已提交基线文档不得原地改写、归档原文与基线一致；`CR-IMPACT-SYNC` 自动校验 CR 全部关联文档影响评估覆盖、变更来源/处置与 Git 基线实际 diff 自洽（`change impact --file <CR>` 自动计算待评估关联文档与缺失行；不追溯旧 CR 的后续替代版本；下游发现上游矛盾/缺口须先 CR 并加载对应领域 skill 修订上游、过门禁与独立 Critic 后再同步下游/同级）；`TRACE-DIRECTION` 校验结构化引用方向（TASK §2 task-refs 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX，禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等下游/执行/记录文档，测试执行不得刷新 TASK 迁就 TC 变更）；上游未齐备/未通过门禁时技能必须停止并提示需补充项与解锁下游。
+退出码：`0` 通过，`1` 规则/审查阻断，`2` 环境或参数错误。JUnit 证据归档到 `.sdlc/evidence/*.xml`。轻量自动独立 Critic 由技能自动触发，只审查结果正确性，不要求人工派发；默认每审查周期 1 轮全量 + 至多 1 次阻断复检（修复引入新阻断可级联 1 次，单周期≤3 次），无效提交不计数，通过/新版本/CR 重置周期，超限仍阻断须停止并如实上报、不得写通过。`stage-check` 在 G0–G8 全阶段执行开放问题门禁 `STAGE-OPEN-QUESTIONS`：任一受管文档开放问题表存在未关闭行即 exit 1；按阶段核对本阶段交付物（G1 PRD/MOD/FEAT；G2 TD/ADR/API/DB/UIUX；G3 TP/TC/TASK；G4 TASK；G5 DELIVERY；G6 TR/BUG；G7 RELEASE/ITER/RUNBOOK/SECURITY；G8 REVIEW/INCIDENT/CR；TASKLIST 活文档除外）的 `.sdlc/reviews` Critic 通过记录，缺失/过期/阻断即 exit 1；G3/G5/G6 要求任务清单 task-list.md（与任务包同目录；多任务目录含根总览与各目录明细分片）存在且通过 `TASKLIST-CONSISTENCY`（含同目录、task-order 执行顺序/并行/依赖顺序校验）（G5 带 `--task` 校验该任务及交付、G6 校验全部有效 AC 开发完成且测试通过/不适用；大项目聚合全部明细分片）；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/变更标注链；`BASELINE-IMMUTABLE` 校验已提交基线文档不得原地改写、归档原文与基线一致；`CR-IMPACT-SYNC` 自动校验 CR 全部关联文档影响评估覆盖、变更来源/处置与 Git 基线实际 diff 自洽（`change impact --file <CR>` 自动计算待评估关联文档与缺失行；不追溯旧 CR 的后续替代版本；下游发现上游矛盾/缺口须先 CR 并加载对应领域 skill 修订上游、过门禁与独立 Critic 后再同步下游/同级）；`TRACE-DIRECTION` 校验结构化引用方向（TASK §2 task-refs 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX，禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等下游/执行/记录文档，测试执行不得刷新 TASK 迁就 TC 变更）；上游未齐备/未通过门禁时技能必须停止并提示需补充项与解锁下游。
 
 ## 目录
 
@@ -47,7 +47,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs change impact --file <CR> --json
 | `docs/00-governance/scripts/sdlc-gate.cjs` | 自包含结果正确性门禁（禁止手改） |
 | `docs/00-governance/traceability-matrix.md` | 项目追溯矩阵根总览（活文档，升级不覆盖；17 项检查固定在此，大项目可加 `traceability/` 分片与根 `traceability-index`） |
 | `docs/00-governance/traceability/` | 可选：大项目追溯矩阵分片（`<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md`，随项目文档保留） |
-| `docs/tasks/task-list.md` | 项目任务清单根入口（TASKLIST 活文档：单清单，或 `清单模式: 总览` + `task-list-index` + 域/服务明细分片） |
+| 任务目录内 `task-list.md` / 根 `docs/tasks/task-list.md` | 任务清单活文档：明细与任务包同目录（含第 2 节 task-order 执行顺序与并行调度）；多任务目录根为 `清单模式: 总览` + `task-list-index` 索引，各目录为明细分片 |
 | `docs/.archive/` | 已定稿文档原样归档目录（`YYYYMMDD/原相对路径`，镜像保留所有子目录，不参与活动文档门禁） |
 | `docs/00-governance/changes/`、`reviews/` | 变更请求与审查记录落位 |
 | `contracts/` | 契约只读副本（随 kit 替换，不要手改） |
@@ -56,7 +56,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs change impact --file <CR> --json
 
 ## 升级与保护
 
-kit 文件策略见 `docs/00-governance/kit-manifest.json`：`replace`（模板/脚本/规范/契约副本）随 kit 覆盖并按需备份；`managed`（`AGENTS.md` 托管块）只合并托管块并保留项目自定义；`living`（追溯矩阵）与 `seed`（本 README、`docs/README.md` 等）首次安装后归项目所有，升级不覆盖；`docs/tasks/task-list.md` 与 `docs/.archive/` 属于项目文档，升级不覆盖。
+kit 文件策略见 `docs/00-governance/kit-manifest.json`：`replace`（模板/脚本/规范/契约副本）随 kit 覆盖并按需备份；`managed`（`AGENTS.md` 托管块）只合并托管块并保留项目自定义；`living`（追溯矩阵）与 `seed`（本 README、`docs/README.md` 等）首次安装后归项目所有，升级不覆盖；任务清单 `task-list.md`（含根总览与明细分片）与 `docs/.archive/` 属于项目文档，升级不覆盖。
 
 ```powershell
 pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action check -ProjectRoot .

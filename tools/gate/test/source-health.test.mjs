@@ -294,8 +294,15 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     assert.ok(techStd.includes(needle), `技术设计规范缺少多服务口径：${needle}`);
   }
   const tpl = fs.readFileSync(path.join(KIT_DOCS, '00-governance', 'templates', 'task-list-template.md'), 'utf8');
-  for (const needle of ['1. 使用说明', '2. 进度总览', '3. 需求开发与测试清单', '4. 任务执行索引（自下而上）', '5. 遗漏与差异', 'change-map', 'version: v1.0']) {
+  for (const needle of [
+    '1. 使用说明', '2. 任务执行顺序与并行调度', '3. 进度总览', '4. 需求开发与测试清单',
+    '5. 任务执行索引（自下而上）', '6. 遗漏与差异', 'task-order', '执行顺序', '可并行任务', '调度说明',
+    'change-map', 'version: v1.0',
+  ]) {
     assert.ok(tpl.includes(needle), `TASKLIST 模板缺少内容：${needle}`);
+  }
+  for (const needle of ['task-order', '同目录', 'generatedBytes']) {
+    assert.ok(tasksSkill.includes(needle), `sdlc-to-tasks 缺少任务切片聚焦/调度口径：${needle}`);
   }
   const prdTpl = fs.readFileSync(path.join(KIT_DOCS, '00-governance', 'templates', 'requirement-outline-template.md'), 'utf8');
   for (const needle of ['version: v1.0', 'table:change-map', '原归属版本']) {
@@ -490,8 +497,14 @@ test('受管文档子文件夹与大规模分片策略：kit 文档/规范/AGENT
     assert.ok(raw.includes('明细分片'), `${skill} 缺少大项目任务清单分片口径`);
   }
   const tpl = fs.readFileSync(path.join(KIT_DOCS, '00-governance', 'templates', 'task-list-template.md'), 'utf8');
-  for (const needle of ['清单模式: 明细', 'task-list-index', '清单模式: 总览']) {
-    assert.ok(tpl.includes(needle), `TASKLIST 模板缺少分片口径：${needle}`);
+  for (const needle of ['清单模式: 明细', 'task-list-index', '清单模式: 总览', 'task-order', '可并行任务', '同目录']) {
+    assert.ok(tpl.includes(needle), `TASKLIST 模板缺少分片/调度口径：${needle}`);
+  }
+  for (const needle of ['task-order', '同目录', '各目录明细分片']) {
+    assert.ok(docReadme.includes(needle), `kit docs/README.md 缺少同目录/调度口径：${needle}`);
+  }
+  for (const needle of ['task-order', '同目录', '各任务目录']) {
+    assert.ok(agents.includes(needle), `kit AGENTS.md 缺少同目录/调度口径：${needle}`);
   }
 });
 

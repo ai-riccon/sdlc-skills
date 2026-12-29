@@ -49,11 +49,11 @@ node scripts/sync-kit-contracts.mjs --check
 |---|---|
 | `tools/gate/test/cli.test.mjs` | `version`/`--version`/`--help`、保留命令、已删命令与未知/缺值参数 fail-closed（exit 2 `GATE-ARGS-UNKNOWN`）、空项目/缺路径/未识别文档环境错误 |
 | `tools/gate/test/lint-rules.test.mjs` | 干净 22 类文档正例；模板指引/占位零容忍、章节/表锚点/模板版本/必填字段、ID 一致性/格式/唯一、AC 可测与模糊词、可读性、需求分层、API/DB、安全扫描、TASK 写域、类型未识别、受管文档多层嵌套目录分类、人类可读文本模式 |
-| `tools/gate/test/docpack-trace-review.test.mjs` | docpack build/verify/refresh、上游变更、手改生成区、过滤参数持久化、缺失上游；trace 矩阵 17 项/覆盖/JUnit 正负例、孤立特性/状态/图谱；review pack 与 submit 的 minor 通过、blocker/major 阻断、schema/哈希过期/verdict 自洽、`--recheck` 上一轮阻断材料、周期 `attempts` 历史/无效提交不计数/旧记录兼容 |
+| `tools/gate/test/docpack-trace-review.test.mjs` | docpack build/verify/refresh、上游变更、手改生成区、过滤参数持久化、缺失上游、`slice_focus: focused` 自动聚焦（UIUX 页面/API 接口/DB 表相关保留、无关裁剪与体积统计、无字段存量保持全量兼容）；trace 矩阵 17 项/覆盖/JUnit 正负例、孤立特性/状态/图谱；review pack 与 submit 的 minor 通过、blocker/major 阻断、schema/哈希过期/verdict 自洽、`--recheck` 上一轮阻断材料、周期 `attempts` 历史/无效提交不计数/旧记录兼容 |
 | `tools/gate/test/stage-e2e.test.mjs` | 单人 + 多 Agent 同模式 G0–G8 全流程（22 类文档含 TASKLIST、docpack、JUnit、Critic、无角色/签批配置/字段）；各阶段缺交付物、文档错误、缺/坏 JUnit、G1–G8 阶段交付物缺/阻断/过期 Critic 记录（TASKLIST 活文档豁免）、G3 缺 TASKLIST、G5 任务未完成、G6 AC 未测试通过等负例 |
 | `tools/gate/test/open-questions.test.mjs` | `STAGE-OPEN-QUESTIONS`：G1/G2 未关闭开放问题 exit 1、关闭/不适用后通过、REVIEW 待确认项不误判、G0 有文档同样扫描 |
-| `tools/gate/test/lineage-tasklist.test.mjs` | `LINEAGE-ARCHIVE-TRACE`（PRD/MOD/FEAT 等替代版本正例与归档/CR/版本/change-map 负例、旧 TASK 归档切片解析）与 `TASKLIST-CONSISTENCY`（含共享 AC 多任务、开发/测试事实、进度计数与双向索引）及 G3/G5/G6 阻断 |
-| `tools/gate/test/sharding.test.mjs` | 大规模项目分片：TASKLIST 根总览 + 明细分片（多 FEAT/多 TASK）正例与漏列/幽灵/计数/跨分片重复/漏覆盖/缺进度/错用总览/多清单无总览根负例，G3/G5/G6 聚合；追溯矩阵根 17 项 + `traceability/` 分片索引与主表聚合正例及索引漏列/幽灵/计数/FEAT 重复/漏覆盖/检查项缺失负例 |
+| `tools/gate/test/lineage-tasklist.test.mjs` | `LINEAGE-ARCHIVE-TRACE`（PRD/MOD/FEAT 等替代版本正例与归档/CR/版本/change-map 负例、旧 TASK 归档切片解析）与 `TASKLIST-CONSISTENCY`（含同目录、task-order 执行顺序/依赖/并行/缺行/占位负例、共享 AC 多任务、开发/测试事实、进度计数与双向索引）及 G3/G5/G6 阻断 |
+| `tools/gate/test/sharding.test.mjs` | 大规模项目分片：TASKLIST 根总览 + 与任务包同目录的明细分片（多 FEAT/多 TASK）正例与漏列/幽灵/计数/跨分片重复/漏覆盖/缺进度/错用总览/多清单无总览根负例，G3/G5/G6 聚合；追溯矩阵根 17 项 + `traceability/` 分片索引与主表聚合正例及索引漏列/幽灵/计数/FEAT 重复/漏覆盖/检查项缺失负例 |
 | `tools/gate/test/direction-impact.test.mjs` | 自上而下门禁：`CR-IMPACT-SYNC` 无变更文档不误报、FEAT/TD 替代/新增文档与 `change-impact` 覆盖全部关联文档正例，缺表/缺列/漏依赖/假已同步/依据占位/幽灵文档/非 TASKLIST 活文档更新/新增误用/变更传递链/ Git 基线实际修改与“核对无需修改”冲突/旧 CR 后续替代版本继承来源不追溯重算负例；`change impact --file <CR>` 自动列出变更文档、关联文档与缺失行；`BASELINE-IMMUTABLE` Git 基线原地修改拦截与替代版本+原样归档正例；`TRACE-DIRECTION` 干净项目/TC→TP/同级 FEAT 正例与 TASK §2 引用 TC/TP/TR/BUG/DELIVERY/RELEASE/非受管路径（lint+docpack）、API/MOD/DELIVERY 下游引用、CR/REVIEW/TASKLIST 豁免用例 |
 | `tools/gate/test/source-health.test.mjs` | `tools/gate/src` 无旧流程模块/术语、契约 v4 最小形态、kit 卫生（仅 `sdlc-gate.cjs`、无旧模板/规范残留）、受管文档子文件夹 `pathMatchers` 契约（单域/多层嵌套、非分组类型不扩展、TASKLIST/task-list-scope/项目分组/BUG 周期）、kit 文档/规范/AGENTS/技能/模板分片与目录策略同步、16 SKILL 新约束（grilling/TDD/定稿归档/任务清单/拆分粒度/目录与分片策略）、规则登记含 `LINEAGE-ARCHIVE-TRACE` 与 `TASKLIST-CONSISTENCY`、已删旧脚本/评测资产不存在 |
 | `tools/gate/test/helpers/sandbox.mjs` | 共享夹具：临时目录真实 `install-kit.ps1 -Action init`、按 v4 模板渲染 22 类干净文档（含已完成状态 TASKLIST 与通过 TC 证据）、OpenAPI、追溯矩阵、JUnit、Critic 报告、克隆沙箱与清理 |
@@ -93,7 +93,7 @@ node scripts/verify-supply-chain.mjs
 2. 如有编号，更新 `contracts/conventions/id-patterns.json`；涉及追溯矩阵则更新 `contracts/docs/matrix.json`。
 3. 在 `tools/codegen/lib/templates.mjs` 补充示例落位/正文（不得含流程字段与术语）。
 4. 运行 `node tools/codegen/generate.mjs`、`node tools/codegen/generate.mjs --check` 与 `node tools/codegen/check-consistency.mjs`。
-5. 按需补充规则行为测试与 `docs/README.md` / kit `docs/README.md` 说明；类型数（当前 22：原 21 类交付物不删减 + 新增 TASKLIST 活清单）与技能数（当前 16）由校验脚本约束。`docs/requirements`、`docs/design`、`docs/tasks`、`docs/testing` 的 `pathMatchers` 需保持支持域/服务/模块多层嵌套（TASKLIST 根入口固定 + 明细分片、矩阵分片由 doc-model 加载、`project/` 支持年份/版本子目录、`operations/`/CR/REVIEW 支持分组、RUNBOOK 根单例），调整目录匹配或分片规则时同步 kit `docs/README.md`、规范与 `lint-rules`/`source-health`/`sharding` 测试。
+5. 按需补充规则行为测试与 `docs/README.md` / kit `docs/README.md` 说明；类型数（当前 22：原 21 类交付物不删减 + 新增 TASKLIST 活清单）与技能数（当前 16）由校验脚本约束。`docs/requirements`、`docs/design`、`docs/tasks`、`docs/testing` 的 `pathMatchers` 需保持支持域/服务/模块多层嵌套（任务清单与任务包同目录；多任务目录根总览+明细分片、矩阵分片由 doc-model 加载、`project/` 支持年份/版本子目录、`operations/`/CR/REVIEW 支持分组、RUNBOOK 根单例），调整目录匹配或分片规则时同步 kit `docs/README.md`、规范与 `lint-rules`/`source-health`/`sharding` 测试。
 
 ### 4.2 新增或修改规则
 

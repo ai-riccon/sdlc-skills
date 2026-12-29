@@ -109,17 +109,17 @@ var require_visit = __commonJS({
     visit2.BREAK = BREAK;
     visit2.SKIP = SKIP2;
     visit2.REMOVE = REMOVE;
-    function visit_(key, node2, visitor, path16) {
-      const ctrl = callVisitor(key, node2, visitor, path16);
+    function visit_(key, node2, visitor, path17) {
+      const ctrl = callVisitor(key, node2, visitor, path17);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path16, ctrl);
-        return visit_(key, ctrl, visitor, path16);
+        replaceNode(key, path17, ctrl);
+        return visit_(key, ctrl, visitor, path17);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path16 = Object.freeze(path16.concat(node2));
+          path17 = Object.freeze(path17.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = visit_(i, node2.items[i], visitor, path16);
+            const ci = visit_(i, node2.items[i], visitor, path17);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -130,13 +130,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path16 = Object.freeze(path16.concat(node2));
-          const ck = visit_("key", node2.key, visitor, path16);
+          path17 = Object.freeze(path17.concat(node2));
+          const ck = visit_("key", node2.key, visitor, path17);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = visit_("value", node2.value, visitor, path16);
+          const cv = visit_("value", node2.value, visitor, path17);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -157,17 +157,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP2;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node2, visitor, path16) {
-      const ctrl = await callVisitor(key, node2, visitor, path16);
+    async function visitAsync_(key, node2, visitor, path17) {
+      const ctrl = await callVisitor(key, node2, visitor, path17);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path16, ctrl);
-        return visitAsync_(key, ctrl, visitor, path16);
+        replaceNode(key, path17, ctrl);
+        return visitAsync_(key, ctrl, visitor, path17);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path16 = Object.freeze(path16.concat(node2));
+          path17 = Object.freeze(path17.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = await visitAsync_(i, node2.items[i], visitor, path16);
+            const ci = await visitAsync_(i, node2.items[i], visitor, path17);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -178,13 +178,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path16 = Object.freeze(path16.concat(node2));
-          const ck = await visitAsync_("key", node2.key, visitor, path16);
+          path17 = Object.freeze(path17.concat(node2));
+          const ck = await visitAsync_("key", node2.key, visitor, path17);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = await visitAsync_("value", node2.value, visitor, path16);
+          const cv = await visitAsync_("value", node2.value, visitor, path17);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -211,23 +211,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node2, visitor, path16) {
+    function callVisitor(key, node2, visitor, path17) {
       if (typeof visitor === "function")
-        return visitor(key, node2, path16);
+        return visitor(key, node2, path17);
       if (identity.isMap(node2))
-        return visitor.Map?.(key, node2, path16);
+        return visitor.Map?.(key, node2, path17);
       if (identity.isSeq(node2))
-        return visitor.Seq?.(key, node2, path16);
+        return visitor.Seq?.(key, node2, path17);
       if (identity.isPair(node2))
-        return visitor.Pair?.(key, node2, path16);
+        return visitor.Pair?.(key, node2, path17);
       if (identity.isScalar(node2))
-        return visitor.Scalar?.(key, node2, path16);
+        return visitor.Scalar?.(key, node2, path17);
       if (identity.isAlias(node2))
-        return visitor.Alias?.(key, node2, path16);
+        return visitor.Alias?.(key, node2, path17);
       return void 0;
     }
-    function replaceNode(key, path16, node2) {
-      const parent = path16[path16.length - 1];
+    function replaceNode(key, path17, node2) {
+      const parent = path17[path17.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node2;
       } else if (identity.isPair(parent)) {
@@ -839,10 +839,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path16, value) {
+    function collectionFromPath(schema, path17, value) {
       let v = value;
-      for (let i = path16.length - 1; i >= 0; --i) {
-        const k = path16[i];
+      for (let i = path17.length - 1; i >= 0; --i) {
+        const k = path17[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -861,7 +861,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path16) => path16 == null || typeof path16 === "object" && !!path16[Symbol.iterator]().next().done;
+    var isEmptyPath = (path17) => path17 == null || typeof path17 === "object" && !!path17[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -891,11 +891,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path16, value) {
-        if (isEmptyPath(path16))
+      addIn(path17, value) {
+        if (isEmptyPath(path17))
           this.add(value);
         else {
-          const [key, ...rest] = path16;
+          const [key, ...rest] = path17;
           const node2 = this.get(key, true);
           if (identity.isCollection(node2))
             node2.addIn(rest, value);
@@ -909,8 +909,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path16) {
-        const [key, ...rest] = path16;
+      deleteIn(path17) {
+        const [key, ...rest] = path17;
         if (rest.length === 0)
           return this.delete(key);
         const node2 = this.get(key, true);
@@ -924,8 +924,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path16, keepScalar) {
-        const [key, ...rest] = path16;
+      getIn(path17, keepScalar) {
+        const [key, ...rest] = path17;
         const node2 = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node2) ? node2.value : node2;
@@ -943,8 +943,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path16) {
-        const [key, ...rest] = path16;
+      hasIn(path17) {
+        const [key, ...rest] = path17;
         if (rest.length === 0)
           return this.has(key);
         const node2 = this.get(key, true);
@@ -954,8 +954,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path16, value) {
-        const [key, ...rest] = path16;
+      setIn(path17, value) {
+        const [key, ...rest] = path17;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3470,9 +3470,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path16, value) {
+      addIn(path17, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path16, value);
+          this.contents.addIn(path17, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3547,14 +3547,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path16) {
-        if (Collection.isEmptyPath(path16)) {
+      deleteIn(path17) {
+        if (Collection.isEmptyPath(path17)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path16) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path17) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3569,10 +3569,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path16, keepScalar) {
-        if (Collection.isEmptyPath(path16))
+      getIn(path17, keepScalar) {
+        if (Collection.isEmptyPath(path17))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path16, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path17, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3583,10 +3583,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path16) {
-        if (Collection.isEmptyPath(path16))
+      hasIn(path17) {
+        if (Collection.isEmptyPath(path17))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path16) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path17) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3603,13 +3603,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path16, value) {
-        if (Collection.isEmptyPath(path16)) {
+      setIn(path17, value) {
+        if (Collection.isEmptyPath(path17)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path16), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path17), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path16, value);
+          this.contents.setIn(path17, value);
         }
       }
       /**
@@ -5570,9 +5570,9 @@ var require_cst_visit = __commonJS({
     visit2.BREAK = BREAK;
     visit2.SKIP = SKIP2;
     visit2.REMOVE = REMOVE;
-    visit2.itemAtPath = (cst, path16) => {
+    visit2.itemAtPath = (cst, path17) => {
       let item = cst;
-      for (const [field, index2] of path16) {
+      for (const [field, index2] of path17) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index2];
@@ -5581,23 +5581,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit2.parentCollection = (cst, path16) => {
-      const parent = visit2.itemAtPath(cst, path16.slice(0, -1));
-      const field = path16[path16.length - 1][0];
+    visit2.parentCollection = (cst, path17) => {
+      const parent = visit2.itemAtPath(cst, path17.slice(0, -1));
+      const field = path17[path17.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path16, item, visitor) {
-      let ctrl = visitor(item, path16);
+    function _visit(path17, item, visitor) {
+      let ctrl = visitor(item, path17);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path16.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path17.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5608,10 +5608,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path16);
+            ctrl = ctrl(item, path17);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path16) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path17) : ctrl;
     }
     exports2.visit = visit2;
   }
@@ -7463,7 +7463,7 @@ __export(cli_exports, {
 });
 module.exports = __toCommonJS(cli_exports);
 var import_node_fs12 = __toESM(require("node:fs"));
-var import_node_path15 = __toESM(require("node:path"));
+var import_node_path16 = __toESM(require("node:path"));
 
 // contracts/meta.json
 var meta_default = {
@@ -9060,15 +9060,30 @@ var types_default = {
       requireWriteScope: false,
       h2: [
         "1. 使用说明",
-        "2. 进度总览",
-        "3. 需求开发与测试清单",
-        "4. 任务执行索引（自下而上）",
-        "5. 遗漏与差异",
+        "2. 任务执行顺序与并行调度",
+        "3. 进度总览",
+        "4. 需求开发与测试清单",
+        "5. 任务执行索引（自下而上）",
+        "6. 遗漏与差异",
         "变更记录"
       ],
       tables: [
         {
-          section: "2. 进度总览",
+          section: "2. 任务执行顺序与并行调度",
+          anchor: "task-order",
+          columns: [
+            "执行顺序",
+            "任务包",
+            "依赖任务",
+            "可并行任务",
+            "调度说明"
+          ],
+          minRows: 0,
+          keyColumn: "任务包",
+          kind: "task-order"
+        },
+        {
+          section: "3. 进度总览",
           anchor: "task-progress",
           columns: [
             "模块",
@@ -9085,7 +9100,7 @@ var types_default = {
           kind: "task-progress"
         },
         {
-          section: "3. 需求开发与测试清单",
+          section: "4. 需求开发与测试清单",
           anchor: "task-checklist",
           columns: [
             "模块",
@@ -9103,7 +9118,7 @@ var types_default = {
           kind: "task-checklist"
         },
         {
-          section: "4. 任务执行索引（自下而上）",
+          section: "5. 任务执行索引（自下而上）",
           anchor: "task-index",
           columns: [
             "任务包",
@@ -9122,10 +9137,11 @@ var types_default = {
       requiredUpstream: [],
       requiredSections: [
         "1. 使用说明",
-        "2. 进度总览",
-        "3. 需求开发与测试清单",
-        "4. 任务执行索引（自下而上）",
-        "5. 遗漏与差异",
+        "2. 任务执行顺序与并行调度",
+        "3. 进度总览",
+        "4. 需求开发与测试清单",
+        "5. 任务执行索引（自下而上）",
+        "6. 遗漏与差异",
         "变更记录"
       ]
     },
@@ -10521,13 +10537,13 @@ var VFile = class {
    * @returns {undefined}
    *   Nothing.
    */
-  set path(path16) {
-    if (isUrl(path16)) {
-      path16 = (0, import_node_url.fileURLToPath)(path16);
+  set path(path17) {
+    if (isUrl(path17)) {
+      path17 = (0, import_node_url.fileURLToPath)(path17);
     }
-    assertNonEmpty(path16, "path");
-    if (this.path !== path16) {
-      this.history.push(path16);
+    assertNonEmpty(path17, "path");
+    if (this.path !== path17) {
+      this.history.push(path17);
     }
   }
   /**
@@ -10794,8 +10810,8 @@ function assertNonEmpty(part, name) {
     throw new Error("`" + name + "` cannot be empty");
   }
 }
-function assertPath(path16, name) {
-  if (!path16) {
+function assertPath(path17, name) {
+  if (!path17) {
     throw new Error("Setting `" + name + "` requires `path` to be set too");
   }
 }
@@ -19016,7 +19032,7 @@ function transformGfmAutolinkLiterals(tree) {
     { ignore: ["link", "linkReference"] }
   );
 }
-function findUrl(_, protocol, domain2, path16, match) {
+function findUrl(_, protocol, domain2, path17, match) {
   if (!previous2(match)) {
     return false;
   }
@@ -19029,7 +19045,7 @@ function findUrl(_, protocol, domain2, path16, match) {
   if (unicodePunctuation(domain2.charCodeAt(0)) || !isCorrectDomain(domain2)) {
     return false;
   }
-  const parts = splitUrl(domain2 + path16);
+  const parts = splitUrl(domain2 + path17);
   const result = {
     type: "link",
     title: null,
@@ -23076,7 +23092,7 @@ function validateConstitution(repoRoot) {
 
 // tools/gate/src/engine.ts
 var import_node_fs9 = __toESM(require("node:fs"));
-var import_node_path12 = __toESM(require("node:path"));
+var import_node_path13 = __toESM(require("node:path"));
 
 // tools/gate/src/finding.ts
 function finding(ruleId, target, line, message, extra = {}) {
@@ -26924,6 +26940,7 @@ function runLineageRules(ctx, docsToCheck) {
 }
 
 // tools/gate/src/rules/tasklist.ts
+var import_node_path11 = __toESM(require("node:path"));
 var DEV_STATUSES = ["未开始", "开发中", "开发完成", "阻塞", "不适用"];
 var TEST_STATUSES = ["未测试", "测试中", "测试通过", "测试失败", "阻塞", "不适用"];
 var FEAT_STATUSES = ["未开始", "开发中", "待测试", "测试中", "已完成", "阻塞"];
@@ -26932,6 +26949,7 @@ var OVERVIEW_STATUSES = ["未开始", "进行中", "已完成", "阻塞"];
 var PROGRESS_COLS = ["模块", "特性", "FR 数", "AC 总数", "开发完成 AC 数", "测试通过 AC 数", "特性状态", "最近更新"];
 var CHECKLIST_COLS = ["模块", "特性", "功能需求", "验收标准", "开发任务", "开发状态", "测试用例", "测试状态", "证据"];
 var INDEX_COLS = ["任务包", "交付说明/提交", "覆盖 AC", "对应 FR", "对应特性", "对应模块", "证据"];
+var ORDER_COLS = ["执行顺序", "任务包", "依赖任务", "可并行任务", "调度说明"];
 var OVERVIEW_INDEX_COLS = ["清单范围", "清单路径", "类型", "特性数", "AC 总数", "开发完成 AC 数", "测试通过 AC 数", "状态", "最近更新"];
 var ROOT_TASKLIST_REL = "docs/tasks/task-list.md";
 function cleanCell(raw) {
@@ -26980,6 +26998,8 @@ function buildModel(ctx) {
     modCodes: /* @__PURE__ */ new Set(),
     taskCodes: /* @__PURE__ */ new Set(),
     taskFeat: /* @__PURE__ */ new Map(),
+    taskDocs: /* @__PURE__ */ new Map(),
+    taskBlockedBy: /* @__PURE__ */ new Map(),
     deliveryTasks: /* @__PURE__ */ new Map(),
     tcMap: /* @__PURE__ */ new Map(),
     hasTr: false,
@@ -26990,8 +27010,11 @@ function buildModel(ctx) {
     if (d.type === "MOD" && d.code) model.modCodes.add(d.code);
     if (d.type === "TASK" && d.code) {
       model.taskCodes.add(d.code);
+      if (!model.taskDocs.has(d.code)) model.taskDocs.set(d.code, d);
       const featOfTask = extractIds(String(d.frontmatter?.["所属特性"] ?? d.fields?.["所属特性"] ?? ""), "FEAT")[0] || "";
       if (featOfTask) model.taskFeat.set(d.code, featOfTask);
+      const rawBlocked = fieldText(d.frontmatter?.blocked_by ?? d.fields?.blocked_by);
+      model.taskBlockedBy.set(d.code, looseKindTokens(rawBlocked, "TASK").valid);
     }
     if (d.type === "TR") model.hasTr = true;
     if (d.type === "TASKLIST") model.tasklists.push(d);
@@ -27126,6 +27149,157 @@ function parseIndexRows(table) {
       evidenceCell: c(r, "证据")
     };
   });
+}
+function parseOrderRows(table) {
+  const c = (r, name) => {
+    const i = colIndex(table.headers, name);
+    return i >= 0 ? cleanCell(r.cells[i]) : "";
+  };
+  return table.rows.filter((r) => isMeaningfulCells(r.cells)).map((r) => {
+    const taskCell = c(r, "任务包");
+    const depsCell = c(r, "依赖任务");
+    const parallelCell = c(r, "可并行任务");
+    return {
+      line: r.line,
+      orderCell: c(r, "执行顺序"),
+      taskCell,
+      taskTokens: looseKindTokens(taskCell, "TASK"),
+      depsCell,
+      depsTokens: looseKindTokens(depsCell, "TASK"),
+      parallelCell,
+      parallelTokens: looseKindTokens(parallelCell, "TASK"),
+      noteCell: c(r, "调度说明")
+    };
+  });
+}
+function markdownLinkHref(raw) {
+  const m = String(raw || "").match(/\[[^\]]+\]\(([^)]+)\)/);
+  return m ? m[1].trim() : null;
+}
+function validateTaskOrderTable(doc, model, table, expectedTaskCodes, push2) {
+  const missCols = missingTableCols(table, ORDER_COLS);
+  if (missCols.length > 0) {
+    push2(table.startLine, `task-order 表缺少必需列：${missCols.join("、")}`);
+  }
+  const rows = parseOrderRows(table);
+  if (rows.length === 0) {
+    if (expectedTaskCodes.length > 0) {
+      push2(table.startLine, "task-order 表为空：须按活动任务包填写执行顺序、依赖任务、可并行任务与调度说明，供开发人员调度 Agent");
+    }
+    return;
+  }
+  const expectedSet = new Set(expectedTaskCodes);
+  const entryByTask = /* @__PURE__ */ new Map();
+  const tasksByOrder = /* @__PURE__ */ new Map();
+  let prevOrder = 0;
+  for (const row of rows) {
+    for (const bad of row.taskTokens.invalid) push2(row.line, `task-order 任务包 列含非法 TASK 编号：${bad}`);
+    if (row.taskTokens.valid.length !== 1) {
+      push2(row.line, `task-order 行 任务包 列必须恰好包含 1 个 TASK 编号，实际=${row.taskTokens.valid.join("、") || "(空)"}`);
+    }
+    const taskId = row.taskTokens.valid[0] || "";
+    if (taskId && !model.taskCodes.has(taskId)) {
+      push2(row.line, `task-order 任务包 ${taskId} 不存在于活动 TASK 文档（禁止幽灵任务）`);
+    }
+    if (taskId && model.taskCodes.has(taskId) && !expectedSet.has(taskId)) {
+      push2(row.line, `task-order 任务包 ${taskId} 不属于本任务清单范围（未在本清单进度/清单表中覆盖其特性）`);
+    }
+    if (taskId && entryByTask.has(taskId)) {
+      push2(row.line, `task-order 任务包 ${taskId} 重复出现（前一行在第 ${entryByTask.get(taskId).row.line} 行）`);
+    }
+    const href = markdownLinkHref(row.taskCell);
+    if (href && taskId && model.taskDocs.has(taskId)) {
+      const expectedRel = normalizePathCell(model.taskDocs.get(taskId).relPath);
+      const docDir = import_node_path11.default.posix.dirname(normalizePathCell(doc.relPath));
+      const hrefNorm = normalizePathCell(href);
+      const resolved = import_node_path11.default.posix.normalize(import_node_path11.default.posix.join(docDir, hrefNorm)).replace(/^\.\//, "");
+      if (resolved.toLowerCase() !== expectedRel.toLowerCase() && hrefNorm.toLowerCase() !== expectedRel.toLowerCase()) {
+        push2(row.line, `task-order 任务包 ${taskId} 的文档链接 ${href} 未指向该任务包 ${expectedRel}`);
+      }
+    }
+    const orderNum = parseNonNegInt(row.orderCell);
+    if (orderNum === null || orderNum <= 0) {
+      push2(row.line, `task-order 任务包 ${taskId || "(空)"} 的 执行顺序 必须为正整数，实际=${row.orderCell || "(空)"}`);
+    } else {
+      if (orderNum < prevOrder) {
+        push2(row.line, `task-order 表须按 执行顺序 升序排列：任务包 ${taskId || "(空)"} 的执行顺序 ${orderNum} 小于前序行 ${prevOrder}`);
+      }
+      prevOrder = orderNum;
+      if (taskId) {
+        if (!tasksByOrder.has(orderNum)) tasksByOrder.set(orderNum, []);
+        tasksByOrder.get(orderNum).push(taskId);
+      }
+    }
+    for (const bad of row.depsTokens.invalid) push2(row.line, `task-order 依赖任务 列含非法 TASK 编号：${bad}`);
+    const expectedDeps = new Set(model.taskBlockedBy.get(taskId) || []);
+    const actualDeps = new Set(row.depsTokens.valid);
+    if (expectedDeps.size === 0) {
+      if (actualDeps.size > 0) {
+        push2(row.line, `task-order 任务包 ${taskId || "(空)"} 无 blocked_by 依赖，依赖任务 应写 无，实际=${Array.from(actualDeps).join("、")}`);
+      } else if (cleanCell(row.depsCell) !== "无") {
+        push2(row.line, `task-order 任务包 ${taskId || "(空)"} 无依赖，依赖任务 须写 无（实际=${cleanCell(row.depsCell) || "(空)"}）`);
+      }
+    } else if (!setEq(actualDeps, expectedDeps)) {
+      push2(row.line, `task-order 任务包 ${taskId || "(空)"} 的 依赖任务 与 TASK frontmatter blocked_by 不一致：实际=${setList(actualDeps)}，应为=${setList(expectedDeps)}`);
+    }
+    for (const dep of actualDeps) {
+      if (dep === taskId) push2(row.line, `task-order 任务包 ${taskId} 的依赖任务不得指向自身`);
+      else if (!model.taskCodes.has(dep)) push2(row.line, `task-order 依赖任务 ${dep} 不存在于活动 TASK 文档`);
+    }
+    if (isTasklistPlaceholder(row.noteCell)) {
+      push2(row.line, `task-order 任务包 ${taskId || "(空)"} 的 调度说明 不得为空或占位`);
+    }
+    if (taskId && !entryByTask.has(taskId)) entryByTask.set(taskId, { row, order: orderNum });
+  }
+  const orderKeys = Array.from(tasksByOrder.keys()).sort((a, b) => a - b);
+  for (let i = 0; i < orderKeys.length; i++) {
+    if (orderKeys[i] !== i + 1) {
+      push2(table.startLine, `task-order 执行顺序 须从 1 开始连续编号：实际序列=${orderKeys.join("、")}`);
+      break;
+    }
+  }
+  for (const task of expectedTaskCodes) {
+    if (!entryByTask.has(task)) push2(table.startLine, `task-order 缺少活动 TASK 行：${task}`);
+  }
+  for (const [taskId, entry] of entryByTask.entries()) {
+    if (entry.order === null) continue;
+    const row = entry.row;
+    for (const bad of row.parallelTokens.invalid) push2(row.line, `task-order 可并行任务 列含非法 TASK 编号：${bad}`);
+    const actual = new Set(row.parallelTokens.valid);
+    const expected = new Set((tasksByOrder.get(entry.order) || []).filter((t) => t !== taskId));
+    if (expected.size === 0) {
+      if (actual.size > 0) {
+        push2(row.line, `task-order 任务包 ${taskId} 为单独执行顺序 ${entry.order}，可并行任务 应写 无，实际=${Array.from(actual).join("、")}`);
+      } else if (cleanCell(row.parallelCell) !== "无") {
+        push2(row.line, `task-order 任务包 ${taskId} 为单独执行顺序 ${entry.order}，可并行任务 须写 无（实际=${cleanCell(row.parallelCell) || "(空)"}）`);
+      }
+    } else if (!setEq(actual, expected)) {
+      push2(row.line, `task-order 任务包 ${taskId} 的 可并行任务 与同执行顺序任务不一致：实际=${setList(actual)}，应为=${setList(expected)}`);
+    }
+    for (const dep of model.taskBlockedBy.get(taskId) || []) {
+      if (dep === taskId) {
+        if (!row.depsTokens.valid.includes(dep)) push2(row.line, `task-order 任务包 ${taskId} 的 blocked_by 不得依赖自身`);
+        continue;
+      }
+      const depEntry = entryByTask.get(dep);
+      if (depEntry && depEntry.order !== null && depEntry.order >= entry.order) {
+        push2(row.line, `task-order 任务包 ${taskId} 的执行顺序 ${entry.order} 不晚于依赖任务 ${dep}（顺序 ${depEntry.order}）：依赖任务必须位于更小的执行顺序`);
+      }
+    }
+  }
+}
+function validateTasklistPlacement(doc, model, expectedTaskCodes, push2) {
+  const docDir = import_node_path11.default.posix.dirname(normalizePathCell(doc.relPath));
+  const mismatched = [];
+  for (const task of expectedTaskCodes) {
+    const td = model.taskDocs.get(task);
+    if (!td) continue;
+    const tdir = import_node_path11.default.posix.dirname(normalizePathCell(td.relPath));
+    if (tdir.toLowerCase() !== docDir.toLowerCase()) mismatched.push(`${task}(${tdir}/)`);
+  }
+  if (mismatched.length > 0) {
+    push2(1, `任务清单应与任务包同目录：当前清单位于 ${docDir}/，但以下任务包位于其他目录：${mismatched.slice(0, 8).join("、")}${mismatched.length > 8 ? " 等" : ""}；请将 task-list.md 放到任务包同目录（多任务目录使用根 docs/tasks/task-list.md 总览 + 各目录明细分片）`);
+  }
 }
 function parseProgressRows(table) {
   const c = (r, name) => {
@@ -27282,15 +27456,22 @@ function validateTasklistDoc(doc, model, out, scope) {
   const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
   const progressTable = findTable(doc, "task-progress", PROGRESS_COLS);
   const indexTable = findTable(doc, "task-index", INDEX_COLS);
+  const orderTable = findTable(doc, "task-order", ORDER_COLS);
+  const expectedTaskCodes = (scope ? Array.from(scope.tasks).filter((t) => model.taskCodes.has(t)) : Array.from(model.taskCodes)).sort();
+  if (!orderTable) {
+    push2(1, "缺少 task-order 表（第 2 节 任务执行顺序与并行调度）：须包含列 " + ORDER_COLS.join("、"));
+  }
   if (!checklistTable) {
-    push2(1, "缺少 task-checklist 表（第 3 节 需求开发与测试清单）：须包含列 " + CHECKLIST_COLS.join("、"));
+    push2(1, "缺少 task-checklist 表（第 4 节 需求开发与测试清单）：须包含列 " + CHECKLIST_COLS.join("、"));
   }
   if (!progressTable) {
-    push2(1, "缺少 task-progress 表（第 2 节 进度总览）：须包含列 " + PROGRESS_COLS.join("、"));
+    push2(1, "缺少 task-progress 表（第 3 节 进度总览）：须包含列 " + PROGRESS_COLS.join("、"));
   }
   if (!indexTable) {
-    push2(1, "缺少 task-index 表（第 4 节 任务执行索引（自下而上））：须包含列 " + INDEX_COLS.join("、"));
+    push2(1, "缺少 task-index 表（第 5 节 任务执行索引（自下而上））：须包含列 " + INDEX_COLS.join("、"));
   }
+  if (orderTable) validateTaskOrderTable(doc, model, orderTable, expectedTaskCodes, push2);
+  validateTasklistPlacement(doc, model, expectedTaskCodes, push2);
   if (checklistTable) {
     const missCols = missingTableCols(checklistTable, CHECKLIST_COLS);
     if (missCols.length > 0) {
@@ -27610,8 +27791,7 @@ function validateTasklistDoc(doc, model, out, scope) {
         }
       }
     }
-    const expectedTaskCodes = scope ? Array.from(scope.tasks).filter((t) => model.taskCodes.has(t)) : Array.from(model.taskCodes);
-    for (const task of expectedTaskCodes.sort()) {
+    for (const task of expectedTaskCodes) {
       const idx = state.indexByTask.get(task);
       if (!idx) {
         push2(indexTable.startLine, `task-index 缺少活动 TASK 行：${task}`);
@@ -27649,9 +27829,14 @@ function validateOverviewDoc(doc, shards, _model, out) {
   const progressTable = findTable(doc, "task-progress", PROGRESS_COLS);
   const checklistTable = findTable(doc, "task-checklist", CHECKLIST_COLS);
   const taskIndexTable = findTable(doc, "task-index", INDEX_COLS);
-  if (!progressTable) push2(1, "总览模式缺少 task-progress 表（第 2 节 进度总览，可为空表）");
-  if (!checklistTable) push2(1, "总览模式缺少 task-checklist 表（第 3 节 需求开发与测试清单，可为空表）");
-  if (!taskIndexTable) push2(1, "总览模式缺少 task-index 表（第 4 节 任务执行索引，可为空表）");
+  const orderTable = findTable(doc, "task-order", ORDER_COLS);
+  if (!orderTable) push2(1, "总览模式缺少 task-order 表（第 2 节 任务执行顺序与并行调度，可为空表）");
+  if (!progressTable) push2(1, "总览模式缺少 task-progress 表（第 3 节 进度总览，可为空表）");
+  if (!checklistTable) push2(1, "总览模式缺少 task-checklist 表（第 4 节 需求开发与测试清单，可为空表）");
+  if (!taskIndexTable) push2(1, "总览模式缺少 task-index 表（第 5 节 任务执行索引，可为空表）");
+  if (orderTable && parseOrderRows(orderTable).length > 0) {
+    push2(orderTable.startLine, "总览模式根清单 task-order 必须为空表（任务执行顺序由明细分片承载，不得错把总览当明细）");
+  }
   if (progressTable && parseProgressRows(progressTable).length > 0) {
     push2(progressTable.startLine, "总览模式根清单 task-progress 必须为空表（进度明细由明细分片承载，不得错把总览当明细）");
   }
@@ -27663,7 +27848,7 @@ function validateOverviewDoc(doc, shards, _model, out) {
   }
   const indexTable = doc.tables.find((t) => t.anchor === "task-list-index") || null;
   if (!indexTable) {
-    push2(1, `总览模式缺少明细分片索引表（须在 §2 增加 <!-- table:task-list-index -->，列：${OVERVIEW_INDEX_COLS.join("、")}）`);
+    push2(1, `总览模式缺少明细分片索引表（须在 §3 进度总览增加 <!-- table:task-list-index -->，列：${OVERVIEW_INDEX_COLS.join("、")}）`);
     return;
   }
   const missCols = missingTableCols(indexTable, OVERVIEW_INDEX_COLS);
@@ -27939,7 +28124,7 @@ function checkStageG6Tasklist(ctx) {
 
 // tools/gate/src/docpack.ts
 var import_node_fs8 = __toESM(require("node:fs"));
-var import_node_path11 = __toESM(require("node:path"));
+var import_node_path12 = __toESM(require("node:path"));
 var import_node_crypto2 = __toESM(require("node:crypto"));
 var GEN_BEGIN = "<!-- SDLC:GENERATED:BEGIN -->";
 var GEN_END = "<!-- SDLC:GENERATED:END -->";
@@ -28099,22 +28284,360 @@ function applySliceFilter(sliceTextRaw, filterInput) {
   for (const r of dropRanges) out = out.slice(0, r.start) + out.slice(r.end);
   return out.replace(/\n{3,}/g, "\n\n");
 }
-function extractSliceContent(srcBody, selector, filter) {
+function textOf(v) {
+  if (Array.isArray(v)) return v.map((x) => String(x ?? "")).join(" ");
+  if (v === null || v === void 0) return "";
+  return String(v);
+}
+function taskOwnRaw(t) {
+  const raw = normalizeLfOnly(t.raw || "");
+  const b = raw.indexOf(GEN_BEGIN);
+  const e = raw.indexOf(GEN_END);
+  if (b >= 0 && e > b) return raw.slice(0, b) + raw.slice(e + GEN_END.length);
+  return raw;
+}
+function upperSet(ids) {
+  return new Set(ids.map((x) => String(x || "").trim().toUpperCase()).filter(Boolean));
+}
+function expandEndpointMentions(raw) {
+  const out = /* @__PURE__ */ new Set();
+  const s = String(raw || "").replace(/`/g, "");
+  for (const m of s.matchAll(/\bAPI-[A-Za-z]+-\d{3}-\d{2}\b/g)) out.add(m[0].toUpperCase());
+  const rangeRe = /\b(API-[A-Za-z]+-\d{3})-(\d{2,3})\s*(?:至|~|～|—|–|-)\s*(?:API-[A-Za-z]+-\d{3}-)?(\d{2,3})\b/g;
+  for (const m of s.matchAll(rangeRe)) {
+    const prefix = m[1].toUpperCase();
+    const start = parseInt(m[2], 10);
+    const end = parseInt(m[3], 10);
+    const width = m[2].length;
+    if (end >= start && end - start <= 100) {
+      for (let n = start; n <= end; n++) out.add(`${prefix}-${String(n).padStart(width, "0")}`);
+    }
+  }
+  const listRe = /\b(API-[A-Za-z]+-\d{3})-(\d{2,3})((?:\s*[、,，]\s*\d{2,3})+)/g;
+  for (const m of s.matchAll(listRe)) {
+    const prefix = m[1].toUpperCase();
+    const first = m[2].padStart(2, "0");
+    out.add(`${prefix}-${first}`);
+    for (const n of m[3].match(/\d{2,3}/g) || []) out.add(`${prefix}-${n.padStart(2, "0")}`);
+  }
+  return out;
+}
+function buildTaskFocus(t, ctx) {
+  const ownRaw = taskOwnRaw(t);
+  const primaryFeats = upperSet(extractIds(textOf(t.frontmatter?.["所属特性"] ?? t.fields?.["所属特性"]), "FEAT"));
+  const primaryMods = upperSet(extractIds(textOf(t.frontmatter?.["所属模块"] ?? t.fields?.["所属模块"]), "MOD"));
+  const feats = /* @__PURE__ */ new Set([...primaryFeats, ...upperSet(extractIds(ownRaw, "FEAT"))]);
+  const mods = /* @__PURE__ */ new Set([...primaryMods, ...upperSet(extractIds(ownRaw, "MOD"))]);
+  const acs = upperSet(extractIds(ownRaw, "AC"));
+  const frs = upperSet(extractIds(ownRaw, "FR"));
+  for (const d of ctx.docs) {
+    if (!d || d.type !== "FEAT" || !d.code) continue;
+    if (!primaryFeats.has(String(d.code).toUpperCase())) continue;
+    for (const id of extractIds(d.raw, "AC")) acs.add(id.toUpperCase());
+    for (const id of extractIds(d.raw, "FR")) frs.add(id.toUpperCase());
+  }
+  const pages = /* @__PURE__ */ new Set();
+  for (const m of ownRaw.matchAll(/\bP-\d+\b/g)) pages.add(m[0].toUpperCase());
+  const snakeTokens = /* @__PURE__ */ new Set();
+  for (const m of ownRaw.matchAll(/\b[a-z][a-z0-9_]{2,}\b/g)) snakeTokens.add(m[0]);
+  return {
+    ownRaw,
+    primaryFeats,
+    primaryMods,
+    allFeats: feats,
+    allMods: mods,
+    acs,
+    frs,
+    pages,
+    endpointIds: expandEndpointMentions(ownRaw),
+    ifIds: upperSet(extractIds(ownRaw, "IF")),
+    snakeTokens
+  };
+}
+function filterFocusTableRows(text5, keepLine) {
+  const lines = text5.split("\n");
+  const out = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("|") && !/^\|\s*---/.test(trimmed)) {
+      if (!keepLine(line)) continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+function uiuxPagesForFocus(fullBody, focus) {
+  const allowed = /* @__PURE__ */ new Set([...focus.allFeats, ...focus.acs, ...focus.frs, ...focus.pages, ...focus.allMods]);
+  if (allowed.size === 0) return allowed;
+  for (const line of fullBody.split("\n")) {
+    const refs = line.match(/\b(?:FEAT|FR|AC)-[A-Za-z0-9-]+\b/g) || [];
+    if (refs.some((x) => allowed.has(x.toUpperCase()))) {
+      for (const p of line.match(/\bP-\d+\b/g) || []) allowed.add(p.toUpperCase());
+    }
+  }
+  return allowed;
+}
+function applyUiuxFocus(text5, fullBody, focus, cache) {
+  if (!cache.uiuxAllowed) cache.uiuxAllowed = uiuxPagesForFocus(fullBody, focus);
+  const allowed = cache.uiuxAllowed;
+  if (!allowed || allowed.size === 0) return text5;
+  return filterFocusTableRows(text5, (line) => {
+    const ids = line.match(/\b(?:FEAT|FR|AC|MOD|P)-[A-Za-z0-9-]+\b/g) || [];
+    if (ids.length === 0) return true;
+    return ids.some((id) => allowed.has(id.toUpperCase()));
+  });
+}
+function splitMdCells(line) {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.replace(/`/g, "").trim());
+}
+function buildDbFocusPlan(fullBody, focus) {
+  const allTables = /* @__PURE__ */ new Map();
+  const lines = fullBody.replace(/\r\n?/g, "\n").split("\n");
+  let header = null;
+  let sepSeen = false;
+  for (const line of lines) {
+    const t = line.trim();
+    if (t.startsWith("|")) {
+      if (!header) {
+        header = splitMdCells(line);
+        sepSeen = false;
+        continue;
+      }
+      if (/^\|\s*---/.test(t)) {
+        sepSeen = true;
+        continue;
+      }
+      if (!sepSeen) continue;
+      const ti = header.findIndex((h) => h.includes("表名"));
+      if (ti >= 0) {
+        const cells = splitMdCells(line);
+        const tn = (cells[ti] || "").trim();
+        if (tn) {
+          const mods = new Set((line.match(/\bMOD-[A-Za-z0-9-]+\b/g) || []).map((x) => x.toUpperCase()));
+          allTables.set(tn, mods);
+        }
+      }
+    } else {
+      header = null;
+      sepSeen = false;
+    }
+  }
+  for (let i = 0; i < lines.length; i++) {
+    const hm = lines[i].match(/^#{3,4}\s+([a-z][a-z0-9_]+)\b.*(?:表结构|字段定义)/);
+    if (!hm || allTables.has(hm[1])) continue;
+    const mods = /* @__PURE__ */ new Set();
+    for (let j = i + 1; j < lines.length && !/^#{1,3}\s+/.test(lines[j]); j++) {
+      for (const m of lines[j].match(/\bMOD-[A-Za-z0-9-]+\b/g) || []) mods.add(m.toUpperCase());
+    }
+    allTables.set(hm[1], mods);
+  }
+  const keepTables = /* @__PURE__ */ new Set();
+  for (const [tn, mods] of allTables.entries()) {
+    if (focus.snakeTokens.has(tn)) keepTables.add(tn);
+    if (Array.from(mods).some((m) => focus.primaryMods.has(m))) keepTables.add(tn);
+  }
+  const allowedMods = /* @__PURE__ */ new Set([...focus.primaryMods]);
+  for (const tn of keepTables) for (const m of allTables.get(tn) || []) allowedMods.add(m);
+  const apply = allTables.size > 0 && keepTables.size > 0 && keepTables.size < allTables.size;
+  if (!apply) return { apply: false, allTables, keepTables: new Set(allTables.keys()), allowedMods };
+  return { apply: true, allTables, keepTables, allowedMods };
+}
+function escapeRegexText(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function applyDbFocus(text5, fullBody, focus, cache) {
+  if (!cache.dbPlan) cache.dbPlan = buildDbFocusPlan(fullBody, focus);
+  const plan = cache.dbPlan;
+  if (!plan.apply) return text5;
+  const lines = text5.split("\n");
+  const out = [];
+  let skipLevel = 0;
+  for (const line of lines) {
+    const hm = line.match(/^(#{1,6})\s+(.*)$/);
+    if (hm) {
+      const level = hm[1].length;
+      if (skipLevel && level <= skipLevel) skipLevel = 0;
+      if (!skipLevel && level >= 3) {
+        const title = hm[2];
+        for (const tn of plan.allTables.keys()) {
+          if (!plan.keepTables.has(tn) && new RegExp(`(^|[^A-Za-z0-9_])${escapeRegexText(tn)}([^A-Za-z0-9_]|$)`).test(title)) {
+            skipLevel = level;
+            break;
+          }
+        }
+      }
+      if (!skipLevel) out.push(line);
+      continue;
+    }
+    if (skipLevel) continue;
+    const t = line.trim();
+    if (t.startsWith("|") && !/^\|\s*---/.test(t)) {
+      const first = splitMdCells(line)[0] || "";
+      if (plan.allTables.has(first) && !plan.keepTables.has(first)) continue;
+      const mods = (line.match(/\bMOD-[A-Za-z0-9-]+\b/g) || []).map((x) => x.toUpperCase());
+      if (mods.length > 0 && !mods.some((m) => plan.allowedMods.has(m))) continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+function splitApiBlocks(fullBody) {
+  const lines = fullBody.replace(/\r\n?/g, "\n").split("\n");
+  const blocks = [];
+  let cur = null;
+  let inCode = false;
+  const flush = () => {
+    if (!cur) return;
+    const name = cur.name.trim();
+    const endpointId = name.match(/^(API-[A-Za-z]+-\d{3}-\d{2})\b/)?.[1]?.toUpperCase();
+    const kind = endpointId ? "endpoint" : /^[A-Z][A-Za-z0-9_]*$/.test(name) ? "type" : "other";
+    blocks.push({ name, kind, endpointId, text: cur.lines.join("\n") });
+  };
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) inCode = !inCode;
+    const hm = !inCode ? line.match(/^(#{1,6})\s+(.*)$/) : null;
+    if (hm && hm[1].length <= 4) {
+      flush();
+      cur = { name: hm[2], level: hm[1].length, lines: [line] };
+      continue;
+    }
+    if (cur) cur.lines.push(line);
+  }
+  flush();
+  return blocks;
+}
+function buildApiFocusPlan(fullBody, focus) {
+  const blocks = splitApiBlocks(fullBody);
+  const endpointBlocks = blocks.filter((b) => b.kind === "endpoint");
+  const allEndpoints = new Set(endpointBlocks.map((b) => b.endpointId));
+  const allTypes = new Set(blocks.filter((b) => b.kind === "type").map((b) => b.name));
+  const keepEndpoints = /* @__PURE__ */ new Set();
+  const keepIfs = /* @__PURE__ */ new Set();
+  const ownNoCode = focus.ownRaw.replace(/`/g, "");
+  for (const b of endpointBlocks) {
+    const ep = b.endpointId;
+    let hit = focus.endpointIds.has(ep);
+    if (!hit) {
+      for (const ifId of focus.ifIds) {
+        if (new RegExp(`(?<![A-Za-z0-9-])${escapeRegexText(ifId)}(?![A-Za-z0-9-])`, "i").test(b.text)) {
+          hit = true;
+          break;
+        }
+      }
+    }
+    if (!hit) {
+      const mm = b.text.match(/方法\/路径[：:]\s*`?([A-Z]+)\s+(\/[^`\s，；)）；]+)/);
+      if (mm) {
+        const method = mm[1].toUpperCase();
+        const pth = mm[2].replace(/[，；）)]+$/, "");
+        const re = new RegExp(`${escapeRegexText(method)}\\s+${escapeRegexText(pth)}(?![A-Za-z0-9/_{\\-])`);
+        if (re.test(ownNoCode)) hit = true;
+      }
+      const opM = b.text.match(/operationId[：:]\s*`?([A-Za-z_][A-Za-z0-9_]*)/);
+      if (!hit && opM && new RegExp(`(?<![A-Za-z0-9_])${escapeRegexText(opM[1])}(?![A-Za-z0-9_])`).test(ownNoCode)) hit = true;
+      const title = b.name.replace(/^API-[A-Za-z]+-\d{3}-\d{2}\s*/, "").trim();
+      if (!hit && title.length >= 4 && ownNoCode.includes(title)) hit = true;
+    }
+    if (hit) keepEndpoints.add(ep);
+  }
+  if (allEndpoints.size === 0 || keepEndpoints.size === 0) {
+    return { apply: false, allEndpoints, keepEndpoints: new Set(allEndpoints), allTypes, keepTypes: new Set(allTypes), keepIfs: /* @__PURE__ */ new Set() };
+  }
+  for (const b of endpointBlocks) {
+    if (!keepEndpoints.has(b.endpointId)) continue;
+    for (const m of b.text.matchAll(/\bIF-[A-Za-z]+-\d+\b/g)) keepIfs.add(m[0].toUpperCase());
+  }
+  for (const ifId of focus.ifIds) keepIfs.add(ifId);
+  const keepTypes = /* @__PURE__ */ new Set();
+  const queue = [];
+  const addTypesFromText = (text5) => {
+    for (const tn of allTypes) {
+      if (keepTypes.has(tn)) continue;
+      if (new RegExp(`(?<![A-Za-z0-9_])${escapeRegexText(tn)}(?![A-Za-z0-9_])`).test(text5)) {
+        keepTypes.add(tn);
+        queue.push(tn);
+      }
+    }
+  };
+  for (const b of blocks) {
+    if (b.kind === "endpoint" && keepEndpoints.has(b.endpointId)) addTypesFromText(b.text);
+    if (b.kind === "type" && new RegExp(`(?<![A-Za-z0-9_])${escapeRegexText(b.name)}(?![A-Za-z0-9_])`).test(focus.ownRaw)) {
+      keepTypes.add(b.name);
+      queue.push(b.name);
+    }
+  }
+  const typeBlockByName = new Map(blocks.filter((b) => b.kind === "type").map((b) => [b.name, b]));
+  const processed = /* @__PURE__ */ new Set();
+  while (queue.length > 0) {
+    const tn = queue.shift();
+    if (processed.has(tn)) continue;
+    processed.add(tn);
+    const tb = typeBlockByName.get(tn);
+    if (tb) addTypesFromText(tb.text);
+  }
+  return { apply: true, allEndpoints, keepEndpoints, allTypes, keepTypes, keepIfs };
+}
+function applyApiFocus(text5, fullBody, focus, cache) {
+  if (!cache.apiPlan) cache.apiPlan = buildApiFocusPlan(fullBody, focus);
+  const plan = cache.apiPlan;
+  if (!plan.apply) return text5;
+  const lines = text5.split("\n");
+  const out = [];
+  let skipLevel = 0;
+  let inCode = false;
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) inCode = !inCode;
+    const hm = !inCode ? line.match(/^(#{1,6})\s+(.*)$/) : null;
+    if (hm) {
+      const level = hm[1].length;
+      if (skipLevel && level <= skipLevel) skipLevel = 0;
+      if (!skipLevel && level === 4) {
+        const name = hm[2].trim();
+        const ep = name.match(/^(API-[A-Za-z]+-\d{3}-\d{2})\b/)?.[1]?.toUpperCase();
+        if (ep && plan.allEndpoints.has(ep) && !plan.keepEndpoints.has(ep)) skipLevel = 4;
+        else if (!ep && plan.allTypes.has(name) && !plan.keepTypes.has(name)) skipLevel = 4;
+      }
+      if (!skipLevel) out.push(line);
+      continue;
+    }
+    if (skipLevel) continue;
+    const t = line.trim();
+    if (t.startsWith("|") && !/^\|\s*---/.test(t)) {
+      const eps = (line.match(/\bAPI-[A-Za-z]+-\d{3}-\d{2}\b/g) || []).map((x) => x.toUpperCase());
+      if (eps.length > 0 && !eps.some((e) => plan.keepEndpoints.has(e))) continue;
+      const ifs = (line.match(/\bIF-[A-Za-z]+-\d+\b/g) || []).map((x) => x.toUpperCase());
+      if (ifs.length > 0 && plan.keepIfs.size > 0 && !ifs.some((i) => plan.keepIfs.has(i))) continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+function applyDocFocus(docType, fullBody, sliceText, focus, cache) {
+  if (!focus || !cache) return sliceText;
+  const t = String(docType || "").toUpperCase();
+  if (t === "UIUX") return applyUiuxFocus(sliceText, fullBody, focus, cache);
+  if (t === "DB") return applyDbFocus(sliceText, fullBody, focus, cache);
+  if (t === "API") return applyApiFocus(sliceText, fullBody, focus, cache);
+  return sliceText;
+}
+function extractSliceContent(srcBody, selector, filter, focusOpts) {
   if (selector === "全文") {
-    const filtered2 = filter ? applySliceFilter(srcBody, filter) : srcBody;
-    return { inner: normalizeLfOnly(filtered2).trim() + "\n" };
+    let current2 = applyDocFocus(focusOpts?.docType || "", srcBody, srcBody, focusOpts?.focus, focusOpts?.cache);
+    if (filter) current2 = applySliceFilter(current2, filter);
+    return { inner: normalizeLfOnly(current2).trim() + "\n" };
   }
   const sec = extractSectionBySelector(srcBody, selector);
   if (sec === null || sec === void 0) {
     const heads = parseAst(srcBody).children.filter((n) => n.type === "heading").map((n) => srcBody.slice(n.position.start.offset, n.position.end.offset));
     return { inner: "", error: `上游缺少声明章节 §${selector}；上游现有标题：${heads.slice(0, 20).join(" | ")}` };
   }
-  const filtered = filter ? applySliceFilter(sec, filter) : sec;
-  return { inner: normalizeLfOnly(filtered).trim() + "\n" };
+  let current = applyDocFocus(focusOpts?.docType || "", srcBody, sec, focusOpts?.focus, focusOpts?.cache);
+  if (filter) current = applySliceFilter(current, filter);
+  return { inner: normalizeLfOnly(current).trim() + "\n" };
 }
 function resolveExternalCachePath(repoRoot, loc) {
   const hash = sha256Hex(loc).slice(0, 16);
-  return import_node_path11.default.join(repoRoot, ".sdlc", "cache", "mcp", `${hash}.md`);
+  return import_node_path12.default.join(repoRoot, ".sdlc", "cache", "mcp", `${hash}.md`);
 }
 function stableJson(v) {
   if (v === null || typeof v !== "object") return JSON.stringify(v);
@@ -28123,7 +28646,7 @@ function stableJson(v) {
 }
 function verifyExternalCacheMeta(repoRoot, loc, cacheAbs, content3) {
   const metaAbs = cacheAbs.replace(/\.md$/i, ".meta.json");
-  if (!import_node_fs8.default.existsSync(metaAbs)) return `外部来源 ${loc} 缺少 metadata 文件 ${import_node_path11.default.relative(repoRoot, metaAbs)}（须记录 owner/source_uri/revision/content_sha256/fetched_at/ttl_seconds/key_id/signature）`;
+  if (!import_node_fs8.default.existsSync(metaAbs)) return `外部来源 ${loc} 缺少 metadata 文件 ${import_node_path12.default.relative(repoRoot, metaAbs)}（须记录 owner/source_uri/revision/content_sha256/fetched_at/ttl_seconds/key_id/signature）`;
   let meta;
   try {
     meta = JSON.parse(import_node_fs8.default.readFileSync(metaAbs, "utf8"));
@@ -28140,7 +28663,7 @@ function verifyExternalCacheMeta(repoRoot, loc, cacheAbs, content3) {
   const ttl = Number(meta.ttl_seconds);
   if (!Number.isFinite(fetched) || !Number.isFinite(ttl) || ttl <= 0 || ttl > 7 * 24 * 3600) return `外部来源 ${loc} metadata.fetched_at/ttl_seconds 非法（ttl 必须在 1..604800 秒）`;
   if (Date.now() > fetched + ttl * 1e3) return `外部来源 ${loc} 缓存已超过 TTL（fetched_at=${meta.fetched_at}, ttl_seconds=${ttl}）；必须重新拉取，禁止继续使用过期缓存`;
-  const trustPath = import_node_path11.default.join(repoRoot, ".sdlc", "mcp-trust.json");
+  const trustPath = import_node_path12.default.join(repoRoot, ".sdlc", "mcp-trust.json");
   if (!import_node_fs8.default.existsSync(trustPath)) return `外部来源 ${loc} 缺少信任根 .sdlc/mcp-trust.json；无法验证 metadata 签名，拒绝采信缓存`;
   let trust;
   try {
@@ -28171,6 +28694,9 @@ function computeTaskDocpack(t, ctx, opts) {
   const declaredSelectorsRaw = [];
   const sliceGroupHashes = /* @__PURE__ */ new Map();
   const filter = normalizeSliceFilter(opts && "filter" in opts ? opts.filter : t.frontmatter?.slice_filter);
+  const focusFlag = String(t.frontmatter?.slice_focus ?? "").trim().toLowerCase();
+  const focusEnabled = t.type === "TASK" && (focusFlag === "focused" || focusFlag === "focus" || focusFlag === "true");
+  const focus = focusEnabled ? buildTaskFocus(t, ctx) : void 0;
   if (refTable) {
     const cRef = colIndex(refTable.headers, "引用的文档");
     const cLoc = colIndex(refTable.headers, "定位");
@@ -28212,6 +28738,7 @@ function computeTaskDocpack(t, ctx, opts) {
     });
     decls.forEach((d, declIdx) => {
       const declSlices = [];
+      const focusCache = {};
       for (const sel of d.selectors) {
         let absPath = null;
         let relPath = "";
@@ -28219,11 +28746,12 @@ function computeTaskDocpack(t, ctx, opts) {
         let contentRaw = "";
         let sourceType = "EXTERNAL";
         let version = d.declaredVersion || "—";
+        let docType = "";
         if (d.isExternal) {
           relPath = d.loc;
           const cache = ctx.exists(resolveExternalCachePath(ctx.repoRoot, d.loc)) ? resolveExternalCachePath(ctx.repoRoot, d.loc) : null;
           if (!cache) {
-            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${import_node_path11.default.relative(ctx.repoRoot, resolveExternalCachePath(ctx.repoRoot, d.loc))}，请先拉取缓存并记录拉取时间` });
+            parseErrors.push({ message: `外部来源 ${d.loc} 缺少本地缓存 ${import_node_path12.default.relative(ctx.repoRoot, resolveExternalCachePath(ctx.repoRoot, d.loc))}，请先拉取缓存并记录拉取时间` });
             continue;
           }
           contentRaw = ctx.readFile(cache) || "";
@@ -28255,10 +28783,16 @@ function computeTaskDocpack(t, ctx, opts) {
           docCode = doc.code || d.docRefClean;
           contentRaw = ctx.readFile(doc.absPath) || "";
           sourceType = doc.type || "DOC";
+          docType = doc.type || "";
           version = doc.version || d.declaredVersion || "—";
         }
         const srcBody = splitFrontmatter(contentRaw).body;
-        const ex = extractSliceContent(srcBody, sel, filter);
+        const ex = extractSliceContent(
+          srcBody,
+          sel,
+          filter,
+          d.isExternal ? void 0 : { docType, focus, cache: focusCache }
+        );
         if (ex.error) {
           parseErrors.push({ message: `${docCode} ${ex.error}` });
           continue;
@@ -28285,15 +28819,18 @@ function computeTaskDocpack(t, ctx, opts) {
     });
   }
   const declaredSectionSet = sectionSetOfSelectors(declaredSelectorsRaw);
-  return { decls, slices, parseErrors, declaredSectionSet, sliceGroupHashes, filter: filter || null };
+  return { decls, slices, parseErrors, declaredSectionSet, sliceGroupHashes, filter: filter || null, focusEnabled };
 }
 function renderGeneratedRegion(docpack) {
   const lines = [
     GEN_BEGIN,
     formatCtxLine(docpack.declaredSectionSet),
-    "> 离线可执行层：本生成区已内嵌编码所需上游切片，正常编码只需读本文件。",
-    "> 受控追读层：仅当 frontmatter `allow_upstream_read: true` 时可只读核对 §2 白名单文件；若上游与快照不一致，立即停止编码并请求刷新任务包，不得按新上游直接编码。"
+    "> 离线可执行层：本生成区已内嵌编码所需上游切片，正常编码只需读本文件。"
   ];
+  if (docpack.focusEnabled) {
+    lines.push("> 聚焦切片：已按任务范围裁剪无关页面/接口/表与条目，保留通用规则、任务关联内容与跨模块约束；完整上游见 §2 引用。");
+  }
+  lines.push("> 受控追读层：仅当 frontmatter `allow_upstream_read: true` 时可只读核对 §2 白名单文件；若上游与快照不一致，立即停止编码并请求刷新任务包，不得按新上游直接编码。");
   for (const s of docpack.slices) {
     const attrs = [
       `code="${escapeAttr(s.docCode)}"`,
@@ -28566,9 +29103,9 @@ function refreshOrBuildTask(t, ctx, opts = {}) {
   return { raw: full, docpack: built.docpack };
 }
 function atomicWriteText(absPath, content3) {
-  const dir = import_node_path11.default.dirname(absPath);
+  const dir = import_node_path12.default.dirname(absPath);
   import_node_fs8.default.mkdirSync(dir, { recursive: true });
-  const tmp = import_node_path11.default.join(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}.tmp`);
+  const tmp = import_node_path12.default.join(dir, `.tmp-${process.pid}-${Math.random().toString(36).slice(2, 8)}.tmp`);
   import_node_fs8.default.writeFileSync(tmp, content3, "utf8");
   import_node_fs8.default.renameSync(tmp, absPath);
 }
@@ -28604,7 +29141,7 @@ function docMatchesAbsOrRel(ctx, abs, relHint) {
   const relCands = /* @__PURE__ */ new Set();
   if (relLower) relCands.add(relLower);
   try {
-    const absRel = normRelForMatch(import_node_path11.default.relative(import_node_path11.default.resolve(ctx.repoRoot), import_node_path11.default.resolve(abs)));
+    const absRel = normRelForMatch(import_node_path12.default.relative(import_node_path12.default.resolve(ctx.repoRoot), import_node_path12.default.resolve(abs)));
     if (absRel && !absRel.startsWith("..")) relCands.add(absRel);
   } catch {
   }
@@ -28642,21 +29179,21 @@ function resolveGovernedPathDoc(ctx, taskDoc, rawLocation) {
   const norm = loc.replace(/\\/g, "/");
   if (/^[a-z]+:/i.test(norm) && !/^[A-Za-z]:[\\/]/.test(norm)) return void 0;
   const absCands = [];
-  if (import_node_path11.default.isAbsolute(norm)) absCands.push({ abs: import_node_path11.default.resolve(norm), rel: norm });
+  if (import_node_path12.default.isAbsolute(norm)) absCands.push({ abs: import_node_path12.default.resolve(norm), rel: norm });
   else {
-    absCands.push({ abs: import_node_path11.default.resolve(ctx.repoRoot, norm), rel: norm.replace(/^\.\//, "") });
-    absCands.push({ abs: import_node_path11.default.resolve(import_node_path11.default.dirname(taskDoc.absPath), norm), rel: "" });
+    absCands.push({ abs: import_node_path12.default.resolve(ctx.repoRoot, norm), rel: norm.replace(/^\.\//, "") });
+    absCands.push({ abs: import_node_path12.default.resolve(import_node_path12.default.dirname(taskDoc.absPath), norm), rel: "" });
   }
   for (const c of absCands) {
     const hit = docMatchesAbsOrRel(ctx, c.abs, c.rel);
     if (isGovernedDoc(hit)) return hit;
   }
   if (!/[\\/]/.test(norm)) {
-    const base = import_node_path11.default.basename(norm).toLowerCase();
+    const base = import_node_path12.default.basename(norm).toLowerCase();
     const stem = base.replace(/\.md$/i, "");
     const named = ctx.docs.filter((d) => {
       if (!isGovernedDoc(d)) return false;
-      const db = import_node_path11.default.basename(d.relPath).toLowerCase();
+      const db = import_node_path12.default.basename(d.relPath).toLowerCase();
       return db === base || db.replace(/\.md$/i, "") === stem;
     });
     if (named.length > 0) {
@@ -28762,10 +29299,10 @@ function tcIdPresentInRaw(raw, tcId) {
 // tools/gate/src/engine.ts
 var ENV_EXIT2_RULES = /* @__PURE__ */ new Set(["GATE-ENV-NO-DOCS", "GATE-ENV-UNRECOGNIZED", "GATE-ARGS-UNKNOWN"]);
 function resolveRepoRoot(start) {
-  let cur = import_node_path12.default.resolve(start);
+  let cur = import_node_path13.default.resolve(start);
   for (let i = 0; i < 30; i++) {
-    if (import_node_fs9.default.existsSync(import_node_path12.default.join(cur, "docs", "00-governance")) || import_node_fs9.default.existsSync(import_node_path12.default.join(cur, ".git"))) return cur;
-    const parent = import_node_path12.default.dirname(cur);
+    if (import_node_fs9.default.existsSync(import_node_path13.default.join(cur, "docs", "00-governance")) || import_node_fs9.default.existsSync(import_node_path13.default.join(cur, ".git"))) return cur;
+    const parent = import_node_path13.default.dirname(cur);
     if (parent === cur) break;
     cur = parent;
   }
@@ -28840,7 +29377,7 @@ function lintDocs(ctx, docs, opts = {}) {
 function runGate(opts) {
   const startMs = Date.now();
   const command = opts.command || "lint";
-  const repoRoot = import_node_path12.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path13.default.resolve(opts.repoRoot);
   if (!import_node_fs9.default.existsSync(repoRoot)) {
     return buildGateResult(command, repoRoot, [
       finding("GATE-ENV-NO-DOCS", "docs", 1, `项目根目录不存在：${repoRoot}`)
@@ -28887,7 +29424,7 @@ function runGate(opts) {
 
 // tools/gate/src/review.ts
 var import_node_fs10 = __toESM(require("node:fs"));
-var import_node_path13 = __toESM(require("node:path"));
+var import_node_path14 = __toESM(require("node:path"));
 
 // contracts/review/review.json
 var review_default = {
@@ -29033,10 +29570,10 @@ function isPlainObj3(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 function resolveInputPath(p, repoRoot, cwd) {
-  if (import_node_path13.default.isAbsolute(p)) return import_node_path13.default.resolve(p);
-  const fromCwd = import_node_path13.default.resolve(cwd, p);
+  if (import_node_path14.default.isAbsolute(p)) return import_node_path14.default.resolve(p);
+  const fromCwd = import_node_path14.default.resolve(cwd, p);
   if (import_node_fs10.default.existsSync(fromCwd)) return fromCwd;
-  return import_node_path13.default.resolve(repoRoot, p);
+  return import_node_path14.default.resolve(repoRoot, p);
 }
 function loadTargetDoc(repoRoot, fileArg, cwd) {
   const ctx = buildRepoContext({ repoRoot, cwd });
@@ -29045,7 +29582,7 @@ function loadTargetDoc(repoRoot, fileArg, cwd) {
     const message = `目标文档不存在：${fileArg}`;
     return { ctx, error: { exitCode: 2, rule_id: "GATE-ENV-NO-DOCS", message, findings: [finding("GATE-ENV-NO-DOCS", fileArg, 1, message)] } };
   }
-  let doc = ctx.docs.find((d) => import_node_path13.default.resolve(d.absPath) === abs);
+  let doc = ctx.docs.find((d) => import_node_path14.default.resolve(d.absPath) === abs);
   if (!doc) {
     const raw = import_node_fs10.default.readFileSync(abs, "utf8");
     doc = parseDocFromRaw(abs, raw, repoRoot);
@@ -29105,15 +29642,15 @@ function previousCycleAttempts(repoRoot, relPath) {
   return legacy ? [legacy] : [];
 }
 function runReviewPack(opts) {
-  const repoRoot = import_node_path13.default.resolve(opts.repoRoot);
-  const cwd = import_node_path13.default.resolve(opts.cwd || process.cwd());
+  const repoRoot = import_node_path14.default.resolve(opts.repoRoot);
+  const cwd = import_node_path14.default.resolve(opts.cwd || process.cwd());
   const loaded = loadTargetDoc(repoRoot, opts.file, cwd);
   if (loaded.error) {
     return { ok: false, exitCode: loaded.error.exitCode, command: "review pack", rule_id: loaded.error.rule_id, message: loaded.error.message, findings: loaded.error.findings };
   }
   const doc = loaded.doc;
   const targetHash = computeContentHash(doc.raw);
-  const title = String(doc.frontmatter?.title || doc.parsed.allHeadings.find((h) => h.level === 1)?.title || import_node_path13.default.basename(doc.relPath));
+  const title = String(doc.frontmatter?.title || doc.parsed.allHeadings.find((h) => h.level === 1)?.title || import_node_path14.default.basename(doc.relPath));
   const mode = opts.recheck ? "recheck" : "initial";
   const base = {
     ok: true,
@@ -29141,7 +29678,7 @@ function runReviewPack(opts) {
     };
   }
   const stored = loadStoredReviewData(repoRoot, doc.relPath);
-  const resultRel = import_node_path13.default.relative(repoRoot, reviewResultPath(repoRoot, doc.relPath)).replace(/\\/g, "/");
+  const resultRel = import_node_path14.default.relative(repoRoot, reviewResultPath(repoRoot, doc.relPath)).replace(/\\/g, "/");
   if (!stored) {
     const message = `复检需要既有审查记录 ${resultRel}（不存在、无法解析或与目标不一致）`;
     return { ok: false, exitCode: 2, command: "review pack", target: doc.relPath, target_hash: targetHash, rule_id: "GATE-ENV-NO-DOCS", message, findings: [finding("GATE-ENV-NO-DOCS", doc.relPath, 1, message)] };
@@ -29214,11 +29751,11 @@ function validateCriticReport(report, doc, currentHash) {
 }
 function reviewResultPath(repoRoot, relPath) {
   const key = sha256Hex(toPosix3(relPath)).slice(0, 16);
-  return import_node_path13.default.join(import_node_path13.default.resolve(repoRoot), ".sdlc", "reviews", `${key}.json`);
+  return import_node_path14.default.join(import_node_path14.default.resolve(repoRoot), ".sdlc", "reviews", `${key}.json`);
 }
 function runReviewSubmit(opts) {
-  const repoRoot = import_node_path13.default.resolve(opts.repoRoot);
-  const cwd = import_node_path13.default.resolve(opts.cwd || process.cwd());
+  const repoRoot = import_node_path14.default.resolve(opts.repoRoot);
+  const cwd = import_node_path14.default.resolve(opts.cwd || process.cwd());
   const loaded = loadTargetDoc(repoRoot, opts.file, cwd);
   if (loaded.error) {
     return { ok: false, exitCode: loaded.error.exitCode, command: "review submit", rule_id: loaded.error.rule_id, message: loaded.error.message, findings: loaded.error.findings };
@@ -29244,7 +29781,7 @@ function runReviewSubmit(opts) {
     return { ok: false, exitCode: 1, command: "review submit", target: doc.relPath, target_hash: currentHash, rule_id: "REVIEW-SCHEMA-INVALID", message: message2, findings };
   }
   const resultAbs = reviewResultPath(repoRoot, doc.relPath);
-  const resultRel = import_node_path13.default.relative(repoRoot, resultAbs).replace(/\\/g, "/");
+  const resultRel = import_node_path14.default.relative(repoRoot, resultAbs).replace(/\\/g, "/");
   const findingCount = Array.isArray(parsed.findings) ? parsed.findings.length : 0;
   const attempt = {
     target_hash: currentHash,
@@ -29304,7 +29841,7 @@ function runReviewSubmit(opts) {
 }
 function inspectStoredReview(repoRoot, doc) {
   const resultAbs = reviewResultPath(repoRoot, doc.relPath);
-  const pathRel = import_node_path13.default.relative(import_node_path13.default.resolve(repoRoot), resultAbs).replace(/\\/g, "/");
+  const pathRel = import_node_path14.default.relative(import_node_path14.default.resolve(repoRoot), resultAbs).replace(/\\/g, "/");
   if (!import_node_fs10.default.existsSync(resultAbs)) {
     return { exists: false, pathRel, ok: false, findings: [], message: `未找到 Critic 审查结果 ${pathRel}` };
   }
@@ -29337,7 +29874,7 @@ function inspectStoredReview(repoRoot, doc) {
 
 // tools/gate/src/stage.ts
 var import_node_fs11 = __toESM(require("node:fs"));
-var import_node_path14 = __toESM(require("node:path"));
+var import_node_path15 = __toESM(require("node:path"));
 
 // tools/gate/src/rules/open-questions.ts
 var CLOSED_STATUS_RE = /^(?:已关闭|已解决|已确认|已闭环|已答复|已完成|不适用|关闭)/;
@@ -29402,7 +29939,7 @@ function runOpenQuestionsRule(docs, phaseId) {
 // tools/gate/src/stage.ts
 function stageCheck(opts) {
   const startMs = Date.now();
-  const repoRoot = import_node_path14.default.resolve(opts.repoRoot);
+  const repoRoot = import_node_path15.default.resolve(opts.repoRoot);
   const phaseId = String(opts.phase || "").toUpperCase();
   const phase = (PHASES.phases || []).find((p) => p.id === phaseId);
   if (!phase) {
@@ -29459,7 +29996,7 @@ function stageCheck(opts) {
       "docs/00-governance/scripts/sdlc-gate.cjs"
     ];
     for (const rel of kitFiles) {
-      const abs = import_node_path14.default.join(repoRoot, rel);
+      const abs = import_node_path15.default.join(repoRoot, rel);
       if (rel.endsWith(".json")) {
         if (!import_node_fs11.default.existsSync(abs) || !import_node_fs11.default.statSync(abs).isFile()) {
           findings.push(finding("STAGE-CHECK-GATE", `stage:G0`, 1, `G0 kit 基座缺失：${rel}`));
@@ -29534,8 +30071,8 @@ function stageCheck(opts) {
         return;
       }
     } else {
-      const dir = import_node_path14.default.join(repoRoot, ".sdlc", "evidence");
-      junitFiles = import_node_fs11.default.existsSync(dir) ? import_node_fs11.default.readdirSync(dir).filter((f) => /\.xml$/i.test(f)).sort().map((f) => import_node_path14.default.join(dir, f)) : [];
+      const dir = import_node_path15.default.join(repoRoot, ".sdlc", "evidence");
+      junitFiles = import_node_fs11.default.existsSync(dir) ? import_node_fs11.default.readdirSync(dir).filter((f) => /\.xml$/i.test(f)).sort().map((f) => import_node_path15.default.join(dir, f)) : [];
       if (junitFiles.length === 0) {
         if (required) findings.push(finding("STAGE-CHECK-GATE", `stage:${stageId}`, 1, `${stageId} 要求真实 JUnit 证据：未在 .sdlc/evidence/ 找到 *.xml（可用 --junit 指定）`));
         return;
@@ -29548,7 +30085,7 @@ function stageCheck(opts) {
       findings.push(...res.findings);
     }
     if (okAll) {
-      const rels = junitFiles.map((f) => import_node_path14.default.relative(repoRoot, f).replace(/\\/g, "/"));
+      const rels = junitFiles.map((f) => import_node_path15.default.relative(repoRoot, f).replace(/\\/g, "/"));
       for (const r of rels) if (!files.includes(r)) files.push(r);
       evidence.push(`JUnit 证据（${stageId}）：${rels.join(", ")}（良构 XML 且 testcase 全部通过）`);
     }
@@ -29784,14 +30321,14 @@ function argsError(message, jsonMode) {
   return EXIT_ENV;
 }
 function resolveRepoRootOpt(repoRootArg, cwd) {
-  if (repoRootArg) return import_node_path15.default.resolve(cwd, repoRootArg);
+  if (repoRootArg) return import_node_path16.default.resolve(cwd, repoRootArg);
   return resolveRepoRoot(cwd) || cwd;
 }
 function resolveInputPath2(p, repoRoot, cwd) {
-  if (import_node_path15.default.isAbsolute(p)) return import_node_path15.default.normalize(p);
-  const fromCwd = import_node_path15.default.resolve(cwd, p);
+  if (import_node_path16.default.isAbsolute(p)) return import_node_path16.default.normalize(p);
+  const fromCwd = import_node_path16.default.resolve(cwd, p);
   if (import_node_fs12.default.existsSync(fromCwd)) return fromCwd;
-  return import_node_path15.default.resolve(repoRoot, p);
+  return import_node_path16.default.resolve(repoRoot, p);
 }
 function formatGateText(res) {
   const lines = [];
@@ -29950,14 +30487,14 @@ function main(rawArgv) {
       const taskCode = getVal("task");
       let taskDocs = [];
       if (inputPaths.length > 0) {
-        const absSet = new Set(inputPaths.map((pth) => import_node_path15.default.resolve(pth).toLowerCase()));
+        const absSet = new Set(inputPaths.map((pth) => import_node_path16.default.resolve(pth).toLowerCase()));
         taskDocs = ctx.docs.filter((d) => {
           if (d.type !== "TASK") return false;
-          const absLower = import_node_path15.default.resolve(d.absPath).toLowerCase();
+          const absLower = import_node_path16.default.resolve(d.absPath).toLowerCase();
           if (absSet.has(absLower)) return true;
           return inputPaths.some((pth) => {
             try {
-              return import_node_fs12.default.statSync(pth).isDirectory() && absLower.startsWith(import_node_path15.default.resolve(pth).toLowerCase() + import_node_path15.default.sep);
+              return import_node_fs12.default.statSync(pth).isDirectory() && absLower.startsWith(import_node_path16.default.resolve(pth).toLowerCase() + import_node_path16.default.sep);
             } catch {
               return false;
             }
@@ -29980,6 +30517,14 @@ function main(rawArgv) {
       }
       const findings = [];
       const results = [];
+      const SOFT_GENERATED_BYTES = 200 * 1024;
+      const sizeInfo = (generatedBytes, totalBytes) => ({
+        generatedBytes,
+        generatedKB: Number((generatedBytes / 1024).toFixed(1)),
+        totalBytes,
+        totalKB: Number((totalBytes / 1024).toFixed(1)),
+        sizeWarning: generatedBytes > SOFT_GENERATED_BYTES ? `生成区 ${(generatedBytes / 1024).toFixed(0)}KB 超过建议上限 ${SOFT_GENERATED_BYTES / 1024}KB：请收窄 §2 需读章节/过滤范围或拆分任务，确保保留任务必需上下文的同时控制体积` : null
+      });
       if (action === "build" || action === "refresh") {
         if (taskDocs.length === 0) {
           findings.push(finding("GATE-ENV-NO-DOCS", "docs/tasks", 1, `docpack ${action} 未找到目标任务包（用 --path 或 --task 指定）`));
@@ -29992,7 +30537,16 @@ function main(rawArgv) {
           } else {
             const changed = t.raw.replace(/\r\n/g, "\n") !== r.raw.replace(/\r\n/g, "\n");
             if (changed) atomicWriteText(t.absPath, r.raw);
-            results.push({ file: t.relPath, ok: true, written: true, changed, sliceCount: r.docpack?.slices?.length ?? 0, declaredSectionSet: r.docpack?.declaredSectionSet || [] });
+            const genBytes = r.docpack ? Buffer.byteLength(renderGeneratedRegion(r.docpack), "utf8") : 0;
+            results.push({
+              file: t.relPath,
+              ok: true,
+              written: true,
+              changed,
+              sliceCount: r.docpack?.slices?.length ?? 0,
+              declaredSectionSet: r.docpack?.declaredSectionSet || [],
+              ...sizeInfo(genBytes, Buffer.byteLength(r.raw, "utf8"))
+            });
           }
         }
       } else {
@@ -30008,7 +30562,14 @@ function main(rawArgv) {
             }
             findings.push(...runTaskSliceRule(ctx, [t]));
             const localFindings = findings.slice(before);
-            results.push({ file: t.relPath, ok: !localFindings.some((f) => f.severity === "error"), findingCount: localFindings.length });
+            const dpv = computeTaskDocpack(t, ctx);
+            const genBytes = Buffer.byteLength(renderGeneratedRegion(dpv), "utf8");
+            results.push({
+              file: t.relPath,
+              ok: !localFindings.some((f) => f.severity === "error"),
+              findingCount: localFindings.length,
+              ...sizeInfo(genBytes, Buffer.byteLength(t.raw, "utf8"))
+            });
           }
         }
       }
@@ -30023,8 +30584,9 @@ function main(rawArgv) {
         tasks: results,
         findings: finalFindings
       };
+      const sizeSuffix = (r) => typeof r.generatedKB === "number" ? ` [生成区 ${r.generatedKB}KB / 总计 ${r.totalKB}KB]${r.sizeWarning ? " ⚠ " + r.sizeWarning : ""}` : "";
       const human = `[sdlc-gate] docpack ${action}: ok=${payload.ok} tasks=${taskDocs.length} exitCode=${exitCode}
-` + results.map((r) => `  ${r.ok ? "OK" : "FAIL"} ${r.file}${r.error ? " — " + r.error : r.written ? ` (written, changed=${r.changed})` : ""}`).join("\n") + (finalFindings.length ? "\n" + finalFindings.map((f) => `  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`).join("\n") : "") + "\n";
+` + results.map((r) => `  ${r.ok ? "OK" : "FAIL"} ${r.file}${r.error ? " — " + r.error : r.written ? ` (written, changed=${r.changed})` : ""}${sizeSuffix(r)}`).join("\n") + (finalFindings.length ? "\n" + finalFindings.map((f) => `  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`).join("\n") : "") + "\n";
       return emit(payload, exitCode, human);
     }
     if (sub === "stage-check") {

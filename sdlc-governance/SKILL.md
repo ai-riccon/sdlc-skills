@@ -16,7 +16,7 @@ version: "4.0.0"
 
 ## 2. 输入、交付物与模板入口
 
-- 输入：全库受管文档、追溯矩阵 `docs/00-governance/traceability-matrix.md`、任务清单 `docs/tasks/task-list.md`、门禁与测试证据。
+- 输入：全库受管文档、追溯矩阵 `docs/00-governance/traceability-matrix.md`、任务清单 task-list.md（与任务包同目录；多任务目录为根总览+各目录明细分片）、门禁与测试证据。
 - 交付物：追溯矩阵更新与一致性/结果审计报告（含任务清单一致性核对）；独立审查报告（REVIEW 模板）如实记录发现与复检结果。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - REVIEW：`docs/00-governance/templates/review-report-template.md`（`docs/00-governance/reviews/`；编号 `REVIEW-\d{8}-\d{3}`；必填：目标文档）
@@ -27,7 +27,7 @@ version: "4.0.0"
 - 追溯矩阵固定 16 列（末列「证据」）、锚点 `traceability-main`，17 项双向检查结论只能填「是 / 不适用」并写明核验依据。
 - 一致性核对：编号、章节、接口项、测试用例、测试报告、发布计划与缺陷相互引用有效，无孤立或幽灵编号；规范与契约值一致。
 - 结果审计：lint / docpack / trace / stage-check 证据必须来自真实执行与当前版本，未执行不得视为通过；发现阻断问题须修复并复检。
-- 审计并维护 docs/tasks/task-list.md：覆盖全部活动 FEAT/AC/TASK、状态与 DELIVERY/TC/TR 证据一致、自下而上索引一致；大项目按根总览+域/服务明细分片审计（同一 FEAT 全部 AC 同分片、总览索引计数一致）；追溯矩阵按根 17 项检查+根分片索引+各分片主表核查 FEAT 恰好一次覆盖；审计 CR-IMPACT-SYNC（本 CR 全部关联文档影响评估齐备，变更来源/处置与 Git 基线实际 diff、归档链自洽，可先用 change impact --file <CR> 生成清单）与 TRACE-DIRECTION（禁止下游/执行/记录文档作为上游依赖；TASK §2 仅引用上游需求/设计）；TASKLIST-CONSISTENCY、LINEAGE-ARCHIVE-TRACE、CR-IMPACT-SYNC、BASELINE-IMMUTABLE、TRACE-DIRECTION 清零。
+- 审计并维护任务清单 task-list.md（与任务包同目录；多任务目录为根总览+各目录明细分片）：第 2 节 task-order 执行顺序/并行调度（同号可并行、依赖与 TASK blocked_by 一致、可并行任务与调度说明人类可读）、有效 AC/状态与 DELIVERY/TC/TR 证据一致、自下而上索引一致；总览索引计数与分片一致；追溯矩阵按根 17 项检查+根分片索引+各分片主表核查 FEAT 恰好一次覆盖；审计 CR-IMPACT-SYNC（可用 change impact --file <CR>）与 TRACE-DIRECTION；TASKLIST-CONSISTENCY、LINEAGE-ARCHIVE-TRACE、CR-IMPACT-SYNC、BASELINE-IMMUTABLE、TRACE-DIRECTION 清零。
 - **上游缺口处理**：审计发现上游矛盾/缺口只记录问题并提请 sdlc-change-request 由对应领域 skill 修订，不直接改业务规格文档。
 
 ## 3. 工作方式

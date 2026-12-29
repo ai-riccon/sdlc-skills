@@ -45,14 +45,14 @@
 ## 第 2 章 文档清单与存放
 
 ### 2.1 文档清单
-- **规则描述**：项目按需维护以下文档：需求（PRD/MOD/FEAT）、设计（TD/ADR/API/DB/UIUX）、任务（TASK/DELIVERY）、测试（TP/TC/TR/BUG）、项目（ITER/RELEASE）、运维（RUNBOOK/INCIDENT/SECURITY）、治理（CR/REVIEW）、任务清单（TASKLIST，根 `docs/tasks/task-list.md` 为单清单/总览入口，大项目可加明细分片）与追溯矩阵（根 `docs/00-governance/traceability-matrix.md` 固定 17 项检查，大项目可加 `traceability/` 主表分片）；不涉及的文档不建空文档，在追溯矩阵注明"不适用"及理由。
+- **规则描述**：项目按需维护以下文档：需求（PRD/MOD/FEAT）、设计（TD/ADR/API/DB/UIUX）、任务（TASK/DELIVERY）、测试（TP/TC/TR/BUG）、项目（ITER/RELEASE）、运维（RUNBOOK/INCIDENT/SECURITY）、治理（CR/REVIEW）、任务清单（TASKLIST，与任务包同目录的 `task-list.md`；平铺根单清单为 `docs/tasks/task-list.md`，多任务目录根总览+各目录明细分片）与追溯矩阵（根 `docs/00-governance/traceability-matrix.md` 固定 17 项检查，大项目可加 `traceability/` 主表分片）；不涉及的文档不建空文档，在追溯矩阵注明"不适用"及理由。
 - **适用范围**：全部项目文档。
 - **强制级别**：必须
 - **检查要点**：
   1. 是否存在空文档或无意义占位表。
   2. 不适用项是否说明理由。
   3. 任务清单是否覆盖全部有效 AC 与任务包并与交付/测试证据一致。
-- **大型项目拆分**：大型或多微服务项目可按业务域/产品线拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档，每个文档边界清晰、编号全库唯一，由追溯矩阵与 `docs/tasks/task-list.md` 统一覆盖；拆分粒度见《需求设计规范》2.4 与《技术方案设计规范》4.6。多文档拆分与新增以追溯矩阵与任务清单作为全项目活索引，各 PRD/MOD/FEAT/TASK 编号全库唯一且归属单一。
+- **大型项目拆分**：大型或多微服务项目可按业务域/产品线拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档，每个文档边界清晰、编号全库唯一，由追溯矩阵与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与明细分片）统一覆盖；拆分粒度见《需求设计规范》2.4 与《技术方案设计规范》4.6。多文档拆分与新增以追溯矩阵与任务清单作为全项目活索引，各 PRD/MOD/FEAT/TASK 编号全库唯一且归属单一。
 
 ### 2.2 模板与结构
 - **规则描述**：受管文档必须使用 `docs/00-governance/templates/` 下当前版本模板，保持 H2 章节标题与顺序、表头与模板一致；禁止残留模板指引句、尖括号占位符与全横线假行。
@@ -74,7 +74,7 @@
 - **规则描述**：受管文档按 `docs/README.md` 的「受管文档子文件夹划分策略」落位，支持多业务域/多微服务/多模块、多个 PRD/MOD/FEAT、替代版本归档与分层测试，并兼容单域小型项目现有布局。具体要求：
   1. `docs/requirements/<domain>/` 按业务域/产品线分组；中大型/多域/多微服务必须分组，单域小型项目 PRD 可在 `docs/requirements/` 根。`prd-<NNN>-<slug>.md` 可放根、域目录或 `<domain>/<sub-product>/` 嵌套，编号全库唯一；`<module>/` 目录放 `<module>-mod.md` 与 `<module>-feat-<NN>-<slug>.md`（单模块域可省略模块层，MOD/FEAT 直接放域目录），FEAT 编号域须与所属 MOD 一致，模块目录名可读表达模块/子域；跨微服务映射由 design 的 TD/ADR 说明，不在 requirements 强制微服务一一对应。
   2. `docs/design/<domain>/` 与需求域对应；单域多个微服务/部署单元时用 `docs/design/<domain>/<service>/` 可选第二层，服务即域可直接 `<service>/`；TD、ADR、API（+同目录 `.openapi.yaml`）、DB、UIUX 放对应域/服务目录；每服务数据主权清晰，独立 TD/API/DB/ADR 放各自服务目录，不把多个独立服务堆在一个服务目录。
-  3. `docs/tasks/task-list.md` 为任务清单根入口与活清单：小项目单清单（frontmatter `清单模式` 缺省或 `明细`）；大项目（上千任务）根清单写 `清单模式: 总览` 并在 §2 增加 `task-list-index` 索引表（清单范围/清单路径/类型/特性数/AC 总数/开发完成 AC 数/测试通过 AC 数/状态/最近更新），保留三张必需表空表，明细分片放 `docs/tasks/<domain>/[<service>/]task-list.md` 或 `task-list-<iteration-or-release>.md`（`清单模式: 明细`）；分片覆盖若干完整 FEAT，**同一 FEAT 的全部 AC 必须在同一分片**，所有活动 FEAT/AC 恰好被一个分片覆盖、所有活动 TASK 恰好被一个分片 task-index/checklist 引用；G5 `--task` 在任一分片检查，G6 聚合全部明细分片。TASK 与 DELIVERY 放 `docs/tasks/<domain>/` 或 `docs/tasks/<domain>/<service>/`，单域单服务小型项目可平铺 `docs/tasks/` 根；一个 TASK 通常只属一个服务/部署单元垂直切片，跨微服务拆每服务 TASK 并以 `blocked_by`/集成任务衔接，编号全库唯一。
+  3. 任务清单 `task-list.md` 为活清单并与任务包同目录：单任务目录明细清单与任务包同目录（平铺根为 `docs/tasks/task-list.md`，frontmatter `清单模式` 缺省或 `明细`）；多任务目录/上千任务时根 `docs/tasks/task-list.md` 为 `清单模式: 总览` 并在 §3 进度总览增加 `task-list-index` 索引表（清单范围/清单路径/类型/特性数/AC 总数/开发完成 AC 数/测试通过 AC 数/状态/最近更新），保留四张明细表（task-order/task-progress/task-checklist/task-index）为空表，明细分片必须与对应任务包同目录（`docs/tasks/<domain>/[<service>/]task-list.md` 或 `task-list-<iteration-or-release>.md`，`清单模式: 明细`）；明细清单第 2 节 task-order 列出执行顺序、依赖任务（与 TASK frontmatter blocked_by 一致）、可并行任务与人类可读调度说明（同执行顺序可并行、依赖须位于更小顺序）；分片覆盖若干完整 FEAT，**同一 FEAT 的全部 AC 必须在同一分片**，所有活动 FEAT/AC 恰好被一个分片覆盖、所有活动 TASK 恰好被一个分片 task-order/task-index/checklist 引用；G5 `--task` 在任一分片检查，G6 聚合全部明细分片。TASK 与 DELIVERY 放 `docs/tasks/<domain>/` 或 `docs/tasks/<domain>/<service>/`，单域单服务小型项目可平铺 `docs/tasks/` 根；一个 TASK 通常只属一个服务/部署单元垂直切片，跨微服务拆每服务 TASK 并以 `blocked_by`/集成任务衔接，编号全库唯一。
   4. `docs/testing/<domain>/` 或 `docs/testing/<domain>/<service>/` 存放 TP、按 FEAT 拆分的 TC、按版本的 TR 与 BUG，按域/服务分组；单域小型项目即 `docs/testing/<domain>/`；BUG 可按域/服务/周期拆分为 `<period>-bugs.md`。
   5. `docs/project/`（ITER/RELEASE）与 `docs/operations/`（RUNBOOK/INCIDENT/SECURITY）按项目级组织、不按服务拆：ITER/RELEASE 与 INCIDENT/SECURITY 可按年份/迭代/发布建可选子目录，RUNBOOK 保持项目级单例根文件 `docs/operations/ops-runbook.md`；未来如需多服务 runbook 须走契约变更。`docs/00-governance/traceability-matrix.md` 为追溯矩阵根总览，固定保存 17 项检查与事件表（大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md`，根填写 `traceability-index` 索引，FEAT 在根与分片主表恰好出现一次）；`changes/`（CR）与 `reviews/`（REVIEW）保持类型目录并可按年份/迭代/发布建可选子目录；模板/规范/脚本不参与分组；`docs/00-governance/error-codes.yaml` 项目级单文件不拆分（错误码以 `contracts/api/` 与门禁读取的根注册表为准），避免多事实源漂移。
   6. 替代版本新文档与原文档同目录（新文件名保留原编号段）；原文档原样移至 `docs/.archive/<YYYYMMDD>/<原相对路径>`，必须镜像保留原相对路径与所有子目录。命名/编号规则不因目录改变，目录仅用于组织与人类/微服务边界，编号/关联仍以 frontmatter、结构化表格与全库唯一编号为准。不强制搬迁存量文档，新文档遵循本策略；迁移须保持编号/文件名不变并同步引用、矩阵与任务清单。大规模分片与归档总表见 `docs/README.md`「大规模项目分片与归档策略」。
@@ -88,7 +88,7 @@
 ## 第 3 章 命名与编号
 
 ### 3.1 文件命名
-- **规则描述**：文件名使用小写英文与连字符，匹配 `contracts/docs/types.json` 的文件名规则；文件名推导的编号须与文档 `code` 一致；版本号写在 `version` 字段或变更记录，不写入文件名（被测版本标识除外）。替代/修订版本必须使用新文件名并保留原编号段（使文件名编号推导与 `code` 仍一致），不得覆盖原路径，例如原 `todo-feat-02-list-query.md` 的替代版本使用 `todo-feat-02-list-query-revised.md`，原 `todo-mod.md` 的替代版本使用 `todo-mod-revised.md`（文件名编号推导仍为 `MOD-TODO`）；原文件原样归档到 `docs/.archive/YYYYMMDD/原相对路径`。任务清单根入口固定为 `docs/tasks/task-list.md`，大项目明细分片可用 `task-list.md` 或 `task-list-<scope>.md`（TASKLIST 无编号）。
+- **规则描述**：文件名使用小写英文与连字符，匹配 `contracts/docs/types.json` 的文件名规则；文件名推导的编号须与文档 `code` 一致；版本号写在 `version` 字段或变更记录，不写入文件名（被测版本标识除外）。替代/修订版本必须使用新文件名并保留原编号段（使文件名编号推导与 `code` 仍一致），不得覆盖原路径，例如原 `todo-feat-02-list-query.md` 的替代版本使用 `todo-feat-02-list-query-revised.md`，原 `todo-mod.md` 的替代版本使用 `todo-mod-revised.md`（文件名编号推导仍为 `MOD-TODO`）；原文件原样归档到 `docs/.archive/YYYYMMDD/原相对路径`。任务清单与任务包同目录维护 `task-list.md`（TASKLIST 无编号）；多任务目录根总览为 `docs/tasks/task-list.md`，明细可使用任务目录下 `task-list.md` 或 `task-list-<scope>.md`（须与任务包同目录）。
 - **适用范围**：全部受管文档。
 - **强制级别**：必须
 - **检查要点**：
@@ -132,7 +132,7 @@
   3. 替代版本是否递增 `version` 并填写原文档版本与变更来源。
 
 ### 4.3 变更流自上而下
-- **规则描述**：下游文档不得反向修改上游文档以迁就下游；已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写。已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引等视为该版本基线快照：新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 时无需回写或替代旧 PRD/MOD 以把新项列进旧清单；新文档通过 frontmatter `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与 `docs/tasks/task-list.md` 纳入整体追溯（新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`），需求门禁与 Critic 不得以旧 PRD/MOD 清单未列新增项为由强制改写已定稿文档。与既有范围、全局规则、模块归属或已实现行为（如既有 GBR/BR/AC/接口/数据语义）冲突时，须对受影响文档按替代版本处理并更新追溯矩阵与任务清单，PRD、MOD、FEAT 同等适用。无冲突新增只新建新文档/新编号，原文档保持不变。基于已实现模块/特性/功能产生冲突或变更时，须先发起 CR，基于原文档新建新文件名（保留编号段与 `code`，不覆盖原路径），把原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`，新文档 frontmatter 标注 `version`、`原文档版本`、`变更来源`、`替代文档`，并在变更记录章节用 `<!-- table:change-map -->` 版本归属标注表逐项填写 编号/对象、原归属版本、变更类型（沿用/新增/修改/废止）、原编号/对象、说明；旧结构化定义（AC/FR/BR/GBR/IF/API_ITEM/DB 表名）不得无说明消失，旧编号不得标新增。识别与管理由 `LINEAGE-ARCHIVE-TRACE` 校验；已提交基线文档原地修改或删除/移走未原样归档由 `BASELINE-IMMUTABLE` 按 Git 基线自动阻断。活文档仅为 `docs/00-governance/traceability-matrix.md` 与 `docs/tasks/task-list.md`，可随进度更新；上游变更后同步刷新下游文档与任务包切片（旧 TASK 不修改，其原定位解析归档旧版本切片；新范围新建 TASK）。变更必须自上而下：下游发现上游矛盾或缺口时须先按 `sdlc-change-request` 发起 CR，并加载对应领域技能（`sdlc-to-requirements`/`sdlc-to-tech-design`/`sdlc-to-api`/`sdlc-to-database`/`sdlc-to-uiux`）修订上游，过上游门禁与独立 Critic 后再同步下游/同级，禁止下游文档反向改写上游迁就下游或由下游代写上游；CR 为轻量历史快照，§2 `change-impact` 必须评估全部关联文档（先运行 `change impact --file <CR>` 自动计算实际变更文档、全部被引用关联文档与缺失行，再逐项列出处置（`已同步`/`新增`/`活文档更新`/`核对无需修改`/`不适用`）与依据验证证据），`CR-IMPACT-SYNC` 校验关联文档覆盖、处置与 Git 基线实际 diff 自洽（核对无需修改/不适用 与实际改写冲突即报错；旧 CR 不因后续替代版本继承变更来源被追溯重算），`BASELINE-IMMUTABLE`、`LINEAGE-ARCHIVE-TRACE` 清零；结构化引用须遵守 `TRACE-DIRECTION`：下游/执行/记录文档不得成为上游依赖或任务切片（TASK §2 `task-refs` 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX，禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等下游/执行/记录文档，测试口径引用 FEAT 的 FR/AC；各类型显式上游声明字段与指定关系表须指向允许上游类型），普通目录/对照/证据类表格引用不判方向，`TRACE-DIRECTION` 清零。
+- **规则描述**：下游文档不得反向修改上游文档以迁就下游；已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写。已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引等视为该版本基线快照：新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 时无需回写或替代旧 PRD/MOD 以把新项列进旧清单；新文档通过 frontmatter `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单 task-list.md 纳入整体追溯（新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`），需求门禁与 Critic 不得以旧 PRD/MOD 清单未列新增项为由强制改写已定稿文档。与既有范围、全局规则、模块归属或已实现行为（如既有 GBR/BR/AC/接口/数据语义）冲突时，须对受影响文档按替代版本处理并更新追溯矩阵与任务清单，PRD、MOD、FEAT 同等适用。无冲突新增只新建新文档/新编号，原文档保持不变。基于已实现模块/特性/功能产生冲突或变更时，须先发起 CR，基于原文档新建新文件名（保留编号段与 `code`，不覆盖原路径），把原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`，新文档 frontmatter 标注 `version`、`原文档版本`、`变更来源`、`替代文档`，并在变更记录章节用 `<!-- table:change-map -->` 版本归属标注表逐项填写 编号/对象、原归属版本、变更类型（沿用/新增/修改/废止）、原编号/对象、说明；旧结构化定义（AC/FR/BR/GBR/IF/API_ITEM/DB 表名）不得无说明消失，旧编号不得标新增。识别与管理由 `LINEAGE-ARCHIVE-TRACE` 校验；已提交基线文档原地修改或删除/移走未原样归档由 `BASELINE-IMMUTABLE` 按 Git 基线自动阻断。活文档仅为 `docs/00-governance/traceability-matrix.md` 与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片），可随进度更新；上游变更后同步刷新下游文档与任务包切片（旧 TASK 不修改，其原定位解析归档旧版本切片；新范围新建 TASK）。变更必须自上而下：下游发现上游矛盾或缺口时须先按 `sdlc-change-request` 发起 CR，并加载对应领域技能（`sdlc-to-requirements`/`sdlc-to-tech-design`/`sdlc-to-api`/`sdlc-to-database`/`sdlc-to-uiux`）修订上游，过上游门禁与独立 Critic 后再同步下游/同级，禁止下游文档反向改写上游迁就下游或由下游代写上游；CR 为轻量历史快照，§2 `change-impact` 必须评估全部关联文档（先运行 `change impact --file <CR>` 自动计算实际变更文档、全部被引用关联文档与缺失行，再逐项列出处置（`已同步`/`新增`/`活文档更新`/`核对无需修改`/`不适用`）与依据验证证据），`CR-IMPACT-SYNC` 校验关联文档覆盖、处置与 Git 基线实际 diff 自洽（核对无需修改/不适用 与实际改写冲突即报错；旧 CR 不因后续替代版本继承变更来源被追溯重算），`BASELINE-IMMUTABLE`、`LINEAGE-ARCHIVE-TRACE` 清零；结构化引用须遵守 `TRACE-DIRECTION`：下游/执行/记录文档不得成为上游依赖或任务切片（TASK §2 `task-refs` 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX，禁止 TP/TC/TR/BUG/DELIVERY/RELEASE/ITER 等下游/执行/记录文档，测试口径引用 FEAT 的 FR/AC；各类型显式上游声明字段与指定关系表须指向允许上游类型），普通目录/对照/证据类表格引用不判方向，`TRACE-DIRECTION` 清零。
 - **适用范围**：跨层文档与已定稿文档变更。
 - **强制级别**：必须
 - **检查要点**：
@@ -143,7 +143,7 @@
 ## 第 5 章 更新时限
 
 ### 5.1 同步更新
-- **规则描述**：文档必须随对应变更同步更新或先行更新：需求变更先按替代版本新建需求文档并归档原文档后再实施；接口变更时接口文档与 OpenAPI 契约在同一改动中更新；数据库变更时设计文档与脚本同步更新；发布完成后当次记录发布结果；故障关闭后 5 个工作日内完成复盘；开发/测试完成后同步更新 `docs/tasks/task-list.md` 状态与证据。
+- **规则描述**：文档必须随对应变更同步更新或先行更新：需求变更先按替代版本新建需求文档并归档原文档后再实施；接口变更时接口文档与 OpenAPI 契约在同一改动中更新；数据库变更时设计文档与脚本同步更新；发布完成后当次记录发布结果；故障关闭后 5 个工作日内完成复盘；开发/测试完成后同步更新与任务包同目录的 `task-list.md` 状态与证据（多任务目录更新对应明细分片）。
 - **适用范围**：全部受管文档。
 - **强制级别**：必须
 - **检查要点**：
@@ -161,7 +161,7 @@
 ## 第 6 章 废弃与归档
 
 ### 6.1 废弃与归档
-- **规则描述**：已定稿文档被替代时不直接删除、不原地改写：原文档原样移动到 `docs/.archive/YYYYMMDD/原相对路径`（例如 `docs/requirements/prd-100-auth.md` 归档为 `docs/.archive/20261227/docs/requirements/prd-100-auth.md`；必须镜像保留原相对路径与所有子目录；归档目录被活动文档门禁跳过校验，但原文必须完整保留）；新替代文档保留原编号段与 `code`、使用新文件名并在 frontmatter 写 `替代文档` 指向归档路径，在变更记录章节的 `change-map` 表逐项标注旧条目为 沿用/修改/废止 与原归属版本；旧 TASK 无需修改或归档，其 §2 原路径定位仍解析归档旧版本切片。活文档 `docs/00-governance/traceability-matrix.md`（含 `traceability/` 分片）与 `docs/tasks/task-list.md`（含明细分片）可随进度更新，不属于定稿基线。文档废弃或替代后及时更新引用。
+- **规则描述**：已定稿文档被替代时不直接删除、不原地改写：原文档原样移动到 `docs/.archive/YYYYMMDD/原相对路径`（例如 `docs/requirements/prd-100-auth.md` 归档为 `docs/.archive/20261227/docs/requirements/prd-100-auth.md`；必须镜像保留原相对路径与所有子目录；归档目录被活动文档门禁跳过校验，但原文必须完整保留）；新替代文档保留原编号段与 `code`、使用新文件名并在 frontmatter 写 `替代文档` 指向归档路径，在变更记录章节的 `change-map` 表逐项标注旧条目为 沿用/修改/废止 与原归属版本；旧 TASK 无需修改或归档，其 §2 原路径定位仍解析归档旧版本切片。活文档 `docs/00-governance/traceability-matrix.md`（含 `traceability/` 分片）与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片）可随进度更新，不属于定稿基线。文档废弃或替代后及时更新引用。
 - **适用范围**：全部受管文档。
 - **强制级别**：必须
 - **检查要点**：

@@ -55,7 +55,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
   - 领域契约：`REQ-LAYERING-AST`、`API-OPENAPI-PARSE`、`API-CONTRACT-MATCH`、`API-IF-IN-TD`、`DB-LOGIC-DELETE`
   - 安全：`SEC-CRED-SCAN`、`SEC-MCP-ISOLATION`
   - 任务切片：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`
-  - 定稿变更与清单：`LINEAGE-ARCHIVE-TRACE`（替代版本/归档/CR 来源/`change-map` 标注与新旧结构化定义覆盖）、`TASKLIST-CONSISTENCY`（`docs/tasks/task-list.md` 覆盖/状态/计数/双向索引，含大项目总览索引与明细分片聚合）
+  - 定稿变更与清单：`LINEAGE-ARCHIVE-TRACE`（替代版本/归档/CR 来源/`change-map` 标注与新旧结构化定义覆盖）、`TASKLIST-CONSISTENCY`（任务清单与任务包同目录、task-order 执行顺序/并行/依赖顺序、覆盖/状态/计数/双向索引，含多任务目录总览索引与明细分片聚合）
   - 变更与方向：`BASELINE-IMMUTABLE`（Git 基线对比工作区/分支 diff：已提交受管文档原地修改、删除/移走未原样归档或归档内容与基线不一致即阻断；仅 TASKLIST/矩阵活文档豁免）、`CR-IMPACT-SYNC`（CR 必须评估全部关联文档：`change impact --file <CR>` 自动计算实际变更文档与全部被引用关联文档/缺失行；`change-impact` 表覆盖所有关联文档，处置与变更来源/证据自洽；Git 基线实际 diff 与 `核对无需修改/不适用` 冲突即报错；旧 CR 不因后续替代版本继承变更来源被追溯重算；无变更文档的样例行 CR 不强制）、`TRACE-DIRECTION`（禁止下游/执行/记录文档成为上游依赖或任务切片：TASK §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX；其他类型仅校验显式上游声明字段与指定关系表，普通目录/对照/证据表格引用不误判）
   - 追溯：`TRACE-GRAPH-FIELDS-ONLY`、`TRACE-ORPHAN-MATRIX`、`TRACE-COVERAGE-JUNIT`
   - 追溯（续）：`TRACE-TR-RELEASE-STATE`、`TRACE-COVERAGE-ALL-ITEMS`
@@ -73,9 +73,9 @@ node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task TASK-AUTH-02
 ```
 
 - 子命令：
-  - `build`：按 §2 引用抽取上游切片写入 §3 生成区并回填校验值。
+  - `build`：按 §2 引用抽取上游切片写入 §3 生成区并回填校验值；新模板 TASK frontmatter 默认 `slice_focus: focused`，此时按任务范围（所属特性/模块、AC/FR、任务正文中的页面/接口路径/操作与表名）自动聚焦裁剪 UIUX/API/DB 无关页面、接口、表与条目，保留通用规则、任务关联内容与跨模块约束（不降低编码所需上下文）；存量 TASK 无 `slice_focus` 字段时保持原全量切片以兼容既有基线。
   - `refresh`：与 build 同路径，用于上游变化后刷新。
-  - `verify`：只读核验切片与校验值一致、上游可用、生成区未被手改；省略子动作默认 `verify`。
+  - `verify`：只读核验切片与校验值一致、上游可用、生成区未被手改；省略子动作默认 `verify`；输出单包生成区/总计字节与体积提示。
 - 参数：
   - `--path <TASK 路径>` 或 `--task <TASK 编号>`（省略时处理全部 TASK）。
   - 可选 slice 过滤：`--filter-fr` / `--filter-ac` / `--filter-module` / `--clear-filter`。
@@ -85,7 +85,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs docpack verify --task TASK-AUTH-02
   - 归档解析：`docs/.archive/**/*.md` 单独加载为 `archivedDocs`（不参与活动文档 lint/矩阵），按去掉 `docs/.archive/YYYYMMDD/` 后的原相对路径分类；活动文档未命中时按原相对路径（或后缀）回退匹配归档文档。旧 TASK §2 仍写原路径定位时解析到归档旧版本切片，切片哈希保持有效（旧 TASK 无需修改/归档）；新替代文档通过新路径引用。
   - 编号引用与路径定位同时存在且路径命中归档旧版本（同 `code`）时优先路径定位的归档文档；仅按编号引用时优先活动文档。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`writeMode`、`tasks`、`findings`。
-  - `tasks` 每项含 `file`、`ok`、`written`/`changed`/`sliceCount` 或 `error`。
+  - `tasks` 每项含 `file`、`ok`、`generatedBytes`/`generatedKB`/`totalBytes`/`totalKB`/`sizeWarning`（生成区 >200KB 时提示收窄或拆分任务）及 `written`/`changed`/`sliceCount` 或 `error`；verify 变体含 `findingCount`。
 - 退出码：`0` 成功/一致；`1` 切片不一致或上游缺失/手改；`2` 未找到目标 TASK（`GATE-ENV-NO-DOCS`）或参数错误。
 - 常见 `rule_id`：`TASK-SLICE-SET-MATCH`、`TASK-UPSTREAM-MISSING`、`TASK-WRITE-SCOPE`、`TRACE-DIRECTION`（TASK §2 引用了下游/非受管文档）。
 
@@ -123,7 +123,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
   - G0：kit 基座与 `.sdlc/constitution.yaml`；基座含 `contracts/meta.json`、`contracts/docs/types.json`、模板、规范、`sdlc-gate.cjs`。
   - G0 Constitution：结构可解析、`project` / `principles` 非占位。
   - G1：PRD、MOD、FEAT；G2：TD、ADR（API/DB/UIUX 条件性不阻断）。
-  - G3：TP、TC、TASK 与 TASKLIST（`docs/tasks/task-list.md` 必须存在并通过 `TASKLIST-CONSISTENCY`）；G4：TASK 就绪（引用切片/生成区哈希、`write_scope`、lint）。
+  - G3：TP、TC、TASK 与 TASKLIST（任务清单 task-list.md 必须存在且与任务包同目录，并通过 `TASKLIST-CONSISTENCY`）；G4：TASK 就绪（引用切片/生成区哈希、`write_scope`、lint）。
   - G5：TASKLIST 存在并 lint；DELIVERY（按 `--task` 匹配 `任务包` 字段）、通过校验的 JUnit 证据、已存储且无阻断的 Critic 审查结果（由 `review submit` 写入 `.sdlc/reviews/`）。指定 `--task` 时还校验该 TASK 出现在 `task-index`（`覆盖 AC` 非空、FR/FEAT/MOD 映射正确、`交付说明/提交` 非占位）、被至少一条 checklist 行引用、存在活动 DELIVERY；共享 AC 多任务场景下由 `TASKLIST-CONSISTENCY` 按已交付事实要求 `开发完成/开发中`，不额外要求共享 AC 全部任务完成。
   - G6：TR、TASKLIST（全部活动 FEAT 的全部有效 AC 在 checklist 中存在且 `开发状态` ∈ 开发完成/不适用、`测试状态` ∈ 测试通过/不适用，否则 `STAGE-CHECK-GATE` 列出未完成 AC）、JUnit 证据；BUG 零缺陷时不强制建档。
   - G7：RELEASE、ITER、RUNBOOK（SECURITY 条件性）。
@@ -214,7 +214,7 @@ pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action init|check|up
 
 ## 11. 定稿变更、归档与 TASKLIST 约定
 
-- 基线：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；活文档仅 `docs/00-governance/traceability-matrix.md` 与 `docs/tasks/task-list.md` 可随进度更新。已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照：新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 时无需回写旧 PRD/MOD 清单，新文档以 frontmatter `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯（新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）。
+- 基线：已通过阶段门禁并提交的受管文档/任务包为定稿基线，不得原地改写；活文档仅 `docs/00-governance/traceability-matrix.md` 与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片）可随进度更新。已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照：新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 时无需回写旧 PRD/MOD 清单，新文档以 frontmatter `变更来源: CR-...`、CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯（新 FEAT 声明 `所属模块`/`所属总纲`，新 MOD 声明 `所属总纲`）。
 - 新增（不冲突）：只新建新文档/新编号，原文档不动。替代/修订（与既有范围、全局规则、模块归属或已实现行为冲突）：基于原文档新建新文件名（保留原编号段与 `code`、不覆盖原路径），原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`（归档目录被门禁跳过活动文档校验但保留原文），新文档 frontmatter 必须含 `version`（不同于原文档版本）、`原文档版本`、`变更来源`（至少 1 个存在活动 CR 编号）、`替代文档`（归档路径），并在变更记录章节放 `<!-- table:change-map -->` 变更标注表（列：`编号/对象`、`原归属版本`、`变更类型`、`原编号/对象`、`说明`）；`变更类型` ∈ 沿用/新增/修改/废止；新旧结构化定义（AC/FR/BR/GBR/IF/API_ITEM/DB 表名）均须覆盖，旧编号不得标新增。PRD、MOD、FEAT 同等适用。无结构化定义项的文档（UIUX/ADR/TASK 等）也须至少 1 行可读对象（章节/页面/模块等）并校验类型与非占位。`LINEAGE-ARCHIVE-TRACE` 校验上述全部约束。
-- 拆分粒度：大型/多微服务项目可按业务域/产品线拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文件，以追溯矩阵与 `docs/tasks/task-list.md` 作为全项目活索引；每个 PRD/MOD/FEAT/TASK 编号全库唯一且归属单一。PRD 按业务域拆分（不按技术层/每微服务接口拆）；MOD 按业务能力/限界上下文拆且只归一个 PRD（`所属总纲`）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，不按 Controller/Service/DAO 拆 MOD，每个可独立部署服务可有独立 TD/API/DB/ADR（每服务数据主权、不共享表）；FEAT 是可独立验收切片、只属一个 MOD（建议约 ≤15–20 条 AC，不跨多端/多服务，规则只写一次：PRD GBR/MOD BR/FEAT FR/AC）；TASK 是垂直切片，通常只覆盖一个微服务/部署单元/模块的 `write_scope`，跨服务拆多个 TASK 用 `blocked_by` 与集成验证任务衔接。
-- TASKLIST：`docs/tasks/task-list.md` 按 TASKLIST 模板维护（`1. 使用说明`、`2. 进度总览`、`3. 需求开发与测试清单`、`4. 任务执行索引（自下而上）`、`5. 遗漏与差异`、`变更记录`）；开发状态枚举 `未开始/开发中/开发完成/阻塞/不适用`，测试状态枚举 `未测试/测试中/测试通过/测试失败/阻塞/不适用`。`TASKLIST-CONSISTENCY` 校验：清单覆盖全部活动 FEAT/AC 且无幽灵编号；开发状态与活动 DELIVERY 事实一致（列出的 TASK 全部已交付则须 `开发完成` 且证据非占位；部分已交付则 `开发中` 或 `阻塞`；均未交付不得写 `开发完成`）；测试状态与 TC 结果/证据/TR 事实一致（全部 TC 通过且证据完整并有活动 TR 须 `测试通过`；`测试通过` 缺 TC/未通过/证据占位/无 TR 必报错；`测试失败` 至少关联一个非全部通过的 TC）；进度总览计数与状态严格一致（`开发完成 AC 数` 只统计 `开发完成` 行、`测试通过 AC 数` 只统计 `测试通过` 行，`已完成` 要求全部 AC 开发完成/不适用且测试通过/不适用，`未开始` 要求两计数为 0 且无开发中/已完成/测试中行）；task-index 与 checklist 双向一致且 FR/FEAT/MOD 集合由覆盖 AC 推导一致。
+- 拆分粒度：大型/多微服务项目可按业务域/产品线拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文件，以追溯矩阵与任务清单 task-list.md（与任务包同目录；多任务目录含根总览与各目录明细分片）作为全项目活索引；每个 PRD/MOD/FEAT/TASK 编号全库唯一且归属单一。PRD 按业务域拆分（不按技术层/每微服务接口拆）；MOD 按业务能力/限界上下文拆且只归一个 PRD（`所属总纲`）；微服务为部署单元，由 TD/ADR 映射 1..N 个 MOD，不按 Controller/Service/DAO 拆 MOD，每个可独立部署服务可有独立 TD/API/DB/ADR（每服务数据主权、不共享表）；FEAT 是可独立验收切片、只属一个 MOD（建议约 ≤15–20 条 AC，不跨多端/多服务，规则只写一次：PRD GBR/MOD BR/FEAT FR/AC）；TASK 是垂直切片，通常只覆盖一个微服务/部署单元/模块的 `write_scope`，跨服务拆多个 TASK 用 `blocked_by` 与集成验证任务衔接。
+- TASKLIST：与任务包同目录维护 `task-list.md`（平铺根用 `docs/tasks/task-list.md`；域目录用同目录 `task-list.md` 或 `task-list-<scope>.md`；多任务目录根 `docs/tasks/task-list.md` 为 `清单模式: 总览` + §3 `task-list-index` + 各目录明细分片），按 TASKLIST 模板维护（`1. 使用说明`、`2. 任务执行顺序与并行调度`、`3. 进度总览`、`4. 需求开发与测试清单`、`5. 任务执行索引（自下而上）`、`6. 遗漏与差异`、`变更记录`）；开发状态枚举 `未开始/开发中/开发完成/阻塞/不适用`，测试状态枚举 `未测试/测试中/测试通过/测试失败/阻塞/不适用`。第 2 节 `task-order` 列出 `执行顺序|任务包|依赖任务|可并行任务|调度说明`：同执行顺序可并行调度多个 Agent、执行顺序从 1 连续编号、依赖任务与 TASK frontmatter `blocked_by` 一致且位于更小执行顺序、可并行任务列出同号其他任务、调度说明人类可读非占位；任务包列可写相对同目录的任务包链接。`TASKLIST-CONSISTENCY` 校验：任务清单与任务包同目录且 task-order 每活动 TASK 恰好一行，缺行/幽灵/重复/依赖与并行不实/顺序不连续均报错；清单覆盖全部活动 FEAT/AC 且无幽灵编号；开发状态与活动 DELIVERY 事实一致（列出的 TASK 全部已交付则须 `开发完成` 且证据非占位；部分已交付则 `开发中` 或 `阻塞`；均未交付不得写 `开发完成`）；测试状态与 TC 结果/证据/TR 事实一致（全部 TC 通过且证据完整并有活动 TR 须 `测试通过`；`测试通过` 缺 TC/未通过/证据占位/无 TR 必报错；`测试失败` 至少关联一个非全部通过的 TC）；进度总览计数与状态严格一致（`开发完成 AC 数` 只统计 `开发完成` 行、`测试通过 AC 数` 只统计 `测试通过` 行，`已完成` 要求全部 AC 开发完成/不适用且测试通过/不适用，`未开始` 要求两计数为 0 且无开发中/已完成/测试中行）；task-index 与 checklist 双向一致且 FR/FEAT/MOD 集合由覆盖 AC 推导一致。

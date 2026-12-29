@@ -381,6 +381,9 @@ test('TASKLIST-CONSISTENCY：共享 AC 多任务时部分交付允许开发中�
   mutateDoc(p.root, p.docs.TASKLIST, (raw) => raw.replace(
     '| TASK-AUTH-02-01 | docs/tasks/auth-delivery.md | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | .sdlc/evidence/junit.xml |',
     '| TASK-AUTH-02-01 | docs/tasks/auth-delivery.md | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | .sdlc/evidence/junit.xml |\n| TASK-AUTH-02-02 | — | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | — |',
+  ).replace(
+    '| 1 | [TASK-AUTH-02-01](auth-task-02-01-freeze.md) | 无 | 无 | 无前置依赖；可直接调度单个 Agent 完成任务包实现、自测与门禁验证 |',
+    '| 1 | [TASK-AUTH-02-01](auth-task-02-01-freeze.md) | 无 | 无 | 无前置依赖；可直接调度单个 Agent 完成任务包实现、自测与门禁验证 |\n| 2 | TASK-AUTH-02-02 | 无 | 无 | 共享 AC 第二任务；在第一任务后串行调度 |',
   ));
   const lint = lintTasklist(p.root);
   assert.equal(lint.code, 0, lint.out);
@@ -405,6 +408,70 @@ test('TASKLIST-CONSISTENCY：共享 AC 多任务时部分交付允许开发中�
   const stillDoing = lintTasklist(allDelivered.root);
   assert.equal(stillDoing.code, 1, stillDoing.out);
   assert.ok(findingsOf(stillDoing, 'TASKLIST-CONSISTENCY').some((f) => /列出的 TASK 均已存在活动 DELIVERY，开发状态必须为 开发完成/.test(f.message)), stillDoing.out);
+});
+
+test('TASKLIST 与任务包同目录：同目录嵌套单清单通过；根清单与嵌套任务包不匹配被拦截', () => {
+  const okProj = cloneProject(base, 'sdlc-tl-colocated-');
+  const taskRel = 'docs/tasks/auth-task-02-01-freeze.md';
+  const nestedTask = 'docs/tasks/auth/auth-task-02-01-freeze.md';
+  const nestedList = 'docs/tasks/auth/task-list.md';
+  writeText(okProj.root, nestedTask, readText(okProj.root, taskRel));
+  removeFile(okProj.root, taskRel);
+  writeText(okProj.root, nestedList, readText(okProj.root, okProj.docs.TASKLIST));
+  removeFile(okProj.root, okProj.docs.TASKLIST);
+  // 调度表链接使用相对同目录任务包的文件名，移动后无需修改即可解析
+  const ok = runGate(okProj.root, ['lint', '--path', nestedList]);
+  assert.equal(ok.code, 0, ok.out);
+  assert.equal(findingsOf(ok, 'TASKLIST-CONSISTENCY').length, 0, ok.out);
+
+  const badProj = cloneProject(base, 'sdlc-tl-not-colocated-');
+  writeText(badProj.root, nestedTask, readText(badProj.root, taskRel));
+  removeFile(badProj.root, taskRel);
+  const bad = runGate(badProj.root, ['lint', '--path', badProj.docs.TASKLIST]);
+  assert.equal(bad.code, 1, bad.out);
+  assert.ok(findingsOf(bad, 'TASKLIST-CONSISTENCY').some((f) => /任务清单应与任务包同目录/.test(f.message)), bad.out);
+});
+
+test('TASKLIST-CONSISTENCY 负例：task-order 缺行、依赖/并行不实、顺序不连续、调度说明占位', () => {
+  const missing = cloneProject(base, 'sdlc-tl-order-missing-');
+  mutateDoc(missing.root, missing.docs.TASKLIST, (raw) => raw.split('\n').filter((l) => !l.startsWith('| 1 | [TASK-AUTH-02-01]')).join('\n'));
+  let r = lintTasklist(missing.root);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'TASKLIST-CONSISTENCY').some((f) => /task-order 表为空/.test(f.message)), r.out);
+
+  const deps = cloneProject(base, 'sdlc-tl-order-deps-');
+  replaceOnce(deps.root, deps.docs.TASKLIST,
+    '| 1 | [TASK-AUTH-02-01](auth-task-02-01-freeze.md) | 无 | 无 |',
+    '| 1 | [TASK-AUTH-02-01](auth-task-02-01-freeze.md) | TASK-AUTH-02-01 | 无 |');
+  r = lintTasklist(deps.root);
+  assert.equal(r.code, 1, r.out);
+  const dm = findingsOf(r, 'TASKLIST-CONSISTENCY').map((f) => f.message).join('\n');
+  assert.match(dm, /无 blocked_by 依赖，依赖任务 应写 无/);
+  assert.match(dm, /不得指向自身/);
+
+  const parallel = cloneProject(base, 'sdlc-tl-order-par-');
+  replaceOnce(parallel.root, parallel.docs.TASKLIST,
+    '| 1 | [TASK-AUTH-02-01](auth-task-02-01-freeze.md) | 无 | 无 |',
+    '| 1 | [TASK-AUTH-02-01](auth-task-02-01-freeze.md) | 无 | TASK-AUTH-02-01 |');
+  r = lintTasklist(parallel.root);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'TASKLIST-CONSISTENCY').some((f) => /单独执行顺序 1，可并行任务 应写 无/.test(f.message)), r.out);
+
+  const order = cloneProject(base, 'sdlc-tl-order-gap-');
+  replaceOnce(order.root, order.docs.TASKLIST,
+    '| 1 | [TASK-AUTH-02-01](auth-task-02-01-freeze.md) | 无 | 无 |',
+    '| 2 | [TASK-AUTH-02-01](auth-task-02-01-freeze.md) | 无 | 无 |');
+  r = lintTasklist(order.root);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'TASKLIST-CONSISTENCY').some((f) => /执行顺序 须从 1 开始连续编号/.test(f.message)), r.out);
+
+  const placeholder = cloneProject(base, 'sdlc-tl-order-note-');
+  replaceOnce(placeholder.root, placeholder.docs.TASKLIST,
+    '| 无前置依赖；可直接调度单个 Agent 完成任务包实现、自测与门禁验证 |',
+    '| 待补充 |');
+  r = lintTasklist(placeholder.root);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'TASKLIST-CONSISTENCY').some((f) => /调度说明 不得为空或占位/.test(f.message)), r.out);
 });
 
 test('trace 命令同样暴露 TASKLIST-CONSISTENCY 与 LINEAGE-ARCHIVE-TRACE', () => {

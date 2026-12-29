@@ -10,14 +10,14 @@ version: "4.0.0"
 
 ## 1. 触发与不触发边界
 
-- 触发：从 FEAT/TD/API/DB 拆解 TASK；运行 docpack build/refresh/verify；维护 docs/tasks/task-list.md。
+- 触发：从 FEAT/TD/API/DB 拆解 TASK；运行 docpack build/refresh/verify；维护与任务包同目录的 task-list.md。
 - 不触发：直接写代码（用 sdlc-implement / sdlc-test-driven-development）；手改生成区或改上游验收标准。
 - 触发者：任何人或 Agent 可直接触发本 skill，无需授权或额外配置。
 
 ## 2. 输入、交付物与模板入口
 
 - 输入：FEAT/MOD/PRD 与必要的 TD/API/DB 文档。
-- 交付物：TASK 任务包与 TASKLIST 活清单 docs/tasks/task-list.md。
+- 交付物：TASK 任务包与同目录 TASKLIST 活清单 task-list.md（含执行顺序与并行调度）。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - TASK：`docs/00-governance/templates/task-pack-template.md`（`docs/tasks/`；编号 `TASK-[A-Z][A-Z0-9]{1,15}-\d{2}-\d{2}`；必填：所属特性、所属模块）
   - TASKLIST：`docs/00-governance/templates/task-list-template.md`（`docs/tasks/`；必填：无）
@@ -26,10 +26,10 @@ version: "4.0.0"
 **任务包硬约束**：
 - H2 与模板一致；禁手改 `SDLC:GENERATED` 生成区；`write_scope` 双声明一致非空；旧 TASK 不改写。
 - §2 引用区仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游文档；测试口径取自 FEAT 的 FR/AC，不嵌入可变测试结果；TRACE-DIRECTION 清零）；声明上游版本/需读章节/校验值，章节填具体号/最小范围，禁 全文。
-- `docpack build`/`refresh` 生成并检查切片，体积异常须收窄需读章节；`docpack verify` 确认切片新鲜；验收/自测/完成判据可核对，不伪造校验值。
+- 新 TASK 模板默认 frontmatter `slice_focus: focused`：`docpack build`/`refresh` 按任务范围（所属特性/模块、AC/FR、任务正文页面/接口路径/操作与表名）聚焦裁剪 UIUX/API/DB 无关条目，保留通用规则、任务关联内容与跨模块约束并输出 generatedBytes；生成区超过 200KB 须收窄需读章节/拆分任务，不得为减体积丢弃任务必需上下文；存量 TASK 无 `slice_focus` 保持原全量切片兼容旧基线，重出任务包须设置 `slice_focus: focused`；`docpack verify` 确认切片新鲜；不伪造校验值。
 - 一个 TASK 是可独立实现/测试/验证的垂直切片，通常只覆盖一个微服务/部署单元/模块 write_scope；跨微服务拆每服务 TASK，用 blocked_by/集成验证衔接；不塞多特性/端/服务；每 TASK 在 task-list 映射 AC。
-- 目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/<domain>/[<service>/]（小型可平铺根），docs/tasks/task-list.md 根固定；归档镜像原路径。
-- 维护 docs/tasks/task-list.md（TASKLIST）：有效 AC 行（共享 AC 列全部 TASK，初始 未开始/未测试）、进度计数、任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；大项目根总览（清单模式:总览+task-list-index）+明细分片（明细，同 FEAT AC 同分片），小项目单清单。
+- 目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/域[服务]（小型可平铺根）；任务清单与任务包同目录（平铺根用 docs/tasks/task-list.md，域目录用同目录 task-list.md；多任务目录/上千任务用根总览+各目录明细分片）；归档镜像原路径。
+- 维护同目录 task-list.md（TASKLIST）：§2 task-order 执行顺序与并行调度（同执行顺序可并行、依赖取自 TASK blocked_by、可并行任务列同号其他任务、调度说明人类可读供开发调度 Agent，任务包链接相对同目录）、§3 进度、§4 有效 AC 行（共享 AC 列全部 TASK）、§5 任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；总览根四张明细表为空且用 task-list-index 列分片，明细分片在对应任务目录（明细，同 FEAT AC 同分片）。
 - 先核对上游开放问题全部关闭，遇未决停下直接向用户提问澄清并回填结论/状态，不得带未关闭开放问题继续。
 - **上游缺口处理**：上游章节/接口项缺口或矛盾须先按 sdlc-change-request 发起 CR 并加载对应上游 skill 修订、过上游门禁与独立 Critic 后重新 docpack build/refresh；不得改上游迁就任务包。
 

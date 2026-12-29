@@ -24,7 +24,7 @@
     │   └── reviews/                   # 审查记录与审查报告（可按年份/迭代/发布分组）
     ├── requirements/                  # PRD（总纲）、MOD（模块）、FEAT（特性）；按域[模块]子目录
     ├── design/                        # TD、ADR、API+OpenAPI、DB、UIUX；按域[/服务]子目录
-    ├── tasks/                         # TASK、DELIVERY（按域[/服务]）；task-list.md 根入口（小型单清单/大项目总览+分片）
+    ├── tasks/                         # TASK、DELIVERY（按域[/服务]）；task-list.md 与任务包同目录（平铺根单清单；多任务目录根总览+各目录明细分片）
     ├── testing/                       # TP、TC、TR、BUG；按域[/服务]子目录（BUG 可按周期/发布分文件）
     ├── project/                       # ITER、RELEASE（项目级；可按年份/迭代/发布分组）
     ├── operations/                    # RUNBOOK 根单例；INCIDENT、SECURITY 可按年份/迭代/发布分组
@@ -52,7 +52,7 @@ docs/
 │   ├── auth-db-001-card.md
 │   └── auth-uiux-001-login.md
 ├── tasks/
-│   ├── task-list.md                     # 全项目唯一，固定根目录
+│   ├── task-list.md                     # 与任务包同目录（平铺根单清单，含执行顺序与并行调度）
 │   ├── auth-task-02-01-freeze.md        # 单域单服务小型可平铺根目录
 │   └── auth-task-02-01-delivery.md
 ├── testing/auth/
@@ -98,9 +98,12 @@ docs/
 │           ├── payment-db-001-freeze.md
 │           └── payment-adr-0001-idempotency.md
 ├── tasks/
-│   ├── task-list.md                     # 全项目唯一，固定根目录
-│   ├── auth/auth-task-02-01-login.md
+│   ├── task-list.md                     # 多任务目录时的根总览（明细表为空 + task-list-index）
+│   ├── auth/
+│   │   ├── task-list.md                 # 与 auth 任务包同目录的明细分片
+│   │   └── auth-task-02-01-login.md
 │   └── payment/payment-service/
+│       ├── task-list.md                 # 与 payment 任务包同目录的明细分片
 │       ├── payment-task-02-01-freeze.md
 │       └── payment-task-02-01-delivery.md
 ├── testing/
@@ -125,7 +128,7 @@ docs/
 |---|---|
 | `docs/requirements/` | `<domain>/` 按业务域/产品线分组；中大型/多域/多微服务必须分组，单域小型项目 PRD 可在 `docs/requirements/` 根。`prd-<NNN>-<slug>.md` 可放根、域目录或 `<domain>/<sub-product>/` 嵌套，PRD 编号全库唯一。`<module>/`（模块=业务能力/限界上下文，单模块域可省略此层，MOD/FEAT 直接放域目录）放 `<module>-mod.md` 与 `<module>-feat-<NN>-<slug>.md`；FEAT 编号域必须与所属 MOD 一致；模块目录名应可读表达模块/子域；多个模块可同域下并列。跨微服务映射在 design 的 TD/ADR 与目录（服务层）说明，不在 requirements 强制微服务一一对应。 |
 | `docs/design/` | `<domain>/` 与需求域对应；单域多个微服务/部署单元时用 `<domain>/<service>/` 可选第二层，若服务即域可直接 `<service>/`。`<prefix>-td-<NNN>-<slug>.md`、`<prefix>-adr-<NNNN>-<slug>.md`、`<prefix>-api-<NNN>-<slug>.md` + 同目录 `.openapi.yaml`、`<prefix>-db-<NNN>-<slug>.md`、`<prefix>-uiux-<NNN>-<slug>.md` 均放对应域/服务目录。每服务数据主权清晰，独立 TD/API/DB/ADR 放各自服务目录，不把多个独立服务堆在一个服务目录；TD/ADR 记录服务边界与模块→服务映射。 |
-| `docs/tasks/` | `docs/tasks/task-list.md` 是任务清单根入口：小项目为单清单（缺省/`清单模式: 明细`），大项目（上千任务）为根总览（`清单模式: 总览` + §2 `task-list-index`）并列明细分片；明细分片放 `docs/tasks/<domain>/[<service>/]task-list.md` 或 `task-list-<iteration-or-release>.md`（`清单模式: 明细`）。TASK 与 DELIVERY 放 `docs/tasks/<domain>/` 或 `docs/tasks/<domain>/<service>/`；单域单服务小型项目可平铺 `docs/tasks/` 根以兼容现布局。文件名保留 `task-...`/`delivery` 约定，编号全库唯一。一个 TASK 一般只属一个服务/部署单元的垂直切片；跨微服务拆每服务 TASK，用 `blocked_by`/依赖与集成验证任务衔接。 |
+| `docs/tasks/` | 任务清单与任务包**同目录**维护：任务包平铺 `docs/tasks/` 根时单清单为 `docs/tasks/task-list.md`；任务包在 `docs/tasks/<domain>/` 或 `docs/tasks/<domain>/<service>/` 时明细分片放同目录 `task-list.md` 或 `task-list-<iteration-or-release>.md`（`清单模式: 缺省/明细`）。存在多个任务目录或上千任务时，根 `docs/tasks/task-list.md` 作为总览（`清单模式: 总览` + §3 `task-list-index`，`task-order`/`task-progress`/`task-checklist`/`task-index` 保持空表）并列出各目录明细分片；明细分片放对应任务目录（`清单模式: 明细`）。明细清单第 2 节 `task-order` 给出执行顺序与并行调度（同执行顺序可并行、依赖取 TASK `blocked_by`、可并行任务与调度说明人类可读供调度 Agent）。TASK 与 DELIVERY 放 `docs/tasks/<domain>/` 或 `docs/tasks/<domain>/<service>/`；小型项目可平铺 `docs/tasks/` 根兼容现布局。文件名保留 `task-...`/`delivery` 约定，编号全库唯一。 |
 | `docs/testing/` | `docs/testing/<domain>/` 或 `docs/testing/<domain>/<service>/`：TP 测试计划、按 FEAT 拆分的 TC 用例集、TR 测试报告（按版本）、BUG 缺陷登记均按域/服务分组；单域小型项目即 `docs/testing/<domain>/`；BUG 可按周期/发布拆 `<period>-bugs.md`；文件命名与 `contracts/docs/types.json` 匹配。 |
 | `docs/project/`、`docs/operations/` | 项目级组织，不按服务拆：ITER/RELEASE 可按年份/迭代/发布建可选子目录（文件名规则不变）；RUNBOOK 固定项目级单例根文件 `docs/operations/ops-runbook.md`；INCIDENT/SECURITY 可按年份/迭代/发布建可选子目录；未来如需多服务 runbook 须另走契约变更。 |
 | `docs/00-governance/` | `traceability-matrix.md` 为根总览（17 项检查、事件表固定根）；大项目主表分片放 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md`；`changes/`（CR）与 `reviews/`（REVIEW）保持类型目录，可按年份/迭代/发布建可选子目录；`templates/`、`standards/`、`scripts/` 不参与分组；`error-codes.yaml` 项目级单文件不拆分（错误码以 `contracts/api/` 与门禁读取的根注册表为准）。 |
@@ -134,7 +137,7 @@ docs/
 ### 命名、编号与迁移约定
 
 - 命名与编号规则不因目录变化：文件名小写英文与连字符、`code` 与文件名编号一致、PRD/MOD/FEAT/TD/API/DB/UIUX/TASK/TP/TR 等编号全库唯一、FEAT 编号域与所属 MOD 一致；目录不参与 `code/id` 推导。
-- 不强制搬迁存量文档：单域小型项目可继续使用现有布局；新增文档遵循本策略。既有文档确需整理迁移时，保持编号/文件名不变、同步更新引用、追溯矩阵与 `docs/tasks/task-list.md`，并重跑门禁。
+- 不强制搬迁存量文档：单域小型项目可继续使用现有布局；新增文档遵循本策略（任务清单须与任务包同目录）。既有文档确需整理迁移时，保持编号/文件名不变、同步更新引用、追溯矩阵与任务清单（同目录 task-list.md；多任务目录含根总览与明细分片），并重跑门禁。
 - 目录只是组织与边界说明；跨目录追溯以 frontmatter、结构化表格和全库唯一编号为准。
 
 ## 大规模项目分片与归档策略
@@ -145,7 +148,7 @@ docs/
 |---|---|---|---|---|---|
 | `docs/requirements/` | 多业务域/产品线；多模块或 FEAT/AC 过多 | `docs/requirements/<domain>/[<module>/]`；PRD 可放根或 `<domain>/<sub-product>/` 嵌套 | 无（PRD 编号全库唯一） | `docs/.archive/<YYYYMMDD>/<原相对路径>` | pathMatchers 支持任意 >=1 层子目录；MOD/FEAT 必须在域[模块]目录 |
 | `docs/design/` | 多域、多微服务/部署单元 | `docs/design/<domain>/[<service>/]`；API 的 `.openapi.yaml` 同目录 | 无 | 同上（含服务子目录） | pathMatchers 支持任意 >=1 层子目录；独立服务分服务目录 |
-| `docs/tasks/` | 任务量增长到上千或跨域/服务/迭代时拆分任务清单 | 根总览 `docs/tasks/task-list.md`；分片 `docs/tasks/<domain>/[<service>/]task-list.md` 或 `task-list-<iteration-or-release>.md`；TASK/DELIVERY 按域[服务] | `docs/tasks/task-list.md`（单清单或总览入口） | 同上（含分片路径） | TASKLIST pathMatchers 支持嵌套与 `task-list-<scope>.md`；同一 FEAT 全部 AC 必须在同一分片；总览索引列见下 |
+| `docs/tasks/` | 存在多个任务目录、或任务量增长到上千 / 跨域 / 服务 / 迭代时拆分任务清单 | 单任务目录：明细分片与任务包同目录 `docs/tasks/<domain>/[<service>/]task-list.md` 或 `task-list-<scope>.md`；多任务目录：根总览 `docs/tasks/task-list.md` + 各任务目录明细分片；TASK/DELIVERY 按域[服务] | 无固定单一文件；平铺根任务用 `docs/tasks/task-list.md`，多任务目录根 `docs/tasks/task-list.md` 仅作总览索引 | 同上（含分片路径） | TASKLIST pathMatchers 支持嵌套与 `task-list-<scope>.md`；明细清单须与任务包同目录（跨目录报错）；同一 FEAT 全部 AC 必须在同一分片；任务执行顺序/并行与 TASK blocked_by 一致；总览索引列见下 |
 | `docs/testing/` | 多域/服务；BUG 周期增长 | `docs/testing/<domain>/[<service>/]`；BUG 可按周期/发布拆 `<period>-bugs.md` | 无 | 同上 | pathMatchers 支持嵌套；BUG filePattern 支持 `<period>-bugs.md` |
 | `docs/project/` | 迭代/发布数量增长 | 可选年份/版本子目录 `docs/project/<year>/<version>/<slug>-iteration-plan.md` / `-release-plan.md` | 无；项目级 ITER/RELEASE | 同上 | pathMatchers 支持任意深度子目录；filePattern 仍按 basename 规则；不按服务拆 |
 | `docs/operations/` | 事件记录增长 | INCIDENT/SECURITY 可按年份/迭代/发布建子目录；RUNBOOK 不拆 | `docs/operations/ops-runbook.md` | 同上 | INCIDENT/SECURITY/CR/REVIEW pathMatchers 已支持子目录；RUNBOOK 保持项目级单例根文件 |
@@ -155,10 +158,11 @@ docs/
 
 ### 任务清单：小项目单清单 vs 大项目总览 + 明细分片
 
-- **单清单模式（默认，兼容存量）**：根 `docs/tasks/task-list.md` 不设总览标记（`清单模式` 缺省或 `明细`），按 `TASKLIST-CONSISTENCY` 校验全部 AC/FEAT/FR/TASK/TC/状态/证据与任务索引双向一致。
-- **总览 + 分片模式（上千任务）**：根 `docs/tasks/task-list.md` frontmatter 写 `清单模式: 总览`，保留 6 个 H2 与三张必需表锚点（`task-progress`、`task-checklist`、`task-index` 保持空表），并在 §2 增加 `<!-- table:task-list-index -->`；明细分片放 `docs/tasks/<domain>/[<service>/]task-list.md` 或 `task-list-<iteration-or-release>.md`，frontmatter 写 `清单模式: 明细`。
-- **分片粒度**：分片必须覆盖若干完整 FEAT，**同一 FEAT 的全部 AC 必须在同一分片**（FEAT 过大先按需求粒度拆 FEAT）；所有活动 FEAT/AC 恰好被一个分片覆盖，所有活动 TASK 恰好被一个分片 task-index/checklist 引用；跨分片重复或漏覆盖报 `TASKLIST-CONSISTENCY`。G5 `--task` 在任一分片检查，G6 聚合所有活动分片校验全部 AC 状态，G3 只要求存在 TASKLIST。
-- **总览索引表模板片段**（`docs/tasks/task-list.md` §2）：
+- **单清单模式（默认，兼容存量）**：任务清单与任务包同目录（任务包平铺 `docs/tasks/` 时用 `docs/tasks/task-list.md`；任务包在 `docs/tasks/<domain>/[<service>/]` 时用同目录 `task-list.md`），frontmatter `清单模式` 缺省或 `明细`；按 `TASKLIST-CONSISTENCY` 校验全部 AC/FEAT/FR/TASK/TC/状态/证据、任务索引双向一致，以及第 2 节 `task-order` 执行顺序/并行调度与 TASK `blocked_by` 一致。
+- **总览 + 分片模式（多任务目录或上千任务）**：根 `docs/tasks/task-list.md` frontmatter 写 `清单模式: 总览`，保留 7 个 H2（含第 2 节任务执行顺序与并行调度），四张明细表锚点（`task-order`、`task-progress`、`task-checklist`、`task-index`）保持空表，并在 §3 进度总览增加 `<!-- table:task-list-index -->`；明细分片必须与对应任务包同目录（`docs/tasks/<domain>/[<service>/]task-list.md` 或 `task-list-<scope>.md`），frontmatter 写 `清单模式: 明细`。
+- **分片粒度**：分片必须覆盖若干完整 FEAT，**同一 FEAT 的全部 AC 必须在同一分片**（FEAT 过大先按需求粒度拆 FEAT）；所有活动 FEAT/AC 恰好被一个分片覆盖，所有活动 TASK 恰好被一个分片 task-order/task-index/checklist 引用；跨分片重复或漏覆盖报 `TASKLIST-CONSISTENCY`。G5 `--task` 在任一分片检查，G6 聚合所有活动分片校验全部 AC 状态，G3 只要求存在 TASKLIST。
+- **执行顺序与并行调度**：`task-order` 列为 `执行顺序|任务包|依赖任务|可并行任务|调度说明`；执行顺序从 1 连续编号，同号任务互不依赖可由多个 Agent 并行调度，依赖任务须位于更小顺序且与 TASK frontmatter `blocked_by` 一致，无依赖/无并行写 `无`；任务包列可链同目录任务包文件（如 `[TASK-AUDIT-01-01](rbac-task-audit-01-01-audit-log.md)`），调度说明写启动条件与并行建议。
+- **总览索引表模板片段**（`docs/tasks/task-list.md` §3 进度总览）：
 
 ```markdown
 <!-- table:task-list-index -->
@@ -206,7 +210,7 @@ docs/
 | API | `api-doc-template.md` | `design/<domain>/[<service>/]`，`<prefix>-api-NNN-<slug>.md` + 同目录 `.openapi.yaml` | 关联接口项、所属技术方案 |
 | DB | `db-design-template.md` | `design/<domain>/[<service>/]`，`<prefix>-db-NNN-<slug>.md` | 所属技术方案 |
 | UIUX | `uiux-spec-template.md` | `design/<domain>/[<service>/]`，`<prefix>-uiux-NNN-<slug>.md` | 对应需求、对应特性 |
-| TASKLIST | `task-list-template.md` | 根 `tasks/task-list.md`（单清单或 `清单模式: 总览`；大项目分片 `tasks/<domain>/[<service>/]task-list(-<scope>).md`，`清单模式: 明细`） | — |
+| TASKLIST | `task-list-template.md` | 与任务包同目录 `tasks/[<domain>/[<service>/]]task-list(-<scope>).md`（`清单模式: 明细`）；多任务目录根总览 `tasks/task-list.md`（`清单模式: 总览`） | — |
 | TASK | `task-pack-template.md` | `tasks/[<domain>/[<service>/]]`（小型可平铺根），`<domain>-task-NN-NN-<slug>.md` | 所属特性、所属模块 |
 | DELIVERY | `delivery-note-template.md` | `tasks/[<domain>/[<service>/]]`，`<domain>-task-NN-NN-delivery.md` | 任务包、提交范围 |
 | TP | `test-plan-template.md` | `testing/<domain>/[<service>/]`，`<domain>-tp-NNN-<slug>.md` | 对应需求、被测版本 |
@@ -229,11 +233,11 @@ docs/
 - 结构：H2 标题与顺序、表头与模板一致；禁止占位符、全 `—` 空表与模板指引句残留。
 - 编号：编号一经分配不复用、不改号；跨文档引用使用对方编号写入契约声明的字段与关系表。
 - 需求侧（PRD/MOD/FEAT）禁止出现表名、字段、接口路径、协议、服务、缓存、中间件等实现细节。
-- 拆分粒度：大型/多微服务项目可按业务域/产品线拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档（PRD 按业务域、MOD 按限界上下文且只属一个 PRD[所属总纲]、FEAT 只属一个 MOD 且约 ≤15–20 条 AC、TASK 通常只覆盖一个微服务/部署单元/模块的 write_scope），编号全库唯一并由追溯矩阵与 `docs/tasks/task-list.md` 统一覆盖；目录落位见「受管文档子文件夹划分策略」。
-- 定稿基线与变更：已通过阶段门禁并提交的受管文档/任务包不得原地改写；已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照，新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 时无需回写旧 PRD/MOD（新文档写 `变更来源: CR-...`，经 CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯；新 FEAT 声明所属模块/所属总纲，新 MOD 声明所属总纲）；无冲突新增只建新文档/新编号且原文档不变；冲突或与既有范围/规则/归属/已实现行为不一致时走 `sdlc-change-request`：新建新文件名（保留编号段使 code 与文件名编号一致、不覆盖原路径），原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`，新文档 frontmatter 写 `version`、`原文档版本`、`变更来源`（活动 CR 编号）、`替代文档`（归档路径），并在变更记录章节 `change-map` 表逐项标注 沿用/新增/修改/废止、原归属版本与原编号/对象；PRD/MOD/FEAT 同等适用；`LINEAGE-ARCHIVE-TRACE` 校验。活文档仅 `traceability-matrix.md`（含 `traceability/` 分片）与 `docs/tasks/task-list.md`（含明细分片）可随进度更新。
-- 任务清单：`docs/tasks/task-list.md` 逐条列出全部有效 AC 的开发状态（未开始/开发中/开发完成/阻塞/不适用）与测试状态（未测试/测试中/测试通过/测试失败/阻塞/不适用）、进度总览计数与自下而上任务索引 TASK→AC→FR→FEAT→MOD；小项目单清单（缺省/`清单模式: 明细`），大项目（上千任务）根清单为 `清单模式: 总览` + `task-list-index` 并列明细分片（`清单模式: 明细`，同一 FEAT 全部 AC 同分片）；`TASKLIST-CONSISTENCY` 校验覆盖无遗漏/无幽灵编号/跨分片重复与状态证据一致，G3 要求存在 TASKLIST，G5 `--task` 在任一分片检查，G6 聚合所有明细分片校验全部 AC。
+- 拆分粒度：大型/多微服务项目可按业务域/产品线拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档（PRD 按业务域、MOD 按限界上下文且只属一个 PRD[所属总纲]、FEAT 只属一个 MOD 且约 ≤15–20 条 AC、TASK 通常只覆盖一个微服务/部署单元/模块的 write_scope），编号全库唯一并由追溯矩阵与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片）统一覆盖；目录落位见「受管文档子文件夹划分策略」。
+- 定稿基线与变更：已通过阶段门禁并提交的受管文档/任务包不得原地改写；已定稿 PRD/MOD 的模块清单、功能需求清单/验收标准索引视为该版本基线快照，新增模式（不冲突）新建 MOD/FEAT/TD/API/DB/UIUX/TASK 时无需回写旧 PRD/MOD（新文档写 `变更来源: CR-...`，经 CR 新增文档清单、追溯矩阵与任务清单纳入整体追溯；新 FEAT 声明所属模块/所属总纲，新 MOD 声明所属总纲）；无冲突新增只建新文档/新编号且原文档不变；冲突或与既有范围/规则/归属/已实现行为不一致时走 `sdlc-change-request`：新建新文件名（保留编号段使 code 与文件名编号一致、不覆盖原路径），原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`，新文档 frontmatter 写 `version`、`原文档版本`、`变更来源`（活动 CR 编号）、`替代文档`（归档路径），并在变更记录章节 `change-map` 表逐项标注 沿用/新增/修改/废止、原归属版本与原编号/对象；PRD/MOD/FEAT 同等适用；`LINEAGE-ARCHIVE-TRACE` 校验。活文档仅 `traceability-matrix.md`（含 `traceability/` 分片）与任务清单 `task-list.md`（与任务包同目录；多任务目录含根总览与各目录明细分片）可随进度更新。
+- 任务清单：`task-list.md` 与任务包同目录维护（`清单模式: 明细`）；第 2 节 `task-order` 列出全部活动 TASK 的执行顺序、依赖任务（与 TASK `blocked_by` 一致）、可并行任务与人类可读调度说明，供开发人员按顺序/并行组调度 Agent；第 3 节进度总览计数；第 4 节逐条列出全部有效 AC 的开发状态（未开始/开发中/开发完成/阻塞/不适用）与测试状态（未测试/测试中/测试通过/测试失败/阻塞/不适用）；第 5 节任务索引 TASK→AC→FR→FEAT→MOD；第 6 节遗漏与差异。多任务目录/上千任务使用根 `清单模式: 总览`（四张明细表为空 + §3 `task-list-index`）+ 与任务包同目录的明细分片（`清单模式: 明细`，同一 FEAT 全部 AC 同分片）。`TASKLIST-CONSISTENCY` 校验同目录、执行顺序/并行与依赖顺序、覆盖无遗漏/无幽灵编号/跨分片重复与状态证据一致，G3 要求存在 TASKLIST，G5 `--task` 在任一分片检查，G6 聚合所有明细分片校验全部 AC。
 - 追溯矩阵：根 `docs/00-governance/traceability-matrix.md` 固定保存 17 项检查与事件表；大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md`，根填写 `traceability-index` 列出全部分片；`trace` 聚合根主表与全部分片，每个 FEAT 恰好出现一次，17 项检查只在根校验。
-- 变更自上而下：下游不得反向改写上游；下游发现上游矛盾/缺口须先按 `sdlc-change-request` 发起 CR 并加载对应领域技能修订上游，过上游门禁与独立 Critic 后再同步下游/同级，不得由下游代写上游。CR 采用轻量历史快照：§2 `change-impact` 必须评估全部关联文档——先运行 `change impact --file <CR>` 自动计算实际变更文档、全部被引用关联文档与缺失行，再逐项登记处置（`已同步`/`新增`/`活文档更新`/`核对无需修改`/`不适用`）与依据验证证据；`CR-IMPACT-SYNC` 自动校验关联文档覆盖、变更来源/处置与 Git 基线实际 diff（核对无需修改/不适用 与实际改写冲突即报错），不追溯旧 CR 的后续替代版本；`BASELINE-IMMUTABLE` 校验已提交基线文档不得原地改写、删除/移走须原样归档到 `docs/.archive/YYYYMMDD/原相对路径` 且归档内容与基线一致；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/change-map。上游变化后用 `docpack build|refresh` 刷新 TASK 生成区并复检；旧 TASK 不改不删（原路径定位解析归档旧版本切片），新 TASK 承接新版本。
+- 变更自上而下：下游不得反向改写上游；下游发现上游矛盾/缺口须先按 `sdlc-change-request` 发起 CR 并加载对应领域技能修订上游，过上游门禁与独立 Critic 后再同步下游/同级，不得由下游代写上游。CR 采用轻量历史快照：§2 `change-impact` 必须评估全部关联文档——先运行 `change impact --file <CR>` 自动计算实际变更文档、全部被引用关联文档与缺失行，再逐项登记处置（`已同步`/`新增`/`活文档更新`/`核对无需修改`/`不适用`）与依据验证证据；`CR-IMPACT-SYNC` 自动校验关联文档覆盖、变更来源/处置与 Git 基线实际 diff（核对无需修改/不适用 与实际改写冲突即报错），不追溯旧 CR 的后续替代版本；`BASELINE-IMMUTABLE` 校验已提交基线文档不得原地改写、删除/移走须原样归档到 `docs/.archive/YYYYMMDD/原相对路径` 且归档内容与基线一致；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/change-map。上游变化后用 `docpack build|refresh` 刷新 TASK 生成区并复检（新 TASK 模板默认 `slice_focus: focused`，按任务范围聚焦裁剪无关页面/接口/表与条目，保留通用规则、任务关联内容与跨模块约束，输出 `generatedBytes`；生成区 >200KB 须收窄或拆任务；存量无该字段保持全量切片兼容旧基线，重出任务包须设置 `slice_focus: focused`）；旧 TASK 不改不删（原路径定位解析归档旧版本切片），新 TASK 承接新版本。
 - 引用方向：`TRACE-DIRECTION` 禁止下游/执行/记录文档成为上游依赖或任务切片。TASK §2 `task-refs` 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游文档，禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游测试/发布/记录文档（测试口径取自 FEAT 的 FR/AC，TASK 不嵌入可变测试结果）；`docpack build|refresh|verify` 同样拒绝反向引用。其他类型仅校验显式上游声明字段（如所属总纲/所属模块/所属特性/对应需求/所属技术方案/关联技术方案/关联接口项/任务包）与指定关系表（TD trace-map、FEAT dependency、TC test-cases 关联验收标准、BUG bug-list 关联需求或用例、RELEASE release-scope）；普通目录/对照/证据表格引用不判方向。测试执行只更新 TC 结果/证据、TR/BUG、任务清单测试状态与矩阵等活文档，不得修改或刷新 TASK 迁就 TC 变更。
 - 归档：定稿文档被替代时不删除、不原地改写，原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`（必须镜像保留原相对路径及所有子目录；归档目录不参与活动文档门禁校验但保留原文），新替代文档与原文档同目录并使用新文件名保留原编号段，用 `change-map` 说明旧项去向。
 - 开放问题：开放问题表须写明问题、影响、期限、结论与状态；状态填 `已关闭`/`已解决`/`已确认`/`不适用` 等明确关闭值且结论非空。存在未关闭行时 `stage-check` 以 `STAGE-OPEN-QUESTIONS` 阻断，不得交付或进入下一阶段；须先经 `sdlc-grilling` 向用户澄清并回填。

@@ -6,7 +6,8 @@ import { exitCodeForFindings, finalizeFindings, resolveRepoRoot, runGate, Engine
 import { finding } from './finding';
 import type { Finding, GateResult } from './types';
 import {
-  atomicWriteText, normalizeSliceFilter, refreshOrBuildTask, runTaskSliceRule, sliceFiltersEqual
+  atomicWriteText, computeTaskDocpack, normalizeSliceFilter, refreshOrBuildTask, renderGeneratedRegion,
+  runTaskSliceRule, sliceFiltersEqual
 } from './docpack';
 import { runReviewPack, runReviewSubmit } from './review';
 import { stageCheck } from './stage';
@@ -348,6 +349,16 @@ export function main(rawArgv?: string[]): number {
 
       const findings: Finding[] = [];
       const results: any[] = [];
+      const SOFT_GENERATED_BYTES = 200 * 1024;
+      const sizeInfo = (generatedBytes: number, totalBytes: number) => ({
+        generatedBytes,
+        generatedKB: Number((generatedBytes / 1024).toFixed(1)),
+        totalBytes,
+        totalKB: Number((totalBytes / 1024).toFixed(1)),
+        sizeWarning: generatedBytes > SOFT_GENERATED_BYTES
+          ? `生成区 ${(generatedBytes / 1024).toFixed(0)}KB 超过建议上限 ${SOFT_GENERATED_BYTES / 1024}KB：请收窄 §2 需读章节/过滤范围或拆分任务，确保保留任务必需上下文的同时控制体积`
+          : null,
+      });
       if (action === 'build' || action === 'refresh') {
         if (taskDocs.length === 0) {
           findings.push(finding('GATE-ENV-NO-DOCS', 'docs/tasks', 1, `docpack ${action} 未找到目标任务包（用 --path 或 --task 指定）`));
@@ -360,7 +371,13 @@ export function main(rawArgv?: string[]): number {
           } else {
             const changed = t.raw.replace(/\r\n/g, '\n') !== r.raw.replace(/\r\n/g, '\n');
             if (changed) atomicWriteText(t.absPath, r.raw);
-            results.push({ file: t.relPath, ok: true, written: true, changed, sliceCount: r.docpack?.slices?.length ?? 0, declaredSectionSet: r.docpack?.declaredSectionSet || [] });
+            const genBytes = r.docpack ? Buffer.byteLength(renderGeneratedRegion(r.docpack), 'utf8') : 0;
+            results.push({
+              file: t.relPath, ok: true, written: true, changed,
+              sliceCount: r.docpack?.slices?.length ?? 0,
+              declaredSectionSet: r.docpack?.declaredSectionSet || [],
+              ...sizeInfo(genBytes, Buffer.byteLength(r.raw, 'utf8')),
+            });
           }
         }
       } else {
@@ -376,7 +393,13 @@ export function main(rawArgv?: string[]): number {
             }
             findings.push(...runTaskSliceRule(ctx, [t]));
             const localFindings = findings.slice(before);
-            results.push({ file: t.relPath, ok: !localFindings.some(f => f.severity === 'error'), findingCount: localFindings.length });
+            const dpv = computeTaskDocpack(t, ctx);
+            const genBytes = Buffer.byteLength(renderGeneratedRegion(dpv), 'utf8');
+            results.push({
+              file: t.relPath, ok: !localFindings.some(f => f.severity === 'error'),
+              findingCount: localFindings.length,
+              ...sizeInfo(genBytes, Buffer.byteLength(t.raw, 'utf8')),
+            });
           }
         }
       }
@@ -392,8 +415,9 @@ export function main(rawArgv?: string[]): number {
         tasks: results,
         findings: finalFindings,
       };
+      const sizeSuffix = (r: any) => typeof r.generatedKB === 'number' ? ` [生成区 ${r.generatedKB}KB / 总计 ${r.totalKB}KB]${r.sizeWarning ? ' ⚠ ' + r.sizeWarning : ''}` : '';
       const human = `[sdlc-gate] docpack ${action}: ok=${payload.ok} tasks=${taskDocs.length} exitCode=${exitCode}\n` +
-        results.map(r => `  ${r.ok ? 'OK' : 'FAIL'} ${r.file}${r.error ? ' — ' + r.error : r.written ? ` (written, changed=${r.changed})` : ''}`).join('\n') +
+        results.map(r => `  ${r.ok ? 'OK' : 'FAIL'} ${r.file}${r.error ? ' — ' + r.error : r.written ? ` (written, changed=${r.changed})` : ''}${sizeSuffix(r)}`).join('\n') +
         (finalFindings.length ? '\n' + finalFindings.map(f => `  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`).join('\n') : '') + '\n';
       return emit(payload, exitCode, human);
     }

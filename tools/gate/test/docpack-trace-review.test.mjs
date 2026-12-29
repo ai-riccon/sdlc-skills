@@ -89,6 +89,100 @@ test('docpack 过滤参数持久化与校验：不一致或 clear 不匹配返�
   assert.equal(runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]).code, 0);
 });
 
+test('docpack 自动聚焦切片：保留任务相关页面/接口/表与通用规则，裁剪无关条目并输出体积统计', () => {
+  const p = cloneProject(base, 'sdlc-docpack-focus-');
+  const taskRel = p.docs.TASK;
+  const apiRel = p.docs.API;
+  const dbRel = p.docs.DB;
+  const uiuxRel = p.docs.UIUX;
+
+  mutateDoc(p.root, taskRel, (raw) => raw.replace(
+    /(\| MOD-AUTH \| 上游模块需求文档 \|[^\n]*\n)/,
+    `$1${[
+      `| API-AUTH-001 | 接口文档 | ${apiRel} | v1.0 | §1、§2 | — |`,
+      `| DB-AUTH-001 | 数据库设计 | ${dbRel} | v1.0 | §2 | — |`,
+      `| UIUX-AUTH-001 | 界面交互规范 | ${uiuxRel} | v1.0 | §2 | — |`,
+    ].join('\n')}\n`,
+  ));
+  replaceOnce(p.root, taskRel, '## 5. 实现约束',
+    '实现 `POST /v1/cards/freeze`（API-AUTH-001-01），读写 `card_freeze_record`，页面 P-01（FEAT-AUTH-01）。\n\n## 5. 实现约束');
+
+  replaceOnce(p.root, apiRel, '## 3. 消息契约', [
+    '#### API-AUTH-001-01 卡片冻结',
+    '',
+    '- 接口项：IF-AUTH-01；方法/路径：`POST /v1/cards/freeze`；operationId：`freezeCard`。',
+    '- 成功响应：`data` 类型为 `CardFreezeResult`。',
+    '',
+    '#### CardFreezeResult',
+    '',
+    '| 字段 | 类型 | 可空 | 说明 |',
+    '| --- | --- | --- | --- |',
+    '| cardNo | string | 否 | 卡片编号 |',
+    '',
+    '#### API-AUTH-001-99 无关接口',
+    '',
+    '- 接口项：IF-AUTH-99；方法/路径：`GET /v1/unrelated`；operationId：`unrelated`。',
+    '- 成功响应：无关接口上下文。',
+    '',
+    '## 3. 消息契约',
+  ].join('\n'));
+
+  replaceOnce(p.root, dbRel,
+    '| card_freeze_record | 记录持卡人挂失冻结流水与操作留痕 |',
+    [
+      '| card_freeze_record | 记录持卡人挂失冻结流水与操作留痕（MOD-AUTH，数据级别：内部） |',
+      '| unrelated_table | 无关业务表（MOD-OTHER，数据级别：内部） |',
+    ].join('\n'));
+  replaceOnce(p.root, dbRel, '## 3. 字段定义', [
+    '### unrelated_table 表结构',
+    '',
+    '```sql',
+    'CREATE TABLE unrelated_table (id BIGINT UNSIGNED NOT NULL);',
+    '```',
+    '',
+    '## 3. 字段定义',
+  ].join('\n'));
+
+  replaceOnce(p.root, uiuxRel, '## 3. 视觉稿', [
+    '| 页面 | 场景 | 关联需求 | 说明 |',
+    '| --- | --- | --- | --- |',
+    '| P-01 登录页 | 登录 | FEAT-AUTH-01 | 任务相关交互与反馈 |',
+    '| P-99 其他页 | 其他 | FEAT-OTHER-01 | 无关页面交互 |',
+    '',
+    '## 3. 视觉稿',
+  ].join('\n'));
+
+  const built = runGate(p.root, ['docpack', 'build', '--task', DEFAULT_TASK]);
+  assert.equal(built.code, 0, built.out);
+  assert.ok(built.json.tasks[0].generatedBytes > 0, built.out);
+  assert.equal(built.json.tasks[0].sizeWarning, null, built.out);
+  const raw = readText(p.root, taskRel);
+  assert.match(raw, /API-AUTH-001-01 卡片冻结/, raw);
+  assert.match(raw, /CardFreezeResult/, raw);
+  assert.doesNotMatch(raw, /API-AUTH-001-99/, raw);
+  assert.match(raw, /P-01 登录页/, raw);
+  assert.doesNotMatch(raw, /P-99 其他页/, raw);
+  assert.match(raw, /card_freeze_record 表结构/, raw);
+  assert.doesNotMatch(raw, /unrelated_table/, raw);
+  assert.match(raw, /聚焦切片/, raw);
+
+  const verify = runGate(p.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
+  assert.equal(verify.code, 0, verify.out);
+  assert.ok(verify.json.tasks[0].generatedKB > 0, verify.out);
+
+  // 存量 TASK 无 slice_focus 字段保持原全量切片，避免破坏既有已提交基线
+  const legacy = cloneProject(p, 'sdlc-docpack-focus-legacy-');
+  mutateDoc(legacy.root, taskRel, (raw) => raw.replace(/^slice_focus:.*\n/m, ''));
+  const legacyBuild = runGate(legacy.root, ['docpack', 'build', '--task', DEFAULT_TASK]);
+  assert.equal(legacyBuild.code, 0, legacyBuild.out);
+  const legacyRaw = readText(legacy.root, taskRel);
+  assert.doesNotMatch(legacyRaw, /聚焦切片/, legacyRaw);
+  assert.match(legacyRaw, /API-AUTH-001-99/, legacyRaw);
+  assert.ok(legacyBuild.json.tasks[0].generatedBytes > built.json.tasks[0].generatedBytes, legacyBuild.out);
+  const legacyVerify = runGate(legacy.root, ['docpack', 'verify', '--task', DEFAULT_TASK]);
+  assert.equal(legacyVerify.code, 0, legacyVerify.out);
+});
+
 test('缺失上游引用与未知 TASK 被拒绝（TASK-UPSTREAM-MISSING / GATE-ENV-NO-DOCS）', () => {
   const p = cloneProject(base);
   mutateDoc(p.root, p.docs.TASK, (s) => s.replace(/^\| MOD-AUTH \|/m, '| MOD-NOPE |'));

@@ -29,7 +29,7 @@ version: "4.0.0"
 - 替代文档 frontmatter 必含 version（异于原版本）、原文档版本、变更来源（≥1 CR）、替代文档；变更记录放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象），旧定义逐项注去向；PRD/MOD/FEAT 同适用。
 - 处置：旧 TASK 不改不删（归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 task-list（新增/修改 AC 行重置 未开始/未测试）；重跑门禁与 Critic；`change impact --file <CR>` 自动核对全部关联文档已评估，`CR-IMPACT-SYNC` 按 Git 基线实际 diff 核对处置（处置=核对无需修改/不适用 却被实际修改即报错）；LINEAGE-ARCHIVE-TRACE、TASKLIST-CONSISTENCY、CR-IMPACT-SYNC、BASELINE-IMMUTABLE、TRACE-DIRECTION 清零。
 - 同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。后续 CR 可引用/关闭旧 CR 遗留项，旧 CR 保持历史快照不原地改写；旧 CR 不因后续替代版本继承 `变更来源` 被追溯重算（CR-IMPACT-SYNC 以最新 CR 为准，旧 CR 由 BASELINE-IMMUTABLE 锁定）。
-- 目录按 docs/README.md 子文件夹策略（域/服务/模块分组，小型兼容；task-list/矩阵根固定；归档镜像）。
+- 目录按 docs/README.md 子文件夹策略（域/服务/模块分组，小型兼容；任务清单与任务包同目录、多任务目录根总览+明细分片；矩阵根固定；归档镜像）。
 - **上游缺口处理**：修订上游须加载对应领域 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-api/sdlc-to-database/sdlc-to-uiux）执行并过其门禁与独立 Critic；CR 与被修订交付物均须独立 Critic 通过记录，不得只写 CR 或由下游代写上游；CR 必须评估全部关联文档影响（change impact --file CR路径 自动计算清单，CR-IMPACT-SYNC 按基线实际 diff 校验），不引入额外人工环节。
 
 ## 3. 工作方式

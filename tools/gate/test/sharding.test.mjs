@@ -55,7 +55,7 @@ function addOverviewIndex(raw, rows) {
     ...rows.map((r) => `| ${r.join(' | ')} |`),
     '',
   ].join('\n');
-  const marker = '## 3. 需求开发与测试清单';
+  const marker = '## 4. 需求开发与测试清单';
   const idx = raw.indexOf(marker);
   if (idx < 0) throw new Error('缺少 §3');
   return raw.slice(0, idx) + table + '\n' + raw.slice(idx);
@@ -79,6 +79,14 @@ function makeShardedTasklistProject(prefix = 'sdlc-sharding-tl-') {
   const { root } = p;
   const baseRaw = readText(root, ROOT_TASKLIST);
 
+  // TASK-AUTH-02-01 与明细分片同目录（docs/tasks/auth/）
+  const task1Old = 'docs/tasks/auth-task-02-01-freeze.md';
+  const task1New = 'docs/tasks/auth/auth-task-02-01-freeze.md';
+  writeText(root, task1New, readText(root, task1Old));
+  removeFile(root, task1Old);
+  const task1Pass = submitPass(root, task1New, { name: 'pass-task1-moved.json' });
+  if (task1Pass.code !== 0) throw new Error(`sharding TASK-AUTH-02-01 迁移后 Critic 记录失败：${task1Pass.out}`);
+
   // 明细分片 A 复用原单清单（FEAT-AUTH-01 / TASK-AUTH-02-01）
   writeText(root, SHARD_TL_A, baseRaw);
 
@@ -88,13 +96,15 @@ function makeShardedTasklistProject(prefix = 'sdlc-sharding-tl-') {
     .replaceAll('FR-AUTH-01-01', 'FR-AUTH-02-01')
     .replaceAll('AC-AUTH-01-01', 'AC-AUTH-02-01')
     .replaceAll('TASK-AUTH-02-01', 'TASK-AUTH-02-02')
+    .replaceAll('auth-task-02-01-freeze.md', 'auth-task-02-02-freeze.md')
     .replaceAll('TC-AUTH-01-001', 'TC-AUTH-02-001')
     .replaceAll('docs/tasks/auth-delivery.md', 'docs/tasks/auth/auth-task-02-02-delivery.md');
   shardB = upsertFrontmatter(shardB, { title: '账户模块任务清单（发布 r1 分片）' });
   writeText(root, SHARD_TL_B, shardB);
 
-  // 根总览：清单模式: 总览 + 三张必需表空表 + task-list-index
+  // 根总览：清单模式: 总览 + 四张必需表空表 + task-list-index
   let overview = upsertFrontmatter(baseRaw, { 清单模式: '总览' });
+  overview = clearTableRows(overview, 'task-order');
   overview = clearTableRows(overview, 'task-progress');
   overview = clearTableRows(overview, 'task-checklist');
   overview = clearTableRows(overview, 'task-index');
