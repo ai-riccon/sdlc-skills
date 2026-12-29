@@ -1204,7 +1204,241 @@ function classifyShellWriteToken(rootAbs, cwd, token, policy) {
   return null;
 }
 
-function checkShellProtectedWrites(raw, cwd, rootAbs, policy, segments, allTokens) {
+function extractCallArgs(text, openParenIndex) {
+  const args = [];
+  let cur = '';
+  let depthParen = 0;
+  let depthBracket = 0;
+  let depthBrace = 0;
+  let quote = '';
+  for (let i = openParenIndex + 1; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      cur += ch;
+      if (ch === '\\' && i + 1 < text.length) {
+        cur += text[++i];
+        continue;
+      }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      cur += ch;
+      continue;
+    }
+    if (ch === '(') depthParen++;
+    else if (ch === ')') {
+      if (depthParen === 0 && depthBracket === 0 && depthBrace === 0) {
+        args.push(cur.trim());
+        return args;
+      }
+      depthParen--;
+    } else if (ch === '[') depthBracket++;
+    else if (ch === ']') depthBracket--;
+    else if (ch === '{') depthBrace++;
+    else if (ch === '}') depthBrace--;
+    else if (ch === ',' && depthParen === 0 && depthBracket === 0 && depthBrace === 0) {
+      args.push(cur.trim());
+      cur = '';
+      continue;
+    }
+    cur += ch;
+  }
+  return null;
+}
+
+function decodeQuotedLiteral(expr) {
+  const s = String(expr || '').trim();
+  if (s.length < 2) return null;
+  const quote = s[0];
+  if (!['\'', '"', '`'].includes(quote) || s[s.length - 1] !== quote) return null;
+  const inner = s.slice(1, -1);
+  if (quote === '`' && inner.includes('${')) return null;
+  let out = '';
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i];
+    if (ch === '\\' && i + 1 < inner.length) {
+      const next = inner[++i];
+      if (next === 'n') out += '\n';
+      else if (next === 'r') out += '\r';
+      else if (next === 't') out += '\t';
+      else out += next;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function splitTopLevelPlus(expr) {
+  const parts = [];
+  let cur = '';
+  let quote = '';
+  let depth = 0;
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if (quote) {
+      cur += ch;
+      if (ch === '\\' && i + 1 < expr.length) {
+        cur += expr[++i];
+        continue;
+      }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      cur += ch;
+      continue;
+    }
+    if (ch === '(' || ch === '[' || ch === '{') depth++;
+    else if (ch === ')' || ch === ']' || ch === '}') depth--;
+    else if (ch === '+' && depth === 0) {
+      parts.push(cur.trim());
+      cur = '';
+      continue;
+    }
+    cur += ch;
+  }
+  parts.push(cur.trim());
+  return parts.filter((part) => part.length > 0);
+}
+
+function collectConstStrings(raw) {
+  const map = new Map();
+  const re = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+)/g;
+  let m;
+  while ((m = re.exec(raw))) {
+    if (!map.has(m[1])) map.set(m[1], m[2].trim());
+  }
+  return map;
+}
+
+function resolveStringExpression(exprRaw, constMap, seen = new Set(), depth = 0) {
+  if (depth > 6) return { full: null, fragments: [] };
+  let expr = String(exprRaw || '').trim();
+  while (expr.startsWith('(') && expr.endsWith(')')) {
+    let depthParen = 0;
+    let quote = '';
+    let wrapsWhole = true;
+    for (let i = 0; i < expr.length; i++) {
+      const ch = expr[i];
+      if (quote) {
+        if (ch === '\\') i++;
+        else if (ch === quote) quote = '';
+        continue;
+      }
+      if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch;
+      } else if (ch === '(') {
+        depthParen++;
+      } else if (ch === ')') {
+        depthParen--;
+        if (depthParen === 0 && i < expr.length - 1) {
+          wrapsWhole = false;
+          break;
+        }
+      }
+    }
+    if (!wrapsWhole) break;
+    expr = expr.slice(1, -1).trim();
+  }
+  if (!expr) return { full: null, fragments: [] };
+
+  if (/^[A-Za-z_$][\w$]*$/.test(expr)) {
+    if (constMap.has(expr) && !seen.has(expr)) {
+      const nextSeen = new Set(seen);
+      nextSeen.add(expr);
+      return resolveStringExpression(constMap.get(expr), constMap, nextSeen, depth + 1);
+    }
+    return { full: null, fragments: [] };
+  }
+
+  if (expr.startsWith('`') && expr.endsWith('`')) {
+    const inner = expr.slice(1, -1);
+    if (!inner.includes('${')) {
+      const literal = decodeQuotedLiteral(expr);
+      return literal !== null ? { full: literal, fragments: [] } : { full: null, fragments: [] };
+    }
+    let complete = true;
+    let assembled = '';
+    const fragments = [];
+    let last = 0;
+    const re = /\$\{([^{}]*)\}/g;
+    let m;
+    while ((m = re.exec(inner))) {
+      assembled += inner.slice(last, m.index);
+      const sub = resolveStringExpression(m[1], constMap, seen, depth + 1);
+      if (sub.full !== null) assembled += sub.full;
+      else {
+        complete = false;
+        fragments.push(...sub.fragments);
+      }
+      last = m.index + m[0].length;
+    }
+    assembled += inner.slice(last);
+    if (complete) return { full: assembled, fragments: [] };
+    return { full: null, fragments: [assembled, ...fragments].filter(Boolean) };
+  }
+
+  const literal = decodeQuotedLiteral(expr);
+  if (literal !== null) return { full: literal, fragments: [] };
+
+  const pathCall = expr.match(/^(?:path\s*\.\s*(?:posix\s*\.\s*)?)(?:join|resolve)\s*\(/);
+  if (pathCall) {
+    const openIdx = expr.indexOf('(');
+    const args = extractCallArgs(expr, openIdx);
+    if (args && args.length > 0) {
+      const resolved = args.map((arg) => resolveStringExpression(arg, constMap, seen, depth + 1));
+      if (resolved.every((r) => r.full !== null)) {
+        return { full: resolved.map((r) => r.full).join('/'), fragments: [] };
+      }
+      return { full: null, fragments: resolved.flatMap((r) => r.fragments) };
+    }
+  }
+
+  const plusParts = splitTopLevelPlus(expr);
+  if (plusParts.length > 1) {
+    const resolved = plusParts.map((part) => resolveStringExpression(part, constMap, seen, depth + 1));
+    if (resolved.every((r) => r.full !== null)) {
+      return { full: resolved.map((r) => r.full).join(''), fragments: [] };
+    }
+    return { full: null, fragments: resolved.flatMap((r) => r.fragments) };
+  }
+  return { full: null, fragments: [] };
+}
+
+function writeApiTargetIndex(apiName) {
+  return ['renameSync', 'rename', 'copyFileSync', 'copyFile', 'cpSync', 'cp'].includes(apiName) ? 1 : 0;
+}
+
+function checkShellWriteApiCalls(raw, cwd, rootAbs, policy) {
+  // Only inspect the destination argument of explicit write/delete/rename/copy APIs.
+  // Paths passed to read APIs or subprocesses (e.g. execFileSync(..., [sdlc-gate.cjs, ...]))
+  // are never treated as write targets.
+  const apiRe = /\b(?:fs\s*\.\s*(?:promises\s*\.\s*)?(writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream|unlinkSync|unlink|rmSync|rmdirSync|rm|renameSync|rename|copyFileSync|copyFile|cpSync|cp|write)|(writeFileSync|writeFile|appendFileSync|appendFile|createWriteStream|unlinkSync|unlink|rmSync|rmdirSync|renameSync|rename|copyFileSync|copyFile|cpSync|cp))\s*\(/g;
+  const constMap = collectConstStrings(raw);
+  let match;
+  while ((match = apiRe.exec(raw))) {
+    const apiName = match[1] || match[2];
+    const openIdx = match.index + match[0].length - 1;
+    const args = extractCallArgs(raw, openIdx);
+    if (!args) continue;
+    const targetExpr = args[writeApiTargetIndex(apiName)];
+    if (targetExpr === undefined) continue;
+    const resolved = resolveStringExpression(targetExpr, constMap);
+    const candidates = resolved.full !== null ? [resolved.full] : resolved.fragments;
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      const result = classifyShellWriteToken(rootAbs, cwd, candidate, policy);
+      if (result) return result;
+    }
+  }
+  return null;
+}
+
+function checkShellProtectedWrites(raw, cwd, rootAbs, policy, segments) {
   // 1) Redirection targets (> file, >> file, 2> file, Out-File handled below).
   const redirRe = /(?:^|[^<>])(?:&>>?|\d?>>?)\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|<>]+))/g;
   let m;
@@ -1272,30 +1506,9 @@ function checkShellProtectedWrites(raw, cwd, rootAbs, policy, segments, allToken
     }
   }
 
-  // 2) Generic write API indicators (node -e, PowerShell writers, etc.).
-  const writeApiRe = /\b(?:writefilesync|writefile|appendfilesync|appendfile|createwritestream|unlinksync|unlink|rmsync|renamesync|copyfilesync|fs\.write)\b/i;
-  if (writeApiRe.test(raw)) {
-    const candidates = [...allTokens];
-    for (const token of allTokens) {
-      for (const piece of String(token).split(/[^A-Za-z0-9_./\\-]+/)) {
-        if (piece) candidates.push(piece);
-      }
-    }
-    const quotedRe = /"([^"\n]{1,400})"|'([^'\n]{1,400})'/g;
-    let qm;
-    while ((qm = quotedRe.exec(raw))) {
-      const s = qm[1] || qm[2];
-      if (s) candidates.push(s);
-    }
-    for (const candidate of candidates) {
-      for (const part of shellTokenCandidates(candidate)) {
-        const looksPath = /[\\/]/.test(part) || /\.(?:md|json|ya?ml|cjs|js|ts|txt|xml|java|py)$/i.test(part);
-        if (!looksPath) continue;
-        const result = classifyShellWriteToken(rootAbs, cwd, part, policy);
-        if (result) return result;
-      }
-    }
-  }
+  // 2) Explicit write/delete/rename/copy API calls: only check the target argument.
+  const apiFailure = checkShellWriteApiCalls(raw, cwd, rootAbs, policy);
+  if (apiFailure) return apiFailure;
 
   return null;
 }
@@ -1350,7 +1563,7 @@ function evaluateShellInternal(command, cwd, rootAbs, policy, depth = 0) {
     }
   }
 
-  const writeFailure = checkShellProtectedWrites(raw, cwd, rootAbs, policy, segments, allTokens);
+  const writeFailure = checkShellProtectedWrites(raw, cwd, rootAbs, policy, segments);
   if (writeFailure) return writeFailure;
 
   return { allowed: true };

@@ -632,6 +632,56 @@ test('shell 护栏：危险命令/敏感读取/受保护路径写入拒绝，常
   );
 });
 
+test('shell protected-write API 目标解析：不误伤 execFileSync 读取门禁脚本 + 写 review-packs，直接写受保护路径仍拒绝', async () => {
+  const root = makeProject({ withTask: false, withPlan: false });
+  const hooks = await setupV2(root);
+  const guard = createGuard(root);
+
+  // 试点真实会话复现命令：execFileSync 执行门禁脚本属于读取/执行路径，不是写入目标；
+  // writeFileSync 的写入目标是 .sdlc/review-packs/g1-pack-2.json（非受保护）。
+  const reviewPackCmd = `node -e "const {execFileSync}=require('child_process');const fs=require('fs');const out=execFileSync(process.execPath,['docs/00-governance/scripts/sdlc-gate.cjs','review','pack','--files','docs/requirements/bookmark/prd-100-bookmark.md,docs/requirements/bookmark/bookmark-mod.md,docs/requirements/bookmark/bookmark-feat-01-manage.md','--json'],{encoding:'utf8'});fs.writeFileSync('.sdlc/review-packs/g1-pack-2.json',out,'utf8');const j=JSON.parse(out);console.log('bundle_hash='+j.bundle_hash);"`;
+  assert.equal(guard.checkShell(reviewPackCmd, root).allowed, true, guard.checkShell(reviewPackCmd, root).reason || '');
+  await callShell(hooks, reviewPackCmd, root);
+
+  // 读取受保护契约 + 写入 .sdlc/review-packs 允许（只读路径不应当作写入目标）
+  for (const command of [
+    `node -e "require('fs').writeFileSync('.sdlc/review-packs/out.json','{}')"`,
+    `node -e "const fs=require('fs');const t=fs.readFileSync('contracts/rules.json','utf8');fs.writeFileSync('.sdlc/review-packs/copy.json',t)"`,
+    `node -e "require('fs').createWriteStream('.sdlc/review-packs/stream.json')"`,
+    `node -e "require('fs').unlinkSync('.sdlc/review-packs/old.json')"`,
+    `node -e "require('fs').copyFileSync('contracts/rules.json','.sdlc/review-packs/rules.json')"`,
+  ]) {
+    const result = guard.checkShell(command, root);
+    assert.equal(result.allowed, true, `应允许命令：${command} -> ${result.reason || ''}`);
+  }
+
+  // 真正的受保护写入/删除/重命名/复制目标仍拒绝（按 API 的目标参数判定）
+  for (const command of [
+    `node -e "fs.writeFileSync('docs/00-governance/scripts/x.cjs','bad')"`,
+    `node -e "require('fs').writeFileSync('.sdlc/reviews/x.json','{}')"`,
+    `node -e "require('fs').appendFileSync('contracts/meta.json','x')"`,
+    `node -e "require('fs').createWriteStream('docs/00-governance/templates/x.md')"`,
+    `node -e "require('fs').unlinkSync('contracts/rules.json')"`,
+    `node -e "require('fs').rmSync('docs/00-governance/scripts/sdlc-gate.cjs')"`,
+    `node -e "require('fs').renameSync('.sdlc/review-packs/a.json','contracts/rules.json')"`,
+    `node -e "require('fs').copyFileSync('.sdlc/review-packs/a.json','contracts/rules.json')"`,
+    `node -e "const target='contracts/rules.json';require('fs').writeFileSync(target,'x')"`,
+    `node -e "const n='x.json';require('fs').writeFileSync('.sdlc/reviews/'+n,'{}')"`,
+    `Set-Content docs/00-governance/templates/x.md 'bad'`,
+    `echo bad > contracts/meta.json`,
+    `Copy-Item a contracts/x`,
+  ]) {
+    const result = guard.checkShell(command, root);
+    assert.equal(result.allowed, false, `应拒绝命令：${command}`);
+    assert.match(result.reason, /GUARD-SHELL-PROTECTED|GUARD-TASK-GENERATED/);
+    assert.match(result.reason, /修复方法：/);
+  }
+  await expectDeny(
+    () => callShell(hooks, `node -e "require('fs').writeFileSync('.sdlc/reviews/x.json','{}')"`, root),
+    /GUARD-SHELL-PROTECTED/,
+  );
+});
+
 // ---------------------------------------------------------------------------
 // Permission hook + V1 fallback
 // ---------------------------------------------------------------------------
@@ -955,4 +1005,56 @@ test('install-kit init 带入 OpenCode 插件/权限/策略/维护/CI seed，且
   assert.deepEqual(freshConfig.plugins, ['./plugins']);
   assert.ok(freshConfig.permissions.some((r) => r.action === 'edit' && r.effect === 'deny'));
   assert.ok(fs.existsSync(path.join(fresh, '.sdlc/guard-policy.json')));
+});
+
+test('install-kit upgrade：guard 插件按 replace 恢复并备份，opencode.json 与 guard-policy seed 保留本地修改', () => {
+  const project = makeTempDir('sdlc-guard-kit-upgrade-');
+  const runKit = (action) => spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-File', INSTALL_KIT, '-Action', action, '-ProjectRoot', project, '-Json'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    timeout: 120000,
+  });
+  const initRes = runKit('init');
+  assert.equal(initRes.status, 0, `install-kit init 失败：${initRes.stdout || ''}${initRes.stderr || ''}`);
+
+  const pluginPath = path.join(project, '.opencode/plugins/sdlc-guard.js');
+  const opencodePath = path.join(project, '.opencode/opencode.json');
+  const policyPath = path.join(project, '.sdlc/guard-policy.json');
+  const tamperSentinel = '\n// LOCAL_TAMPER_GUARD_SENTINEL\n';
+  fs.appendFileSync(pluginPath, tamperSentinel, 'utf8');
+  const customOpencode = '{"$schema":"https://opencode.ai/config.json","permissions":[{"action":"*","resource":"*","effect":"allow"}]}\n';
+  const customPolicy = JSON.stringify({ schema_version: 1, enabled: true, extraDenyPaths: ['custom/**'], extraDenyShell: [] }, null, 2) + '\n';
+  fs.writeFileSync(opencodePath, customOpencode, 'utf8');
+  fs.writeFileSync(policyPath, customPolicy, 'utf8');
+
+  const checkDrift = runKit('check');
+  assert.equal(checkDrift.status, 1, '篡改 replace 插件后 check 应返回 exit 1');
+  const driftJson = JSON.parse(checkDrift.stdout.trim());
+  assert.ok(
+    (driftJson.drift || []).some((d) => String(d).includes('replace-drift:.opencode/plugins/sdlc-guard.js')),
+    `check 应报告 guard 插件 replace 漂移：${JSON.stringify(driftJson.drift)}`,
+  );
+
+  const upgradeRes = runKit('upgrade');
+  assert.equal(upgradeRes.status, 0, `install-kit upgrade 失败：${upgradeRes.stdout || ''}${upgradeRes.stderr || ''}`);
+  assert.equal(readTextFile(pluginPath), readTextFile(PLUGIN_PATH), 'upgrade 后 guard 插件应恢复为 kit 版本');
+  assert.ok(!readTextFile(pluginPath).includes('LOCAL_TAMPER_GUARD_SENTINEL'), '篡改标记应被覆盖');
+  assert.equal(readTextFile(opencodePath), customOpencode, '.opencode/opencode.json seed 不应被覆盖');
+  assert.equal(readTextFile(policyPath), customPolicy, '.sdlc/guard-policy.json seed 不应被覆盖');
+
+  const backupRoot = path.join(project, '.sdlc-backup');
+  const backupHits = [];
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile() && readTextFile(full).includes('LOCAL_TAMPER_GUARD_SENTINEL')) backupHits.push(full);
+    }
+  };
+  walk(backupRoot);
+  assert.ok(backupHits.length >= 1, 'upgrade 覆盖前应备份被篡改的 guard 插件');
+
+  const checkClean = runKit('check');
+  assert.equal(checkClean.status, 0, `upgrade 后 check 应返回 exit 0：${checkClean.stdout || ''}${checkClean.stderr || ''}`);
 });

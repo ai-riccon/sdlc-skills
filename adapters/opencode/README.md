@@ -4,15 +4,17 @@
 
 ## 1. 定位与文件
 
-`sdlc-skills` 把 **OpenCode 作为 hooks/执行期 guard 的首选接入宿主**（`sdlc-install` 的 kit seed 自带，无需手工复制）：
+`sdlc-skills` 把 **OpenCode 作为 hooks/执行期 guard 的首选接入宿主**（`sdlc-install` 的 kit 自带，无需手工复制）：
 
 | kit 内路径 | 作用 | 安装/升级策略 |
 | --- | --- | --- |
-| `.opencode/plugins/sdlc-guard.js` | OpenCode 项目级 guard 插件，零第三方依赖（仅 `node:fs`/`node:path`） | kit seed：init 缺失时创建；升级不覆盖本地修改 |
-| `.opencode/opencode.json` | V2 配置：自动加载 `./plugins` + `permissions` 规则（敏感读取/受保护路径编辑/危险 shell） | kit seed：已存在则保留，不覆盖用户配置 |
-| `.sdlc/guard-policy.json` | guard 扩展策略（默认开启，最小空策略） | kit seed：首次安装后归项目所有 |
+| `.opencode/plugins/sdlc-guard.js` | OpenCode 项目级 guard 插件，零第三方依赖（仅 `node:fs`/`node:path`） | kit `replace` 托管（`.opencode/plugins/`）：init 时创建（目标已有不同内容需 `-BackupConflicts`）；`upgrade` 覆盖更新并先备份到 `.sdlc-backup/` |
+| `.opencode/opencode.json` | V2 配置：自动加载 `./plugins` + `permissions` 规则（敏感读取/受保护路径编辑/危险 shell） | kit seed：仅缺失时创建；已存在则保留，不覆盖用户配置 |
+| `.sdlc/guard-policy.json` | guard 扩展策略（默认开启，最小空策略） | kit seed：仅缺失时创建；首次安装后归项目所有，升级不覆盖 |
 
 在已安装 kit 的业务项目中，`.opencode/opencode.json` 通过 `"plugins": ["./plugins"]` 显式列出同目录下的 `plugins/`，与 V2 的自动发现形成双保险；相对路径以 `.opencode/opencode.json` 所在目录为基准（若把配置放到项目根 `opencode.json`，对应写法为 `"./.opencode/plugins"`）。
+
+升级传播：插件修复通过 kit `replace` 策略随 `install-kit.ps1 -Action upgrade` 传播（覆盖前备份旧插件）；权限 seed `.opencode/opencode.json` 与策略 seed `.sdlc/guard-policy.json` 不会被覆盖，已有项目采用新权限规则需人工合并，策略扩展由项目自行维护。
 
 ## 2. 插件接口与加载方式
 
@@ -38,7 +40,7 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
 | 活动任务写域 | `.sdlc/active-task.json` 存在时，`write`/`edit`/`patch` 目标必须被计划 `files`（缺失时默认 `.sdlc/plans/<task>.json`）、计划 `new_test_files`、TASK frontmatter `write_scope`/`doc_scope` 或允许的 `.sdlc/plans/`、`.sdlc/grilling/`（及全局未拦的受控目录）覆盖 | 越界拒绝；`active-task.json` 运行期禁止改写；写入项目根之外的路径拒绝 |
 | bugfix 测试保护 | 活动计划 `mode === "bugfix"`，目标匹配 `**/test/**`、`**/tests/**`、`**/__tests__/**`、`*.test.*`、`*.spec.*` | 已存在测试文件一律拒绝；仅允许计划 `new_test_files` 中列出且当前不存在的新测试文件创建（`write` 或 `patch` Add File） |
 | Shell 危险命令 | `git push --force*` / `git push -f`、`git reset --hard`、`git clean -f*`、`rm -rf /` / `rm -rf /*`、`DROP DATABASE` / `DROP TABLE`、`truncate -s 0`、嵌套 `bash -c` / `pwsh -Command` 等 | 拒绝；常规 `git status/diff/add/commit`、`node docs/00-governance/scripts/sdlc-gate.cjs ...`、`npm test`、`pwsh -File ...` 允许 |
-| Shell 敏感/受保护写入 | `cat`/`type`/`Get-Content` 等访问 `.env`、`secrets`、证书密钥；重定向/拷贝/`Set-Content`/`Out-File`/Node 写 API 等改写受保护路径或既有 TASK 文档 | 拒绝（简单命令启发式，非完整 shell 沙箱） |
+| Shell 敏感/受保护写入 | `cat`/`type`/`Get-Content` 等访问 `.env`、`secrets`、证书密钥；重定向/拷贝/`Set-Content`/`Out-File`/Node 写 API 等改写受保护路径或既有 TASK 文档。Node 写 API 仅检查目标参数（`writeFileSync(target, ...)`、`createWriteStream(target)`、`unlinkSync(target)`/`rmSync(target)`；`copyFileSync(src, dst)`/`renameSync(src, dst)` 检查第 2 参数），读取/执行路径（如 `execFileSync(..., [sdlc-gate.cjs, ...])`）不作为写入目标 | 拒绝（简单命令启发式，非完整 shell 沙箱） |
 | 任意写入路径兜底 | `write`/`edit`/`patch` 目标在项目根目录之外 | 拒绝外部写入（`read` 仅在敏感时拒绝） |
 | 权限 hook 复核 | `ctx.permission.hook("evaluate")` 可用时，对 `read`/`edit`/`shell` 资源复用上述判定（`edit` 无内容，仅检查路径/写域/bugfix 规则） | 命中时置 `effect="deny"` + `message`，不覆盖配置中已有的 `deny` |
 
@@ -85,7 +87,7 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
 node --test tools/gate/test/opencode-guard.test.mjs
 ```
 
-测试覆盖：模拟 V2 `tool.hook("execute.before")` / `shell.hook("create.before")` / `permission.hook("evaluate")` 正负例、V1 `server()` 兜底、受保护路径/敏感文件/TASK 生成区/active-task 越界/bugfix 新老测试/危险与常规 shell/策略扩展开关、`.opencode/opencode.json` 可 `JSON.parse` 及规则匹配、插件零外部 import、`install-kit.ps1 -Action init` 带入 seed 且保留已有 `opencode.json`。
+测试覆盖：模拟 V2 `tool.hook("execute.before")` / `shell.hook("create.before")` / `permission.hook("evaluate")` 正负例、V1 `server()` 兜底、受保护路径/敏感文件/TASK 生成区/active-task 越界/bugfix 新老测试/危险与常规 shell（含写 API 目标参数解析：允许 `execFileSync` 读取门禁脚本 + 写 `.sdlc/review-packs`，拒绝直接写受保护路径）/策略扩展开关、`.opencode/opencode.json` 可 `JSON.parse` 及规则匹配、插件零外部 import、`install-kit.ps1 -Action init` 带入 seed 且保留已有 `opencode.json`、`upgrade` 恢复被篡改插件且保留权限/策略本地内容。
 
 在业务项目（已 `install-kit.ps1 -Action init`）：
 
