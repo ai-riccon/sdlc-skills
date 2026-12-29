@@ -482,6 +482,11 @@ function makeParallelTasklistProject(prefix, opts = {}) {
   const writeScope = opts.writeScope || ['src/main/java/share/**', 'src/test/java/share/**'];
   const docScope = opts.docScope || ['docs/design/share/**'];
   const blockedBy = opts.blockedBy || [];
+  if (opts.task1DocScope) {
+    replaceOnce(root, p.docs.TASK,
+      'doc_scope:\n  - docs/tasks/**',
+      ['doc_scope:', ...opts.task1DocScope.map((g) => `  - ${g}`)].join('\n'));
+  }
   const fm = [
     '---',
     `code: ${task2Code}`,
@@ -578,6 +583,71 @@ test('TASKLIST-CONSISTENCY 并行写域：同序互不重叠通过；write_scope
   assert.match(docFindings[0].message, /docs\/tasks\/other\/\*\*/);
   assert.match(docFindings[0].message, /互不重叠/);
   assert.match(docFindings[0].message, /blocked_by/);
+});
+
+test('TASKLIST-CONSISTENCY 并行写域：同序任务共享活文档 task-list.md/追溯矩阵允许，共享非活文档仍拦截', () => {
+  const liveOk = makeParallelTasklistProject('sdlc-tl-overlap-live-', {
+    task1DocScope: [
+      'docs/tasks/task-list.md',
+      'docs/tasks/auth-delivery.md',
+      'docs/tasks/auth-task-02-01-freeze.md',
+    ],
+    docScope: [
+      'docs/tasks/task-list.md',
+      'docs/tasks/auth-task-02-02-delivery.md',
+      'docs/tasks/auth-task-02-02-share.md',
+    ],
+  });
+  let r = lintTasklist(liveOk.root);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(findingsOf(r, 'TASKLIST-CONSISTENCY').length, 0, r.out);
+
+  // 活文档模式（task-list-*.md、traceability-matrix.md、traceability-*.md、traceability/**）均允许共享
+  const livePatterns = makeParallelTasklistProject('sdlc-tl-overlap-live2-', {
+    task1DocScope: [
+      'docs/tasks/task-list-*.md',
+      'docs/tasks/task-list-auth.md',
+      'docs/00-governance/traceability-matrix.md',
+      'docs/00-governance/traceability-*.md',
+      'docs/00-governance/traceability/**',
+      'docs/tasks/auth-delivery.md',
+    ],
+    docScope: [
+      'docs/tasks/task-list-*.md',
+      'docs/tasks/task-list-auth.md',
+      'docs/00-governance/traceability-matrix.md',
+      'docs/00-governance/traceability-*.md',
+      'docs/00-governance/traceability/auth/traceability-matrix.md',
+      'docs/tasks/auth-task-02-02-delivery.md',
+    ],
+  });
+  r = lintTasklist(livePatterns.root);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(findingsOf(r, 'TASKLIST-CONSISTENCY').length, 0, r.out);
+
+  // 共享活文档豁免不掩盖同一 doc_scope 中的非活文档重叠
+  const sharedNonLive = makeParallelTasklistProject('sdlc-tl-overlap-shared-', {
+    task1DocScope: ['docs/tasks/task-list.md', 'docs/tasks/shared-notes.md', 'docs/tasks/auth-delivery.md'],
+    docScope: ['docs/tasks/task-list.md', 'docs/tasks/shared-notes.md', 'docs/tasks/auth-task-02-02-delivery.md'],
+  });
+  r = lintTasklist(sharedNonLive.root);
+  assert.equal(r.code, 1, r.out);
+  const sharedFindings = findingsOf(r, 'TASKLIST-CONSISTENCY').filter((f) => /写域重叠/.test(f.message));
+  assert.equal(sharedFindings.length, 1, r.out);
+  assert.match(sharedFindings[0].message, /TASK-AUTH-02-01/);
+  assert.match(sharedFindings[0].message, /TASK-AUTH-02-02/);
+  assert.match(sharedFindings[0].message, /doc_scope/);
+  assert.match(sharedFindings[0].message, /docs\/tasks\/shared-notes\.md/);
+  assert.doesNotMatch(sharedFindings[0].message, /docs\/tasks\/task-list\.md/);
+
+  // 宽泛 glob（同时覆盖非活文档）不因包含活文档而整体忽略
+  const broad = makeParallelTasklistProject('sdlc-tl-overlap-broad-', {
+    task1DocScope: ['docs/tasks/**'],
+    docScope: ['docs/tasks/task-list.md', 'docs/tasks/auth-task-02-02-delivery.md'],
+  });
+  r = lintTasklist(broad.root);
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'TASKLIST-CONSISTENCY').some((f) => /写域重叠/.test(f.message) && /doc_scope/.test(f.message)), r.out);
 });
 
 test('TASKLIST-CONSISTENCY 并行写域：不同执行顺序或 blocked_by 顺序递增时允许写域重叠', () => {

@@ -27352,18 +27352,20 @@ function validateTaskOrderTable(doc, model, table, expectedTaskCodes, push2) {
           const globsB = globsOf(taskB, docB, combo.kindB);
           if (globsA.length === 0 || globsB.length === 0) continue;
           let overlap = null;
+          const docScopePair = combo.kindA === "doc_scope" && combo.kindB === "doc_scope";
           for (const ga of globsA) {
             for (const gb of globsB) {
-              if (scopeGlobsOverlap(ga, gb)) {
-                overlap = { ga, gb };
-                break;
-              }
+              if (!scopeGlobsOverlap(ga, gb)) continue;
+              if (docScopePair && isLiveDocScopeGlob(ga) && isLiveDocScopeGlob(gb)) continue;
+              overlap = { ga, gb };
+              break;
             }
             if (overlap) break;
           }
           if (!overlap) continue;
           const kindLabel = combo.kindA === combo.kindB ? combo.kindA : `${combo.kindA}/${combo.kindB}`;
-          push2(line, `task-order 同执行顺序 ${orderKey} 的 TASK ${taskA} 与 TASK ${taskB} 的 ${kindLabel} 写域重叠（${taskA}: ${overlap.ga} ↔ ${taskB}: ${overlap.gb}）；并行任务写域必须互不重叠，请调整执行顺序/用 blocked_by 串行化或拆分互不重叠写域`);
+          const liveDocHint = docScopePair ? "（task-list.md、task-list-*.md、traceability-matrix.md、traceability-*.md 与 docs/00-governance/traceability/** 活文档除外）" : "";
+          push2(line, `task-order 同执行顺序 ${orderKey} 的 TASK ${taskA} 与 TASK ${taskB} 的 ${kindLabel} 写域重叠（${taskA}: ${overlap.ga} ↔ ${taskB}: ${overlap.gb}）；并行任务写域必须互不重叠${liveDocHint}，请调整执行顺序/用 blocked_by 串行化或拆分互不重叠写域`);
         }
       }
     }
@@ -27481,6 +27483,16 @@ function scopeStaticDirPrefix(glob) {
 function scopePrefixesOverlap(a, b) {
   if (!a || !b) return true;
   return a.startsWith(b) || b.startsWith(a);
+}
+function isLiveDocScopeGlob(raw) {
+  const g = String(raw || "").trim().replace(/`/g, "").replace(/^\.\//, "").replace(/\\/g, "/").replace(/\/{2,}/g, "/").toLowerCase();
+  if (!g) return false;
+  if (g === "docs/00-governance/traceability" || g.startsWith("docs/00-governance/traceability/")) return true;
+  const base = g.slice(g.lastIndexOf("/") + 1);
+  if (base === "task-list.md" || base === "traceability-matrix.md") return true;
+  if (/^task-list-.*\.md$/.test(base)) return true;
+  if (/^traceability-.*\.md$/.test(base)) return true;
+  return false;
 }
 function scopeGlobsOverlap(aRaw, bRaw) {
   const a = String(aRaw || "").trim().replace(/`/g, "").replace(/^\.\//, "").replace(/\\/g, "/").replace(/\/{2,}/g, "/").toLowerCase();
