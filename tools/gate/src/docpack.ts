@@ -11,7 +11,7 @@ import { isPlaceholderText, nonAllDashRows } from './rule-utils';
 import { ALLOWED_UPSTREAM } from './rules/direction';
 import {
   CONTEXT_BUDGET_BYTES, compileFocusedContext, computeMissingCoverage, parseCompactManifest,
-  renderCompactManifest,
+  renderCompactManifest, sectionContentPresent,
   type CompiledFocusedResult, type ContextCoverage, type ContextCoverageSets,
   type FocusedManifestEntry, type FocusedSourceInput,
 } from './context-compiler';
@@ -942,9 +942,9 @@ export function renderGeneratedRegion(docpack: TaskDocpack): string {
     const lines: string[] = [
       GEN_BEGIN,
       formatCtxLine(docpack.declaredSectionSet),
-      '> 离线可执行层：已内嵌编码所需上游上下文投影。',
-      '> 紧凑投影：按任务范围语义投影（AC/FR/规则/接口/表/页面/约束），去重去噪；完整上游见 §2。',
-      '> 受控追读层：仅当 frontmatter `allow_upstream_read: true` 时可只读核对 §2 白名单文件；若上游与快照不一致，立即停止编码并请求刷新任务包，不得按新上游直接编码。',
+      '> 离线可执行层：已内嵌上游上下文投影。',
+      '> 紧凑投影：按任务范围投影（AC/FR/规则/接口/表/页面/约束），去重去噪；完整上游见 §2。',
+      '> 受控追读层：仅 frontmatter `allow_upstream_read: true` 时可只读核对 §2 白名单；上游与快照不一致须立即停止并请求刷新，不得按新上游直接编码。',
     ];
     const manifestEntries = docpack.contextManifest || [];
     if (manifestEntries.length > 0) {
@@ -1111,6 +1111,7 @@ function summarizeCoverageMissing(m: ContextCoverageSets): string {
   add('页面', m.pages);
   add('UI状态', m.ui_states);
   add('章节', m.sections);
+  add('锚点', m.anchors);
   return parts.join('；');
 }
 
@@ -1147,6 +1148,13 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
       continue;
     }
 
+    const blockMap = new Map<string, string>();
+    const compactBlocks = parsed.blocks.filter((b) => b.format === 'compact');
+    for (const b of compactBlocks) {
+      const code = b.attrs.code || '';
+      blockMap.set(code, (blockMap.get(code) || '') + b.inner);
+    }
+    const actualContent = compactBlocks.map((b) => b.inner).join('\n');
     const ctxLineMatch = parsed.region.match(/(?:^|\n)\s*ctx\s*[：:]\s*([^\n]+)/);
     const ctxLineVal = ctxLineMatch ? ctxLineMatch[1].trim() : '';
     const ctxLineParsed = ctxLineVal === '无' ? { selectors: [] as string[] } : parseSectionSelectors(ctxLineVal);
@@ -1185,6 +1193,18 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
             }
             if (JSON.stringify(got.declared) !== JSON.stringify(exp.declared)) {
               out.push(finding('TASK-SLICE-SET-MATCH', t.relPath, t.bodyOffsetLine + 1, `来源 ${exp.doc} 的 §2 声明章节与 manifest 不一致（manifest=${got.declared.join(',') || '-'}，§2=${exp.declared.join(',') || '-'}）`));
+            }
+            if (JSON.stringify(got.included) !== JSON.stringify(exp.included)
+              || JSON.stringify(got.omitted) !== JSON.stringify(exp.omitted)) {
+              out.push(finding('TASK-CONTEXT-INCOMPLETE', t.relPath, t.bodyOffsetLine + 1,
+                `来源 ${exp.doc} 的 manifest included/omitted 与当前投影不一致（included=${got.included.join(',') || '-'} vs ${exp.included.join(',') || '-'}；omitted=${got.omitted.join(',') || '-'} vs ${exp.omitted.join(',') || '-'}）`));
+            }
+            const blockText = blockMap.get(exp.doc) || '';
+            for (const secKey of got.included) {
+              if (!sectionContentPresent(blockText, secKey)) {
+                out.push(finding('TASK-CONTEXT-INCOMPLETE', t.relPath, t.bodyOffsetLine + 1,
+                  `来源 ${exp.doc} 的 manifest 声明已包含章节 ${secKey}，但生成区投影块缺少该章节标题或内容`));
+              }
             }
           }
           for (const got of manifest.entries) {
@@ -1285,13 +1305,6 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
       for (const err of cov.errors) {
         out.push(finding('TASK-CONTEXT-INCOMPLETE', t.relPath, t.bodyOffsetLine + 1, `任务上下文范围/投影异常：${err}`));
       }
-      const blockMap = new Map<string, string>();
-      const compactBlocks = parsed.blocks.filter((b) => b.format === 'compact');
-      for (const b of compactBlocks) {
-        const code = b.attrs.code || '';
-        blockMap.set(code, (blockMap.get(code) || '') + b.inner);
-      }
-      const actualContent = compactBlocks.map((b) => b.inner).join('\n');
       const missingActual = computeMissingCoverage(cov, actualContent || parsed.region, blockMap);
       const missingSaved = cov.missing;
       const merged: ContextCoverageSets = {
@@ -1303,6 +1316,7 @@ export function runTaskSliceRule(ctx: RepoContext, docsToCheck: Doc[], opts: { f
         pages: Array.from(new Set([...missingSaved.pages, ...missingActual.pages])),
         ui_states: Array.from(new Set([...missingSaved.ui_states, ...missingActual.ui_states])),
         sections: Array.from(new Set([...missingSaved.sections, ...missingActual.sections])),
+        anchors: Array.from(new Set([...(missingSaved.anchors || []), ...(missingActual.anchors || [])])),
       };
       const summary = summarizeCoverageMissing(merged);
       if (summary) {

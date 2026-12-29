@@ -240,9 +240,12 @@ TD_BACKGROUND_NOISE。
 | --- | --- | --- | --- |
 | \`card_freeze_record\` | 新增 | 冻结记录持久化 | MOD-AUTH 独占 |
 
+幂等记录仅保存在 src/server/ 进程内存，不落库、不新增第二张表，与“单表 card_freeze_record”一致；服务重启后幂等记录清空，已写入数据库的业务记录不受影响。数据主权：MOD-AUTH 独占，SQLite 数据库文件由本服务独占读写。
+
 ### 6.2 架构约束基线
 
-- 逻辑删除使用 is_deleted=0、delete_token=0；唯一约束 (card_no, delete_token)。
+- 数据库字段名使用 snake_case 并与接口 camelCase 统一映射：card_no→cardNo、created_at→createdAt；is_deleted、delete_token 仅库内控制不对外。
+- 逻辑删除采用 A-delete-token：未删除记录 is_deleted=0、delete_token=0；删除写 is_deleted=1、delete_token=id 并保留原业务字段；唯一约束 (card_no, delete_token)；不使用物理删除；逻辑删除记录永久保留，不设自动清理或物理删除期限。
 
 ### 6.3 规范偏离记录
 
@@ -279,6 +282,8 @@ TD_ENVELOPE_DUPLICATE_NOISE。
 
 ### 8.1 威胁建模（安全开发规范第 6 章）
 
+- 信息泄露：统一错误信封不回显内部路径、SQL、堆栈；日志不记录凭据与敏感信息，超 4 KB 报文截断；静态目录不开放列目录（落点 src/server/ 日志封装与静态服务）。
+- 拒绝服务：请求体上限 64 KiB、pageSize 上限 200；异常在路由层捕获并返回内部错误信封，进程保持可继续服务。
 THREAT_MODEL_NOISE。
 
 ### 8.2 规范偏离与非适用说明
@@ -487,7 +492,7 @@ DB_BACKGROUND_NOISE。
 ### card_freeze_record 表结构
 
 \`\`\`sql
-CREATE TABLE card_freeze_record (
+CREATE TABLE IF NOT EXISTS card_freeze_record (
   id BIGINT UNSIGNED NOT NULL,
   card_no VARCHAR(32) NOT NULL,
   reason VARCHAR(128) NOT NULL DEFAULT '',
@@ -495,6 +500,7 @@ CREATE TABLE card_freeze_record (
   delete_token BIGINT UNSIGNED NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS uk_card_freeze_card ON card_freeze_record (card_no, delete_token);
 \`\`\`
 
 ### unrelated_table 表结构
@@ -548,15 +554,21 @@ DB_RETENTION_NOISE。
 
 ### 8.1 初始建表与触发条件
 
-初始化脚本执行 CREATE TABLE IF NOT EXISTS card_freeze_record 并检查 sqlite_master。
+- 初始化脚本执行 \`CREATE TABLE IF NOT EXISTS card_freeze_record\` 与 \`CREATE UNIQUE INDEX IF NOT EXISTS uk_card_freeze_card\`，并检查 \`sqlite_master\` 中表与索引存在。
+- 执行顺序：确认数据库路径可写并创建父目录 → 备份已有文件 → 事务内执行建表与索引 DDL → 健康检查与创建/列表/删除冒烟 → 记录命令、退出码与证据路径。
+- 回滚触发条件：初始化失败、sqlite_master 核对不一致、健康检查失败或冒烟结果与预期不符。
 
 ### 8.2 回滚步骤与数据恢复
 
-停止服务，恢复发布前数据库文件备份并核对关键字段。
+1. 停止冻结服务进程，确认数据库连接已关闭且无其他进程写入。
+2. 将当前失败数据库文件复制到独立诊断备份位置留存，不覆盖发布前备份与证据。
+3. 恢复数据：用发布前备份文件覆盖当前数据库文件；若首次建表无备份则移除本次失败创建的文件并恢复到无库文件状态。
+4. 若回滚后仍需初始化结构，仅运行已评审的同版本初始化脚本（IF NOT EXISTS 幂等）或恢复匹配版本的备份文件，禁止手工执行未纳入版本管理的 DDL/DML。
+5. 启动服务并验证：健康检查返回结果码 0 与状态 ok；核对 card_freeze_record 表与索引存在；核对记录数量与关键字段（card_no、reason、is_deleted、delete_token、created_at）一致；记录命令、退出码与证据路径到发布文档。
 
 ### 8.3 后续结构变更约束
 
-后续结构变更须发起 CR、保留备份并提供版本化脚本。
+后续结构变更须发起 CR、评估 TD/API/UIUX/任务包与测试影响、保留备份、提供版本化脚本与版本化回滚方式，经门禁与独立 Critic 复核后执行。
 
 ## 9. 权限
 
@@ -611,6 +623,7 @@ UIUX_TERMS_DUP_NOISE。
 | 界面元素 | 接口字段/来源 | 展示与映射规则 | 空值/异常表现 | 依据 |
 | --- | --- | --- | --- | --- |
 | 冻结状态 | status | 纯文本显示“已冻结” | 显示“未知” | FR-AUTH-01-01、AC-AUTH-01-01 |
+| 删除按钮 | id | 每个列表项一个“删除”按钮，点击携带当前行书签编号打开页面内确认层；可访问名称包含当前书签标题 | 编号缺失时不渲染该行删除按钮并记录前端错误日志，不伪造编号 | FR-AUTH-01-01、AC-AUTH-01-01 |
 
 ## 2. 交互稿
 
@@ -618,6 +631,9 @@ UIUX_TERMS_DUP_NOISE。
 
 1. P-01 点击冻结按钮提交 POST /v1/cards/freeze，成功后显示轻提示“卡片已冻结”（AC-AUTH-01-01）。
 2. P-99 点击其他按钮提交无关操作（AC-AUTH-01-03）。
+8. 未保存表单离开提示：新增表单的链接、标题、标签任一输入框内容非空且表单尚未成功提交时，视为存在未保存内容；此时用户刷新页面、关闭标签页或导航离开当前页面，浏览器触发原生 beforeunload 离开确认，用户确认离开则放弃输入，取消则留在页面；创建成功并清空表单后解除，或将三个输入框全部清空后解除；标签筛选输入不属于需保存的表单内容，不触发该提示。
+
+筛选摘要验收断言：首屏加载中或首次加载失败且未执行过成功查询时，筛选条件摘要显示“当前未按标签筛选”；筛选输入触发查询成功返回后摘要显示“当前筛选：标签={标签}，共 {total} 条”；输入框编辑但未触发查询或查询失败时摘要保留最近一次成功摘要不变；带标签筛选成功返回空列表（total 为 0）时摘要显示“当前筛选：标签={标签}，共 0 条”；翻页保留当前筛选条件与摘要。
 
 ### 2.2 表单校验与错误码文案映射
 
@@ -625,6 +641,8 @@ UIUX_TERMS_DUP_NOISE。
 | --- | --- | --- | --- |
 | 卡号为空 | 卡号为空提交 | 卡号字段下方：“请输入卡号。” | 保留输入并重试 |
 | 其他页校验 | P-99 无关场景 | “无关文案” | 无 |
+
+说明：链接校验顺序为原始空串（不执行 trim）→ 首尾空白 → 非法字符 → 协议 → 长度；标题与标签按去除首尾空白后的值校验。失败提示一律不包含堆栈、SQL、文件路径或内部异常细节；同一操作多次错误合并为一次提示。验收断言：创建因 100500 或网络/响应异常失败后点击“重试”，两次请求携带相同 Idempotency-Key；用户修改任一字段后再次提交携带不同 Idempotency-Key；删除失败后点击“重试”复用同一 Idempotency-Key；成功轻提示显示 4 秒后自动消失，需要用户处理的信息使用页内提示或确认层，不自动消失。
 
 ### 2.3 页面内删除确认层交互
 
@@ -636,19 +654,37 @@ P-01 确认层标题“确认冻结”，取消与确认按钮及焦点返回规
 
 ## 3. 视觉稿
 
-UIUX_VISUAL_NOISE。
+### 3.1 视觉方向与布局规范
+
+- 风格：简洁的本地工具页，浅色主题；正文行高 1.5 倍，标题行高 1.25 倍；全页使用 400 与 600 两种字重。
+- 栅格与间距：单列流式布局，内容最大宽度 960 像素；间距仅使用设计令牌。
+
+### 3.2 组件状态清单
+
+| 组件 | 已设计状态 | 不适用状态及理由 |
+| --- | --- | --- |
+| 主按钮“冻结” | 默认、悬停、按下、聚焦、禁用、加载中 | 无 |
+| 筛选条件摘要 | 未筛选、已筛选、加载中与加载失败保留最近一次成功摘要 | 不接收操作 |
+
+### 3.3 动效与对比度
+
+- 过渡动效仅用于悬停、焦点与确认层显隐，时长 150 至 200 毫秒，不阻塞操作。
+- 颜色令牌对比度均不低于 4.5 比 1 与 3 比 1 的阈值。
 
 ## 4. 标注稿
 
 ### 4.1 标注规则与组件标注
 
-UIUX_ANNOTATION_NOISE。
+- 标注使用令牌名称而非裸数值：字体 --auth-font-base；圆角 --auth-radius-sm（4 像素）；间距按 --auth-space-1 至 --auth-space-8。
+- 组件来源：所有组件标注为“新组件”，原生 HTML 元素加 CSS 样式，不引入组件库。
+- 尺寸标注：输入框与按钮最小高度 44 像素；确认层最大宽度 480 像素。
+- 交互标注：筛选条件摘要位于标签筛选表单下方并自动折行；删除按钮位于每个列表项末尾并使用危险样式。
 
 ### 4.2 十状态标注表
 
 | 页面 | 初始加载 | 加载中 | 空数据 | 部分数据 | 加载失败 | 无权限 | 只读 | 禁用 | 长文本 | 超长列表 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-01 冻结页 | 显示“加载中…” | 筛选时显示“加载中…” | 显示“暂无数据” | 显示“部分数据” | 显示“加载失败”与“重试” | 不适用 | 不适用 | 不适用 | 标题自动折行 | 分页展示 |
+| P-01 冻结页 | 页面首次打开、列表请求返回前显示“加载中…”；不显示空数据提示；筛选条件摘要显示“当前未按标签筛选” | 筛选或翻页请求返回前显示“加载中…”；筛选按钮禁用；筛选条件摘要保留最近一次成功摘要，首次加载为“当前未按标签筛选” | 无筛选显示“暂无数据”；带标签筛选且成功返回空列表时摘要显示“当前筛选：标签={标签}，共 0 条”，列表显示无匹配提示 | 列表存在未设置标签的记录时摘要按当前筛选与响应 total 展示；该记录标签位置显示“未设置” | 列表请求失败：筛选条件摘要保留最近一次成功摘要，首次加载失败显示“当前未按标签筛选”；显示“加载失败”与“重试”按钮 | 不适用。理由：本机单用户无登录与权限体系 | 不适用。理由：唯一角色拥有全部操作权限 | 不适用。理由：无账号禁用场景 | 标题最长 200 字符或链接最长 2048 字符时以纯文本自动折行、不截断、不横向溢出；筛选条件摘要中的标签同样折行 | 未删除书签超过 20 条时按分页展示；翻页保留当前筛选条件与摘要（当前筛选：标签={tag}，共 {total} 条），摘要不显示为未筛选 |
 | P-99 其他页 | 无关状态 | 无关状态 | 无关状态 | 无关状态 | 无关状态 | 不适用 | 不适用 | 不适用 | 无关 | 无关 |
 
 ## 5. 界面文案清单
@@ -677,6 +713,7 @@ UIUX_TOKEN_INTRO_NOISE。
 | --- | --- | --- |
 | 页面标题层级 | 全页唯一 H1“卡片冻结”，对话框标题使用 H2 | FR-AUTH-01-01 |
 | 键盘操作路径 | Enter 提交，Esc 关闭确认层并返回焦点 | AC-AUTH-01-01 |
+| 删除按钮可访问名称 | 列表项删除按钮的可访问名称为“删除书签：{标题}”，与可见文本“删除”关联 | FR-AUTH-01-01 |
 | 其他特性标注 | 供 slice_filter 验证的通用约束（MOD-AUTH） | FR-AUTH-02-01 |
 
 ## 8. 切图与资源
@@ -846,7 +883,7 @@ test('focused 语义投影：仅任务范围 AC/FR/规则/端点/表/页面，�
   assert.ok(!region.includes('FR-AUTH-01-03'));
   assert.ok(!region.includes('FEAT_OVERVIEW_NOISE'));
   assert.ok(!region.includes('FEAT_OPEN_QUESTION_NOISE'));
-  // TD：保留追溯/边界/运行约束/不变量/数据模型/接口/非功能/风险；排除背景/统一语言/重复信封/ADR 引用/发布方案/估算/附录/威胁建模说明
+  // TD：保留边界/运行约束/不变量/数据模型约束/安全威胁约束/非功能/风险；排除背景/统一语言/重复信封/ADR 引用/发布方案/估算/附录
   assert.ok(region.includes('## 4. 模块划分与限界上下文'));
   assert.ok(region.includes('src/server/'));
   assert.ok(region.includes('src/db/'));
@@ -869,7 +906,19 @@ test('focused 语义投影：仅任务范围 AC/FR/规则/端点/表/页面，�
   assert.ok(!region.includes('NFR_VERIFY_PERSIST_NOISE'));
   assert.ok(!region.includes('NFR_VERIFY_PAGE_NOISE'));
   assert.ok(!region.includes('NFR_VERIFY_SEC_NOISE'));
-  assert.ok(!region.includes('THREAT_MODEL_NOISE'));
+  assert.ok(region.includes('## 6. 数据模型'));
+  assert.ok(region.includes('### 6.1 表清单与数据主权'));
+  assert.ok(region.includes('### 6.2 架构约束基线'));
+  assert.ok(region.includes('snake_case'));
+  assert.ok(region.includes('camelCase'));
+  assert.ok(region.includes('逻辑删除记录永久保留'));
+  assert.ok(region.includes('幂等记录仅保存在 src/server/ 进程内存'));
+  assert.ok(region.includes('不落库、不新增第二张表'));
+  assert.ok(region.includes('### 8.1 威胁建模（安全开发规范第 6 章）'));
+  assert.ok(region.includes('超 4 KB 报文截断'));
+  assert.ok(region.includes('静态目录不开放列目录'));
+  assert.ok(region.includes('进程保持可继续服务'));
+  assert.ok(region.includes('THREAT_MODEL_NOISE'));
   assert.ok(region.includes('不接入集中日志平台'));
   assert.ok(!region.includes('OPS_REASON_NOISE'));
   assert.ok(!region.includes('OPS_VERIFY_NOISE'));
@@ -903,15 +952,30 @@ test('focused 语义投影：仅任务范围 AC/FR/规则/端点/表/页面，�
   assert.ok(!region.includes('API_MESSAGE_DUP_NOISE'));
   assert.ok(!region.includes('API_CONTRACT_FILE_NOISE'));
   assert.ok(!region.includes('API_CHANGE_RECORD_NOISE'));
-  // DB：相关表清单/DDL/字段/索引/参照/变更回滚；排除评估/容量/保留/权限/废弃/执行计划/变更记录与无关表
-  assert.ok(region.includes('CREATE TABLE card_freeze_record'));
+  // DB：相关表清单/DDL/字段/索引/参照/变更回滚（§8 全量编号步骤）；排除评估/容量/保留/权限/废弃/执行计划/变更记录与无关表
+  assert.ok(region.includes('CREATE TABLE IF NOT EXISTS card_freeze_record'));
+  assert.ok(region.includes('CREATE UNIQUE INDEX IF NOT EXISTS uk_card_freeze_card'));
   assert.ok(region.includes('|card_no|'));
   assert.ok(region.includes('uk_card_freeze_card'));
   assert.ok(region.includes('SELECT id, card_no'));
-  assert.ok(region.includes('CREATE TABLE IF NOT EXISTS card_freeze_record'));
-  assert.ok(region.includes('恢复发布前数据库文件备份'));
-  assert.ok(!region.includes('unrelated_table'));
-  assert.ok(!region.includes('idx_other_table'));
+  assert.ok(region.includes('## 5. 参照关系'));
+  assert.ok(region.includes('card_freeze_record 为单表业务记录，无外键。'));
+  assert.ok(region.includes('### 8.1 初始建表与触发条件'));
+  assert.ok(region.includes('### 8.2 回滚步骤与数据恢复'));
+  assert.ok(region.includes('### 8.3 后续结构变更约束'));
+  assert.ok(region.includes('sqlite_master'));
+  assert.ok(region.includes('记录命令、退出码与证据路径'));
+  assert.ok(region.includes('1. 停止冻结服务进程，确认数据库连接已关闭且无其他进程写入。'));
+  assert.ok(region.includes('2. 将当前失败数据库文件复制到独立诊断备份位置留存，不覆盖发布前备份与证据。'));
+  assert.ok(region.includes('3. 恢复数据：用发布前备份文件覆盖当前数据库文件'));
+  assert.ok(region.includes('4. 若回滚后仍需初始化结构'));
+  assert.ok(region.includes('5. 启动服务并验证：健康检查返回结果码 0 与状态 ok'));
+  assert.ok(region.includes('核对记录数量与关键字段（card_no、reason、is_deleted、delete_token、created_at）一致'));
+  assert.ok(region.includes('禁止手工执行未纳入版本管理的 DDL/DML'));
+  assert.ok(region.includes('后续结构变更须发起 CR、评估 TD/API/UIUX/任务包与测试影响'));
+  const dbBlock = region.match(/<!-- ctx:DB-BOOKMARK-001 -->\n([\s\S]*?)\n<!-- ctx:end -->/)[1];
+  assert.ok(!dbBlock.includes('unrelated_table'));
+  assert.ok(!dbBlock.includes('idx_other_table'));
   assert.ok(!region.includes('DB_BACKGROUND_NOISE'));
   assert.ok(!region.includes('DB_CAPACITY_NOISE'));
   assert.ok(!region.includes('DB_RETENTION_NOISE'));
@@ -919,13 +983,40 @@ test('focused 语义投影：仅任务范围 AC/FR/规则/端点/表/页面，�
   assert.ok(!region.includes('DB_DEPRECATED_NOISE'));
   assert.ok(!region.includes('EXPLAIN_PLAN_NOISE'));
   assert.ok(!region.includes('SEARCH NOISE'));
-  // UIUX：P-01 相关流/校验/确认/响应式/十状态表/文案/令牌/可访问性；排除 P-99 与术语/视觉/标注噪声/走查/切图/变更记录
+  // UIUX：P-01 相关流/校验/确认/响应式/视觉/标注/十状态表全列原文/文案/令牌/可访问性；排除 P-99 与术语/走查/切图/变更记录
   assert.ok(region.includes('P-01 冻结页'));
   assert.ok(region.includes('COPY-01'));
   assert.ok(region.includes('卡片冻结'));
   assert.ok(region.includes('请输入卡号。'));
   assert.ok(region.includes('十状态标注表'));
+  assert.ok(region.includes('|页面|初始加载|加载中|空数据|部分数据|加载失败|无权限|只读|禁用|长文本|超长列表|'));
+  assert.ok(region.includes('当前筛选：标签={标签}，共 0 条'));
+  assert.ok(region.includes('筛选条件摘要保留最近一次成功摘要，首次加载失败显示“当前未按标签筛选”'));
+  assert.ok(region.includes('翻页保留当前筛选条件与摘要（当前筛选：标签={tag}，共 {total} 条），摘要不显示为未筛选'));
   assert.ok(region.includes('加载失败'));
+  assert.ok(region.includes('8. 未保存表单离开提示'));
+  assert.ok(region.includes('beforeunload'));
+  assert.ok(region.includes('创建成功并清空表单后解除，或将三个输入框全部清空后解除'));
+  assert.ok(region.includes('链接校验顺序为原始空串'));
+  assert.ok(region.includes('失败提示一律不包含堆栈'));
+  assert.ok(region.includes('同一操作多次错误合并为一次提示'));
+  assert.ok(region.includes('两次请求携带相同 Idempotency-Key'));
+  assert.ok(region.includes('修改任一字段后再次提交携带不同 Idempotency-Key'));
+  assert.ok(region.includes('删除失败后点击“重试”复用同一 Idempotency-Key'));
+  assert.ok(region.includes('成功轻提示显示 4 秒后自动消失'));
+  assert.ok(region.includes('编号缺失时不渲染该行删除按钮并记录前端错误日志，不伪造编号'));
+  assert.ok(region.includes('可访问名称包含当前书签标题'));
+  assert.ok(region.includes('删除书签：{标题}'));
+  assert.ok(region.includes('### 3.1 视觉方向与布局规范'));
+  assert.ok(region.includes('简洁的本地工具页'));
+  assert.ok(region.includes('### 3.2 组件状态清单'));
+  assert.ok(region.includes('主按钮“冻结”|默认、悬停、按下、聚焦、禁用、加载中'));
+  assert.ok(region.includes('### 3.3 动效与对比度'));
+  assert.ok(region.includes('过渡动效仅用于悬停、焦点与确认层显隐'));
+  assert.ok(region.includes('### 4.1 标注规则与组件标注'));
+  assert.ok(region.includes('标注使用令牌名称而非裸数值'));
+  assert.ok(region.includes('组件来源：所有组件标注为“新组件”'));
+  assert.ok(region.includes('筛选条件摘要位于标签筛选表单下方并自动折行'));
   assert.ok(region.includes('--auth-color-primary'));
   assert.ok(region.includes('#1A56DB'));
   assert.ok(region.includes('令牌评审与落地约束'));
@@ -934,8 +1025,6 @@ test('focused 语义投影：仅任务范围 AC/FR/规则/端点/表/页面，�
   assert.ok(!region.includes('P-99'));
   assert.ok(!region.includes('COPY-99'));
   assert.ok(!region.includes('UIUX_TERMS_DUP_NOISE'));
-  assert.ok(!region.includes('UIUX_VISUAL_NOISE'));
-  assert.ok(!region.includes('UIUX_ANNOTATION_NOISE'));
   assert.ok(!region.includes('UIUX_TOKEN_INTRO_NOISE'));
   assert.ok(!region.includes('UIUX_WALKTHROUGH_NOISE'));
   assert.ok(!region.includes('UIUX_CHANGE_RECORD_NOISE'));
@@ -945,6 +1034,10 @@ test('focused 语义投影：仅任务范围 AC/FR/规则/端点/表/页面，�
   assert.ok(!region.includes('|依据|'));
   assert.ok(region.includes('|文案键|文案|'));
   assert.ok(region.includes('|令牌名称|默认值|用途|'));
+  // manifest 章节准确：TD 含 6.1/6.2/8.1；UIUX 含 3/4.1/4.2 且 omitted 标注子章节
+  const rawRegion = genRegion(readText(p.root, p.docs.TASK));
+  assert.match(rawRegion, /doc=TD-BOOKMARK-001[^\n]* sections=(?:[^\n]*?)6,6\.1,6\.2,6\.3[^\n]*8,8\.1,8\.2/);
+  assert.match(rawRegion, /doc=UIUX-AUTH-001[^\n]* sections=1,1\.2,1\.4,2,2\.1,2\.2,2\.3,2\.4,3,3\.1,3\.2,3\.3,4,4\.1,4\.2,5,6,7 omitted=1\.1,1\.3,8,9/);
 
   const verify = runGate(p.root, ['docpack', 'verify', '--task', TASK_CODE]);
   assert.equal(verify.code, 0, verify.out);
@@ -1133,11 +1226,23 @@ test('UI-only 投影：TD 去后端/追溯/接口/数据模型与风险、ADR �
   assert.ok(td.includes('### 4.1 目录与文件规划'));
   assert.ok(td.includes('src/public/'));
   assert.ok(td.includes('安全与输入防护'));
+  assert.ok(td.includes('## 6. 数据模型'));
+  assert.ok(td.includes('### 6.1 表清单与数据主权'));
+  assert.ok(td.includes('### 6.2 架构约束基线'));
+  assert.ok(td.includes('snake_case'));
+  assert.ok(td.includes('camelCase'));
+  assert.ok(td.includes('逻辑删除'));
+  assert.ok(td.includes('永久保留'));
+  assert.ok(td.includes('不落库、不新增第二张表'));
+  assert.ok(td.includes('### 8.1 威胁建模（安全开发规范第 6 章）'));
+  assert.ok(td.includes('超 4 KB 报文截断'));
+  assert.ok(td.includes('静态目录不开放列目录'));
+  assert.ok(td.includes('进程保持可继续服务'));
   assert.ok(!td.includes('src/server/'));
   assert.ok(!td.includes('src/db/'));
-  for (const absent of ['## 3. 需求追溯', '## 5. 领域模型', '## 6. 数据模型', '## 7. 接口清单', '## 10. 风险与依赖',
+  for (const absent of ['## 3. 需求追溯', '## 5. 领域模型', '## 7. 接口清单', '## 10. 风险与依赖',
     'TD_BACKGROUND_NOISE', 'TD_UNIFIED_LANGUAGE_NOISE', 'TD_RELEASE_PLAN_NOISE', 'TD_ADR_REF_NOISE', '必须 Idempotency-Key']) {
-    assert.ok(!td.includes(absent), `UI-only TD 不应包含后端/追溯/接口内容：${absent}\n${td.slice(0, 400)}`);
+    assert.ok(!td.includes(absent), `UI-only TD 不应包含追溯/接口/后端路径内容：${absent}\n${td.slice(0, 400)}`);
   }
 
   const adr = blockOf('ADR-0001');
@@ -1171,13 +1276,103 @@ test('UI-only 投影：TD 去后端/追溯/接口/数据模型与风险、ADR �
   assert.ok(uiux.includes('#1A56DB'));
   assert.ok(uiux.includes('页面标题层级'));
   assert.ok(uiux.includes('文案约束'));
+  assert.ok(uiux.includes('### 3.1 视觉方向与布局规范'));
+  assert.ok(uiux.includes('### 4.1 标注规则与组件标注'));
+  assert.ok(uiux.includes('标注使用令牌名称而非裸数值'));
   assert.ok(!uiux.includes('P-99'));
   assert.ok(!uiux.includes('COPY-99'));
-  assert.ok(!uiux.includes('UIUX_VISUAL_NOISE'));
+  assert.ok(!uiux.includes('UIUX_TERMS_DUP_NOISE'));
 
   const verify = runGate(p.root, ['docpack', 'verify', '--task', TASK_CODE]);
   assert.equal(verify.code, 0, verify.out);
   assert.equal(verify.json.tasks[0].contextCoverage.complete, true, verify.out);
+});
+
+test('上下文契约锚点与 manifest 校验：UIUX 状态/步骤/视觉/标注、DB 回滚、TD 约束、API 字段与 FEAT 行缺失均报 TASK-CONTEXT-INCOMPLETE', () => {
+  const p = setupCompactionProject('sdlc-ctx-anchors-');
+  buildFixture(p);
+  const baseRaw = readText(p.root, p.docs.TASK);
+  const scenarios = [
+    {
+      name: 'uiux-state-summary',
+      edit: (s) => s.replace(
+        '带标签筛选且成功返回空列表时摘要显示“当前筛选：标签={标签}，共 0 条”，列表显示无匹配提示',
+        '带标签筛选且成功返回空列表时摘要缺失',
+      ),
+      expect: /当前筛选：标签=\{标签\}，共 0 条/,
+    },
+    {
+      name: 'uiux-beforeunload',
+      edit: (s) => s.replace(/^8\. 未保存表单离开提示：[^\n]*\n/m, ''),
+      expect: /beforeunload|未保存表单离开提示/,
+    },
+    {
+      name: 'uiux-visual',
+      edit: (s) => s.replace(
+        '- 栅格与间距：单列流式布局，内容最大宽度 960 像素；间距仅使用设计令牌。',
+        '- 栅格与间距：已删除。',
+      ),
+      expect: /栅格与间距/,
+    },
+    {
+      name: 'uiux-annotation',
+      edit: (s) => s.replace(
+        '- 组件来源：所有组件标注为“新组件”，原生 HTML 元素加 CSS 样式，不引入组件库。',
+        '- 组件来源：已删除。',
+      ),
+      expect: /组件来源/,
+    },
+    {
+      name: 'db-rollback-truncated',
+      edit: (s) => s.replace(
+        /5\. 启动服务并验证：[^\n]*/,
+        '5. 启动服务并验证：健康检查返回结果码 0 与状态 ok；',
+      ),
+      expect: /证据路径|锚点/,
+    },
+    {
+      name: 'td-threat-model',
+      edit: (s) => s.replaceAll('超 4 KB 报文截断', '报文未限制'),
+      expect: /超 4 KB/,
+    },
+    {
+      name: 'td-snake-case',
+      edit: (s) => s.replaceAll('snake_case', '命名映射'),
+      expect: /snake_case/,
+    },
+    {
+      name: 'api-status-row',
+      edit: (s) => s.replace(/^\|409\|100005\|[^\n]*\n/m, ''),
+      expect: /409\|100005|锚点/,
+    },
+    {
+      name: 'api-idempotency-header',
+      edit: (s) => s.replaceAll('Idempotent-Replay', 'Replay-Unset'),
+      expect: /Idempotent-Replay/,
+    },
+    {
+      name: 'feat-ac-row',
+      edit: (s) => s.replace('返回结果码 0，data 包含 cardNo 与 createdAt', '返回结果变更'),
+      expect: /锚点/,
+    },
+    {
+      name: 'manifest-included-missing',
+      edit: (s) => s.replace(/(doc=TD-BOOKMARK-001[^\n]* )sections=4,/, '$1sections=3,4,'),
+      expect: /manifest 声明已包含章节 3|manifest included\/omitted 与当前投影不一致/,
+    },
+  ];
+  for (const sc of scenarios) {
+    const q = cloneProject(p, `sdlc-ctx-anchor-${sc.name}-`);
+    const edited = sc.edit(baseRaw);
+    assert.notEqual(edited, baseRaw, `${sc.name} 场景应实际修改生成区`);
+    writeText(q.root, q.docs.TASK, edited);
+    const res = runGate(q.root, ['docpack', 'verify', '--task', TASK_CODE]);
+    assert.equal(res.code, 1, `${sc.name}: ${res.out}`);
+    const fs = findingsOf(res, 'TASK-CONTEXT-INCOMPLETE');
+    assert.ok(fs.length >= 1, `${sc.name} 应报 TASK-CONTEXT-INCOMPLETE：${res.out}`);
+    assert.ok(fs.some((f) => sc.expect.test(f.message)), `${sc.name} 缺少预期锚点/章节提示：${fs.map((f) => f.message).join(' || ')}`);
+    cleanupTemp(q.root);
+  }
 });
 
 test('兼容与过滤：无 slice_focus 存量 TASK 保持旧切片格式/全量；slice_filter 在 focused 下仍生效', () => {
@@ -1201,7 +1396,7 @@ test('兼容与过滤：无 slice_focus 存量 TASK 保持旧切片格式/全量
   assert.ok(legacyRegion.includes('FR-AUTH-01-03'));
   assert.ok(legacyRegion.includes('THREAT_MODEL_NOISE'));
   assert.ok(legacyRegion.includes('TD_ENVELOPE_DUPLICATE_NOISE'));
-  assert.ok(legacyRegion.includes('UIUX_VISUAL_NOISE'));
+  assert.ok(legacyRegion.includes('UIUX_TERMS_DUP_NOISE'));
   assert.ok(legacyBuild.json.tasks[0].generatedBytes > focusedBytes, `${legacyBuild.json.tasks[0].generatedBytes} <= ${focusedBytes}`);
   const legacyVerify = runGate(legacy.root, ['docpack', 'verify', '--task', TASK_CODE]);
   assert.equal(legacyVerify.code, 0, legacyVerify.out);
