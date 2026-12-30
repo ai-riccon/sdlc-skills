@@ -60,11 +60,40 @@ L1 跑完，Agent 会给出一张这样的表（下面是格式示例）：
 | A 首轮给出阻断（revise）   | 作者按阻断修 → lint 归零 → 重跑 **A** | 重跑时它会读到上一轮的 revise 记录，改走复检（`--recheck`），逐条核对原阻断是否关闭 |
 | A 复检通过（pass）       | **才**跑 B，且哈希必须与复检时一致        | 中途再改一个字，A 的通过结论立即作废                    |
 | A 首轮直接 pass        | 直接跑 B，不要为了 "改一遍" 动文档        | 一改哈希就作废，等于白审                           |
-| B 只给 minor（建议，不阻断） | 不动文档，直接进 stage-check        | minor 登记为待办即可；为建议改文档会触发重审，得不偿失         |
+| B 只给 minor（建议，不阻断） | 不动文档，直接进 stage-check        | minor 不改文档（改了哈希就作废），但必须登记去向：待办或 REVIEW 纪要；对外承诺前清零或写明"接受并承担" |
 
 例外只有一处：B 给出真正阻断（blocker/major）时，先修再重跑 A。此时单周期 3 次 Critic 通常已用尽（A 首轮 + A 复检 + B），按契约必须停止并如实上报，由人决定追加一轮或走 CR，不得自行续跑凑到 "通过"。
 
 B 不会因为前置不满足就空手退出：缺 L1 报告、或文档在 L1 后改过（哈希不一致），它降级成 **advisory**—— 四问的结论照给、报告照写，只是不提交记录。这样既不让流程卡死，也不会用一条 L2 记录去覆盖一份没通过 L1 的文档。
+
+### 0.4 通过意味着什么（承诺边界，先看这段再对外说话）
+
+L1 + L2 都 pass，得到的是**四个可核对的事实**，不是一个"零缺陷"结论：
+
+1. 机器门禁（lint / docpack verify）零 error。
+2. L1 在 6 个维度上未发现 blocker/major，且每条规范条款都实读留证（`standards_checked`）。
+3. L2 在决策与权衡、可实施性、风险与不可逆、遗漏约束四问上未发现 blocker/major。
+4. 记录已写入 `.sdlc/reviews/<hash16>.json`，哈希与当前文档一致。
+
+**它不保证的事**（机器不校验、模型也可能漏）：
+
+- 维度是否真的被逐个查过——`findings: []` + `verdict: pass` 在 schema 上完全合法，覆盖情况只靠报告里的 `coverage` 字段和 `standards_checked` 留证。
+- 语义正确性、跨文档与跨阶段一致性、运行时行为、外部依赖与合规（牌照、第三方接口、数据出境）。
+- 模型评审本身有漏检率：两层都是 LLM（同级模型初审 + 旗舰模型终审），会话隔离只降低相关性，不等于独立验证；同一模型家族共享的盲区两层都看不到。
+
+**可以对外承诺的表述**（照这个句式填空，别自由发挥）：
+
+> `<文档路径>`（`target_hash=sha256:…`）于 `<日期>` 经独立 Critic 两层审查：机器门禁零 error；L1 覆盖 6 维度并实读 `<N>` 条规范条款；L2 覆盖决策/可实施性/风险/遗漏约束四问；两层均未发现 blocker/major。未覆盖项：`<列出>`；残留 minor：`<N>` 条，已登记至 `<位置>`。
+
+**禁止出现的表述**："无质量问题"、"零缺陷"、"已全面覆盖"、"可放心上线"。审查只支持"在声明范围内未发现阻断问题"。
+
+**要把承诺做实，还差三件由人补的事**：
+
+| 缺口 | 谁补 | 怎么补 |
+| --- | --- | --- |
+| 人工签字 | 人 | 打开 `.sdlc/review-policy.json` 的 `requireManualReview=true`（默认 false），此后 `review submit` 强制 `manual_review{reviewer, reviewed_at, verdict:pass}`，缺失即 `REVIEW-MANUAL-MISSING`。**该字段只能由人填，Agent 不得代填**（契约明令禁止虚构） |
+| minor 处置 | 人 | minor 不阻断，但对外承诺前必须清零，或在 REVIEW 纪要里写明"接受并承担"及责任人 |
+| 阶段与上游 | 人 + 机器 | 跑 `stage-check --phase G1|G2|G3`：交付物齐不齐、开放问题是否仍为"开放"、Critic 记录是否在位，都由它兜 |
 
 ## 1. Prompt A：L1 初审（复制这一个）
 
@@ -86,6 +115,8 @@ B 不会因为前置不满足就空手退出：缺 L1 报告、或文档在 L1 �
 - 不虚构命令输出、测试结果、规范条款与行号；没读到就写"未覆盖"。
 - critic_session.session_id 必须与【作者会话】不同，并写 isolated=true；每轮用新标识（如 critic-l1-<日期>-r1，复检 r2），不要复用上一轮的会话标识。
 - 只报正确性问题：风格、命名、排版、重构建议、无证据推测一律不报。
+- 结论纪律：只陈述"在声明范围内未发现 blocker/major"这类有证据的话。禁止写"无质量问题""零缺陷""已全面覆盖""可放心交付"；覆盖不到的地方写进未覆盖项，不许用"整体良好"糊过去。
+- 不得为了让报告好看而漏报、压低 severity 或把 major 降成 minor；findings 为空是合法结果，但那时 coverage 必须逐维度写清"核对了什么、依据是什么"。
 
 ## 第一步：定位与清点
 1. 确认仓库根（含 docs/00-governance；.sdlc 可能还没建，门禁首次提交时会自动创建），门禁脚本为 docs/00-governance/scripts/sdlc-gate.cjs。在当前仓库根执行命令。
@@ -123,6 +154,8 @@ TASK 类另跑 docpack verify --path <TASK>。
 
 ## 第四步：评审（6 维度 + 类型必查项 + 规范条款）
 6 维度逐个给结论：spec-correctness、consistency-traceability、api-db-uiux、implementation-correctness、tests-evidence、security-readability。不适用写 not-applicable 并说明理由，不得跳过不提。
+每个维度的结论要落到第五步报告的 coverage 字段里（写清核对了哪些章节/表格、依据哪条规范、结论是什么），不能只留在对话里——记录只保留 findings 与证据字段，对话里的覆盖说明事后无法复核。
+跨文档一致性：只审单个文件时，你看不到上下游，必须主动读取本文档引用的上游文档与引用它的下游文档（至少核对编号闭合、字段/口径/角色是否一致）；读不到就在 coverage 里声明"跨文档一致性未覆盖"并在汇报里提示"建议按目录整批审"，不要因为看不到就默认一致。
 
 通用判据（所有类型）：
 1. H2 章节与模板一致，不缺不增不乱序，必填表列齐全。
@@ -159,7 +192,9 @@ TASK 类另跑 docpack verify --path <TASK>。
   TASK → docs/standards/technical-design-standard.md + docs/standards/iteration-management-standard.md
   TASKLIST → docs/standards/iteration-management-standard.md
   全部 → docs/standards/agent-collaboration-guideline.md
-standard 填仓库内相对路径；clause 必须是该文件里真实存在的条款标题（去空白后能命中）；evidence 写你核对了什么。凭印象写条款名会被 REVIEW-STANDARDS-EVIDENCE-INVALID 拒掉。
+standard 填仓库内相对路径；clause 必须是该文件里真实存在的条款标题（去空白后能命中）；verdict 只能填 compliant / deviation / not-applicable；evidence 写你核对了什么。四项缺一不可——缺 verdict 或 evidence 会被 REVIEW-STANDARDS-EVIDENCE-INVALID 拒掉，凭印象写条款名同样会被拒。
+覆盖要求：本文档类型对应的规范 + agent-collaboration-guideline 中关于独立 Critic 的条款，都要各记至少一条；not-applicable 必须写理由。
+**一致性硬约束**：任何一条 verdict=deviation，都必须对应至少一条 finding（severity 不低于 major）。机器不会检查这个矛盾——报告里写着"偏离规范"却给 pass，是自相矛盾的假通过，比漏报更危险。
 
 评审纪律：
 - 一次列全全部 blocker/major，不得只报第一条，也不得逐字挑剔。
@@ -168,9 +203,12 @@ standard 填仓库内相对路径；clause 必须是该文件里真实存在的�
 ## 第五步：写报告并提交
 报告统一写到 .sdlc/review-packs/：这是项目既有口径（每个阶段 Skill 都这么写，guard 对这里的临时产物放行）。它属于临时产物目录——本仓库的 .gitignore 已忽略它；你的项目若没忽略，报告会出现在 git 变更里，一般不该提交，按需自行加忽略规则。docs/00-governance/reviews/ 只放人读的 REVIEW 类 md 纪要，不要往那里塞 JSON。
 单文档报告（critic-report/v1）写到 .sdlc/review-packs/<文档编号>-L1-critic-report.json，字段：
-  schema_version、target、target_hash（原样复制）、verdict、findings[]（severity/summary/evidence/suggestion/dimension/location）、critic_session{session_id,isolated:true}、standards_checked[]
+  schema_version、target、target_hash（原样复制）、verdict、findings[]（severity/summary/evidence/suggestion/dimension/location）、critic_session{session_id,isolated:true}、standards_checked[]（每条含 standard/clause/verdict/evidence）
+  另加一个 coverage 字段（schema 不校验、submit 不会拒）：{ dimensions: [{id, verdict: checked|not-applicable, basis, note}], not_covered: [{what, why}], cross_doc: 已核对|未覆盖+原因 }。这是"你到底查过什么"的唯一可复核痕迹。
+  注意：coverage 只存在于报告文件里，不会写进 .sdlc/reviews/<hash16>.json（记录只保留 findings、attempts、session、standards_checked、verification_runs、manual_review、provenance、review_policy 与哈希链）。所以报告文件必须留着，长期留档另写 REVIEW md 纪要。
 多文档报告（critic-report-bundle/v1）写到 .sdlc/review-packs/<日期>-L1-critic-report-bundle.json，字段：
   schema_version、bundle_hash（原样复制）、verdict、targets[]、findings[]（每条必须带合法的 target，且属于本次 targets）
+  bundle 报告无法在记录里逐份留 coverage，所以另写一份 .sdlc/review-packs/<日期>-L1-coverage.json，把每份文档的 coverage 按 target 记全。
 verdict 规则：任一 blocker/major → revise；否则 pass。
 
 提交：
@@ -185,6 +223,8 @@ verdict 规则：任一 blocker/major → revise；否则 pass。
 3. 报告路径与使用的【作者会话】。
 4. 下一步：结论是 revise 时，作者修完并让 lint 归零后**先重跑 Prompt A**（走复检）；A 通过之后，才用 Prompt B 填同一个【评审范围】。
 5. 未识别/跳过的文件及原因；目录内有 task-list.md 时说明"活文档不阻断，结论仅留档"。
+6. 未覆盖项与残留风险：跨文档一致性是否覆盖、哪些维度判 not-applicable 及理由、全部 minor 清单与建议去向（待办/REVIEW 纪要）。
+7. 结论一句话：只写"在上述范围内未发现 blocker/major"或"存在 N 个阻断"，不写"无质量问题/零缺陷/可放心交付"。
 ```
 
 ## 2. Prompt B：L2 终审（复制这一个）
@@ -219,6 +259,7 @@ verdict 规则：任一 blocker/major → revise；否则 pass。
 - 只严不松（有 L1 报告时）：不得撤销或降级 L1 的 blocker/major，不得把 revise 改判 pass。
 - 证据强制：每条 finding 指到具体章节或表格行 + 判定标准（规范条款或上游编号）；给不出证据的写进"未覆盖项"，不写进 findings。
 - 严重度纪律：只有"导致下游做错、验收失效、返工或不可逆损失"才给 blocker/major；其余判断性问题给 minor，并在 summary 注明"建议，不阻断"。
+- 结论纪律：同 L1——只陈述"在四问范围内未发现 blocker/major"，禁止写"无质量问题""零缺陷""已全面覆盖"；本层看不到的（跨文档、运行时、外部依赖）写进未覆盖项。
 
 ## 只回答这四个问题（逐份文档给判断与依据）
 本层不覆盖 tests-evidence 与纯机械格式项：G1–G3 设计文档的测试与证据完整性由 L1 负责，这里只看决定本身站不站得住。
@@ -244,7 +285,8 @@ Q4 遗漏约束：上游明确要求而本文档未承接的内容（非功能�
    node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档> --author-session <作者会话> --json
 2. 写报告 critic-report/v1 到 .sdlc/review-packs/<文档编号>-L2-critic-report.json（文件名带 L1/L2 标记，下一轮好定位；降级另加 -advisory）。必备字段与 L1 相同：schema_version、target、target_hash（原样复制本次 pack 返回的值）、verdict、findings[]、critic_session{session_id,isolated:true}、standards_checked[]。
    · 每条 finding 带 severity/summary/evidence/suggestion/dimension/location；dimension 只用这 4 个，按问题最贴近的维度归：Q1→consistency-traceability，Q2→implementation-correctness，Q3→security-readability，Q4→spec-correctness。本层不产出 tests-evidence（G1–G3 设计文档的测试与证据完整性由 L1 负责）；若问题本质是"缺验证手段"，归 implementation-correctness 的可验证性并在 summary 里说明。
-   · standards_checked 不能空（策略里 requireStandardsEvidence 是强制的）：至少实读 agent-collaboration-guideline 中关于独立 Critic 的条款，外加问题涉及的规范条款，clause 必须是文件里真实存在的标题；空着会被 REVIEW-STANDARDS-EVIDENCE-INVALID 拒掉。
+   · standards_checked 不能空（策略里 requireStandardsEvidence 是强制的）：至少实读 agent-collaboration-guideline 中关于独立 Critic 的条款，外加问题涉及的规范条款；每条必须同时给 standard（仓库内相对路径）、clause（文件里真实存在的标题）、verdict（compliant / deviation / not-applicable）、evidence（核对了什么）——四项缺一即 REVIEW-STANDARDS-EVIDENCE-INVALID。verdict=deviation 必须对应至少一条 finding，否则是自相矛盾的假通过。
+   · 同样加 coverage 字段：{ questions: [{id: Q1..Q4, verdict: checked|not-applicable, basis}], not_covered: [{what, why}] }，写进报告文件（不进记录）。
    · evidence 里附 "L1:<对应 finding 摘要>"，无 L1 报告时写 "无 L1 报告"。
 3. 只有【准入】状态才提交记录：
    node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --report <L2 报告> --author-session <作者会话>
@@ -257,7 +299,9 @@ Q4 遗漏约束：上游明确要求而本文档未承接的内容（非功能�
 2. 每条新增问题：位置 + 判断依据（指向规范条款或上游编号）+ 修复方向。
 3. 与 L1 冲突时显式写明："与 L1 冲突：L1 判 X，本层判 Y，依据 Z"。
 4. 「L1 覆盖评价」：L1 漏了哪类问题、在哪些点上偏松或偏紧、建议补进 L1 检查的项（这段只写对话里，不写进 JSON）。
-5. 下一步：有阻断就让作者修，修完重跑 lint 与 Prompt A；无阻断则说明该范围可进入下一阶段检查（stage-check）。
+5. 未覆盖项与残留风险：四问里判 not-applicable 的及理由、本层看不到的范围（跨文档一致性、运行时行为、外部依赖与合规）、全部 minor 清单与去向。
+6. 结论一句话：只写"在四问范围内未发现 blocker/major"或"存在 N 个阻断"；降级状态写"advisory，不构成通过依据"。
+7. 下一步：有阻断就让作者修，修完重跑 lint 与 Prompt A；无阻断则说明该范围可进入下一阶段检查（stage-check）。
 ```
 
 ## 3. 真实示例（实跑输出）
@@ -454,6 +498,27 @@ $ … review submit --files <同两份> --report critic-report-bundle-pass.json 
 
 即：一次调用审一整批，记录仍按文档各写一条。`bundle_hash` 任一目标内容变化即失效，所以批量材料不能跨版本复用。
 
+### 3.11 覆盖与证据字段的三条实测（承诺边界那节的依据）
+
+```
+$ … review submit --file docs/requirements/prd-100-auth.md --report .sdlc/review-packs/t-noverdict.json --author-session author-demo
+Critic 证据可信度校验未通过（未写入审查记录）：standards_checked[0] 无效：verdict 非法（undefined，允许 compliant/deviation/not-applicable）；standards_checked[1] 无效：verdict 非法（undefined，…）
+  [REVIEW-STANDARDS-EVIDENCE-INVALID] …
+exit=1
+```
+
+① `standards_checked` 每条必须同时有 standard / clause / verdict / evidence，缺 verdict 直接被拒且不写记录——这就是"实读规范"能被机器兜住的原因。
+
+```
+$ … review submit --file docs/requirements/prd-100-auth.md --report .sdlc/review-packs/t-coverage.json --author-session author-demo
+[sdlc-gate] review submit: ok=true exitCode=0 target=docs/requirements/prd-100-auth.md verdict=pass blocking=0 attempt=1
+exit=0
+```
+
+② 报告里加 schema 之外的 `coverage` 字段不会被拒（校验只查必填项，不拒绝未知字段），所以可以放心用它记录"每个维度查了什么、哪些没覆盖"。
+
+③ 但记录里没有它：`.sdlc/reviews/991c6ee915f39df6.json` 的键是 `schema_version, target, target_hash, verdict, blocking_count, finding_count, findings, attempts, provenance, review_policy, session, standards_checked, verification_runs, manual_review, prev_record_hash, record_hash`——`has coverage: False`，而 `standards_checked[0]` 完整保留了 `standard, clause, verdict, evidence`。结论：**覆盖说明只活在报告文件里**，报告不归档就等于没留证。
+
 ## 4. 运行约定（两层都做时必须守住）
 
 **1) 预算**：单文档单周期 Critic 调用 ≤3 次（1 轮全量 + 1 次阻断复检 + 1 次级联复检）。L1 首轮 pass 时用 2 次、剩 1 次给 L2 复检；L1 首轮 revise 就用满 3 次。所以 L1 必须一次列全阻断，否则预算会被第一层吃光。计数器在两层下会失真：L1 复检 pass 后清零，L2 又从 attempt=1 开始（§3.8 实测），核预算要看归档的 L1 报告。
@@ -466,6 +531,12 @@ $ … review submit --files <同两份> --report critic-report-bundle-pass.json 
 
 **4) 仲裁**：L2 不得降级或撤销 L1 的阻断、不得把 revise 改判 pass；两层冲突取更严的一方，由文档 owner 一轮内裁定，理由写进 REVIEW 或 DELIVERY，不得来回拉锯。L1、L2、每次复检都必须是全新只读会话，`critic_session.session_id` 不得等于 `--author-session`，L1 与 L2 之间也不得复用会话。
 
+**5) 证据链**：记录 `.sdlc/reviews/<hash16>.json` 只保留 findings、attempts、session、standards_checked、verification_runs、manual_review、provenance、review_policy 与哈希链（`record_hash` 覆盖整条记录，`prev_record_hash` 保留被覆盖前那份的哈希，手改会触发 `REVIEW-RECORD-TAMPERED`）。**coverage 与未覆盖项不在记录里**，只在 `.sdlc/review-packs/` 的报告文件中。所以一次可信审查要留三件套：pack 快照、L1 报告、L2 报告，外加各自的 `target_hash`。长期留档按 REVIEW 模板写 md 纪要，至少写清目标文档、target_hash、两层 verdict、阻断与 minor 清单、未覆盖项、报告路径。
+
+**6) 人工复核**：kit 的 seed 策略是 `requireManualReview=false`，即默认不需要人签字。要对外承诺质量或过合规审计，在项目 `.sdlc/review-policy.json` 里把它改成 `true`：此后 `review submit` 强制报告含 `manual_review{reviewer, reviewed_at(ISO 8601), verdict:pass}`，缺失或不合法即 `REVIEW-MANUAL-MISSING`、不写记录。**这个字段只能由人填**，契约明令禁止虚构——Agent 自填等于把人工复核变成橡皮章，反而更危险。
+
+**7) 通过后仍需人确认的三件事**：① 跑 `stage-check --phase G1|G2|G3`，确认交付物齐全、开放问题已关闭（`STAGE-OPEN-QUESTIONS`）、Critic 记录在位；② 全部 minor 已清零或被显式接受；③ 跨文档与跨阶段一致性——单文档评审看不到上下游，整批审或人工抽查才能覆盖。
+
 ## 5. 排错速查
 
 
@@ -474,7 +545,7 @@ $ … review submit --files <同两份> --report critic-report-bundle-pass.json 
 | ----------------------------------- | ------------------------------ | -------------------------------------------- |
 | `REVIEW-SESSION-MISSING`            | 报告里没写 critic\_session          | 让 Agent 补 session\_id 与 isolated:true 后重提    |
 | `REVIEW-SESSION-NOT-ISOLATED`       | 审查者标识与作者会话相同                   | 换一个会话标识；作者自审不算审查                             |
-| `REVIEW-STANDARDS-EVIDENCE-INVALID` | 条款名在该规范文件里不存在，或 standard 路径不对  | 让 Agent 实际打开规范、复制真实条款标题                      |
+| `REVIEW-STANDARDS-EVIDENCE-INVALID` | 条款名在该规范文件里不存在、standard 路径不对，或缺 verdict / evidence | 让 Agent 实际打开规范、复制真实条款标题，并补齐 standard/clause/verdict/evidence 四项 |
 | `REVIEW-SCHEMA-INVALID`             | 报告结构问题或 verdict 与 findings 不一致 | 让 Agent 按 schema 修；有 blocker/major 必须 revise |
 | `review submit` exit=1 且有 "N 个阻断"   | 评审正常完成，结论是 revise              | 不是执行失败；按阻断项修文档                               |
 | `STAGE-CHECK-GATE`（缺文档）             | 本阶段交付物还没产出                     | 补齐上游文档后再过阶段门                                 |
@@ -483,5 +554,7 @@ $ … review submit --files <同两份> --report critic-report-bundle-pass.json 
 | `REVIEW-RECORD-TAMPERED` | `.sdlc/reviews/*.json` 被手改过，record_hash 对不上 | 不要改记录文件；重新 pack + submit 生成新记录 |
 | `REVIEW-BLOCKING-FINDINGS` | 记录里还留着阻断（就是 revise 的结论） | 按阻断修完重审；改记录绕不过去 |
 | `REVIEW-VERIFICATION-RUNS-MISSING`（仅 DELIVERY） | 交付类文档缺抽样复跑证据 | G1–G3 设计文档不涉及，到 G5 交付审查才会遇到 |
+| `REVIEW-MANUAL-MISSING` | 策略已开 `requireManualReview=true`，但报告缺 `manual_review` 或字段不合法 | 由人补 reviewer / reviewed_at（ISO 8601）/ verdict:pass；**Agent 不得代填** |
+| `GATE-ENV-UNRECOGNIZED`（exit=2） | 目标不在 22 类受治理文档内，pack/submit 直接拒绝 | 不是"跳过"而是无法评审：确认路径与 frontmatter 的 code 前缀，或先让该文档纳入治理 |
 | Agent 说 "目录里没有受管文档"                 | 目录只有模板或归档文件                    | 确认路径指向实际产出目录（如 `docs/requirements/auth`）     |
 | Prompt B 提示 "缺 L1 报告" 或 "哈希不一致"     | 会给 advisory 结论，但不写记录           | 要正式记录就先重跑 Prompt A；改过的文档必须重审                 |
