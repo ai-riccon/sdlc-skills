@@ -40,6 +40,17 @@ L1 跑完，Agent 会给出一张这样的表（下面是格式示例）：
 
 先 A 后 B。L1 没过就别跑 L2——L2 会直接拒绝在未通过的文档上工作。
 
+四个分支要分清（这就是"修不修、往哪走"的判断）：
+
+| 当前状态 | 你要做的 | 说明 |
+| --- | --- | --- |
+| A 首轮给出阻断（revise） | 作者按阻断修 → lint 归零 → 重跑 **A** | 第二次跑 A 会自动走复检（`--recheck`），逐条核对原阻断是否关闭 |
+| A 复检通过（pass） | **才**跑 B，且哈希必须与复检时一致 | 中途再改一个字，A 的通过结论立即作废 |
+| A 首轮直接 pass | 直接跑 B，不要为了"改一遍"动文档 | 一改哈希就作废，等于白审 |
+| B 只给 minor（建议，不阻断） | 不动文档，直接进 stage-check | minor 登记为待办即可；为建议改文档会触发重审，得不偿失 |
+
+例外只有一处：B 给出真正阻断（blocker/major）时，先修再重跑 A。此时单周期 3 次 Critic 通常已用尽（A 首轮 + A 复检 + B），按契约必须停止并如实上报，由人决定追加一轮或走 CR，不得自行续跑凑到"通过"。
+
 ## 1. Prompt A：L1 初审（复制这一个）
 
 ```text
@@ -80,6 +91,12 @@ TASK 类另跑 docpack verify --path <TASK>。
   node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档> --author-session <作者会话> --json
 多文档：
   node docs/00-governance/scripts/sdlc-gate.cjs review pack --files <doc1,doc2,...> --author-session <作者会话> --json
+- 先判断这是第几轮：查 .sdlc/reviews 下该文档的记录（verdict=revise 说明仍在修复周期内）。
+   · 上一轮 verdict=revise 且作者已按阻断修完 → 走复检：
+     node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档> --recheck --author-session <作者会话> --json
+     复检必须逐条核对上一轮每个 findings 是否关闭并给出证据，同时检查修复改动区是否引入回归；原阻断未全部关闭不得 pass。
+   · 首次审查，或上一轮已 pass 后的新版本/CR 版本 → 用上面的初始 pack。
+   · 批量不支持 --recheck：需要复检的文档逐份做，其余文档仍可批量。
 - 原样使用返回的 target、target_hash、bundle_hash、targets[]。不得自行计算或改写哈希。
 - 把 pack 输出另存一份到 docs/00-governance/reviews/<日期>-L1-pack.json（可选，便于复查；批量时带 bundle 后缀）。
 - 批量材料的 JSON 会带上每份文档的全文，目录里超过 5 份时按类型或模块**分批**处理（每批 ≤5 份，各自 pack + 各自 submit），不要把十几份文档塞进一次调用；汇报时合并成一张表。
