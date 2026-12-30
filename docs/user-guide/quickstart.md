@@ -46,6 +46,45 @@ Pop-Location
 
 说明：没有 TASK 任务包不得开始编码；纯后端/批处理不建 UIUX，不改表不建 DB，无接口变更不建 API，无架构取舍不写 ADR。
 
+### 2.1 标准 Prompt 示例（规范）
+
+以下结构、硬约束与各技能示例是触发 `sdlc-*` 技能的**标准规范（normative）**：直接复制示例，把 `<...>` 替换为真实业务事实、编号或路径后发送；示例中的固定约束不得删减，只能按场景追加。交付默认包含「自动运行适用门禁与独立 Critic（无受管交付物的技能不执行 review），回报真实退出码、证据与遗留项；未执行不得写为通过」。
+
+```text
+使用 <sdlc-技能名> 技能：<目标>。
+输入：<上游编号/路径、TASK 编号、业务事实或待澄清点>。
+约束：<范围与边界；强制前置；不改门禁/契约/模板/生成区、不越 write_scope、不伪造证据>。
+交付：<按模板产出的文档/代码/证据>；自动运行适用门禁与独立 Critic，回报真实退出码、证据与遗留项。
+```
+
+**规范要求**：
+
+- 必须写出准确的 `sdlc-*` 技能名，一次只触发一个主技能；不得只描述任务让 Agent 猜测路由。
+- 输入必须给真实编号/路径或业务事实；信息不足用 `<...>` 占位并由技能先提问澄清或停在上游门禁，禁止编造编号、引用、测试结果或证据。
+- 固定约束不得弱化或要求绕过：不改 `docs/00-governance/templates/`、`docs/00-governance/scripts/sdlc-gate.cjs`、`contracts/`、TASK §3 生成区，不伪造或手改审查记录与 JUnit 证据，不跳过失败测试。
+- 强制前置不得省略：需求/设计类技能先执行 `sdlc-grilling`；`sdlc-implement` 必须指定 TASK 编号或路径，先 `docpack verify`，编码前给出 `.sdlc/plans/<TASK>.json` 由人类确认并加载 `sdlc-test-driven-development`。
+- 已定稿文档变更、上游缺口或跨层修改走 `sdlc-change-request`，不得让下游代写上游；技能发现越界或缺口时会停下并列出需补充项。
+- 人类只提供业务信息与决策（答复澄清、确认计划、提供发布/事件事实）；脚本、门禁、测试、修复与 Critic 循环由技能自动执行。
+
+| 阶段与技能 | 标准 Prompt 示例（替换 `<...>` 后直接发送） |
+|---|---|
+| G0 初始化 · `sdlc-install` | 使用 sdlc-install 技能：`<init/upgrade/check>` 项目 kit（目标项目 `<项目目录>`，技能包 `<技能包目录>`）。<br>输入：`<既有 kit 配置、升级或校验诉求>`。<br>约束与交付：保留项目活文档与已有 seed，不手改模板/门禁；执行适用安装脚本与 `stage-check --phase G0`，回报真实退出码、kit 版本与缺失项。 |
+| 需求澄清（可选） · `sdlc-grilling` | 使用 sdlc-grilling 技能：澄清「`<需求或设计主题>`」的口径。<br>输入：`<原始诉求/草稿/上游文档编号与路径>`；待澄清：`<边界、异常、并发、权限、验收口径>`。<br>约束与交付：按 frontier 分轮提问并给推荐答案，可查事实先自查，不写正式受管文档；答复落盘 `.sdlc/grilling/` 并回填开放问题结论/状态。 |
+| G1 需求 · `sdlc-to-requirements` | 使用 sdlc-to-requirements 技能：为「`<业务域/产品线>`」编写 PRD/MOD/FEAT。<br>输入：`<业务目标、角色与场景>`；grilling 结论见 `.sdlc/grilling/<文件>`。<br>约束与交付：先执行 sdlc-grilling 并等我答复；只写需求层（不写接口/表结构），不改已定稿基线；产出 PRD/MOD/FEAT 并通过 G1 门禁与独立 Critic。 |
+| G2 设计 · `sdlc-to-tech-design` | 使用 sdlc-to-tech-design 技能：基于 `<PRD/MOD/FEAT 编号与路径>` 编写 TD 与必要 ADR。<br>输入：`<上游需求与架构/部署约束>`。<br>约束与交付：先执行 sdlc-grilling；接口项在 TD §7 登记；不写 OpenAPI 细节、建表或任务拆解，不改上游；产出 TD/ADR 并通过 G2 门禁与独立 Critic。 |
+| G2 设计 · `sdlc-to-api` | 使用 sdlc-to-api 技能：为 `<FEAT/TD 编号与路径>` 编写 API 与 OpenAPI 3.1。<br>输入：`<FEAT AC、TD 已登记接口项（如 IF-AUTH-001）、安全与幂等约束>`。<br>约束与交付：遵守统一信封/六位错误码/camelCase/幂等契约，Markdown 与同目录 `.openapi.yaml` 一致；不写需求或表结构，不改上游；产出 API 文档与 `.openapi.yaml` 并通过 G2 门禁与独立 Critic。 |
+| G2 设计 · `sdlc-to-database` | 使用 sdlc-to-database 技能：为 `<TD/FEAT 编号与路径>` 编写数据库设计 DB。<br>输入：`<TD 数据模型、FEAT 数据需求、数据量与保留/迁移约束>`。<br>约束与交付：遵守 MySQL 契约（表名/字段精度/索引/`delete_token` 逻辑删除/金额整数/时区）并含回滚；不写接口或业务 AC，不改上游；产出 DB 文档并通过 G2 门禁与独立 Critic。 |
+| G2 设计 · `sdlc-to-uiux` | 使用 sdlc-to-uiux 技能：为 `<FEAT 与 API 编号与路径>` 编写 UIUX 交互规格。<br>输入：`<FEAT AC、API 字段与错误码、页面范围>`。<br>约束与交付：补齐 10 种界面状态列（不适用写明原因），文案与字段映射和上游一致；不生成海报插画、不写接口或表结构，不改上游；产出 UIUX 文档并通过 G2 门禁与独立 Critic。 |
+| G3 任务与测试设计 · `sdlc-to-tasks` | 使用 sdlc-to-tasks 技能：把 `<FEAT/AC 与 TD/API/DB/UIUX 编号与路径>` 拆为 TASK 并维护同目录 task-list.md。<br>输入：`<上游文档、AC 范围、并行与交付约束>`。<br>约束与交付：填写 `covers_ac` 与单服务 `write_scope`，执行 `docpack build/verify` 清零 `TASK-CONTEXT-INCOMPLETE`/`TASK-SLICE-SET-MATCH`，并行任务写域不重叠；不编码、不改上游；产出 TASK 与 task-list.md 并通过 G3 门禁与独立 Critic。 |
+| G3 任务与测试设计 · `sdlc-to-testing` | 使用 sdlc-to-testing 技能：为 `<FEAT 编号与路径>` 编写 TP 与 TC。<br>输入：`<FEAT FR/AC、TD/API/DB 契约、测试环境与数据约束>`。<br>约束与交付：覆盖正向/边界/异常/权限，预期写具体状态或字段值、禁模糊词，不降 AC 标准、不改上游；产出 TP/TC 并通过 G3 门禁与独立 Critic。 |
+| G4–G5 实现 · `sdlc-implement` | 使用 sdlc-implement 技能：实现 `<TASK 编号或路径>`。<br>输入：`<TASK 编号/路径、仓库现状、构建与测试命令>`；write_scope 以任务包为准。<br>约束与交付：先 `docpack verify`；编码前给出 `.sdlc/plans/<TASK>.json` 并经我确认；加载并执行 sdlc-test-driven-development（红→绿→重构）；只改 `write_scope` 内文件，越界或上游缺口先停下走 CR；产出代码/测试、`.sdlc/evidence/<TASK>-junit.xml`、DELIVERY 与 task-list 更新，并通过 G5 门禁与独立 Critic。 |
+| G4–G5 实现 · `sdlc-test-driven-development` | 使用 sdlc-test-driven-development 技能：按 `<TASK 编号>` 的 AC `<AC 编号>` 执行 TDD 实现或修复。<br>输入：`<TASK §3 上下文与 §2 引用、AC 验收口径、现有测试框架与构建命令>`。<br>约束与交付：无失败测试不写生产代码（先红→绿→重构），断言绑定 AC 且禁模糊词，保留红/绿证据，只在 `write_scope` 内改动，不改既有失败测试；产出代码、测试与真实 JUnit XML。 |
+| G6 测试执行 · `sdlc-test-execution` | 使用 sdlc-test-execution 技能：按 `<TP/TC 编号与路径>` 执行测试，编写 TR 并登记 BUG。<br>输入：`<可测构建/版本、TC 范围、对应 TASK 的 JUnit XML 路径与测试退出码>`。<br>约束与交付：只记录真实执行结果，无 JUnit/退出码不得写通过，失败如实登记 BUG 或说明环境原因；仅更新 TC 结果/证据、TR/BUG 与 task-list 测试状态，不修改/刷新 TASK 或上游；产出 TR/BUG/回归记录并通过 G6 门禁与独立 Critic。 |
+| G7 发布与运维 · `sdlc-to-release` | 使用 sdlc-to-release 技能：为版本 `<vX.Y.Z>` 编写 RELEASE 与 ITER。<br>输入：`<TR 编号与路径、发布范围 FEAT/TASK、部署架构、回滚演练日期/环境/证据路径>`。<br>约束与交付：TR 结论须通过且范围无未验证项，回滚方案含可执行命令/最近演练/回滚后验证点；不写测试报告或运维手册，不改上游；产出 RELEASE/ITER 并通过 G7 门禁与独立 Critic。 |
+| G7 发布与运维 · `sdlc-to-operations` | 使用 sdlc-to-operations 技能：编写或更新 `<RUNBOOK/INCIDENT/SECURITY 编号与范围>`。<br>输入：`<RELEASE 与 TD 非功能/安全设计、事件/故障/安全事实与时间线>`。<br>约束与交付：命令可执行且危险操作有回滚/确认，INCIDENT 改进项写承接类型/编号与验证状态，凭据零泄漏；本技能只记录真实事实、不改上游；产出对应受管文档并通过适用阶段门禁与独立 Critic。 |
+| G8 复盘与改进 · `sdlc-governance` | 使用 sdlc-governance 技能：对 `<范围/阶段>` 做追溯核对、一致性审计并编写 REVIEW。<br>输入：`<受管文档集合、追溯矩阵、task-list.md、门禁与 JUnit 证据、上线结果与遗留项>`。<br>约束与交付：追溯只认 frontmatter 与受管表格，17 项检查填「是/不适用」+依据，`report --json` 只读观测；不代写业务规格、不修代码/执行测试，上游缺口只登记并提请 CR；更新矩阵与产出 REVIEW 并通过 G8 门禁与独立 Critic。 |
+| 全程变更 · `sdlc-change-request` | 使用 sdlc-change-request 技能：针对 `<变更诉求/缺陷>` 发起并处置 CR。<br>输入：`<目标文档/章节、变更依据、影响范围；是否小修复快车道>`。<br>约束与交付：先运行 `change impact --file <CR> --json` 补齐 §2 `change-impact`；定稿基线不得原地改写，冲突走替代版本+归档+`change-map`，上游缺口先修订上游过门禁与 Critic 再同步下游；小修复快车道仍须失败复现测试、diff 评审、门禁、`BASELINE-IMMUTABLE` 与 Critic；产出 CR 与相关修订并通过受影响阶段门禁与独立 Critic。 |
+
 ## 3. 产出 22 类文档
 
 - 模板位于 `docs/00-governance/templates/`（22 份：原 21 类交付物不删减 + 新增 TASKLIST 活清单，由 Codegen 生成，禁止手改）；索引见 `templates/README.md`。
