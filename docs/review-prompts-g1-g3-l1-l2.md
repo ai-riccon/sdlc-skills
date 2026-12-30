@@ -77,7 +77,7 @@ L1 + L2 都 pass，得到的是**四个可核对的事实**，不是一个"零�
 
 **它不保证的事**（机器不校验、模型也可能漏）：
 
-- 维度是否真的被逐个查过——`findings: []` + `verdict: pass` 在 schema 上完全合法，覆盖情况只靠报告里的 `coverage` 字段和 `standards_checked` 留证。
+- 维度是否真的被逐个查过——`findings: []` + `verdict: pass` 在 schema 上完全合法，覆盖情况只靠报告里的 `coverage` 字段和 `standards_checked` 留证；其中 `not_covered` 是固定 9 项清单逐项打勾，漏项即视为声明不完整。
 - 语义正确性、跨文档与跨阶段一致性、运行时行为、外部依赖与合规（牌照、第三方接口、数据出境）。
 - 模型评审本身有漏检率：两层都是 LLM（同级模型初审 + 旗舰模型终审），会话隔离只降低相关性，不等于独立验证；同一模型家族共享的盲区两层都看不到。
 
@@ -135,6 +135,14 @@ TASK 类另跑 docpack verify --path <TASK>。
 - 有 error：这份文档在表里标 "门禁未过、未评审"，原样给 error 清单与修复方向，等作者改完再来；不要用 Critic 代替门禁，也不要在门禁未过时给任何 pass。
 - 批量时逐份判断：门禁未过的跳过，其余继续评审；汇报时单列一张 "门禁未过" 表，不要让一份脏文档拖停整批。
 - 零 error：进入第三步。
+
+再采集一次跨文档机器证据（不阻断，只留证）：
+  node docs/00-governance/scripts/sdlc-gate.cjs trace --json
+- trace 扫全仓，与 --path 无关；它查的是追溯矩阵覆盖率、孤儿项、方向性（TRACE-COVERAGE-ALL-ITEMS / TRACE-ORPHAN-MATRIX / TRACE-DIRECTION 等）。
+- 把结果分两类写进 coverage.machine_evidence：
+  · 模板态：结论列还是"待填"、检查项未填 —— 属于矩阵没维护，记为未覆盖项，不算本文档缺陷；
+  · 真实断链：矩阵已填但存在孤立项、方向错误、引用不存在 —— 按 finding 报（severity 依后果定，编号/引用断裂至少 major）。
+- 不要把 trace 的 error 当作本文档的门禁阻断：新工程矩阵常常整片"待填"，拿它卡门禁会让所有首次评审直接停摆。
 
 ## 第三步：取审查材料（自己执行，不要让用户跑）
 单文档：
@@ -204,7 +212,24 @@ standard 填仓库内相对路径；clause 必须是该文件里真实存在的�
 报告统一写到 .sdlc/review-packs/：这是项目既有口径（每个阶段 Skill 都这么写，guard 对这里的临时产物放行）。它属于临时产物目录——本仓库的 .gitignore 已忽略它；你的项目若没忽略，报告会出现在 git 变更里，一般不该提交，按需自行加忽略规则。docs/00-governance/reviews/ 只放人读的 REVIEW 类 md 纪要，不要往那里塞 JSON。
 单文档报告（critic-report/v1）写到 .sdlc/review-packs/<文档编号>-L1-critic-report.json，字段：
   schema_version、target、target_hash（原样复制）、verdict、findings[]（severity/summary/evidence/suggestion/dimension/location）、critic_session{session_id,isolated:true}、standards_checked[]（每条含 standard/clause/verdict/evidence）
-  另加一个 coverage 字段（schema 不校验、submit 不会拒）：{ dimensions: [{id, verdict: checked|not-applicable, basis, note}], not_covered: [{what, why}], cross_doc: 已核对|未覆盖+原因 }。这是"你到底查过什么"的唯一可复核痕迹。
+  另加一个 coverage 字段（schema 不校验、submit 不会拒）：
+  {
+    dimensions: [{ id, verdict: checked|not-applicable, basis, note }],      // 6 维度逐个给结论
+    machine_evidence: { lint: {command, exit_code, findings}, trace: {command, exit_code, classified: [{rule_id, kind: 模板态|真实断链, note}]} },
+    not_covered: [ { id, status: covered|not-covered|not-applicable, why } ]  // 固定清单逐项打勾，见下
+  }
+  这是"你到底查过什么"的唯一可复核痕迹。
+  not_covered 必须用下面这份固定清单逐项打勾，不许只写自由文本（漏项正是靠它发现的）：
+    cross-doc-consistency   跨文档编号/字段/口径/角色一致性（单文件评审时通常 not-covered）
+    cross-stage-continuity  G1→G2→G3 衔接缺口
+    business-semantics      业务语义是否真的正确（需领域专家，模型判不了）
+    runtime-behavior        运行时行为与性能（实现后才暴露）
+    external-dependency     第三方接口、外部系统、上下游可用性
+    compliance              牌照、等保、审计、数据留存与出境等合规
+    tests-evidence          测试与证据完整性（设计阶段只能看 TP/TC 计划与覆盖口径）
+    other-doc-types         范围内不属于这 12 类的受管文档（BUG/CR/TR/REVIEW 等）
+    trace-matrix            追溯矩阵是否已维护（trace 的模板态项归这里）
+  每一项都要给 status 与一句 why；写 not-covered 不扣分，漏写才扣分——它决定这份 pass 能被承诺到什么程度。
   注意：coverage 只存在于报告文件里，不会写进 .sdlc/reviews/<hash16>.json（记录只保留 findings、attempts、session、standards_checked、verification_runs、manual_review、provenance、review_policy 与哈希链）。所以报告文件必须留着，长期留档另写 REVIEW md 纪要。
 多文档报告（critic-report-bundle/v1）写到 .sdlc/review-packs/<日期>-L1-critic-report-bundle.json，字段：
   schema_version、bundle_hash（原样复制）、verdict、targets[]、findings[]（每条必须带合法的 target，且属于本次 targets）
@@ -223,7 +248,7 @@ verdict 规则：任一 blocker/major → revise；否则 pass。
 3. 报告路径与使用的【作者会话】。
 4. 下一步：结论是 revise 时，作者修完并让 lint 归零后**先重跑 Prompt A**（走复检）；A 通过之后，才用 Prompt B 填同一个【评审范围】。
 5. 未识别/跳过的文件及原因；目录内有 task-list.md 时说明"活文档不阻断，结论仅留档"。
-6. 未覆盖项与残留风险：跨文档一致性是否覆盖、哪些维度判 not-applicable 及理由、全部 minor 清单与建议去向（待办/REVIEW 纪要）。
+6. 未覆盖项与残留风险：把 coverage.not_covered 那份固定清单逐项列出来（哪几项 covered、哪几项 not-covered 及原因），哪些维度判 not-applicable 及理由，全部 minor 清单与建议去向（待办/REVIEW 纪要）。
 7. 结论一句话：只写"在上述范围内未发现 blocker/major"或"存在 N 个阻断"，不写"无质量问题/零缺陷/可放心交付"。
 ```
 
@@ -286,7 +311,7 @@ Q4 遗漏约束：上游明确要求而本文档未承接的内容（非功能�
 2. 写报告 critic-report/v1 到 .sdlc/review-packs/<文档编号>-L2-critic-report.json（文件名带 L1/L2 标记，下一轮好定位；降级另加 -advisory）。必备字段与 L1 相同：schema_version、target、target_hash（原样复制本次 pack 返回的值）、verdict、findings[]、critic_session{session_id,isolated:true}、standards_checked[]。
    · 每条 finding 带 severity/summary/evidence/suggestion/dimension/location；dimension 只用这 4 个，按问题最贴近的维度归：Q1→consistency-traceability，Q2→implementation-correctness，Q3→security-readability，Q4→spec-correctness。本层不产出 tests-evidence（G1–G3 设计文档的测试与证据完整性由 L1 负责）；若问题本质是"缺验证手段"，归 implementation-correctness 的可验证性并在 summary 里说明。
    · standards_checked 不能空（策略里 requireStandardsEvidence 是强制的）：至少实读 agent-collaboration-guideline 中关于独立 Critic 的条款，外加问题涉及的规范条款；每条必须同时给 standard（仓库内相对路径）、clause（文件里真实存在的标题）、verdict（compliant / deviation / not-applicable）、evidence（核对了什么）——四项缺一即 REVIEW-STANDARDS-EVIDENCE-INVALID。verdict=deviation 必须对应至少一条 finding，否则是自相矛盾的假通过。
-   · 同样加 coverage 字段：{ questions: [{id: Q1..Q4, verdict: checked|not-applicable, basis}], not_covered: [{what, why}] }，写进报告文件（不进记录）。
+   · 同样加 coverage 字段：{ questions: [{id: Q1..Q4, verdict: checked|not-applicable, basis}], not_covered: [{id, status, why}] }，写进报告文件（不进记录）。not_covered 用与 L1 相同的固定清单逐项打勾（cross-doc-consistency、cross-stage-continuity、business-semantics、runtime-behavior、external-dependency、compliance、tests-evidence、other-doc-types、trace-matrix），本层只看四问范围内的部分，其余如实标 not-covered。
    · evidence 里附 "L1:<对应 finding 摘要>"，无 L1 报告时写 "无 L1 报告"。
 3. 只有【准入】状态才提交记录：
    node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --report <L2 报告> --author-session <作者会话>
@@ -519,6 +544,27 @@ exit=0
 
 ③ 但记录里没有它：`.sdlc/reviews/991c6ee915f39df6.json` 的键是 `schema_version, target, target_hash, verdict, blocking_count, finding_count, findings, attempts, provenance, review_policy, session, standards_checked, verification_runs, manual_review, prev_record_hash, record_hash`——`has coverage: False`，而 `standards_checked[0]` 完整保留了 `standard, clause, verdict, evidence`。结论：**覆盖说明只活在报告文件里**，报告不归档就等于没留证。
 
+### 3.12 跨文档机器证据的两条实测（为什么 trace 只能采集、不能当门禁）
+
+```
+$ … lint --path docs/requirements/prd-100-auth.md --json
+checked=1  findings=LINT-ID-REPO-UNIQUE, LINT-ID-REPO-UNIQUE
+
+$ … lint --json
+checked=2  findings=LINT-ID-REPO-UNIQUE ×4
+```
+
+① 单文件预检照样跑全仓编号唯一性（`checked=1` 却报出与另一份文档重复的定义型编号），所以 `--path` 不会让跨文档规则失效——L1 用 `lint --path` 就够，不必额外跑全仓 lint。
+
+```
+$ … trace --json
+checked=2
+  TRACE-COVERAGE-ALL-ITEMS [error] docs/00-governance/traceability-matrix.md:32 … 结论必须为 是/不适用，实际=待填
+  … 共 17 条，全部是矩阵"待填"
+```
+
+② `trace` 扫全仓、覆盖追溯矩阵与孤儿项，但在**新 kit 上直接 17 条 error**，且全是模板态（矩阵没填）。把它设为 L1 的前置门禁会让所有首次评审停摆，所以 Prompt A 只采集并分类：模板态 → `coverage.not_covered` 的 `trace-matrix` 记 not-covered；真实断链（矩阵已填却孤立/方向错/引用不存在）→ 按 finding 报，编号或引用断裂至少 major。
+
 ## 4. 运行约定（两层都做时必须守住）
 
 **1) 预算**：单文档单周期 Critic 调用 ≤3 次（1 轮全量 + 1 次阻断复检 + 1 次级联复检）。L1 首轮 pass 时用 2 次、剩 1 次给 L2 复检；L1 首轮 revise 就用满 3 次。所以 L1 必须一次列全阻断，否则预算会被第一层吃光。计数器在两层下会失真：L1 复检 pass 后清零，L2 又从 attempt=1 开始（§3.8 实测），核预算要看归档的 L1 报告。
@@ -535,7 +581,7 @@ exit=0
 
 **6) 人工复核**：kit 的 seed 策略是 `requireManualReview=false`，即默认不需要人签字。要对外承诺质量或过合规审计，在项目 `.sdlc/review-policy.json` 里把它改成 `true`：此后 `review submit` 强制报告含 `manual_review{reviewer, reviewed_at(ISO 8601), verdict:pass}`，缺失或不合法即 `REVIEW-MANUAL-MISSING`、不写记录。**这个字段只能由人填**，契约明令禁止虚构——Agent 自填等于把人工复核变成橡皮章，反而更危险。
 
-**7) 通过后仍需人确认的三件事**：① 跑 `stage-check --phase G1|G2|G3`，确认交付物齐全、开放问题已关闭（`STAGE-OPEN-QUESTIONS`）、Critic 记录在位；② 全部 minor 已清零或被显式接受；③ 跨文档与跨阶段一致性——单文档评审看不到上下游，整批审或人工抽查才能覆盖。
+**7) 通过后仍需人确认的三件事**：① 跑 `stage-check --phase G1|G2|G3`，确认交付物齐全、开放问题已关闭（`STAGE-OPEN-QUESTIONS`）、Critic 记录在位；② 全部 minor 已清零或被显式接受；③ 跨文档与跨阶段一致性——`lint` 能兜住编号唯一性、`trace` 能兜住追溯矩阵，但矩阵常处于模板态、单文档评审看不到上下游，仍要靠整批审或人工抽查；`coverage.not_covered` 里标 not-covered 的项就是承诺的边界。
 
 ## 5. 排错速查
 
