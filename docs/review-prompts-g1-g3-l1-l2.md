@@ -1,59 +1,94 @@
 # G1–G3 设计文档 L1/L2 评审 Prompt 手册
 
 > 适用：G1（PRD/MOD/FEAT）、G2（TD/ADR/API/DB/UIUX）、G3（TP/TC/TASK/TASKLIST）。
-> 用法只有三步：**复制一个 Prompt → 填两个空 → 粘贴发送**。取审查材料、识别文档类型、选规范、写报告、提交记录，全部由 Agent 自己执行。
-> 与 kit v4.1 契约一致：`contracts/review/review.json`、`docs/standards/agent-collaboration-guideline.md` 3.1–3.4、`review pack` / `review submit`。
+> 用法只有三步：
+>
+> **复制一个 Prompt → 填两个空 → 粘贴发送**
+>
+> 。取审查材料、识别文档类型、选规范、写报告、提交记录，全部由 Agent 自己执行。
+> 与 kit v4.1 契约一致：
+>
+> `contracts/review/review.json`
+>
+> 、
+>
+> `docs/standards/agent-collaboration-guideline.md`
+>
+>  3.1–3.4、
+>
+> `review pack`
+>
+>  / 
+>
+> `review submit`
+>
+> 。
 > 本手册是使用方流程资产，不是 kit 生成物；若要随 kit 发布，需走 contracts 变更与版本升级。
 
 ## 0. 三步用法
 
-| 步骤 | 你做什么 | Agent 做什么 |
-| --- | --- | --- |
-| 1 | 复制 §1 的 **Prompt A**，填【评审范围】（一个文档，或一个目录，如 `docs/requirements`） | 定位仓库、识别目录里每份文档的类型、跑门禁、批量取审查材料 |
-| 2 | 等它给出评审表，按表里的阻断项让作者修 | 逐份评审、写报告、`review submit` 提交记录、汇报阻断与修复方向 |
-| 3 | 修完 lint 归零后，复制 §2 的 **Prompt B**，填同一个【评审范围】 | 核对哈希未变、只审 L1 没覆盖的判断类问题、提交终审记录 |
+
+
+| 步骤 | 你做什么                                                           | Agent 做什么                               |
+| -- | -------------------------------------------------------------- | --------------------------------------- |
+| 1  | 复制 §1 的 **Prompt A**，填【评审范围】（一个文档，或一个目录，如 `docs/requirements`） | 定位仓库、识别目录里每份文档的类型、跑门禁、批量取审查材料           |
+| 2  | 等它给出评审表，按表里的阻断项让作者修                                            | 逐份评审、写报告、`review submit` 提交记录、汇报阻断与修复方向 |
+| 3  | 修完 lint 归零后，复制 §2 的 **Prompt B**，填同一个【评审范围】                    | 核对哈希未变、只审 L1 没覆盖的判断类问题、提交终审记录           |
 
 ### 0.1 填什么
 
-```text
+
+
+```
 【评审范围】= docs/requirements          ← 目录，整批审；也接受单个文件 docs/requirements/auth/auth-mod.md
 【作者会话】= （可留空，留空时 Agent 用 author-<日期>-a1 并在汇报里写明）
 ```
 
-`【作者会话】` 只用来证明"审查者不是作者本人"，填什么都行，同一批保持一致即可。
+`【作者会话】` 只用来证明 "审查者不是作者本人"，填什么都行，同一批保持一致即可。
 
 ### 0.2 你会拿到什么
 
 L1 跑完，Agent 会给出一张这样的表（下面是格式示例）：
 
-| 文档 | 类型 | verdict | blocker/major/minor | 记录 |
-| --- | --- | --- | --- | --- |
-| docs/requirements/prd-100-auth.md | PRD | revise | 0 / 6 / 0 | .sdlc/reviews/991c6ee915f39df6.json |
-| docs/requirements/auth/auth-mod.md | MOD | pass | 0 / 0 / 2 | .sdlc/reviews/2f3a…json |
 
-后面跟三样东西：每条阻断的位置 + 一句话问题 + 修复方向；写出的报告路径；下一步动作。目录里有 TASKLIST 时，会单独说明"活文档不阻断门禁，结论仅留档"。
+
+| 文档                                 | 类型  | verdict | blocker/major/minor | 记录                                  |
+| ---------------------------------- | --- | ------- | ------------------- | ----------------------------------- |
+| docs/requirements/prd-100-auth.md  | PRD | revise  | 0 / 6 / 0           | .sdlc/reviews/991c6ee915f39df6.json |
+| docs/requirements/auth/auth-mod.md | MOD | pass    | 0 / 0 / 2           | .sdlc/reviews/2f3a…json             |
+
+后面跟三样东西：每条阻断的位置 + 一句话问题 + 修复方向；写出的报告路径；下一步动作。目录里有 TASKLIST 时，会单独说明 "活文档不阻断门禁，结论仅留档"。
 
 ### 0.3 两个 Prompt 的分工
 
-- **Prompt A（L1）**：判"这份文档能不能用"。6 个维度全量查，一次列全阻断，禁止风格意见。
-- **Prompt B（L2）**：判"这个决定站不站得住"。只回答决策与权衡、可实施性、风险与不可逆、遗漏约束四问，不复跑 L1 的机械维度，只严不松。
+
+
+* **Prompt A（L1）**：判 "这份文档能不能用"。6 个维度全量查，一次列全阻断，禁止风格意见。
+
+* **Prompt B（L2）**：判 "这个决定站不站得住"。只回答决策与权衡、可实施性、风险与不可逆、遗漏约束四问，不复跑 L1 的机械维度，只严不松。
 
 先 A 后 B。L1 没过就别跑 L2——L2 会直接拒绝在未通过的文档上工作。
 
-四个分支要分清（这就是"修不修、往哪走"的判断）：
+四个分支要分清（这就是 "修不修、往哪走" 的判断）：
 
-| 当前状态 | 你要做的 | 说明 |
-| --- | --- | --- |
-| A 首轮给出阻断（revise） | 作者按阻断修 → lint 归零 → 重跑 **A** | 第二次跑 A 会自动走复检（`--recheck`），逐条核对原阻断是否关闭 |
-| A 复检通过（pass） | **才**跑 B，且哈希必须与复检时一致 | 中途再改一个字，A 的通过结论立即作废 |
-| A 首轮直接 pass | 直接跑 B，不要为了"改一遍"动文档 | 一改哈希就作废，等于白审 |
-| B 只给 minor（建议，不阻断） | 不动文档，直接进 stage-check | minor 登记为待办即可；为建议改文档会触发重审，得不偿失 |
 
-例外只有一处：B 给出真正阻断（blocker/major）时，先修再重跑 A。此时单周期 3 次 Critic 通常已用尽（A 首轮 + A 复检 + B），按契约必须停止并如实上报，由人决定追加一轮或走 CR，不得自行续跑凑到"通过"。
+
+| 当前状态               | 你要做的                        | 说明                                     |
+| ------------------ | --------------------------- | -------------------------------------- |
+| A 首轮给出阻断（revise）   | 作者按阻断修 → lint 归零 → 重跑 **A** | 第二次跑 A 会自动走复检（`--recheck`），逐条核对原阻断是否关闭 |
+| A 复检通过（pass）       | **才**跑 B，且哈希必须与复检时一致        | 中途再改一个字，A 的通过结论立即作废                    |
+| A 首轮直接 pass        | 直接跑 B，不要为了 "改一遍" 动文档        | 一改哈希就作废，等于白审                           |
+| B 只给 minor（建议，不阻断） | 不动文档，直接进 stage-check        | minor 登记为待办即可；为建议改文档会触发重审，得不偿失         |
+
+例外只有一处：B 给出真正阻断（blocker/major）时，先修再重跑 A。此时单周期 3 次 Critic 通常已用尽（A 首轮 + A 复检 + B），按契约必须停止并如实上报，由人决定追加一轮或走 CR，不得自行续跑凑到 "通过"。
+
+B 不会因为前置不满足就空手退出：缺 L1 报告、或文档在 L1 后改过（哈希不一致），它降级成 **advisory**——四问的结论照给、报告照写，只是不提交记录。这样既不让流程卡死，也不会用一条 L2 记录去覆盖一份没通过 L1 的文档。
 
 ## 1. Prompt A：L1 初审（复制这一个）
 
-```text
+
+
+```
 你是本项目的独立初审 Critic（L1），同时负责执行评审流程。你在一个与文档作者隔离的全新只读会话中工作：用户只会填下面两个空，取材料、识别类型、跑门禁、写报告、提交记录都由你完成。
 
 【评审范围】= （用户填写：单个文档路径，或一个目录）
@@ -169,23 +204,30 @@ verdict 规则：任一 blocker/major → revise；否则 pass。
 
 ## 2. Prompt B：L2 终审（复制这一个）
 
-```text
+
+
+```
 你是本项目的终审 Critic（L2），同时负责执行流程。你在一个全新只读会话中工作，与 L1 会话和作者会话都不是同一个。用户只填【评审范围】，其余由你完成。
 
 【评审范围】= （用户填写，应与 L1 相同：单个文档路径，或一个目录）
 【作者会话】= （用户填写，可能留空）
 
-## 先确认输入与前置条件
+## 先确认输入与前置条件（三种状态都要给出结论，不许空手退出）
 1. 回读两个字段；【评审范围】为空就只问这一句并停止。
-2. 找出该范围内的 L1 报告：docs/00-governance/reviews/<文档编号>-L1-critic-report.json，批量时为 <日期>-L1-critic-report-bundle.json。
-   找不到对应 L1 报告 → 停止，只回一句："缺少 L1 报告，请先对同一范围执行 Prompt A。"不得跳过 L1 直接终审。
-3. 对每份文档，用 review pack 重新取当前 target_hash，与 L1 报告里的 target_hash 比对：
-   不一致 → 该文档停止终审，说明"文档在 L1 后发生改动，须重跑 L1"。
+2. 定位 L1 报告：按内容匹配，不靠文件名猜。扫描 docs/00-governance/reviews/ 下全部 *.json（用户直接给了路径就用那个），满足任一条件即候选：
+   · schema_version=critic-report/v1 且 target 等于当前文档（文件名含 L1 更可信）；
+   · schema_version=critic-report-bundle/v1 且 targets[] 里含当前文档（取该 target 对应的 target_hash 与 findings）。
+   多个候选取修改时间最新的，并在汇报里写明用了哪一个、依据是什么；仍无法确定就列出候选让用户选，不要自己挑一个当事实。
+3. 用 review pack 取当前 target_hash，与 L1 报告比对，判定为三种状态之一：
+   · 【准入】有 L1 报告且 target_hash 一致 → 正常终审；写报告后可提交记录。
+   · 【降级-已改动】有 L1 报告但哈希不一致 → 仍按四问审当前版本，报告照写但**不提交记录**；明确说明"文档在 L1 后改动过，L1 结论不适用于当前版本，要留下通过记录须先重跑 Prompt A"。
+   · 【降级-缺 L1】找不到 L1 报告 → 仍按四问审，报告照写但**不提交记录**；明确说明"未取得 L1 报告，本次只是建议，不能作为阶段通过依据"。
+   · 降级状态下禁止出现"通过"字样；汇报首行标 `advisory（未提交）`，并说明 stage-check 会报 STAGE-CHECK-GATE 或 REVIEW-RESULT-STALE。
 4. 【作者会话】留空时用 author-<当天日期>-l2，并写进汇报。
 
 ## 硬边界
 - 只读：不修改任何被审文档与证据；唯一允许写入的是 L2 报告文件。
-- 不复报 L1 已列且已关闭的问题。
+- 不复报 L1 已列且已关闭的问题；降级状态下无 L1 可比对时，findings 只写判断类问题，并在 evidence 注明"无 L1 报告可比对"。
 - 不开新维度：排版、命名、措辞、可读性偏好一律不报。
 - 只严不松：不得撤销或降级 L1 的 blocker/major，不得把 revise 改判 pass。
 - 证据强制：每条 finding 指到具体章节或表格行 + 判定标准（规范条款或上游编号）；给不出证据的写进"未覆盖项"，不写进 findings。
@@ -212,13 +254,15 @@ Q4 遗漏约束：上游明确要求而本文档未承接的内容（非功能�
 ## 执行
 1. 逐份文档执行（不用批量，因为要逐份比对 L1 哈希）：
    node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档> --author-session <作者会话> --json
-2. 写报告 critic-report/v1 到 docs/00-governance/reviews/<文档编号>-L2-critic-report.json；每条 finding 的 evidence 附 "L1:<对应 finding 摘要>"，用于核验是否与 L1 重复。
-3. 提交：
+2. 写报告 critic-report/v1 到 docs/00-governance/reviews/<文档编号>-L2-critic-report.json（文件名带 L1/L2 标记，下一轮好定位）；每条 finding 的 evidence 附 "L1:<对应 finding 摘要>"，无 L1 报告时写 "无 L1 报告"。
+3. 只有【准入】状态才提交记录：
    node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --report <L2 报告> --author-session <作者会话>
    exit=1 且提示"存在 N 个阻断 finding"= 评审成功（revise）；被拒则改报告重提，被拒不计预算。
+   降级状态只写报告文件、不提交——用一条 L2 记录覆盖一份从未通过 L1 的文档，等于伪造通过记录，stage-check 会当真。
 
 ## 汇报（固定格式，中文）
-1. 表：文档 / L1 verdict / L2 verdict / 新增 blocker-major-minor / 记录文件。
+0. 首行给状态：`准入` 或 `advisory（未提交）` + 一句原因（缺 L1 报告 / 哈希不一致）。
+1. 表：文档 / L1 verdict（降级写"无"）/ L2 verdict / 新增 blocker-major-minor / 记录文件（降级写"未提交"）。
 2. 每条新增问题：位置 + 判断依据（指向规范条款或上游编号）+ 修复方向。
 3. 与 L1 冲突时显式写明："与 L1 冲突：L1 判 X，本层判 Y，依据 Z"。
 4. 「L1 覆盖评价」：L1 漏了哪类问题、在哪些点上偏松或偏紧、建议补进 L1 检查的项（这段只写对话里，不写进 JSON）。
@@ -231,18 +275,22 @@ Q4 遗漏约束：上游明确要求而本文档未承接的内容（非功能�
 
 ### 3.1 埋了什么缺陷
 
-| 位置 | v1.1 原文 | 缺陷类型 |
-| --- | --- | --- |
-| §1 目标 | 目标是提升账户安全性、优化用户体验 | 目标不可度量 |
-| GBR-02 结果列 | 写入 t_card_freeze_record 表，字段 operator_id 为 VARCHAR(32)，并通过 POST /api/v1/cards/freeze 同步 | 层次越界 |
-| GBR-02 反例列 | 不适用 | 规则无可判定反例 |
-| §9 | 操作成功即视为该场景通过 | 以模糊词作判据 |
-| §9 | 冻结失败后的补偿方案待确认，另行通知 | 待确认未登记 |
-| §11 | 开放问题空表，正文却写"当前无未闭环开放问题" | 同上 |
+
+
+| 位置         | v1.1 原文                                                                                      | 缺陷类型     |
+| ---------- | -------------------------------------------------------------------------------------------- | -------- |
+| §1 目标      | 目标是提升账户安全性、优化用户体验                                                                            | 目标不可度量   |
+| GBR-02 结果列 | 写入 t\_card\_freeze\_record 表，字段 operator\_id 为 VARCHAR (32)，并通过 POST /api/v1/cards/freeze 同步 | 层次越界     |
+| GBR-02 反例列 | 不适用                                                                                          | 规则无可判定反例 |
+| §9         | 操作成功即视为该场景通过                                                                                 | 以模糊词作判据  |
+| §9         | 冻结失败后的补偿方案待确认，另行通知                                                                           | 待确认未登记   |
+| §11        | 开放问题空表，正文却写 "当前无未闭环开放问题"                                                                     | 同上       |
 
 ### 3.2 门禁只抓到其中一类
 
-```text
+
+
+```
 $ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/requirements/prd-100-auth.md
 [sdlc-gate] command=lint ok=false exitCode=1 checked=1 findings=3 duration=49ms
 errors=3 warnings=0
@@ -252,11 +300,13 @@ errors=3 warnings=0
     [error] docs/requirements/prd-100-auth.md:37 …【物理数据库表名（t_xxx 命名）】：命中"t_card_freeze_record"…
 ```
 
-另外 4 类（合计 5 处）lint 一条都报不出来：目标不可度量、反例填"不适用"、"操作成功"当判据、待确认未登记。这就是 Prompt A 存在的理由。
+另外 4 类（合计 5 处）lint 一条都报不出来：目标不可度量、反例填 "不适用"、"操作成功" 当判据、待确认未登记。这就是 Prompt A 存在的理由。
 
 ### 3.3 Prompt A 会拿到的材料（关键字段）
 
-```json
+
+
+```
 {
   "target": "docs/requirements/prd-100-auth.md",
   "target_hash": "sha256:c1e8e1094bd89e75337d028213f23aa74c5305130c49f8f53ad109a129b3e5a3",
@@ -267,7 +317,9 @@ errors=3 warnings=0
 
 它据此写出报告（6 条阻断，节选一条）：
 
-```json
+
+
+```
 {
   "severity": "major",
   "dimension": "spec-correctness",
@@ -280,43 +332,53 @@ errors=3 warnings=0
 
 提交结果：
 
-```text
+
+
+```
 [sdlc-gate] review submit: ok=false exitCode=1 … verdict=revise blocking=6 attempt=1
 Critic 审查存在 6 个阻断 finding（…）；修复后使用 review pack --recheck 复检
 结果：.sdlc/reviews/991c6ee915f39df6.json
 exit=1
 ```
 
-exit=1 且带"存在 6 个阻断"= 评审成功、结果为 revise。记录已写入，`attempt=1`。
+exit=1 且带 "存在 6 个阻断"= 评审成功、结果为 revise。记录已写入，`attempt=1`。
 
 ### 3.4 三种会被机器直接拒掉的提交（都实跑过）
 
-```text
+
+
+```
 [REVIEW-SESSION-MISSING]      Critic 报告缺少 critic_session.session_id…
 [REVIEW-SESSION-NOT-ISOLATED] Critic 会话与作者会话相同（author-a1）：审查必须在独立隔离会话中完成，不得由作者会话自审
 [REVIEW-SCHEMA-INVALID]       verdict=pass 与 findings 不一致：存在 6 个阻断 finding，应为 revise
 ```
 
-三种都"未写入审查记录"，所以不消耗预算——这是"无效提交不计数"的实际含义。
+三种都 "未写入审查记录"，所以不消耗预算 —— 这是 "无效提交不计数" 的实际含义。
 
 ### 3.5 修复后必须重跑门禁（本次真踩了）
 
 把目标改成可度量后，lint 反手报了一条：
 
-```text
+
+
+```
 [sdlc-gate] command=lint ok=false exitCode=1 findings=1
   [error] docs/requirements/prd-100-auth.md:16 …【技术协议/中间件/性能指标实现选型词】：命中"P95"…
 ```
 
 "P95" 是设计层词，PRD 只能写业务口径："95% 的挂失申请在 5 分钟内生效"。改完归零：
 
-```text
+
+
+```
 [sdlc-gate] command=lint ok=true exitCode=0 checked=1 findings=0
 ```
 
 ### 3.6 复检（L1 第二轮）
 
-```text
+
+
+```
 $ … review pack --file … --recheck --author-session author-a1 --json
 mode= recheck   hash= sha256:c45856cf…   previous_findings= 6
 
@@ -327,38 +389,48 @@ mode= recheck   hash= sha256:c45856cf…   previous_findings= 6
 
 ### 3.7 Prompt B 的产出
 
-只报 L1 没覆盖的判断类问题，两条 minor（evidence 标注"L1 未提出该点"）：
+只报 L1 没覆盖的判断类问题，两条 minor（evidence 标注 "L1 未提出该点"）：
 
-```json
+
+
+```
 { "severity": "minor", "summary": "越权场景只覆盖客服侧，持卡人跨卡挂失的越权路径未在验收口径中体现（建议，不阻断）",
   "evidence": "§9 只写'非工单归属客服提交冻结'；§3 角色含持卡人，但持卡人冻结他人卡片的场景无对应行。L1 未提出该点。" }
 { "severity": "minor", "summary": "目标的统计时点未定义，G8 复盘时可能各说各话（建议，不阻断）",
   "evidence": "§1 给了统计口径但未写统计起点与上线首月是否计入。L1 已核对可度量性，未覆盖起点。" }
 ```
 
-```text
+
+
+```
 [sdlc-gate] review submit: ok=true exitCode=0 … verdict=pass blocking=0 attempt=1
 ```
 
 ### 3.8 两层都提交，记录被覆盖（实测）
 
-| 时点 | verdict | attempts | critic_session |
-| --- | --- | --- | --- |
-| L1 复检后 | pass | `["revise/6","pass/0"]` | critic-l1-20261230-s02 |
-| L2 提交后 | pass | `["pass/0"]` | critic-l2-20261230-s01 |
+
+
+| 时点     | verdict | attempts                | critic\_session        |
+| ------ | ------- | ----------------------- | ---------------------- |
+| L1 复检后 | pass    | `["revise/6","pass/0"]` | critic-l1-20261230-s02 |
+| L2 提交后 | pass    | `["pass/0"]`            | critic-l2-20261230-s01 |
 
 L2 的提交把同一路径的记录整条覆盖；上次已 pass，attempts 从 1 重新计数。L1 的 6 条阻断与复检过程在 `.sdlc/reviews/` 不再留痕。`report` 随之显示：
 
-```text
+
+
+```
 reviews: total=1 passed=1 attempts=1 (1:1, 2:0, 3+:0) passRate=100.0% firstPassRate=100.0%
 findings: total=2 byDimension={"consistency-traceability":1,"spec-correctness":1} bySeverity={"minor":2}
 ```
 
-即"首轮通过、只有 2 条 minor"，而实际经历了 1 轮 revise + 1 次复检。**两层全量运行时，首轮通过率不能当流程健康度指标**；核对预算与真实轮次只能看归档的 L1 报告。
+即 "首轮通过、只有 2 条 minor"，而实际经历了 1 轮 revise + 1 次复检。**两层全量运行时，首轮通过率不能当流程健康度指标**；核对预算与真实轮次只能看归档的 L1 报告。
 
 ### 3.9 阶段检查（G1）
 
-```text
+
+
+```
 [sdlc-gate] stage-check G1（需求发现与规格）: ok=false exitCode=1 findings=3
 证据：PRD: PRD-100；Critic 审查结果通过：.sdlc/reviews/991c6ee915f39df6.json
   [STAGE-OPEN-QUESTIONS] … 未关闭开放问题（Q-01…）：当前状态=开放，结论=待决策…
@@ -366,18 +438,22 @@ findings: total=2 byDimension={"consistency-traceability":1,"spec-correctness":1
   [STAGE-CHECK-GATE] 阶段 G1 要求产出 FEAT：未发现受治理的 FEAT 文档
 ```
 
-三点：① L2 的记录就是阶段门禁认的那一条；② 登记了开放问题不等于能过门，状态=开放直接阻断；③ 单份文档过审 ≠ 阶段通过。
+三点：① L2 的记录就是阶段门禁认的那一条；② 登记了开放问题不等于能过门，状态 = 开放直接阻断；③ 单份文档过审 ≠ 阶段通过。
 
 ### 3.10 批量路径也实测过（对一个目录投一次）
 
-```text
+
+
+```
 $ … review pack --files docs/requirements/prd-100-auth.md,docs/requirements/prd-101-auth.md --author-session author-a1 --json
 keys= ok,exitCode,command,mode,bundle_hash,targets,review_budget,…
 bundle_hash= sha256:202d1080996a42679…
 targets[0] keys= target,target_hash,doc_type,title,content      ← 每份目标带全文，所以整批不宜过大
 ```
 
-```text
+
+
+```
 $ … review submit --files <同两份> --report critic-report-bundle-pass.json --author-session author-a1
 [sdlc-gate] review submit: ok=true exitCode=0 targets=2 bundle_hash=sha256:202d1080… verdict=pass blocking=0
 批量 Critic 审查通过（2 个目标，无阻断 finding），结果已记录：.sdlc/reviews/991c6ee915f39df6.json, .sdlc/reviews/811730693d84a346.json
@@ -399,15 +475,17 @@ $ … review submit --files <同两份> --report critic-report-bundle-pass.json 
 
 ## 5. 排错速查
 
-| 现象 | 含义 | 怎么处理 |
-| --- | --- | --- |
-| `REVIEW-SESSION-MISSING` | 报告里没写 critic_session | 让 Agent 补 session_id 与 isolated:true 后重提 |
-| `REVIEW-SESSION-NOT-ISOLATED` | 审查者标识与作者会话相同 | 换一个会话标识；作者自审不算审查 |
-| `REVIEW-STANDARDS-EVIDENCE-INVALID` | 条款名在该规范文件里不存在，或 standard 路径不对 | 让 Agent 实际打开规范、复制真实条款标题 |
-| `REVIEW-SCHEMA-INVALID` | 报告结构问题或 verdict 与 findings 不一致 | 让 Agent 按 schema 修；有 blocker/major 必须 revise |
-| `review submit` exit=1 且有"N 个阻断" | 评审正常完成，结论是 revise | 不是执行失败；按阻断项修文档 |
-| `STAGE-CHECK-GATE`（缺文档） | 本阶段交付物还没产出 | 补齐上游文档后再过阶段门 |
-| `STAGE-OPEN-QUESTIONS` | 开放问题仍是"开放"状态 | 用 `sdlc-grilling` 澄清后回填结论与状态 |
-| `REVIEW-RESULT-STALE` | 文档改过，审查记录哈希已过期 | 重跑 Prompt A，再跑 Prompt B |
-| Agent 说"目录里没有受管文档" | 目录只有模板或归档文件 | 确认路径指向实际产出目录（如 `docs/requirements/auth`） |
 
+
+| 现象                                  | 含义                             | 怎么处理                                         |
+| ----------------------------------- | ------------------------------ | -------------------------------------------- |
+| `REVIEW-SESSION-MISSING`            | 报告里没写 critic\_session          | 让 Agent 补 session\_id 与 isolated:true 后重提    |
+| `REVIEW-SESSION-NOT-ISOLATED`       | 审查者标识与作者会话相同                   | 换一个会话标识；作者自审不算审查                             |
+| `REVIEW-STANDARDS-EVIDENCE-INVALID` | 条款名在该规范文件里不存在，或 standard 路径不对  | 让 Agent 实际打开规范、复制真实条款标题                      |
+| `REVIEW-SCHEMA-INVALID`             | 报告结构问题或 verdict 与 findings 不一致 | 让 Agent 按 schema 修；有 blocker/major 必须 revise |
+| `review submit` exit=1 且有 "N 个阻断"   | 评审正常完成，结论是 revise              | 不是执行失败；按阻断项修文档                               |
+| `STAGE-CHECK-GATE`（缺文档）             | 本阶段交付物还没产出                     | 补齐上游文档后再过阶段门                                 |
+| `STAGE-OPEN-QUESTIONS`              | 开放问题仍是 "开放" 状态                 | 用 `sdlc-grilling` 澄清后回填结论与状态                 |
+| `REVIEW-RESULT-STALE`               | 文档改过，审查记录哈希已过期                 | 重跑 Prompt A，再跑 Prompt B                      |
+| Agent 说 "目录里没有受管文档"                 | 目录只有模板或归档文件                    | 确认路径指向实际产出目录（如 `docs/requirements/auth`）     |
+| Prompt B 提示 "缺 L1 报告" 或 "哈希不一致" | 会给 advisory 结论，但不写记录 | 要正式记录就先重跑 Prompt A；改过的文档必须重审 |
