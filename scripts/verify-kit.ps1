@@ -127,7 +127,7 @@ else { Pass 'kit scripts 仅含 sdlc-gate.cjs（无旧包装脚本/sdlc-context.
 
 # ---------- 6. kit 核心文件与旧流程文件 ----------
 $mustExist = @(
-    'AGENTS.md', 'README.md', 'docs/README.md', 'docs/00-governance/traceability-matrix.md',
+    '.gitattributes', 'AGENTS.md', 'README.md', 'docs/README.md', 'docs/00-governance/traceability-matrix.md',
     'docs/00-governance/templates/README.md', 'docs/00-governance/scripts/sdlc-gate.cjs'
 )
 foreach ($rel in $mustExist) {
@@ -189,6 +189,20 @@ else {
 # ---------- 9. Codegen 零漂移 ----------
 $genOut = (& node (Join-Path $PackRoot 'tools/codegen/generate.mjs') --check 2>&1 | Out-String)
 if ($LASTEXITCODE -ne 0) { Fail "codegen --check 失败：$($genOut.Trim())" } else { Pass 'Codegen 生成物与 contracts 零漂移（模板/模板索引/SKILL/版本元数据）' }
+
+# ---------- 10. kit 文本文件行尾统一 LF ----------
+$badEol = @()
+foreach ($f in @(Get-ChildItem -LiteralPath $KitRoot -Recurse -File -Force)) {
+    $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
+    $hasNul = $false
+    foreach ($b in $bytes) { if ($b -eq 0) { $hasNul = $true; break } }
+    if ($hasNul) { continue }
+    for ($i = 1; $i -lt $bytes.Length; $i++) {
+        if ($bytes[$i] -eq 10 -and $bytes[$i - 1] -eq 13) { $badEol += (Rel-Kit $f.FullName); break }
+    }
+}
+if ($badEol.Count -gt 0) { Fail "kit 资产文本存在 CRLF（须统一 LF）：$($badEol -join ', ')" }
+else { Pass 'kit 文本资产行尾统一为 LF（跨机 kitSha256 稳定）' }
 
 if ($fail.Count -gt 0) {
     Write-Output "校验失败：$($fail.Count) 项"

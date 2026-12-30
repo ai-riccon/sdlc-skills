@@ -51,6 +51,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
 | `AGENTS.md` | Agent 入口；`SDLC-KIT:MANAGED` 托管块由 kit 维护，项目自定义写入 `PROJECT:CUSTOM` |
 | `CLAUDE.md` | 项目级 Agent 速记与常见错误沉淀（seed，升级不覆盖） |
 | `REVIEW.md` | PR/代码审查策略、Important vs Nit、Do not report 与 severity tally 约定（seed，升级不覆盖） |
+| `.gitattributes` | Git 行尾 seed：`* text=auto` 且 `contracts/**`、`docs/**`、`.sdlc/**`、`.opencode/**` 固定 `eol=lf`，避免跨机 CRLF/LF 检出导致 kit 漂移与记录哈希变化；已有配置升级保留本地 |
 | `docs/README.md` | 文档目录布局、受管文档子文件夹划分策略、22 类交付物入口（原 21 类 + TASKLIST）与落位规则 |
 | `.opencode/plugins/sdlc-guard.js` | OpenCode 执行期 guard 插件（V2 hooks + V1 兜底、零依赖；replace 托管，随 kit 升级覆盖并备份） |
 | `.opencode/opencode.json` | OpenCode V2 权限规则 seed（敏感读取/受保护路径编辑；不配置 shell 规则，shell 护栏由插件 hooks 负责）；已有 `opencode.json` 升级保留 |
@@ -74,7 +75,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
 
 ## 升级与保护
 
-kit 文件策略见 `docs/00-governance/kit-manifest.json`：`replace`（模板/脚本/规范/契约副本/OpenCode guard 插件 `.opencode/plugins/`）随 kit 覆盖并按需备份；`managed`（`AGENTS.md` 托管块）只合并托管块并保留项目自定义；`living`（追溯矩阵）与 `seed`（本 README、`docs/README.md`、`CLAUDE.md`、`REVIEW.md`、`.opencode/opencode.json`、`.sdlc/guard-policy.json`、`.sdlc/review-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`.github/workflows/sdlc-gate.yml` 等）首次安装后归项目所有，升级不覆盖已有内容、自动补齐缺失的新 seed 文件；已有 `.opencode/opencode.json` 保留本地，采用新版 permissions seed 需人工合并；任务清单 `task-list.md`（含根总览与明细分片）与 `docs/.archive/` 属于项目文档，升级不覆盖。
+kit 文件策略见 `docs/00-governance/kit-manifest.json`：`replace`（模板/脚本/规范/契约副本/OpenCode guard 插件 `.opencode/plugins/`）随 kit 覆盖并按需备份；`managed`（`AGENTS.md` 托管块）只合并托管块并保留项目自定义；`living`（追溯矩阵）与 `seed`（本 README、`docs/README.md`、`CLAUDE.md`、`REVIEW.md`、`.gitattributes`、`.opencode/opencode.json`、`.sdlc/guard-policy.json`、`.sdlc/review-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`.github/workflows/sdlc-gate.yml` 等）首次安装后归项目所有，升级不覆盖已有内容、自动补齐缺失的新 seed 文件；已有 `.opencode/opencode.json` 保留本地，采用新版 permissions seed 需人工合并；任务清单 `task-list.md`（含根总览与明细分片）与 `docs/.archive/` 属于项目文档，升级不覆盖。
 
 ```powershell
 pwsh <技能目录>/sdlc-install/scripts/install-kit.ps1 -Action check -ProjectRoot .

@@ -60,7 +60,7 @@ node scripts/sync-kit-contracts.mjs --check
 | `tools/gate/test/direction-impact.test.mjs` | 自上而下门禁：`CR-IMPACT-SYNC` 无变更文档不误报、FEAT/TD 替代/新增文档与 `change-impact` 覆盖全部关联文档正例，缺表/缺列/漏依赖/假已同步/依据占位/幽灵文档/非 TASKLIST 活文档更新/新增误用/变更传递链/ Git 基线实际修改与“核对无需修改”冲突/旧 CR 后续替代版本继承来源不追溯重算负例；`change impact --file <CR>` 自动列出变更文档、关联文档与缺失行；`BASELINE-IMMUTABLE` Git 基线原地修改拦截、TC 执行结果/证据原地更新允许（其它基线文档仍拦截）与替代版本+原样归档正例；`TRACE-DIRECTION` 干净项目/TC→TP/同级 FEAT 正例与 TASK §2 引用 TC/TP/TR/BUG/DELIVERY/RELEASE/非受管路径（lint+docpack）、API/MOD/DELIVERY 下游引用、CR/REVIEW/TASKLIST 豁免用例 |
 | `tools/gate/test/opencode-guard.test.mjs` | 模拟 OpenCode V2 `execute.before`/`create.before`/`evaluate` 与 V1 `server()` 兜底：受保护路径、敏感文件、TASK §3 生成区、active-task 写域与 bugfix 既有测试保护、危险/常规 shell、`.sdlc/guard-policy.json` 扩展与 fail-safe、`.opencode/opencode.json` 权限规则、插件零第三方依赖、`install-kit.ps1 -Action init` 带入 seed 且保留已有配置 |
 | `tools/gate/test/evals-harness.test.mjs` | `evals/run-evals.mjs --self-test`、语料 schema/场景覆盖/seeded-kit 校验、CLI 参数 fail-closed、fake agent 阈值/超时/报告、自检不写仓库 |
-| `tools/gate/test/integrity.test.mjs` | v4.1 证据可信度与可见化：缺作者会话/缺 `critic_session`（`REVIEW-SESSION-MISSING`）、Critic 与作者同会话（`REVIEW-SESSION-NOT-ISOLATED`）、`standards_checked` 规范文件不存在/条款无法命中/空数组（`REVIEW-STANDARDS-EVIDENCE-INVALID`）、DELIVERY 缺复跑或 `exit_code≠0`（`REVIEW-VERIFICATION-RUNS-MISSING`）、记录哈希链写入与改写后 `stage-check` 报 `REVIEW-RECORD-TAMPERED`、策略关闭时旧式报告可通过与非法策略回退默认继续强制、`junitMetadata=required` 的 `EVIDENCE-JUNIT-META` 正负例（含未来时间戳）、无 Git 与基线不可解析时的 `notChecked`/`degraded`、G0 kit 漂移与托管文件缺失 |
+| `tools/gate/test/integrity.test.mjs` | v4.1 证据可信度与可见化：缺作者会话/缺 `critic_session`（`REVIEW-SESSION-MISSING`）、Critic 与作者同会话（`REVIEW-SESSION-NOT-ISOLATED`）、`standards_checked` 规范文件不存在/条款无法命中/空数组（`REVIEW-STANDARDS-EVIDENCE-INVALID`）、DELIVERY 缺复跑或 `exit_code≠0`（`REVIEW-VERIFICATION-RUNS-MISSING`）、记录哈希链写入与改写后 `stage-check` 报 `REVIEW-RECORD-TAMPERED`、策略关闭时旧式报告可通过与非法策略回退默认继续强制、`junitMetadata=required` 的 `EVIDENCE-JUNIT-META` 正负例（含未来时间戳）、无 Git 与基线不可解析时的 `notChecked`/`degraded`、G0 kit 漂移与托管文件缺失、replace 文件 CRLF/LF 换行差异不误报（内容篡改仍阻断） |
 | `tools/gate/test/source-health.test.mjs` | `tools/gate/src` 无旧流程模块/术语、契约 v4 最小形态（规则 53 条，含 `TASK-CONTEXT-INCOMPLETE` 与 v4.1 证据可信度 7 条）、kit 卫生（仅 `sdlc-gate.cjs`、无旧模板/规范残留）、受管文档子文件夹 `pathMatchers` 契约、kit 文档/规范/AGENTS（托管块 ≤6144B，含 compact 上下文/`covers_ac`/64KB 口径）/技能/模板分片与目录策略同步、16 SKILL 新约束（按需规范映射/grilling/TDD/plan-first/guard/定稿归档/任务上下文/任务清单/拆分粒度/目录与分片策略）、CLAUDE/REVIEW seed 体积与内容、已删旧脚本/评测资产不存在、新 evals harness 存在 |
 | `tools/gate/test/helpers/sandbox.mjs` | 共享夹具：临时目录真实 `install-kit.ps1 -Action init`（含 OpenCode/plans/seed 等 seed）、按 v4 模板渲染 22 类干净文档（含已完成状态 TASKLIST 与通过 TC 证据）、OpenAPI、追溯矩阵、JUnit、Critic 报告、证据/计划夹具、克隆沙箱与清理 |
 
@@ -90,7 +90,7 @@ node scripts/check-docs.mjs
 node scripts/verify-supply-chain.mjs
 ```
 
-- `scripts/test-pack.ps1` 在临时目录黑盒执行：verify-kit、全仓 `.ps1` 语法解析、dist↔kit 一致性、`install.ps1 -Target/-Force/-Check` 与安装记录/UTF-8、`install-kit.ps1 init -Json`/重复 init/冲突预检与备份/check 漂移/upgrade 修复与 living/seed/managed 保留、bundle version 与已删命令 fail-closed、旧脚本/旧 kit 文件不存在。
+- `scripts/test-pack.ps1` 在临时目录黑盒执行：verify-kit、全仓 `.ps1` 语法解析、dist↔kit 一致性、`install.ps1 -Target/-Force/-Check` 与安装记录/UTF-8、`install-kit.ps1 init -Json`/重复 init/冲突预检与备份/check 漂移/upgrade 修复与 living/seed/managed 保留、CRLF 工作区不误报与 CRLF kit 源规范化落盘 LF、bundle version 与已删命令 fail-closed、旧脚本/旧 kit 文件不存在。
 - `examples/0to1-demo/run-demo.mjs` 真实调用已构建 bundle 与 `install-kit.ps1`，不修改仓库文件，结束自动清理临时目录。
 - `evals/run-evals.mjs --self-test` 无模型自检语料/harness/报告；`evals/corpus/` 当前 8 个语料任务 + `evals/seeds/seeded-kit/`，真实外部 Agent 用 `--agent-cmd`；`--out` 才写报告，默认不落仓库。
 
@@ -121,7 +121,7 @@ node scripts/verify-supply-chain.mjs
 ### 4.4 新增或修改 kit 文件
 
 1. 生成物通过 Codegen 产出；静态资产（`sdlc-install/assets/kit/docs/standards/`、模板辅助文件等）直接在 `sdlc-install/assets/kit/` 维护。
-2. 更新 `sdlc-install/assets/kit-policy.json`（`replacePrefixes`、`livingFiles`、`managedBlockFiles`），不引用已删除文件；未列入策略的文件均按 seed 处理（首次安装归项目、升级保留已有、补齐缺失），新增 seed 如 `.opencode/plugins/sdlc-guard.js`、`.opencode/opencode.json`、`.sdlc/guard-policy.json`、`.sdlc/review-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`CLAUDE.md`、`REVIEW.md`、`sdlc-install/assets/kit/.github/workflows/sdlc-gate.yml` 须在 `install-kit.ps1 init` 后验证落位与“已有配置不覆盖”。
+2. 更新 `sdlc-install/assets/kit-policy.json`（`replacePrefixes`、`livingFiles`、`managedBlockFiles`），不引用已删除文件；未列入策略的文件均按 seed 处理（首次安装归项目、升级保留已有、补齐缺失），新增 seed 如 `.opencode/plugins/sdlc-guard.js`、`.opencode/opencode.json`、`.sdlc/guard-policy.json`、`.sdlc/review-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`.gitattributes`、`CLAUDE.md`、`REVIEW.md`、`sdlc-install/assets/kit/.github/workflows/sdlc-gate.yml` 须在 `install-kit.ps1 init` 后验证落位与“已有配置不覆盖”。
 3. 如模板/契约变化，通过 `node scripts/sync-kit-contracts.mjs` 同步 `sdlc-install/assets/kit/contracts/`（18 个镜像文件须与 `contracts/` 一致，`--check` 零漂移），并由 `tools/gate/scripts/build.mjs` 同步 bundle。
 4. 修改 `sdlc-install/assets/kit/AGENTS.md` 托管块须保持 `version="4.1.0"` 与 `PROJECT:CUSTOM` 标记、托管块 ≤6144B UTF-8（`source-health.test.mjs` 校验），并同步 compact 任务上下文/`covers_ac`/`TASK-CONTEXT-INCOMPLETE`/64KB 口径；kit `README.md` 与 `docs/README.md` 同步；修改 `.opencode/plugins/sdlc-guard.js` 后运行 `opencode-guard.test.mjs` 并确认零第三方依赖。
 5. 运行 `pwsh -NoProfile -File scripts/verify-kit.ps1`、`node tools/codegen/generate.mjs --check`、`node scripts/verify-all.mjs --full`。

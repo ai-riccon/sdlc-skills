@@ -1,0 +1,6 @@
+# SDLC kit 受管与项目文档文本统一使用 LF，避免跨机 core.autocrlf 造成 kitSha256 与审查记录哈希漂移
+* text=auto
+contracts/** text eol=lf
+docs/** text eol=lf
+.sdlc/** text eol=lf
+.opencode/** text eol=lf

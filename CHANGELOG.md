@@ -70,6 +70,12 @@
 - 兼容：模板、22 类受管文档、阶段产出与既有规则语义不变；原 6 组命令与退出码语义兼容（`change impact` 与 `report` 为新增命令，当前共 8 组）；审查记录为加法字段。**存量审查记录在默认策略下会因缺会话/规范/复跑证据被 `stage-check` 拦截**，过渡办法见 `docs/migration/v4.0-to-v4.1.md`。
 - 验证：`npx tsc --noEmit` exit 0；`node --test --test-concurrency=1 test/*.test.mjs` 157/157 通过（新增 `tools/gate/test/integrity.test.mjs` 9 项）；`node examples/0to1-demo/run-demo.mjs` 26 项断言通过；`node evals/run-evals.mjs --self-test` 23/23；`node scripts/verify-all.mjs --full` 12/12 通过。
 
+### 跨机行尾漂移修复（kit 哈希规范化）
+
+- 根因：`install-kit.ps1` 与 G0 `stage-check` 对 `kitSha256` 直接哈希原始字节，且 `Copy-KitFile` 原样复制、kit 无 `.gitattributes`；Windows `core.autocrlf=true` 检出为 CRLF、其他电脑为 LF 时，同一 kit 被误报 63 个 replace 托管文件漂移。
+- 修复：`install-kit.ps1`（`Get-Sha256`/`Copy-KitFile`）与 `sdlc-gate.cjs`（G0）对文本统一按 LF 规范化字节哈希/落盘（含 NUL 的二进制保持原样）；kit 新增 `.gitattributes` seed（`* text=auto`，`contracts/**`、`docs/**`、`.sdlc/**`、`.opencode/**` 固定 `eol=lf`）；修复 `.mcp-cache/.gitignore` 工作区 CRLF 污染；`verify-kit.ps1` 增加 kit 文本 LF 校验；补充 CRLF 工作区/CRLF kit 源回归用例。
+- 兼容：历史 manifest 中按 LF 计算的哈希继续有效；旧环境若曾按 CRLF 生成 manifest，执行 `install-kit.ps1 -Action upgrade` 重新生成清单即可。
+
 ## v4.0.0（2026-12-28）
 
 结果正确性门禁最小核心版本（不兼容重构）。

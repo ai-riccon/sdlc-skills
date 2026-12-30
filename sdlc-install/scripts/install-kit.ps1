@@ -65,9 +65,20 @@ function Get-Sha256Hex {
     finally { $sha.Dispose() }
 }
 
+function Get-CanonicalBytes {
+    param([byte[]]$Bytes)
+    if ($null -eq $Bytes -or $Bytes.Length -eq 0) { return ,([byte[]]::new(0)) }
+    if ([Array]::IndexOf($Bytes, [byte]0) -ge 0) { return ,$Bytes }
+    if ([Array]::IndexOf($Bytes, [byte]13) -lt 0) { return ,$Bytes }
+    # Latin1 字节到字符一一映射，仅规范化 CRLF->LF，无损保留其它字节
+    $text = [System.Text.Encoding]::Latin1.GetString($Bytes).Replace("`r`n", "`n")
+    return ,([System.Text.Encoding]::Latin1.GetBytes($text))
+}
+
 function Get-Sha256 {
     param([string]$Path)
-    return (Get-Sha256Hex ([System.IO.File]::ReadAllBytes($Path)))
+    $canonical = Get-CanonicalBytes ([System.IO.File]::ReadAllBytes($Path))
+    return (Get-Sha256Hex ([byte[]]$canonical))
 }
 
 function Get-TextSha256 {
@@ -156,7 +167,9 @@ function Copy-KitFile {
     $dst = Get-TargetPath $Rel
     $parent = Split-Path -Parent $dst
     if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-    Copy-Item -LiteralPath $src -Destination $dst -Force
+    # 文本统一写 LF（二进制原样），与 kitSha256 规范化哈希保持一致，避免跨机 CRLF 漂移
+    $bytes = Get-CanonicalBytes ([System.IO.File]::ReadAllBytes($src))
+    [System.IO.File]::WriteAllBytes($dst, [byte[]]$bytes)
 }
 
 $script:BackupDir = $null

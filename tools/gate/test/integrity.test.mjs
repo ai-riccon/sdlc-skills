@@ -210,3 +210,25 @@ test('G0 kit 漂移：修改或删除 replace 托管文件被拦截', () => {
   assert.equal(clean.code, 0, clean.out);
   assert.ok((clean.json.evidence || []).some((e) => /kit 漂移校验通过/.test(e)), clean.out);
 });
+
+test('G0 kit 漂移：replace 文件 CRLF/LF 换行差异不误报，内容篡改仍拦截', () => {
+  const p = cloneProject(base);
+  const manifest = JSON.parse(readText(p.root, 'docs/00-governance/kit-manifest.json'));
+  const replaceRels = Object.entries(manifest.files)
+    .filter(([, entry]) => entry && entry.policy === 'replace')
+    .map(([rel]) => rel);
+  assert.ok(replaceRels.length >= 60, `replace 条目不足：${replaceRels.length}`);
+  for (const rel of replaceRels) {
+    const raw = readText(p.root, rel);
+    if (raw.includes('\n')) writeText(p.root, rel, raw.replace(/\r?\n/g, '\r\n'));
+  }
+  const crlf = runGate(p.root, ['stage-check', '--phase', 'G0']);
+  assert.equal(crlf.code, 0, crlf.out);
+  assert.ok((crlf.json.evidence || []).some((e) => /kit 漂移校验通过/.test(e)), crlf.out);
+
+  const tampered = cloneProject(base);
+  writeText(tampered.root, 'contracts/meta.json', readText(tampered.root, 'contracts/meta.json').replace(/\r?\n/g, '\r\n') + '\r\n');
+  const bad = runGate(tampered.root, ['stage-check', '--phase', 'G0']);
+  assert.equal(bad.code, 1, bad.out);
+  assert.ok(findingsOf(bad, 'STAGE-CHECK-GATE').some((f) => /kit 漂移/.test(f.message)), bad.out);
+});

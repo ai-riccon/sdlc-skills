@@ -123,7 +123,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs stage-check --phase G5 --task TASK
 - 各阶段检查内容：
   - G0：kit 基座与 `.sdlc/constitution.yaml`；基座含 `contracts/meta.json`、`contracts/docs/types.json`、模板、规范、`sdlc-gate.cjs`。
   - G0 Constitution：结构可解析、`project` / `principles` 非占位。
-  - G0 kit 漂移：校验 `docs/00-governance/kit-manifest.json` 中 `policy=replace` 条目的 `kitSha256`，缺失或漂移报 `STAGE-CHECK-GATE`；全部一致时写入 evidence。
+  - G0 kit 漂移：校验 `docs/00-governance/kit-manifest.json` 中 `policy=replace` 条目的 `kitSha256`，缺失或漂移报 `STAGE-CHECK-GATE`；文本按 LF 规范化字节计算哈希（CRLF/LF 检出差异不误报，二进制原样），全部一致时写入 evidence。
   - G1：PRD、MOD、FEAT；G2：TD、ADR（API/DB/UIUX 条件性不阻断）。
   - G3：TP、TC、TASK 与 TASKLIST（任务清单 task-list.md 必须存在且与任务包同目录，并通过 `TASKLIST-CONSISTENCY`）；G4：TASK 就绪（引用切片/生成区哈希、`write_scope`、lint）。
   - G5：TASKLIST 存在并 lint；DELIVERY（按 `--task` 匹配 `任务包`）、JUnit 证据、已存储且无阻断的 Critic 审查结果。指定 `--task` 时还校验：TASK 在 `task-index`/checklist 且存在活动 DELIVERY（共享 AC 按已交付事实判定 `开发完成/开发中`）；`.sdlc/plans/<TASK>.json` 合法存在（否则 `TASK-PLAN-MISSING`）；审查记录 `evidence_hash` 与当前交付证据一致（否则 `G5-EVIDENCE-STALE`；Git 取基线到工作区/未跟踪改动与代码/JUnit/计划哈希，非 Git 用 `declared`；提交后按记录冻结文件集复核保持稳定；JUnit 仅绑定计划 `verification[].evidence` 声明的 XML（无声明回退 `.sdlc/evidence/*.xml`），缺失即阻断；缺 `evidence_hash` 的旧记录须重新 `review pack`/`submit`）；改动文件在 TASK `write_scope`/`doc_scope` 且不触碰 kit 受保护路径（否则 `TASK-SCOPE-DIFF`；允许 `.sdlc/evidence/`、`.sdlc/plans/`、`.sdlc/reviews/`）；计划外代码文件未在 DELIVERY §3 登记（否则 `TASK-PLAN-MISMATCH`）。

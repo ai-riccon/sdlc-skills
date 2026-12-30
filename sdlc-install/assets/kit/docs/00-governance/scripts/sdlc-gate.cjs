@@ -34728,9 +34728,19 @@ function runOpenQuestionsRule(docs, phaseId) {
 }
 
 // tools/gate/src/stage.ts
+function canonicalKitBytes(buf) {
+  if (buf.includes(0) || !buf.includes(13)) return buf;
+  const out = Buffer.allocUnsafe(buf.length);
+  let n = 0;
+  for (let i = 0; i < buf.length; i++) {
+    if (buf[i] === 13 && i + 1 < buf.length && buf[i + 1] === 10) continue;
+    out[n++] = buf[i];
+  }
+  return out.subarray(0, n);
+}
 function sha256FileHex2(abs) {
   try {
-    return import_node_crypto5.default.createHash("sha256").update(import_node_fs13.default.readFileSync(abs)).digest("hex");
+    return import_node_crypto5.default.createHash("sha256").update(canonicalKitBytes(import_node_fs13.default.readFileSync(abs))).digest("hex");
   } catch {
     return null;
   }

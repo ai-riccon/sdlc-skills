@@ -14,9 +14,22 @@ import { inspectStoredReview, readStoredReviewRecord } from './review';
 import { validateG5Evidence } from './evidence';
 import { describeBaseline, getBaselineChanges } from './git-baseline';
 
+// Kit text files are hashed canonically with LF line endings so cross-machine CRLF/LF
+// checkouts (core.autocrlf) do not produce false G0 kit drift. Binary files (NUL byte) hash raw.
+function canonicalKitBytes(buf: Buffer): Buffer {
+  if (buf.includes(0) || !buf.includes(13)) return buf;
+  const out = Buffer.allocUnsafe(buf.length);
+  let n = 0;
+  for (let i = 0; i < buf.length; i++) {
+    if (buf[i] === 13 && i + 1 < buf.length && buf[i + 1] === 10) continue;
+    out[n++] = buf[i];
+  }
+  return out.subarray(0, n);
+}
+
 function sha256FileHex(abs: string): string | null {
   try {
-    return crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+    return crypto.createHash('sha256').update(canonicalKitBytes(fs.readFileSync(abs))).digest('hex');
   } catch {
     return null;
   }

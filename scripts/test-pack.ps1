@@ -364,6 +364,77 @@ try {
         Assert-Equal $chk2.Code 0 "升级后 check 应返回 0：`n$($chk2.Out)"
     }
 
+    Run-Test 'KIT-05 CRLF 工作区不误报漂移：check/G0 通过且 upgrade 不重写' {
+        $proj = Initialize-KitProject 'kit-05'
+        $manifestPath = Join-Path $proj 'docs\00-governance\kit-manifest.json'
+        $manifest = Read-Utf8 $manifestPath | ConvertFrom-Json
+        $replaceProps = @($manifest.files.PSObject.Properties | Where-Object { $_.Value.policy -eq 'replace' })
+        Assert-True ($replaceProps.Count -ge 60) "manifest replace 条目不足：$($replaceProps.Count)"
+
+        $attrPath = Join-Path $proj '.gitattributes'
+        Assert-True (Test-Path -LiteralPath $attrPath -PathType Leaf) 'init 未生成 .gitattributes seed'
+        $attrBytes = [System.IO.File]::ReadAllBytes($attrPath)
+        Assert-True (@($attrBytes | Where-Object { $_ -eq 13 }).Count -eq 0) '.gitattributes 应为 LF'
+
+        $origHashes = @{}
+        foreach ($prop in $replaceProps) {
+            $rel = [string]$prop.Name
+            $origHashes[$rel] = [string]$prop.Value.kitSha256
+            $p = Join-Path $proj ($rel -replace '/', '\')
+            $raw = Read-Utf8 $p
+            if ($raw.Contains("`n")) {
+                $crlf = ($raw -replace "`r`n", "`n") -replace "`n", "`r`n"
+                [System.IO.File]::WriteAllText($p, $crlf, [System.Text.UTF8Encoding]::new($false))
+            }
+        }
+        $chk = Invoke-PwshScript $InstallKit @('-Action', 'check', '-ProjectRoot', $proj, '-Json')
+        Assert-Equal $chk.Code 0 "CRLF 工作区 check 应返回 0：`n$($chk.Out)"
+        $gate = Join-Path $proj 'docs\00-governance\scripts\sdlc-gate.cjs'
+        $g = Invoke-Node @($gate, 'stage-check', '--phase', 'G0', '--repo-root', $proj, '--json')
+        Assert-Equal $g.Code 0 "CRLF 工作区 G0 应通过：`n$($g.Out)"
+        $up = Invoke-PwshScript $InstallKit @('-Action', 'upgrade', '-ProjectRoot', $proj, '-Json')
+        Assert-Equal $up.Code 0 "CRLF 工作区 upgrade 失败：`n$($up.Out)"
+        $uj = $up.Stdout.Trim() | ConvertFrom-Json
+        Assert-Equal ([int]$uj.updated) 0 'CRLF 工作区 upgrade 不应重写 replace 文件'
+        $manifest2 = Read-Utf8 $manifestPath | ConvertFrom-Json
+        foreach ($prop in $replaceProps) {
+            $rel = [string]$prop.Name
+            $entry = $manifest2.files.PSObject.Properties[$rel].Value
+            Assert-Equal ([string]$entry.kitSha256) $origHashes[$rel] "CRLF 工作区 manifest 哈希变化：$rel"
+        }
+    }
+
+    Run-Test 'KIT-06 CRLF kit 源文件：init 规范化为 LF 且 manifest 使用 LF 规范哈希' {
+        $srcSkill = Join-Path $TempRoot 'kit-06-sdlc-install'
+        Copy-Item -LiteralPath (Join-Path $PackRoot 'sdlc-install') -Destination $srcSkill -Recurse -Force
+        $crlfTargets = @('contracts\meta.json', 'docs\00-governance\.mcp-cache\.gitignore', 'docs\standards\technical-design-standard.md')
+        foreach ($rel in $crlfTargets) {
+            $p = Join-Path $srcSkill "assets\kit\$rel"
+            $raw = Read-Utf8 $p
+            [System.IO.File]::WriteAllText($p, (($raw -replace "`r`n", "`n") -replace "`n", "`r`n"), [System.Text.UTF8Encoding]::new($false))
+        }
+        $proj = New-Sandbox 'kit-06'
+        $script = Join-Path $srcSkill 'scripts\install-kit.ps1'
+        $r = Invoke-PwshScript $script @('-Action', 'init', '-ProjectRoot', $proj, '-Json')
+        Assert-Equal $r.Code 0 "CRLF kit 源 init 失败：`n$($r.Out)"
+        foreach ($rel in $crlfTargets) {
+            $p = Join-Path $proj $rel
+            $bytes = [System.IO.File]::ReadAllBytes($p)
+            Assert-True (@($bytes | Where-Object { $_ -eq 13 }).Count -eq 0) "项目落盘文件应为 LF：$rel"
+            Assert-Equal (Get-FileSha $p) (Get-FileSha (Join-Path $KitAssets $rel)) "CRLF kit 源落盘后应与 LF 源字节一致：$rel"
+        }
+        $manifest = Read-Utf8 (Join-Path $proj 'docs\00-governance\kit-manifest.json') | ConvertFrom-Json
+        foreach ($rel in $crlfTargets) {
+            $relSlash = $rel -replace '\\', '/'
+            $entry = $manifest.files.PSObject.Properties[$relSlash].Value
+            $canonicalHash = Get-FileSha (Join-Path $KitAssets $rel)
+            Assert-Equal ([string]$entry.kitSha256) $canonicalHash "CRLF kit 源 manifest 哈希应为 LF 规范哈希：$relSlash"
+        }
+        $gate = Join-Path $proj 'docs\00-governance\scripts\sdlc-gate.cjs'
+        $g = Invoke-Node @($gate, 'stage-check', '--phase', 'G0', '--repo-root', $proj, '--json')
+        Assert-Equal $g.Code 0 "CRLF kit 源 init 后 G0 应通过：`n$($g.Out)"
+    }
+
     Run-Test 'CLI-01 bundle version 4.1.0 与 contracts/meta.json 一致' {
         $v = Invoke-Node @($DistGate, 'version', '--json')
         Assert-Equal $v.Code 0 "version --json 失败：`n$($v.Out)"
