@@ -129,20 +129,23 @@ L1 + L2 都 pass，得到的是**四个可核对的事实**，不是一个"零�
    本手册只覆盖这 12 类；目录里混入 BUG/CR/TR/REVIEW 等其它受管类型时，跳过并在清点表里标明原因。
 4. 先输出清点表（路径 / 类型 / 是否受管），再继续。
 
-## 第二步：门禁预检（必须先做）
+## 第二步：门禁预检（阻断项）+ 跨文档证据采集（不阻断）
 node docs/00-governance/scripts/sdlc-gate.cjs lint --path <目标清单，逗号分隔>
 TASK 类另跑 docpack verify --path <TASK>。
 - 有 error：这份文档在表里标 "门禁未过、未评审"，原样给 error 清单与修复方向，等作者改完再来；不要用 Critic 代替门禁，也不要在门禁未过时给任何 pass。
 - 批量时逐份判断：门禁未过的跳过，其余继续评审；汇报时单列一张 "门禁未过" 表，不要让一份脏文档拖停整批。
 - 零 error：进入第三步。
 
-再采集一次跨文档机器证据（不阻断，只留证）：
+跨文档证据（采集，不阻断）：
   node docs/00-governance/scripts/sdlc-gate.cjs trace --json
-- trace 扫全仓，与 --path 无关；它查的是追溯矩阵覆盖率、孤儿项、方向性（TRACE-COVERAGE-ALL-ITEMS / TRACE-ORPHAN-MATRIX / TRACE-DIRECTION 等）。
-- 把结果分两类写进 coverage.machine_evidence：
-  · 模板态：结论列还是"待填"、检查项未填 —— 属于矩阵没维护，记为未覆盖项，不算本文档缺陷；
-  · 真实断链：矩阵已填但存在孤立项、方向错误、引用不存在 —— 按 finding 报（severity 依后果定，编号/引用断裂至少 major）。
-- 不要把 trace 的 error 当作本文档的门禁阻断：新工程矩阵常常整片"待填"，拿它卡门禁会让所有首次评审直接停摆。
+- 不要加 --path：trace 支持它，加了只查该文档相关项（实测 checked=1），而跨文档证据需要全仓视角（不加时 checked=全仓文档数）。
+- 它查追溯矩阵覆盖率、孤儿项、方向性（TRACE-COVERAGE-ALL-ITEMS / TRACE-ORPHAN-MATRIX / TRACE-DIRECTION 等）。
+- 只取摘要：保留 rule_id、file、line、message 摘要与 exit_code 写进 coverage.machine_evidence；不要把整份 JSON 贴进上下文或报告。
+- 把结果分两类：
+  · 模板态：结论列还是"待填"、检查项未填 —— 矩阵没维护，记进 coverage.not_covered 的 trace-matrix（status=not-covered），不算本文档缺陷；
+  · 真实断链：矩阵已填却出现孤立项、方向错误、引用不存在 —— 按 finding 报，编号或引用断裂至少 major。
+- 归属规则：finding 的 target 必须是本文档，所以**只有根因在本文档时才报 finding**；根因在别的文档或矩阵本身，就写进 coverage 并在汇报里点名那一份，不要让本文档替别人的问题背 revise。
+- 不要把 trace 的 error 当门禁阻断：新工程矩阵常常整片"待填"（实测新 kit 直接 17 条），拿它卡门禁会让所有首次评审停摆。
 
 ## 第三步：取审查材料（自己执行，不要让用户跑）
 单文档：
@@ -311,7 +314,7 @@ Q4 遗漏约束：上游明确要求而本文档未承接的内容（非功能�
 2. 写报告 critic-report/v1 到 .sdlc/review-packs/<文档编号>-L2-critic-report.json（文件名带 L1/L2 标记，下一轮好定位；降级另加 -advisory）。必备字段与 L1 相同：schema_version、target、target_hash（原样复制本次 pack 返回的值）、verdict、findings[]、critic_session{session_id,isolated:true}、standards_checked[]。
    · 每条 finding 带 severity/summary/evidence/suggestion/dimension/location；dimension 只用这 4 个，按问题最贴近的维度归：Q1→consistency-traceability，Q2→implementation-correctness，Q3→security-readability，Q4→spec-correctness。本层不产出 tests-evidence（G1–G3 设计文档的测试与证据完整性由 L1 负责）；若问题本质是"缺验证手段"，归 implementation-correctness 的可验证性并在 summary 里说明。
    · standards_checked 不能空（策略里 requireStandardsEvidence 是强制的）：至少实读 agent-collaboration-guideline 中关于独立 Critic 的条款，外加问题涉及的规范条款；每条必须同时给 standard（仓库内相对路径）、clause（文件里真实存在的标题）、verdict（compliant / deviation / not-applicable）、evidence（核对了什么）——四项缺一即 REVIEW-STANDARDS-EVIDENCE-INVALID。verdict=deviation 必须对应至少一条 finding，否则是自相矛盾的假通过。
-   · 同样加 coverage 字段：{ questions: [{id: Q1..Q4, verdict: checked|not-applicable, basis}], not_covered: [{id, status, why}] }，写进报告文件（不进记录）。not_covered 用与 L1 相同的固定清单逐项打勾（cross-doc-consistency、cross-stage-continuity、business-semantics、runtime-behavior、external-dependency、compliance、tests-evidence、other-doc-types、trace-matrix），本层只看四问范围内的部分，其余如实标 not-covered。
+   · 同样加 coverage 字段：{ questions: [{id: Q1..Q4, verdict: checked|not-applicable, basis}], not_covered: [{id, status, why}] }，写进报告文件（不进记录）。not_covered 用与 L1 相同的固定清单逐项打勾（cross-doc-consistency、cross-stage-continuity、business-semantics、runtime-behavior、external-dependency、compliance、tests-evidence、other-doc-types、trace-matrix）；本层不重跑门禁与 trace，这几项直接沿用 L1 报告里的判定，只在四问范围内重判 cross-stage-continuity 与 external-dependency。
    · evidence 里附 "L1:<对应 finding 摘要>"，无 L1 报告时写 "无 L1 报告"。
 3. 只有【准入】状态才提交记录：
    node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --report <L2 报告> --author-session <作者会话>
@@ -445,7 +448,7 @@ mode= recheck   hash= sha256:c45856cf…   previous_findings= 6
 [sdlc-gate] review submit: ok=true exitCode=0 … verdict=pass blocking=0 attempt=2
 ```
 
-此时记录里的 attempts 是 `["revise/6","pass/0"]`。
+此时记录里的 `attempts` 是两个对象（不是字符串）：`[{target_hash:…, verdict:"revise", blocking_count:6, finding_count:6}, {target_hash:…, verdict:"pass", blocking_count:0, finding_count:0}]`。
 
 ### 3.7 Prompt B 的产出
 
@@ -470,21 +473,26 @@ mode= recheck   hash= sha256:c45856cf…   previous_findings= 6
 
 
 
-| 时点     | verdict | attempts                | critic\_session        |
-| ------ | ------- | ----------------------- | ---------------------- |
-| L1 复检后 | pass    | `["revise/6","pass/0"]` | critic-l1-20261230-s02 |
-| L2 提交后 | pass    | `["pass/0"]`            | critic-l2-20261230-s01 |
+| 时点     | verdict | attempts（每项是对象，此处简写为 verdict/阻断数） | session.critic\_session |
+| ------ | ------- | ----------------------------------- | ---------------------- |
+| L1 复检后 | pass    | `revise/6` → `pass/0`（两项）              | critic-l1-20261230-s02 |
+| L2 提交后 | pass    | `pass/0`（一项）                        | critic-l2-20261230-s01 |
 
-L2 的提交把同一路径的记录整条覆盖；上次已 pass，attempts 从 1 重新计数。L1 的 6 条阻断与复检过程在 `.sdlc/reviews/` 不再留痕。`report` 随之显示：
+记录里 `attempts` 的真实结构是 `[{target_hash, verdict, blocking_count, finding_count}, …]`，`session` 的真实结构是 `{author_session, critic_session, isolated}`；上表只是压缩写法。
+
+L2 的提交把同一路径的记录整条覆盖；上次已 pass，attempts 从 1 重新计数。L1 的 6 条阻断与复检过程在 `.sdlc/reviews/` 不再留痕（只留 `prev_record_hash` 指向被覆盖那份的哈希）。`report` 随之显示（节选，实际还多 `blocking/invalid/bundleHashRecords/evidenceHashRecords` 字段）：
 
 
 
 ```
-reviews: total=1 passed=1 attempts=1 (1:1, 2:0, 3+:0) passRate=100.0% firstPassRate=100.0%
+reviews: total=2 passed=2 blocking=0 invalid=0 attempts=2 (1:2, 2:0, 3+:0) passRate=100.0% firstPassRate=100.0% bundleHashRecords=1 evidenceHashRecords=0
 findings: total=2 byDimension={"consistency-traceability":1,"spec-correctness":1} bySeverity={"minor":2}
+integrity: policy=file(sessionIsolation=enforce, standards=true, verificationRuns=true, manualReview=false, junitMetadata=advisory) sessionEvidence=2/2 sessionIsolated=2 standardsEvidence=2 citedClauses=3 avgCitedClauses=1.5 verificationRuns=0 manualReview=0 chained=2 chainBroken=0 unchained=0
 ```
 
-即 "首轮通过、只有 2 条 minor"，而实际经历了 1 轮 revise + 1 次复检。**两层全量运行时，首轮通过率不能当流程健康度指标**；核对预算与真实轮次只能看归档的 L1 报告。
+（上面是演示工程当前的实跑输出，两份记录都已被后一次提交覆盖；当时只有一条记录时是 `total=1 … attempts=1 (1:1, 2:0, 3+:0)`，字段结构相同。）
+
+即 "首轮通过、只有 2 条 minor"，而实际经历了 1 轮 revise + 1 次复检。**两层全量运行时，首轮通过率不能当流程健康度指标**；核对预算与真实轮次只能看归档的 L1 报告。要判断记录本身可不可信，看 `integrity` 段：`sessionEvidence`/`sessionIsolated`（会话隔离证据）、`standardsEvidence`/`citedClauses`（规范实读证据）、`chained`/`chainBroken`（哈希链是否完整）——`passRate` 只说明结果比例，不说明证据质量。
 
 ### 3.9 阶段检查（G1）
 
@@ -561,9 +569,12 @@ $ … trace --json
 checked=2
   TRACE-COVERAGE-ALL-ITEMS [error] docs/00-governance/traceability-matrix.md:32 … 结论必须为 是/不适用，实际=待填
   … 共 17 条，全部是矩阵"待填"
+
+$ … trace --path docs/requirements/prd-100-auth.md --json
+checked=1  rules=TRACE-COVERAGE-ALL-ITEMS
 ```
 
-② `trace` 扫全仓、覆盖追溯矩阵与孤儿项，但在**新 kit 上直接 17 条 error**，且全是模板态（矩阵没填）。把它设为 L1 的前置门禁会让所有首次评审停摆，所以 Prompt A 只采集并分类：模板态 → `coverage.not_covered` 的 `trace-matrix` 记 not-covered；真实断链（矩阵已填却孤立/方向错/引用不存在）→ 按 finding 报，编号或引用断裂至少 major。
+② `trace` 覆盖追溯矩阵与孤儿项，但在**新 kit 上直接 17 条 error**，且全是模板态（矩阵没填）。把它设为 L1 的前置门禁会让所有首次评审停摆，所以 Prompt A 只采集并分类：模板态 → `coverage.not_covered` 的 `trace-matrix` 记 not-covered；真实断链（矩阵已填却孤立/方向错/引用不存在）→ 按 finding 报，编号或引用断裂至少 major，且只有根因在本文档时才报。`trace` 也吃 `--path`（加了只查该文档，checked=1），跨文档证据要全仓视角，所以不加。
 
 ## 4. 运行约定（两层都做时必须守住）
 
@@ -578,6 +589,8 @@ checked=2
 **4) 仲裁**：L2 不得降级或撤销 L1 的阻断、不得把 revise 改判 pass；两层冲突取更严的一方，由文档 owner 一轮内裁定，理由写进 REVIEW 或 DELIVERY，不得来回拉锯。L1、L2、每次复检都必须是全新只读会话，`critic_session.session_id` 不得等于 `--author-session`，L1 与 L2 之间也不得复用会话。
 
 **5) 证据链**：记录 `.sdlc/reviews/<hash16>.json` 只保留 findings、attempts、session、standards_checked、verification_runs、manual_review、provenance、review_policy 与哈希链（`record_hash` 覆盖整条记录，`prev_record_hash` 保留被覆盖前那份的哈希，手改会触发 `REVIEW-RECORD-TAMPERED`）。**coverage 与未覆盖项不在记录里**，只在 `.sdlc/review-packs/` 的报告文件中。所以一次可信审查要留三件套：pack 快照、L1 报告、L2 报告，外加各自的 `target_hash`。长期留档按 REVIEW 模板写 md 纪要，至少写清目标文档、target_hash、两层 verdict、阻断与 minor 清单、未覆盖项、报告路径。
+
+复核入口是 `node docs/00-governance/scripts/sdlc-gate.cjs report`（只读）：看 `integrity` 段的 `sessionEvidence`/`sessionIsolated`（会话隔离证据）、`standardsEvidence`/`citedClauses`（规范实读证据）、`chained`/`chainBroken`（哈希链是否完整）。`passRate`/`firstPassRate` 只反映结果比例，两层全量运行时还会因记录被覆盖而失真，不能当质量指标。
 
 **6) 人工复核**：kit 的 seed 策略是 `requireManualReview=false`，即默认不需要人签字。要对外承诺质量或过合规审计，在项目 `.sdlc/review-policy.json` 里把它改成 `true`：此后 `review submit` 强制报告含 `manual_review{reviewer, reviewed_at(ISO 8601), verdict:pass}`，缺失或不合法即 `REVIEW-MANUAL-MISSING`、不写记录。**这个字段只能由人填**，契约明令禁止虚构——Agent 自填等于把人工复核变成橡皮章，反而更危险。
 
@@ -602,5 +615,6 @@ checked=2
 | `REVIEW-VERIFICATION-RUNS-MISSING`（仅 DELIVERY） | 交付类文档缺抽样复跑证据 | G1–G3 设计文档不涉及，到 G5 交付审查才会遇到 |
 | `REVIEW-MANUAL-MISSING` | 策略已开 `requireManualReview=true`，但报告缺 `manual_review` 或字段不合法 | 由人补 reviewer / reviewed_at（ISO 8601）/ verdict:pass；**Agent 不得代填** |
 | `GATE-ENV-UNRECOGNIZED`（exit=2） | 目标不在 22 类受治理文档内，pack/submit 直接拒绝 | 不是"跳过"而是无法评审：确认路径与 frontmatter 的 code 前缀，或先让该文档纳入治理 |
+| `trace` 报 `TRACE-COVERAGE-ALL-ITEMS`（结论=待填） | 追溯矩阵没维护，属模板态 | 记进 coverage 的 trace-matrix（not-covered），不阻断评审；矩阵已填却报孤立/方向错才是真断链 |
 | Agent 说 "目录里没有受管文档"                 | 目录只有模板或归档文件                    | 确认路径指向实际产出目录（如 `docs/requirements/auth`）     |
 | Prompt B 提示 "缺 L1 报告" 或 "哈希不一致"     | 会给 advisory 结论，但不写记录           | 要正式记录就先重跑 Prompt A；改过的文档必须重审                 |
