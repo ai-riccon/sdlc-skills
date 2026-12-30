@@ -47,7 +47,7 @@ L1 跑完，Agent 会给出一张这样的表（下面是格式示例）：
 
 * **Prompt A（L1）**：判 "这份文档能不能用"。6 个维度全量查，一次列全阻断，禁止风格意见。
 
-* **Prompt B（L2）**：判 "这个决定站不站得住"。只回答决策与权衡、可实施性、风险与不可逆、遗漏约束四问，不复跑 L1 的机械维度，只严不松。
+* **Prompt B（L2）**：判 "这个决定站不站得住"。只回答决策与权衡、可实施性、风险与不可逆、遗漏约束四问，不复跑 L1 的机械维度，只严不松。维度只用 4 个，不含 tests-evidence——测试与证据完整性归 L1。
 
 顺序上先 A 后 B。L1 没过就跑 B，B 不会拒绝你，但只会给出 advisory 建议、不写通过记录——正式门禁仍必须 A 先通过。
 
@@ -221,6 +221,7 @@ verdict 规则：任一 blocker/major → revise；否则 pass。
 - 严重度纪律：只有"导致下游做错、验收失效、返工或不可逆损失"才给 blocker/major；其余判断性问题给 minor，并在 summary 注明"建议，不阻断"。
 
 ## 只回答这四个问题（逐份文档给判断与依据）
+本层不覆盖 tests-evidence 与纯机械格式项：G1–G3 设计文档的测试与证据完整性由 L1 负责，这里只看决定本身站不站得住。
 Q1 决策与权衡：选定方案在上游约束、既有架构、已生效 ADR 下是否自洽；被否方案是否真的因它列出的理由被否；复杂度与成本是否匹配决策价值。
 Q2 可实施性：按这份文档，下游能否拆出可独立实现、测试、验证的切片；是否缺少关键机制（幂等、并发控制、失败补偿、数据迁移、兼容、回滚、灰度）；是否依赖不存在或未落实的前置条件。
 Q3 风险与不可逆性：是否存在不可逆决策却未给回退路径；失败模式是否有处置；安全、合规、审计、数据留存是否覆盖到本阶段应覆盖的程度。
@@ -242,7 +243,7 @@ Q4 遗漏约束：上游明确要求而本文档未承接的内容（非功能�
 1. 逐份文档执行（不用批量，因为要逐份比对 L1 哈希）：
    node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档> --author-session <作者会话> --json
 2. 写报告 critic-report/v1 到 .sdlc/review-packs/<文档编号>-L2-critic-report.json（文件名带 L1/L2 标记，下一轮好定位；降级另加 -advisory）。必备字段与 L1 相同：schema_version、target、target_hash（原样复制本次 pack 返回的值）、verdict、findings[]、critic_session{session_id,isolated:true}、standards_checked[]。
-   · 每条 finding 带 severity/summary/evidence/suggestion/dimension/location；dimension 只能取 6 个合法值，按最贴近的维度归：Q1→consistency-traceability，Q2→implementation-correctness，Q3→security-readability（安全、回滚）或 tests-evidence（验证缺口），Q4→spec-correctness。
+   · 每条 finding 带 severity/summary/evidence/suggestion/dimension/location；dimension 只用这 4 个，按问题最贴近的维度归：Q1→consistency-traceability，Q2→implementation-correctness，Q3→security-readability，Q4→spec-correctness。本层不产出 tests-evidence（G1–G3 设计文档的测试与证据完整性由 L1 负责）；若问题本质是"缺验证手段"，归 implementation-correctness 的可验证性并在 summary 里说明。
    · standards_checked 不能空（策略里 requireStandardsEvidence 是强制的）：至少实读 agent-collaboration-guideline 中关于独立 Critic 的条款，外加问题涉及的规范条款，clause 必须是文件里真实存在的标题；空着会被 REVIEW-STANDARDS-EVIDENCE-INVALID 拒掉。
    · evidence 里附 "L1:<对应 finding 摘要>"，无 L1 报告时写 "无 L1 报告"。
 3. 只有【准入】状态才提交记录：
