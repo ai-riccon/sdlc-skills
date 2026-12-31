@@ -1422,3 +1422,96 @@ test('兼容与过滤：无 slice_focus 存量 TASK 保持旧切片格式/全量
   assert.doesNotMatch(readText(fp.root, fp.docs.TASK), /slice_filter:/);
   assert.equal(runGate(fp.root, ['docpack', 'verify', '--task', TASK_CODE]).code, 0);
 });
+
+test('UIUX 页面编号兼容 P01/P11A 与 C-P 文案键：按任务页面过滤且不误判 C-P-01 为页面', () => {
+  const p = setupCompactionProject('sdlc-ctx-p01-');
+  mutateDoc(p.root, p.docs.UIUX, (raw) => raw
+    .replaceAll('P-01', 'P01')
+    .replaceAll('P-99', 'P99')
+    .replace(
+      '| COPY-99 | H1 | 其他页标题 | 其他页 | FR-AUTH-01-03、AC-AUTH-01-03 |',
+      '| COPY-99 | H1 | 其他页标题 | 其他页 | FR-AUTH-01-03、AC-AUTH-01-03 |\n| C-P-03 | P02 标题 | 强制改密 | P02_COPY_NOISE | FR-AUTH-01-01 |',
+    ));
+  const built = buildFixture(p);
+  const task = built.json.tasks[0];
+  assert.equal(task.contextCoverage.complete, true, built.out);
+  assert.deepEqual(task.contextCoverage.required.pages, ['P01'], built.out);
+  assert.deepEqual(task.contextCoverage.included.pages, ['P01'], built.out);
+  const region = genRegion(readText(p.root, p.docs.TASK));
+  assert.ok(region.includes('P01 冻结页'), built.out);
+  assert.ok(region.includes('冻结状态'), built.out);
+  assert.ok(!region.includes('P99'), 'P99 页面内容不应进入 P01 任务投影');
+  assert.ok(!region.includes('P02_COPY_NOISE'), 'C-P 文案键归属 P02 而非 P01，不应进入 P01 任务投影');
+  assert.ok(!region.includes('C-P-03'), 'C-P 文案键不得被误判为 P-03 页面');
+  const verify = runGate(p.root, ['docpack', 'verify', '--task', TASK_CODE]);
+  assert.equal(verify.code, 0, verify.out);
+});
+
+test('UI 任务缺失 UIUX 上游引用被 TASK-CONTEXT-INCOMPLETE 拦截（禁止删引用规避页面覆盖）', () => {
+  const p = setupCompactionProject('sdlc-ctx-nouiux-', {
+    coversAc: ['AC-AUTH-01-01'],
+    writeScopes: ['web/src/**', 'web/tests/**'],
+    title: '冻结前端页面任务包',
+    bodyCover: '覆盖 AC-AUTH-01-01。',
+  });
+  mutateDoc(p.root, p.docs.TASK, (raw) => raw.replace(/^\| UIUX-AUTH-001 \|[^\n]*\n/m, ''));
+  const build = runGate(p.root, ['docpack', 'build', '--task', TASK_CODE]);
+  assert.equal(build.code, 1, build.out);
+  const findings = findingsOf(build, 'TASK-CONTEXT-INCOMPLETE');
+  assert.ok(findings.some((f) => /UIUX 上游引用/.test(f.message)), build.out);
+});
+
+test('多模块 focused 投影：DB/TD 仅保留任务相关表/模块/行，裁剪其他模块的索引/查询/参照/回滚/聚合/接口/安全行', () => {
+  const p = setupCompactionProject('sdlc-ctx-multimod-');
+  mutateDoc(p.root, p.docs.DB, (raw) => raw
+    .replace('## 4. 索引设计\n\n| 索引名 | 表 | 字段 | 类型 |',
+      '## 4. 索引设计\n\n### 4.1 索引清单\n\n| 索引名 | 表 | 字段 | 类型 |')
+    .replace('## 5. 参照关系',
+      '### 4.2 核心查询与索引对应\n\n|编号|场景与接口项|过滤条件|排序/分页|预期使用索引|设计核对|\n| --- | --- | --- | --- | --- | --- |\n| DQ-01 | 冻结记录查询 | card_freeze_record | 单行 | uk_card_freeze_card | KEEP_DQ_ROW |\n| DQ-02 | 无关表查询 | unrelated_table | 单行 | idx_other_table | OTHER_DQ_NOISE |\n\n## 5. 参照关系')
+    .replace('unrelated_table 为无关表引用。',
+      'unrelated_table 为无关表引用。\n\n| 来源表.字段 | 目标表.字段 | 关系 | 删除/变更联动 | 完整性保障方式 |\n| --- | --- | --- | --- | --- |\n| card_freeze_record.id | 无 | 独立 | KEEP_REF_ROW | 主键 |\n| unrelated_table.id | 无 | 独立 | OTHER_REF_NOISE | 无 |')
+    .replace('### 8.3 后续结构变更约束',
+      '- 无关表 unrelated_table 清理 OTHER_ROLLBACK_NOISE。\n\n### 8.3 后续结构变更约束'));
+  mutateDoc(p.root, p.docs.TD, (raw) => raw
+    .replace(/### 4\.2 架构视图与运行约束（标准 4\.5）\n\n1\. [\s\S]*?\n5\. 扩展接入边界：不预留隐藏接口。/,
+      '### 4.2 架构视图与运行约束（标准 4.5）\n\n| 模块 | 部署单元 | 职责边界 | 独占数据主权 |\n| --- | --- | --- | --- |\n| MOD-AUTH 认证 | node-server | KEEP_MODULE_ROW | card_freeze_record |\n| MOD-OTHER 其它 | node-server | OTHER_MODULE_NOISE | other_table |')
+    .replace('- 请求级幂等记录仅保存 HTTP 200 成功结果，失败响应不写入。',
+      '- 请求级幂等记录仅保存 HTTP 200 成功结果，失败响应不写入。\n\n| 聚合根 | 所属模块 | 聚合边界与内部实体 | 核心不变量 | 跨聚合/多聚合事务取舍 |\n| --- | --- | --- | --- | --- |\n| CardFreeze | MOD-AUTH | KEEP_AGG_ROW | 不变量 | 同事务 |\n| OtherAgg | MOD-OTHER | OTHER_AGG_NOISE | 无 | 无 |')
+    .replace('| `card_freeze_record` | 新增 | 冻结记录持久化 | MOD-AUTH 独占 |',
+      '| `card_freeze_record` | 新增 | 冻结记录持久化 | MOD-AUTH 独占 |\n| `unrelated_table` | 新增 | 无关表持久化 | MOD-OTHER 独占 | OTHER_TABLE_NOISE |')
+    .replace('- 逻辑删除采用 A-delete-token：未删除记录 is_deleted=0、delete_token=0；删除写 is_deleted=1、delete_token=id 并保留原业务字段；唯一约束 (card_no, delete_token)；不使用物理删除；逻辑删除记录永久保留，不设自动清理或物理删除期限。',
+      '- 逻辑删除采用 A-delete-token：未删除记录 is_deleted=0、delete_token=0；删除写 is_deleted=1、delete_token=id 并保留原业务字段；唯一约束 (card_no, delete_token)；不使用物理删除；逻辑删除记录永久保留，不设自动清理或物理删除期限。\n- 无关表 unrelated_table 保留 OTHER_RETENTION_NOISE。')
+    .replace('| 安全与输入防护 | 参数绑定、请求体 64 KiB 上限、错误信封不回显内部信息 | NFR_VERIFY_SEC_NOISE |',
+      '| 安全与输入防护 | 参数绑定、请求体 64 KiB 上限、错误信封不回显内部信息 | NFR_VERIFY_SEC_NOISE |\n| 无关性能（MOD-OTHER） | OTHER_PERF_NOISE | OTHER_VERIFY_NOISE |')
+    .replace('THREAT_MODEL_NOISE。',
+      'THREAT_MODEL_NOISE。\n- 无关模块（MOD-OTHER） THREAT_OTHER_NOISE。'));
+  const built = buildFixture(p);
+  assert.equal(built.json.tasks[0].contextCoverage.complete, true, built.out);
+  const region = genRegion(readText(p.root, p.docs.TASK));
+  for (const keep of ['KEEP_DQ_ROW', 'KEEP_REF_ROW', 'KEEP_MODULE_ROW', 'KEEP_AGG_ROW', 'card_freeze_record']) {
+    assert.ok(region.includes(keep), `应保留任务相关行：${keep}\n${built.out}`);
+  }
+  for (const noise of ['OTHER_DQ_NOISE', 'OTHER_REF_NOISE', 'OTHER_ROLLBACK_NOISE', 'OTHER_MODULE_NOISE', 'OTHER_AGG_NOISE', 'OTHER_TABLE_NOISE', 'OTHER_RETENTION_NOISE', 'OTHER_PERF_NOISE', 'THREAT_OTHER_NOISE', 'idx_other_table', 'unrelated_table.id']) {
+    assert.ok(!region.includes(noise), `不应包含无关模块/表内容：${noise}\n${built.out}`);
+  }
+  assert.equal(runGate(p.root, ['docpack', 'verify', '--task', TASK_CODE]).code, 0, built.out);
+});
+
+test('全栈 TASK 粒度：同一功能同时含后端与前端 write_scope 时保留两边上下文（API 后端细节 + TD 后端 + UIUX 页面）', () => {
+  const p = setupCompactionProject('sdlc-ctx-fullstack-', {
+    coversAc: ['AC-AUTH-01-01', 'AC-AUTH-01-02'],
+    writeScopes: ['src/server/**', 'src/db/**', 'src/public/**', 'test/server/**', 'test/public/**'],
+    title: '卡片冻结全栈功能任务包',
+    bodyCover: '覆盖 AC-AUTH-01-01、AC-AUTH-01-02。',
+  });
+  const built = buildFixture(p);
+  const task = built.json.tasks[0];
+  assert.equal(task.contextCoverage.complete, true, built.out);
+  assert.deepEqual(task.contextCoverage.included.pages, ['P-01'], built.out);
+  const region = genRegion(readText(p.root, p.docs.TASK));
+  assert.ok(region.includes('API_STEP_DETAIL'), '全栈任务 API 投影不能按纯前端 consumer 压缩，应保留后端接口步骤细节');
+  assert.ok(region.includes('src/server/'), '全栈任务 TD 投影不应只保留前端视角');
+  assert.ok(region.includes('src/db/'), '全栈任务 TD 投影应保留后端数据层约束');
+  assert.ok(region.includes('P-01 冻结页'), '全栈任务 UIUX 投影应保留页面上下文');
+  assert.equal(runGate(p.root, ['docpack', 'verify', '--task', TASK_CODE]).code, 0, built.out);
+});

@@ -21,7 +21,7 @@ version: "4.1.0"
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - TR：`docs/00-governance/templates/test-report-template.md`（`docs/testing/`；编号 `TR-[A-Z][A-Z0-9]{1,15}-v\d+\.\d+(\.\d+)?`；必填：被测版本）
   - BUG：`docs/00-governance/templates/bug-registry-template.md`（`docs/testing/`；必填：适用域）
-- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），安全/测试/交付证据等核心强制条款不得跳过，缺失或未读适用章节即停（missing/unread applicable sections -> stop）。候选规范：testing、secure-development、document-knowledge-management；契约入口 `contracts/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），核心强制条款不得跳过，缺失或未读适用章节即停。候选规范：testing、secure-development、document-knowledge-management；契约入口 `contracts/`。
 
 **测试执行硬约束**：
 - 只记录真实执行结果；无真实 JUnit XML 与退出码不得写通过；缺陷与遗留风险如实保留。

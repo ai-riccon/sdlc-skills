@@ -336,6 +336,29 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
   for (const needle of ['TRACE-DIRECTION', '禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER', '测试口径取自 FEAT 的 FR/AC']) {
     assert.ok(tasksSkill.includes(needle), `sdlc-to-tasks 缺少引用方向口径：${needle}`);
   }
+  for (const needle of ['G3 双技能边界', '禁止加载 sdlc-to-testing', '不得删上游引用', '必须保留 UIUX 引用']) {
+    assert.ok(tasksSkill.includes(needle), `sdlc-to-tasks 缺少技能边界/禁止删引用口径：${needle}`);
+  }
+  const testingSkill = texts.get('sdlc-to-testing');
+  for (const needle of ['G3 双技能边界', '禁止加载 sdlc-to-tasks', '待补项']) {
+    assert.ok(testingSkill.includes(needle), `sdlc-to-testing 缺少 G3 技能边界口径：${needle}`);
+  }
+  const quickstart = fs.readFileSync(path.join(REPO_ROOT, 'docs', 'user-guide', 'quickstart.md'), 'utf8');
+  for (const needle of ['G3 由两个独立主技能会话完成', '不得加载另一技能或代写其交付物', '前端 TASK 必须保留 UIUX 上游引用']) {
+    assert.ok(quickstart.includes(needle), `quickstart 缺少 G3 双技能/UIUX 引用口径：${needle}`);
+  }
+  for (const needle of ['TASK 拆分粒度', '同一功能/同一 FEAT 的前端、后端、数据库迁移与测试必须在同一 TASK', '禁止按技术层或前端/后端拆 TASK', 'AC 不重叠']) {
+    assert.ok(tasksSkill.includes(needle), `sdlc-to-tasks 缺少 TASK 拆分粒度口径：${needle}`);
+  }
+  const taskTpl = fs.readFileSync(path.join(KIT_DOCS, '00-governance', 'templates', 'task-pack-template.md'), 'utf8');
+  for (const needle of ['同一功能/同一 FEAT 的后端、前端、数据库迁移与测试放在同一 TASK', '不得按技术层或前端/后端拆成多个 TASK', '跨独立部署单元/微服务才按服务拆']) {
+    assert.ok(taskTpl.includes(needle), `task 模板缺少 TASK 拆分粒度口径：${needle}`);
+  }
+  const taskStd = fs.readFileSync(path.join(KIT_DOCS, 'standards', 'technical-design-standard.md'), 'utf8');
+  assert.ok(taskStd.includes('TASK 拆分与部署单元/service 边界一致') && taskStd.includes('同一 TASK'), '技术方案设计规范缺少 TASK 拆分粒度口径');
+  for (const needle of ['TASK 按功能端到端垂直切片拆分', '不得按技术层或前端/后端拆成多个 TASK']) {
+    assert.ok(quickstart.includes(needle), `quickstart 缺少 TASK 拆分粒度口径：${needle}`);
+  }
   const testExecSkill = texts.get('sdlc-test-execution');
   assert.ok(testExecSkill.includes('不得修改/刷新 TASK'), 'sdlc-test-execution 缺少不得刷新 TASK 约束');
   assert.ok(testExecSkill.includes('TRACE-DIRECTION'), 'sdlc-test-execution 缺少 TRACE-DIRECTION 缺陷报告约束');

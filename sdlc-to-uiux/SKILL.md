@@ -20,7 +20,7 @@ version: "4.1.0"
 - 交付物：UIUX 界面交互规范（含结构、标注、文案与状态表）。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - UIUX：`docs/00-governance/templates/uiux-spec-template.md`（`docs/design/`；编号 `UIUX-[A-Z][A-Z0-9]{1,15}-\d{3}`；必填：对应需求、对应特性）
-- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），安全/测试/交付证据等核心强制条款不得跳过，缺失或未读适用章节即停（missing/unread applicable sections -> stop）。候选规范：ui-ux-design、frontend-coding、api-design；契约入口 `contracts/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），核心强制条款不得跳过，缺失或未读适用章节即停。候选规范：ui-ux-design、frontend-coding、api-design；契约入口 `contracts/`。
 
 **UI/UX 硬约束**：
 - 强制 10 状态列：初始加载、加载中、空数据、部分数据、加载失败、无权限、只读、禁用、长文本、超长列表；不适用时写明具体原因，不得删列或改列名。

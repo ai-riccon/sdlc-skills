@@ -19,7 +19,7 @@ version: "4.1.0"
 - 输入：sdlc-skills 技能包目录、目标项目根目录与项目既有 kit 配置。
 - 交付物：安装/升级后的 kit（模板、规范、契约副本、门禁脚本）、项目基础配置（如 .sdlc/constitution.yaml）与版本/校验结果。
 - 模板入口：本 skill 不直接产出受管文档；涉及受管文档时使用对应领域技能的模板。
-- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），安全/测试/交付证据等核心强制条款不得跳过，缺失或未读适用章节即停（missing/unread applicable sections -> stop）。候选规范：document-knowledge-management；契约入口 `contracts/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），核心强制条款不得跳过，缺失或未读适用章节即停。候选规范：document-knowledge-management；契约入口 `contracts/`。
 
 **安装与升级约束**：
 - 本 skill 直接使用 node / pwsh 执行安装与升级脚本，不要求用户手动复制文件或逐步执行中间命令。

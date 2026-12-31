@@ -20,7 +20,7 @@ version: "4.1.0"
 - 交付物：DB 数据库设计文档（含表结构、字段、索引、回滚与保留策略）。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - DB：`docs/00-governance/templates/db-design-template.md`（`docs/design/`；编号 `DB-[A-Z][A-Z0-9]{1,15}-\d{3}`；必填：所属技术方案）
-- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），安全/测试/交付证据等核心强制条款不得跳过，缺失或未读适用章节即停（missing/unread applicable sections -> stop）。候选规范：mysql-database-design、technical-design、secure-development；契约入口 `contracts/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），核心强制条款不得跳过，缺失或未读适用章节即停。候选规范：mysql-database-design、technical-design、secure-development；契约入口 `contracts/`。
 
 **数据库硬约束**：
 - 表名匹配 `^[a-z][a-z0-9_]{1,62}$`，禁止前缀 `t_`、`tb_`；字段命名 snake_case。

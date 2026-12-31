@@ -20,7 +20,7 @@ version: "4.1.0"
 - 交付物：生产代码、自动化测试、JUnit 证据与 DELIVERY 交付说明。
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - DELIVERY：`docs/00-governance/templates/delivery-note-template.md`（`docs/tasks/`；必填：任务包、提交范围）
-- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），安全/测试/交付证据等核心强制条款不得跳过，缺失或未读适用章节即停（missing/unread applicable sections -> stop）。候选规范：java-backend-coding、frontend-coding、secure-development、testing；契约入口 `contracts/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），核心强制条款不得跳过，缺失或未读适用章节即停。候选规范：java-backend-coding、frontend-coding、secure-development、testing；契约入口 `contracts/`。
 
 **实现硬约束**：
 - 必须由请求指定 TASK 编号或路径；未指定时只读列出候选并请用户指定，禁止自动选默认开工。

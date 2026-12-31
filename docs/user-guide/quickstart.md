@@ -46,6 +46,8 @@ Pop-Location
 
 说明：没有 TASK 任务包不得开始编码；纯后端/批处理不建 UIUX，不改表不建 DB，无接口变更不建 API，无架构取舍不写 ADR。
 
+G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/TC，再由 `sdlc-to-tasks` 产出 TASK 与同目录 task-list.md 并映射 TC）：任一技能不得加载另一技能或代写其交付物；完整 `stage-check --phase G3` 需两者齐备后通过，单个技能会话遇到另一技能交付物缺失时只报告待补项，不得扩展范围；前端 TASK 必须保留 UIUX 上游引用，不得删除引用规避 `TASK-CONTEXT-INCOMPLETE` 或预算告警。
+
 ### 2.1 标准 Prompt 示例（规范）
 
 以下结构、硬约束与各技能示例是触发 `sdlc-*` 技能的**标准规范（normative）**：每个代码块即一条可直接复制的 Prompt，把 `<...>` 替换为真实业务事实、编号或路径后发送；示例中的固定约束不得删减，只能按场景追加。交付默认包含「自动运行适用门禁与独立 Critic（无受管交付物的技能不执行 review），回报真实退出码、证据与遗留项；未执行不得写为通过」。
@@ -126,8 +128,8 @@ Pop-Location
 
 ```text
 使用 sdlc-to-tasks 技能：把 <FEAT/AC 与 TD/API/DB/UIUX 编号与路径> 拆为 TASK 并维护同目录 task-list.md。
-输入：<上游文档、AC 范围、并行与交付约束>。
-约束与交付：填写 covers_ac 与单服务 write_scope，执行 docpack build/verify 清零 TASK-CONTEXT-INCOMPLETE/TASK-SLICE-SET-MATCH，并行任务写域不重叠；不编码、不改上游；产出 TASK 与 task-list.md 并通过 G3 门禁与独立 Critic。
+输入：<上游文档、AC 范围、并行与交付约束；按需引用已产出的 TP/TC 映射至任务清单>。
+约束与交付：填写 covers_ac 与功能端到端 write_scope（同一功能/同一 FEAT 的前端、后端、迁移与测试放同一 TASK，不得按技术层或前端/后端拆 TASK；仅跨独立部署单元/微服务按服务拆），执行 docpack build/verify 清零 TASK-CONTEXT-INCOMPLETE/TASK-SLICE-SET-MATCH，并行任务写域不重叠；不编码、不改上游；前端 TASK 必须保留 UIUX 引用；不得加载 sdlc-to-testing 或代写 TP/TC，缺 TP/TC 如实报告为 G3 待补项；产出 TASK 与 task-list.md 并通过 TASK/TASKLIST 门禁与独立 Critic（完整 G3 门禁需与独立 sdlc-to-testing 会话的 TP/TC 一并通过）。
 ```
 
 **`sdlc-to-testing`（G3 任务与测试设计）**
@@ -135,7 +137,7 @@ Pop-Location
 ```text
 使用 sdlc-to-testing 技能：为 <FEAT 编号与路径> 编写 TP 与 TC。
 输入：<FEAT FR/AC、TD/API/DB 契约、测试环境与数据约束>。
-约束与交付：覆盖正向/边界/异常/权限，预期写具体状态或字段值、禁模糊词，不降 AC 标准、不改上游；产出 TP/TC 并通过 G3 门禁与独立 Critic。
+约束与交付：覆盖正向/边界/异常/权限，预期写具体状态或字段值、禁模糊词，不降 AC 标准、不改上游；不得加载 sdlc-to-tasks 或代写 TASK/TASKLIST，缺 TASK/TASKLIST 如实报告为 G3 待补项；产出 TP/TC 并通过 TP/TC 门禁与独立 Critic（完整 G3 门禁需与独立 sdlc-to-tasks 会话的 TASK/TASKLIST 一并通过）。
 ```
 
 **`sdlc-implement`（G4–G5 实现）**
@@ -203,7 +205,7 @@ Pop-Location
 - 维护与发布 seed：`docs/00-governance/seed/intent-template.md`（需求意向入口）、`scan-triage-template.md`（周期扫描/分流闭环与外部工单 source of truth 映射）不新增受管文档；CR 小修复可走快车道（精简链路但不跳过失败复现测试、diff 评审、门禁、`BASELINE-IMMUTABLE` 与 Critic）；RELEASE 回滚方案须含可执行回滚命令、最近演练日期/环境与证据路径、回滚后验证点；INCIDENT 改进项须写明承接类型与编号（CR/FEAT/BUG/规范条款/TC/评测用例）与验证状态。
 - 大规模项目分片：存在多个任务目录或上千任务时，根 `docs/tasks/task-list.md` 用 `清单模式: 总览` + §3 `task-list-index` 索引（task-order/task-progress/task-checklist/task-index 为空表），各任务目录维护与任务包同目录的明细分片（`清单模式: 明细`，`task-list.md` 或 `task-list-<scope>.md`，同一 FEAT 全部 AC 必须在同一分片），G5 `--task`/G6 聚合全部明细分片；追溯矩阵 17 项检查固定根 `docs/00-governance/traceability-matrix.md`，大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md` 并在根填写 `traceability-index`；ITER/RELEASE、INCIDENT/SECURITY、CR/REVIEW 可按年份/迭代/发布分组，RUNBOOK 保持根单例 `ops-runbook.md`，BUG 可按周期 `<period>-bugs.md` 拆分，`error-codes.yaml` 项目级单文件不拆分（详见项目内 `docs/README.md`「大规模项目分片与归档策略」）。
 - 定稿变更：已通过阶段门禁并提交的受管文档/任务包不得原地改写（`BASELINE-IMMUTABLE` 按 Git 基线自动检测原地修改、删除/移走未原样归档）；无冲突新增只建新文档/新编号（旧 PRD/MOD 清单为基线快照，无需回写，新文档写 `变更来源: CR-...` 并通过 CR、追溯矩阵与任务清单纳入追溯）；冲突或已实现变更用 `sdlc-change-request` 新建替代版本（新文件名保留编号段、原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`、新文档标注 `version`/`原文档版本`/`变更来源`/`替代文档` 与 `change-map` 变更标注表），不反向修改上游迁就下游。变更须自上而下且 CR 为轻量历史快照：下游发现上游矛盾/缺口须先 CR 修订上游并关闭上游门禁，再同步下游/同级；CR §2 `change-impact` 必须评估全部关联文档（先运行 `change impact --file <CR>` 自动计算实际变更文档、全部被引用关联文档与缺失行，再逐项登记处置与依据），`CR-IMPACT-SYNC` 校验覆盖、处置与 Git 基线实际 diff 自洽（核对无需修改/不适用与实际改写冲突即报错），旧 CR 不因后续替代版本继承变更来源被追溯重算；已提交但缺 Critic 的存量文档只读补审留证，revise 须走 CR 替代版本；TASK §2 只引用 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游测试/发布/记录文档，测试口径取自 FEAT 的 FR/AC，测试执行不得刷新 TASK 迁就 TC 变更）；其他文档仅校验显式上游声明字段与指定关系表，普通目录/对照/证据表格引用不误判，`TRACE-DIRECTION` 清零。
-- 拆分粒度：中大型/多微服务项目可按业务域拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档；PRD 按业务域/产品线、MOD 按业务能力/限界上下文且只归一个 PRD、FEAT 只属一个 MOD（建议 ≤15–20 条 AC）、TASK 是垂直切片且通常只覆盖一个微服务/部署单元/模块的 `write_scope`；编号全库唯一，由追溯矩阵与任务清单统一覆盖。
+- 拆分粒度：中大型/多微服务项目可按业务域拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档；PRD 按业务域/产品线、MOD 按业务能力/限界上下文且只归一个 PRD、FEAT 只属一个 MOD（建议 ≤15–20 条 AC）；**TASK 按功能端到端垂直切片拆分：同一功能/同一 FEAT 的前端、后端、数据库迁移与测试必须放在同一 TASK（同一服务/部署单元 `write_scope` 同时声明前后端路径，`allowed_commands` 匹配各自技术栈），不得按技术层或前端/后端拆成多个 TASK；仅跨独立部署单元/微服务才按服务拆并用 `blocked_by`/集成验证衔接；单 TASK 超 64KB 或过大先收窄 §2 需读章节，仍超限按同一 FEAT 内聚 AC 子集拆且每片仍端到端、AC 不重叠；平台基座可单独前置**；编号全库唯一，由追溯矩阵与任务清单统一覆盖。
 
 ## 4. 结果正确性门禁与自动独立 Critic
 

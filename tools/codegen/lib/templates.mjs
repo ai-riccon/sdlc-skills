@@ -142,11 +142,11 @@ const SECTION_PROSE = {
     变更记录: CHANGE_TABLE,
   },
   TASK: {
-    '1. 任务说明': '本任务包交付卡片冻结能力的实现与自测，按第 2 节声明的上游引用、frontmatter 中的 `covers_ac`（本任务覆盖的 FEAT 验收标准）与 write_scope/doc_scope/allowed_commands/denied_actions/environment 执行；一个 TASK 是可独立实现、测试与验证的垂直切片，通常只覆盖一个微服务/部署单元/模块的 write_scope，跨微服务变更拆为每服务一个 TASK 并用 blocked_by 与集成验证任务衔接；超出范围须记录偏差并更新任务包引用。',
+    '1. 任务说明': '本任务包交付卡片冻结能力的实现与自测，按第 2 节声明的上游引用、frontmatter 中的 `covers_ac`（本任务覆盖的 FEAT 验收标准）与 write_scope/doc_scope/allowed_commands/denied_actions/environment 执行；一个 TASK 是按功能端到端可独立实现、测试与验证的垂直切片：同一功能/同一 FEAT 的后端、前端、数据库迁移与测试放在同一 TASK（同一服务/部署单元 write_scope 同时声明前后端路径），不得按技术层或前端/后端拆成多个 TASK；仅跨独立部署单元/微服务才按服务拆每服务一个 TASK 并用 blocked_by 与集成验证任务衔接；单 TASK 超 64KB 或过大先收窄需读章节，仍超限按同一 FEAT 内聚 AC 子集拆且每片仍端到端、AC 不重叠；平台基座可单独前置；超出范围须记录偏差并更新任务包引用。',
     '2. 引用区（上游引用与章节声明）': '引用区声明上游文档与需读章节，用于追溯校验与缺信息时追读；`slice_focus: focused` 时 §3 由 docpack 按任务范围（frontmatter `covers_ac` 与任务正文）做语义投影，仅保留实现必需的 AC/FR/规则/契约/约束并去重去噪，不是逐字复制上游全文；提交实现前须确认上游切片已由 docpack build 刷新且校验值一致。',
     '3. 生成区（工具写入，禁止手改）': '生成区由 `docpack build` 写入上游上下文投影与校验值，禁止手工修改；`slice_focus: focused` 为任务范围驱动的紧凑语义投影（头部来源清单，覆盖任务相关 AC/FR/规则/接口/表/页面/约束），软预算 64KB，超限须收窄需读范围或拆分任务；上游变更后重新执行 docpack refresh。',
     '4. 开发任务清单': '1. 核对 frontmatter `covers_ac`（来自 FEAT AC，与 task-list 映射一致）与任务范围，阅读 §3 紧凑上下文并核对验收标准；缺信息按 §2 引用追读或 docpack refresh，不得臆测。\n2. 编码前按 `docs/00-governance/plans/README.md` 创建/确认 `.sdlc/plans/` 下按任务编号命名的计划文件（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`：文件清单、步骤、风险与回滚、验证命令及期望结果；`verification[].evidence` 声明本任务独立 JUnit 文件，如 `.sdlc/evidence/TASK-AUTH-02-01-junit.xml`，运行 JUnit 前创建 `.sdlc/evidence` 目录），经人类确认并写 `.sdlc/active-task.json`；编码/交付完成或失败后清理。\n3. 在 write_scope 允许路径内实现冻结校验与状态迁移，计划外文件登记 DELIVERY §3 偏差。\n4. 补充正向、越权与重复提交自测用例并保留执行证据。',
-    '5. 实现约束': 'write_scope 声明本任务允许写入的路径 glob，并与实现约束表逐项一致；一个任务通常只覆盖一个微服务、部署单元或模块的写入边界，同仓库多模块且同交付边界时在本节写明边界；不得越界修改其他服务、生成区（§3）、门禁脚本或契约；受保护路径（契约/模板/脚本/证据与审查记录）及修复模式既有测试由执行期 guard 保护，不得绕过。',
+    '5. 实现约束': 'write_scope 声明本任务允许写入的路径 glob，并与实现约束表逐项一致；一个任务通常对应同一功能/同一 FEAT 的端到端写入边界，同一服务/部署单元内可同时包含后端与前端目录，禁止按技术层或前端/后端拆成多个 TASK，仅跨独立服务/部署单元时按服务拆分；同仓库多模块且同交付边界时在本节写明边界；不得越界修改其他服务、生成区（§3）、门禁脚本或契约；受保护路径（契约/模板/脚本/证据与审查记录）及修复模式既有测试由执行期 guard 保护，不得绕过。',
     '6. 自测要求': '覆盖合法持卡人冻结、无权限冻结、重复冻结三种场景；每条断言给出具体状态值或结果码，禁止仅断言不抛错。\n- 模块依赖规则自动化测试（ArchUnit / Spring Modulith 等）须实际执行并在本节记录执行命令、退出码与报告路径，未执行不得写通过。',
     '7. 依赖与风险': '依赖上游规则切片校验值保持一致；上游切片更新后必须先执行 docpack refresh 再继续开发。',
     '8. 完成判据（只读）': '写域内编译与自测通过、全部 AC 有用例映射、`TASK-CONTEXT-INCOMPLETE` 清零、sdlc-gate 门禁零 error，由正确性门禁与独立 Critic 判定是否达标（本节不手写通过结论）。',

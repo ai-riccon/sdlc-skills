@@ -22,7 +22,7 @@ version: "4.1.0"
   - PRD：`docs/00-governance/templates/requirement-outline-template.md`（`docs/requirements/`；编号 `PRD-\d{3}`；必填：无）
   - MOD：`docs/00-governance/templates/module-requirement-template.md`（`docs/requirements/`；编号 `MOD-[A-Z][A-Z0-9]{1,15}`；必填：所属总纲）
   - FEAT：`docs/00-governance/templates/feature-card-template.md`（`docs/requirements/`；编号 `FEAT-[A-Z][A-Z0-9]{1,15}-\d{2}`；必填：所属模块）
-- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），安全/测试/交付证据等核心强制条款不得跳过，缺失或未读适用章节即停（missing/unread applicable sections -> stop）。候选规范：requirements-design、document-knowledge-management；契约入口 `contracts/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），核心强制条款不得跳过，缺失或未读适用章节即停。候选规范：requirements-design、document-knowledge-management；契约入口 `contracts/`。
 
 **需求约束**：
 - 编号/文件名/目录符合 id-patterns 与 docs/README.md 子文件夹策略（域/模块分组，小型可平铺；归档镜像），域一致（prd-100-auth.md↔PRD-100）。

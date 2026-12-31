@@ -21,7 +21,7 @@ version: "4.1.0"
 - 模板入口（`docs/00-governance/templates/`，生成物禁止手改）：
   - TD：`docs/00-governance/templates/technical-design-template.md`（`docs/design/`；编号 `TD-[A-Z][A-Z0-9]{1,15}-\d{3}`；必填：对应需求）
   - ADR：`docs/00-governance/templates/adr-template.md`（`docs/design/`；编号 `ADR-\d{4}`；必填：所属模块、关联技术方案）
-- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），安全/测试/交付证据等核心强制条款不得跳过，缺失或未读适用章节即停（missing/unread applicable sections -> stop）。候选规范：technical-design、api-design、mysql-database-design、secure-development、operations-observability、release-management、java-backend-coding、frontend-coding；契约入口 `contracts/`。
+- **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），核心强制条款不得跳过，缺失或未读适用章节即停。候选规范：technical-design、api-design、mysql-database-design、secure-development、operations-observability、release-management、java-backend-coding、frontend-coding；契约入口 `contracts/`。
 
 **设计硬约束**：
 - 接口清单 `if-registry`：TD §7 登记 `IF-` 接口项；下游 API 的 `关联接口项` 只能引用已登记项。

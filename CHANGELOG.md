@@ -2,6 +2,33 @@
 
 本文件记录 `sdlc-skills` 技能包的版本变更。v4.0.0 为不兼容重构版本；v3 及更早版本历史已移除，请查看 Git 历史（`git log` / `git show`）。
 
+## 未发布（基于 v4.1.0 的缺陷修复）
+
+### G3 双技能边界与路由修复（试点任务拆解会话缺陷）
+
+- 根因：`sdlc-to-tasks` 的示例 Prompt 要求「通过 G3 门禁」，而 `stage-check --phase G3` 同时要求 TP/TC（属 `sdlc-to-testing`）；试点任务拆解会话因此加载 `sdlc-to-testing` 并在同一会话代写 TP/TC/TC 文档，偏离任务拆解主技能边界。
+- 修复：`sdlc-to-tasks`/`sdlc-to-testing` 的 SKILL（由 `tools/codegen/lib/skills-md.mjs` 生成）及 `docs/user-guide/quickstart.md` 明确 G3 双技能边界：仅产出本技能交付物、禁止加载另一技能或代写其交付物；单技能命令块移除 `stage-check --phase G3`，G3 完整门禁需两者齐备后通过，缺另一技能交付物只报告待补项；标准 Prompt 与 G3 说明同步推荐「先 testing 后 tasks」的独立会话顺序。
+- 证据：`tools/gate/test/source-health.test.mjs` 新增双技能边界/quickstart 断言；16 份 SKILL 经 codegen 重新生成且保持 `< 8192B`。
+
+### TASK 拆分粒度收紧（同一功能前后端同任务包）
+
+- 根因：原口径仅强调「TASK 是垂直切片/通常单服务/不塞多特性/端/服务」，试点会话据此把每个 FEAT 的后端与前端拆成两套 TASK（后端任务 + 10 个前端页面任务）并共享 AC，导致同一功能跨任务拆散、前后端联调需额外集成任务、前端任务缺少 UIUX 或上下文膨胀。
+- 修复：明确 TASK 拆分粒度：**按功能端到端垂直切片；同一功能/同一 FEAT 的前端、后端、数据库迁移与测试必须放在同一 TASK（同一服务/部署单元 write_scope 同时声明前后端路径）**，禁止按技术层或前端/后端拆成多个 TASK；仅跨独立部署单元/微服务才按服务拆并用 `blocked_by`/集成验证衔接；单 TASK 超 64KB 或过大先收窄 §2 需读章节，仍超限按同一 FEAT 内聚 AC 子集拆且每片仍端到端、AC 不重叠；平台基座可单独前置；`allowed_commands`/`write_scope` 须匹配各自技术栈与写域。
+- 同步：`sdlc-to-tasks` SKILL（codegen 生成，保持 `< 8192B`）、TASK 模板 §1/§5、`docs/user-guide/quickstart.md` 标准 Prompt 与拆分粒度段落、`docs/user-guide/cli-reference.md`、`docs/architecture.md`、kit `docs/README.md`/`AGENTS.md`/`requirements-design-standard.md`/`technical-design-standard.md`；focused 投影区分全栈任务与纯前端任务（全栈任务不再按 consumer 压缩 API/裁剪 ADR/TD 后端内容）。
+- 证据：`tools/gate/test/context-compaction.test.mjs` 新增全栈 TASK 上下文回归用例；`source-health.test.mjs` 新增拆分粒度口径断言。
+
+### focused 任务上下文投影缺陷修复（试点任务包大量无关内容与 UIUX 引用绕过）
+
+- 根因 1（UIUX 页面编号解析）：`parseUiuxModel` 等使用 `\\bP-\\d+\\b`，把文案键 `C-P-01..05` 误判为页面 `P-01..P-05` 且不识别 `P01/P11A/P11B/P12`，导致所有前端任务 `docpack build` 报 `TASK-CONTEXT-INCOMPLETE` 缺页面；试点会话为过门禁删除前端 TASK §2 的全部 UIUX 引用，前端任务因此丢失 UIUX 设计上下文。
+- 根因 2（DB/TD 投影泄漏）：`projectDb` 对 §4.1/§4.2/§5/§8 子节与表格未按任务表过滤，把全库索引清单、全部核心查询、全部参照关系、全局/验证点与长段落塞入每个任务包；`projectTd` 未按任务模块/表/接口过滤 §4.2、§5.2/5.3、§6.1/6.2、§7 接口项清单与 §8 性能/威胁/安全行，导致单任务生成区 100–147KB，包含大量其他模块内容。
+- 修复：
+  - UIUX：支持 `P01`/`P-01`/`P11A` 等页面编号并排除 `C-*` 文案键；按任务页面严格过滤表格首列/文案键前缀归属、逐页小节与嵌套标题，跳过非字段映射类无关 1.4 术语表；页面编号统一规范化比较。
+  - DB：按任务相关表与索引过滤 §2/§3/§4.1/§4.2/§5/§8 全部表格行与子节；§8.3 回滚验证点表仅保留任务相关行；长段按句裁剪非相关表段落。
+  - TD：按任务模块、表、接口项/端点、AC/FR/规则过滤 §4.2 模块表、§5.2 聚合表、§6.1/6.2、§7 接口项清单、§8.1 性能表与 §8.2 威胁表/安全说明；跳过无关 8.3；仅保留相关模块/表行与通用约束。
+  - 门禁防绕过：前端/界面 TASK 在仓库存在 UIUX 文档时必须保留 UIUX §2 引用，否则 `TASK-CONTEXT-INCOMPLETE` 阻断（禁止删除上游引用规避页面覆盖或预算告警）。
+  - `sdlc-to-tasks` SKILL 同步新增「前端 TASK 必须保留 UIUX 引用，不得删上游引用或降覆盖规避门禁/预算告警，遇工具缺陷停报」。
+- 证据：`tools/gate/test/context-compaction.test.mjs` 新增 P01/C-P 文案键过滤、缺失 UIUX 引用拦截、多模块 DB/TD 无关行裁剪回归用例（11/11 通过）；试点 RBAC 文档副本实测 `docpack build` 25/25 exit 0、`docpack verify` 25/25 通过，前端任务缺失 UIUX 引用被新门禁明确阻断。
+
 ## v4.1.0（2026-12-29）
 
 在保持模板 `v4.0`、22 类受管文档与既有模板 H2/必填表列不变的前提下，补齐执行期护栏、证据绑定、行为评测、任务上下文编译器、维护闭环与**证据可信度**；pack/kit 版本由 `4.0.0` 升至 `4.1.0`。规则总数 40 → 53（P0 43 / P1 10；`pack-v4.0.0` 标签实测 40 条，其后未发布增强批次至 46 条，本版证据可信度新增 7 条至 53 条），CLI 命令 6 → 8 组（新增 `change impact` 与 `report`，`review` 新增 `--files` 与 `--author-session`；原命令与失败码语义兼容），无 `slice_focus` 的存量 TASK 保持全量切片兼容；`slice_focus: focused` 升级为任务范围驱动的 compact 语义投影（旧 focused 任务需 `docpack refresh`）。

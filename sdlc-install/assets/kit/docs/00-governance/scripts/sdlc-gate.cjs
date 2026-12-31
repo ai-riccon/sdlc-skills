@@ -28659,6 +28659,17 @@ function pushAnchor(out, seen, raw, minLen = 6) {
   seen.add(t);
   out.push(t);
 }
+function extractPageIds(text5) {
+  const out = [];
+  for (const m of String(text5 ?? "").matchAll(/(?<![A-Za-z]-)\b(?:P-\d{1,2}[A-Z]?|P\d{2}[A-Z]?)\b/gi)) {
+    const token = m[0].toUpperCase();
+    if (!out.includes(token)) out.push(token);
+  }
+  return out;
+}
+function pageKey(id) {
+  return String(id ?? "").toUpperCase().replace(/-/g, "");
+}
 function lineAllowedForAnchors(line, scope, allowedPages) {
   const noCode = stripBackticks(line);
   const acs = (noCode.match(/\bAC-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
@@ -28666,8 +28677,7 @@ function lineAllowedForAnchors(line, scope, allowedPages) {
   for (const id of acs) if (!scope.acs.has(id)) return false;
   for (const id of frs) if (!scope.frs.has(id)) return false;
   if (allowedPages) {
-    const pages = (noCode.match(/\bP-\d+\b/g) || []).map((x) => x.toUpperCase());
-    for (const p of pages) if (!allowedPages.has(p)) return false;
+    for (const p of extractPageIds(noCode)) if (!allowedPages.has(pageKey(p))) return false;
   }
   return true;
 }
@@ -28859,7 +28869,13 @@ function cleanLines(linesInput, opts = {}) {
   while (collapsed.length && collapsed[0] === "") collapsed.shift();
   return collapsed;
 }
-function sectionContent(sec, opts, includeChildren, includeHeading = true) {
+function sectionTitleDisallowedPage(title, pageKeys) {
+  if (!pageKeys) return false;
+  const pids = extractPageIds(title);
+  return pids.length > 0 && !pids.some((p) => pageKeys.has(pageKey(p)));
+}
+function sectionContent(sec, opts, includeChildren, includeHeading = true, pageKeys) {
+  if (sectionTitleDisallowedPage(sec.title, pageKeys)) return [];
   const out = [];
   if (includeHeading) out.push(headingLine(sec));
   const cleaned = cleanLines(sec.lines, opts);
@@ -28872,11 +28888,13 @@ function sectionContent(sec, opts, includeChildren, includeHeading = true) {
       }
     } else {
       for (const child of sec.children) {
+        if (sectionTitleDisallowedPage(child.title, pageKeys)) continue;
         const cleanedChild = cleanLines(child.lines, opts);
-        if (cleanedChild.length || child.children.length) {
+        if (cleanedChild.length || child.children.some((gc) => !sectionTitleDisallowedPage(gc.title, pageKeys))) {
           out.push(headingLine(child));
           out.push(...cleanedChild);
           for (const gc of child.children) {
+            if (sectionTitleDisallowedPage(gc.title, pageKeys)) continue;
             const ch = cleanLines(gc.lines, opts);
             if (ch.length) {
               out.push(headingLine(gc));
@@ -29147,7 +29165,7 @@ function buildScope(task, ctx, inputs) {
   }
   const searchText = searchParts.join("\n");
   const pages = /* @__PURE__ */ new Set();
-  for (const m of ownRaw.matchAll(/\bP-\d+\b/g)) pages.add(m[0].toUpperCase());
+  for (const p of extractPageIds(ownRaw)) pages.add(pageKey(p));
   const writeGlobs = globList(task.frontmatter?.write_scope);
   const docGlobs = globList(task.frontmatter?.doc_scope);
   const snakeTokens = /* @__PURE__ */ new Set();
@@ -29155,6 +29173,7 @@ function buildScope(task, ctx, inputs) {
   for (const m of searchText.matchAll(/\b[a-z][a-z0-9_]{2,}\b/g)) snakeTokens.add(m[0]);
   const writeIsBackend = writeGlobs.some((g) => /(^|\/)(src\/server|src\/db|scripts|server|backend)\b|src\/server|src\/db/i.test(g));
   const isUiTask = writeGlobs.some((g) => /(^|\/)(public|frontend|web|ui|client|static)\b/i.test(g)) || referencedTypes.has("UIUX") && !writeIsBackend || writeGlobs.length === 0 && /\b(页面|前端|静态页面|HTML|CSS)\b/.test(ownRaw);
+  const isUiOnly = isUiTask && !writeIsBackend;
   return {
     ownRaw,
     scopeSource,
@@ -29172,6 +29191,7 @@ function buildScope(task, ctx, inputs) {
     snakeTokens,
     searchText,
     isUiTask,
+    isUiOnly,
     taskHasRiskSection: /风险描述\s*\|\s*概率\/影响/.test(ownRaw),
     referencedTypes,
     featDocs,
@@ -29388,7 +29408,7 @@ function projectApi(api, scope) {
   const plan = planApiEndpoints(api, scope);
   const allowed = plan.kept;
   const out = [];
-  const consumer = scope.isUiTask;
+  const consumer = scope.isUiOnly;
   const apiLinePredicate = makeApiLinePredicate(consumer);
   const anchors = [];
   const anchorSeen = /* @__PURE__ */ new Set();
@@ -29524,31 +29544,112 @@ function projectDb(db, scope) {
   const includedSections = [];
   const anchors = [];
   const anchorSeen = /* @__PURE__ */ new Set();
+  const filterActive = kept.size > 0 && kept.size < plan.all.length;
+  const keptList = Array.from(kept);
+  const otherList = plan.all.filter((tn) => !kept.has(tn));
+  const wordHit = (text5, token) => new RegExp(`(?<![A-Za-z0-9_])${escRe(token)}(?![A-Za-z0-9_])`).test(text5);
+  const indexNamesByTable = /* @__PURE__ */ new Map();
+  for (const tb of parseTablesInLines(parsed.lines)) {
+    const idxCol = tb.headers.findIndex((h) => /索引名/.test(h));
+    const tblCol = tb.headers.findIndex((h) => /^表$|表名/.test(h.trim()));
+    if (idxCol < 0 || tblCol < 0) continue;
+    for (const r of tb.rows) {
+      const tn = stripBackticks(r.cells[tblCol] || "").trim();
+      const idxName = stripBackticks(r.cells[idxCol] || "").trim();
+      if (!tn || !idxName) continue;
+      if (!indexNamesByTable.has(tn)) indexNamesByTable.set(tn, []);
+      indexNamesByTable.get(tn).push(idxName);
+    }
+  }
+  const keptIndexNames = /* @__PURE__ */ new Set();
+  for (const tn of keptList) for (const i of indexNamesByTable.get(tn) || []) keptIndexNames.add(i);
+  const allIndexNames = /* @__PURE__ */ new Set();
+  for (const list3 of indexNamesByTable.values()) for (const i of list3) allIndexNames.add(i);
+  const textRelevant = (text5) => {
+    if (!filterActive) return true;
+    if (keptList.some((tn) => wordHit(text5, tn)) || Array.from(keptIndexNames).some((i) => wordHit(text5, i))) return true;
+    if (otherList.some((tn) => wordHit(text5, tn))) return false;
+    if (Array.from(allIndexNames).some((i) => !keptIndexNames.has(i) && wordHit(text5, i))) return false;
+    return true;
+  };
+  const rowRelevant = (row) => textRelevant(row.cells.join(" | "));
+  const rowMentionsKept = (row) => {
+    if (!filterActive) return true;
+    const text5 = row.cells.join(" | ");
+    return keptList.some((tn) => wordHit(text5, tn)) || Array.from(keptIndexNames).some((i) => wordHit(text5, i));
+  };
+  const tableTransform = (table, headers) => {
+    if (/执行计划|查询\/更新|预期索引/.test(headers.join("|"))) return null;
+    if (!filterActive) return table;
+    const rows = table.rows.filter(rowRelevant);
+    if (rows.length === 0) return null;
+    return { ...table, rows };
+  };
+  const tableTransformKeptOnly = (table, headers) => {
+    if (/执行计划|查询\/更新|预期索引/.test(headers.join("|"))) return null;
+    if (!filterActive) return table;
+    const rows = table.rows.filter(rowMentionsKept);
+    if (rows.length === 0) return null;
+    return { ...table, rows };
+  };
+  const prepLines = (linesInput) => {
+    if (!filterActive) return linesInput;
+    const res = [];
+    let inCode = false;
+    for (const line of linesInput) {
+      if (/^\s*```/.test(line)) {
+        inCode = !inCode;
+        res.push(line);
+        continue;
+      }
+      if (inCode || line.trim().startsWith("|") || /^#{1,6}\s/.test(line) || line.trim().length < 400) {
+        res.push(line);
+        continue;
+      }
+      const sentences = line.match(/[^。]+。?/g);
+      if (!sentences || sentences.length < 2) {
+        res.push(line);
+        continue;
+      }
+      const kept2 = sentences.filter((seg) => textRelevant(seg));
+      res.push(kept2.length > 0 ? kept2.join("") : line);
+    }
+    return res;
+  };
+  const childLinesFor = (child, baseOpts) => {
+    const lines = cleanLines(prepLines(child.lines), baseOpts);
+    const chunks = [];
+    if (lines.length > 0) chunks.push(...lines);
+    for (const gc of child.children) {
+      const gcLines = cleanLines(prepLines(gc.lines), baseOpts);
+      if (gcLines.length > 0) chunks.push(headingLine(gc), ...gcLines);
+    }
+    return chunks;
+  };
   const sec2 = findTop(parsed.sections, ["2"], /表清单/);
   if (sec2) {
-    includedSections.push(sec2.key);
-    out.push(headingLine(sec2));
-    const tblLines = cleanLines(sec2.lines, {
-      tableTransform: (table, headers) => {
-        const idx = headers.findIndex((h) => h.includes("表名"));
-        if (idx < 0) return table;
-        const rows = table.rows.filter((r) => kept.has(stripBackticks(r.cells[idx] || "").trim()));
-        return { ...table, rows };
-      }
-    });
-    out.push(...tblLines);
-    addCleanedAnchors(anchors, anchorSeen, tblLines, scope);
+    const tblLines = cleanLines(sec2.lines, { tableTransform });
+    if (tblLines.length > 0 || sec2.children.length > 0) {
+      includedSections.push(sec2.key);
+      out.push(headingLine(sec2));
+      out.push(...tblLines);
+      addCleanedAnchors(anchors, anchorSeen, tblLines, scope);
+    }
     for (const child of sec2.children) {
       const nameFromHeading = child.title.match(/(?:^|\s)([a-z][a-z0-9_]*)\s+表结构/);
-      const tableNamesInChild = Array.from(kept).filter((tn) => new RegExp(`(?<![A-Za-z0-9_])${escRe(tn)}(?![A-Za-z0-9_])`).test(child.title));
-      const isKeptChild = tableNamesInChild.length > 0 || nameFromHeading && kept.has(nameFromHeading[1]) || Array.from(kept).some((tn) => new RegExp(`CREATE\\s+TABLE[^\\n]*${escRe(tn)}`, "i").test(child.lines.join("\n")));
+      const tableNamesInChild = keptList.filter((tn) => wordHit(child.title, tn));
+      const isKeptChild = tableNamesInChild.length > 0 || nameFromHeading && kept.has(nameFromHeading[1]) || keptList.some((tn) => new RegExp(`CREATE\\s+TABLE[^\\n]*${escRe(tn)}`, "i").test(child.lines.join("\n")));
       if (!isKeptChild) continue;
+      if (!out.includes(headingLine(sec2))) {
+        includedSections.push(sec2.key);
+        out.push(headingLine(sec2));
+      }
       out.push(headingLine(child));
       const childLines = cleanLines(child.lines, {});
       out.push(...childLines);
       addCleanedAnchors(anchors, anchorSeen, childLines, scope);
       for (const gc of child.children) {
-        const gcKept = Array.from(kept).some((tn) => new RegExp(`(?<![A-Za-z0-9_])${escRe(tn)}(?![A-Za-z0-9_])`).test(gc.title + "\n" + gc.lines.join("\n")));
+        const gcKept = keptList.some((tn) => wordHit(gc.title + "\n" + gc.lines.join("\n"), tn));
         if (!gcKept) continue;
         out.push(headingLine(gc));
         const gcLines = cleanLines(gc.lines, {});
@@ -29559,25 +29660,21 @@ function projectDb(db, scope) {
   }
   const sec3 = findTop(parsed.sections, ["3"], /字段定义/);
   if (sec3) {
-    const sec3HasFieldTable = parseTablesInLines(sec3.lines).some((tb) => tb.headers.some((h) => /^字段$|字段名/.test(h.trim())));
+    const sec3HasFieldTable = parseTablesInLines(sec3.lines).some((tb) => tb.headers.some((h) => /字段$|字段名/.test(h.trim())));
     const tblOpts = {
       dropProse: sec3HasFieldTable,
       dropHeaderPatterns: [/^MySQL\s*映射$/],
-      tableTransform: (table, headers) => {
-        const idx = headers.findIndex((h) => h.includes("表名"));
-        if (idx >= 0) {
-          return { ...table, rows: table.rows.filter((r) => kept.has(stripBackticks(r.cells[idx] || "").trim())) };
-        }
-        return table;
-      }
+      tableTransform,
+      linePredicate: textRelevant
     };
     const sec3Lines = cleanLines(sec3.lines, tblOpts);
     const childChunk = [];
     for (const child of sec3.children) {
-      const childMatches = Array.from(kept).some((tn) => new RegExp(`(?<![A-Za-z0-9_])${escRe(tn)}(?![A-Za-z0-9_])`).test(child.title));
-      if (!childMatches && kept.size > 0) continue;
-      const cl = cleanLines(child.lines, {});
-      if (cl.length > 0) childChunk.push(headingLine(child), ...cl);
+      const cl = cleanLines(child.lines, tblOpts);
+      if (cl.length === 0) continue;
+      const relevantChild = !filterActive || keptList.some((tn) => wordHit(child.title, tn)) || keptList.some((tn) => wordHit(cl.join("\n"), tn));
+      if (!relevantChild) continue;
+      childChunk.push(headingLine(child), ...cl);
     }
     if (sec3Lines.length > 0 || childChunk.length > 0) {
       includedSections.push(sec3.key);
@@ -29586,85 +29683,62 @@ function projectDb(db, scope) {
   }
   const sec4 = findTop(parsed.sections, ["4"], /索引设计/);
   if (sec4) {
-    includedSections.push(sec4.key);
-    out.push(headingLine(sec4));
-    for (const tb of parseTablesInLines(sec4.lines)) {
-      const idxCol = tb.headers.findIndex((h) => /索引名/.test(h));
-      const tblCol = tb.headers.findIndex((h) => /^表$|表名/.test(h.trim()));
-      if (idxCol < 0 || tblCol < 0) continue;
-      for (const r of tb.rows) {
-        const tn = stripBackticks(r.cells[tblCol] || "").trim();
-        const idxName = stripBackticks(r.cells[idxCol] || "").trim();
-        if (kept.has(tn) && idxName) pushAnchor(anchors, anchorSeen, idxName, 4);
-      }
+    for (const [tn, list3] of indexNamesByTable.entries()) {
+      if (!kept.has(tn)) continue;
+      for (const idxName of list3) pushAnchor(anchors, anchorSeen, idxName, 4);
     }
-    const sec4Lines = cleanLines(sec4.lines, {
-      tableTransform: (table, headers) => {
-        const idx = headers.findIndex((h) => /^表$|表名/.test(h.trim()));
-        if (idx < 0) {
-          if (/执行计划|查询\/更新|预期索引/.test(headers.join("|"))) return null;
-          return table;
-        }
-        return { ...table, rows: table.rows.filter((r) => kept.has(stripBackticks(r.cells[idx] || "").trim())) };
-      },
-      linePredicate: (line) => {
-        const t = line.trim();
-        if (/^执行计划分析/.test(t)) return false;
-        if (/^[-*]/.test(t) && !/(更新与删除|不执行物理|WHERE)/.test(t)) return false;
-        return true;
+    let sec4LinePred = (line) => {
+      const t = line.trim();
+      if (/^执行计划分析/.test(t)) return false;
+      if (/^[-*]/.test(t) && !/(更新与删除|不执行物理|WHERE)/.test(t)) return false;
+      return textRelevant(line);
+    };
+    const sec4Direct = cleanLines(prepLines(sec4.lines), { tableTransform, linePredicate: sec4LinePred });
+    const childChunks = [];
+    const collect4 = (sec) => {
+      if (/执行计划/.test(sec.title)) return;
+      const lines = childLinesFor(sec, { tableTransform, linePredicate: sec4LinePred });
+      if (lines.length > 0) childChunks.push([headingLine(sec), ...lines]);
+    };
+    for (const child of sec4.children) collect4(child);
+    if (sec4Direct.length > 0 || childChunks.length > 0) {
+      includedSections.push(sec4.key);
+      out.push(headingLine(sec4), ...sec4Direct);
+      addCleanedAnchors(anchors, anchorSeen, sec4Direct, scope);
+      for (const ch of childChunks) {
+        out.push(...ch);
+        addCleanedAnchors(anchors, anchorSeen, ch.slice(1), scope);
       }
-    });
-    out.push(...sec4Lines);
-    addCleanedAnchors(anchors, anchorSeen, sec4Lines, scope);
-    for (const child of sec4.children) {
-      if (/执行计划/.test(child.title)) continue;
-      out.push(headingLine(child));
-      const cLines = cleanLines(child.lines, {});
-      out.push(...cLines);
-      addCleanedAnchors(anchors, anchorSeen, cLines, scope);
     }
   }
   const sec5 = findTop(parsed.sections, ["5"], /参照关系/);
   if (sec5) {
-    const otherTables = plan.all.filter((tn) => !kept.has(tn));
-    const lines = cleanLines(sec5.lines, {
-      linePredicate: (line) => {
-        if (otherTables.length === 0) return true;
-        const mentionsOther = otherTables.some((tn) => new RegExp(`(?<![A-Za-z0-9_])${escRe(tn)}(?![A-Za-z0-9_])`).test(line));
-        if (!mentionsOther) return true;
-        const mentionsKept = Array.from(kept).some((tn) => new RegExp(`(?<![A-Za-z0-9_])${escRe(tn)}(?![A-Za-z0-9_])`).test(line));
-        return mentionsKept;
-      }
-    });
+    const opts5 = { tableTransform, linePredicate: textRelevant };
+    const lines = cleanLines(prepLines(sec5.lines), opts5);
     const childChunk = [];
     for (const child of sec5.children) {
-      const cLines = cleanLines(child.lines, {});
+      const cLines = childLinesFor(child, opts5);
       if (cLines.length > 0) childChunk.push(headingLine(child), ...cLines);
     }
     if (lines.length > 0 || childChunk.length > 0) {
       includedSections.push(sec5.key);
       out.push(headingLine(sec5), ...lines, ...childChunk);
       addCleanedAnchors(anchors, anchorSeen, lines, scope);
-      for (const child of sec5.children) addCleanedAnchors(anchors, anchorSeen, cleanLines(child.lines, {}), scope);
+      for (const child of sec5.children) addCleanedAnchors(anchors, anchorSeen, cleanLines(child.lines, opts5), scope);
     }
   }
   const sec8 = findTop(parsed.sections, ["8"], /变更与回滚/);
   if (sec8) {
-    const direct8 = cleanLines(sec8.lines, {});
+    const opts8 = { tableTransform, linePredicate: textRelevant };
+    const direct8 = cleanLines(prepLines(sec8.lines), opts8);
     const childChunk = [];
     const childAnchors = [];
     for (const child of sec8.children) {
-      const childLines = cleanLines(child.lines, {});
+      const optsChild = /回滚验证|验证点/.test(child.title) ? { tableTransform: tableTransformKeptOnly, linePredicate: textRelevant } : opts8;
+      const childLines = childLinesFor(child, optsChild);
       if (childLines.length > 0) {
         childChunk.push(headingLine(child), ...childLines);
         childAnchors.push(childLines);
-      }
-      for (const gc of child.children) {
-        const gcLines = cleanLines(gc.lines, {});
-        if (gcLines.length > 0) {
-          childChunk.push(headingLine(gc), ...gcLines);
-          childAnchors.push(gcLines);
-        }
       }
     }
     if (direct8.length > 0 || childChunk.length > 0) {
@@ -29674,7 +29748,7 @@ function projectDb(db, scope) {
       for (const ca of childAnchors) addCleanedAnchors(anchors, anchorSeen, ca, scope);
     }
   }
-  addPresentAnchors(anchors, anchorSeen, parsed.lines.join("\n"), [
+  addPresentAnchors(anchors, anchorSeen, out.join("\n"), [
     "CREATE TABLE",
     "IF NOT EXISTS",
     "CREATE INDEX",
@@ -29696,54 +29770,82 @@ function projectDb(db, scope) {
 function parseUiuxModel(docCode, body) {
   const parsed = parseDocSections(body);
   const pages = /* @__PURE__ */ new Set();
-  for (const m of normalizeLfOnly(body).matchAll(/\bP-\d+\b/g)) pages.add(m[0].toUpperCase());
+  for (const p of extractPageIds(normalizeLfOnly(body))) pages.add(p);
   return { docCode, pages: Array.from(pages).sort(), parsed };
 }
 function resolveUiuxPages(model, scope) {
   const all2 = model.pages;
-  if (all2.length <= 1) return { required: all2, allowed: null };
-  const direct = all2.filter((p) => scope.pages.has(p));
-  if (direct.length > 0) return { required: direct, allowed: new Set(direct) };
+  if (all2.length <= 1) return { required: all2, allowedKeys: null };
+  const byKey = /* @__PURE__ */ new Map();
+  for (const p of all2) byKey.set(pageKey(p), p);
+  const directKeys = Array.from(byKey.keys()).filter((k) => scope.pages.has(k));
+  if (directKeys.length > 0) {
+    return {
+      required: directKeys.map((k) => byKey.get(k)),
+      allowedKeys: new Set(directKeys)
+    };
+  }
   const refs = /* @__PURE__ */ new Set([
     ...scope.acs,
     ...scope.frs,
     ...scope.allFeats,
     ...scope.allMods
   ]);
-  const allowed = /* @__PURE__ */ new Set();
+  const allowedKeys = /* @__PURE__ */ new Set();
   for (const line of normalizeLfOnly(model.parsed.lines.join("\n")).split("\n")) {
-    const pids = (line.match(/\bP-\d+\b/g) || []).map((x) => x.toUpperCase());
+    const pids = extractPageIds(line);
     if (pids.length === 0) continue;
     const ids = (line.match(/\b(?:FEAT|FR|AC|MOD)-[A-Za-z0-9-]+\b/g) || []).map((x) => x.toUpperCase());
-    if (ids.some((id) => refs.has(id))) for (const p of pids) allowed.add(p);
+    if (ids.some((id) => refs.has(id))) for (const p of pids) allowedKeys.add(pageKey(p));
   }
-  if (allowed.size === 0) return { required: all2, allowed: null };
-  return { required: all2.filter((p) => allowed.has(p)), allowed };
+  if (allowedKeys.size === 0) return { required: all2, allowedKeys: null };
+  return { required: all2.filter((p) => allowedKeys.has(pageKey(p))), allowedKeys };
 }
 function projectUiux(model, scope) {
   const parsed = model.parsed;
   const pagePlan = resolveUiuxPages(model, scope);
-  const allowedPages = pagePlan.allowed;
+  const allowedKeys = pagePlan.allowedKeys;
   const allowedTokens = /* @__PURE__ */ new Set([...scope.acs, ...scope.frs, ...scope.allFeats, ...scope.allMods, ...scope.pages]);
-  if (allowedPages) for (const p of allowedPages) allowedTokens.add(p);
+  if (allowedKeys) for (const k of allowedKeys) allowedTokens.add(k);
+  const copyPrefixPage = /* @__PURE__ */ new Map();
+  for (const tb of parseTablesInLines(parsed.lines)) {
+    for (const r of tb.rows) {
+      const first = stripBackticks(r.cells[0] || "").trim();
+      const km = first.match(/^C-([A-Z]+)-\d+$/);
+      if (!km) continue;
+      const pids = extractPageIds(r.cells.join(" | "));
+      if (pids.length === 1 && !copyPrefixPage.has(km[1])) copyPrefixPage.set(km[1], pageKey(pids[0]));
+    }
+  }
+  const rowCopyPrefix = (row) => {
+    for (const cell of row.cells) {
+      const m = stripBackticks(cell || "").trim().match(/^C-([A-Z]+)-\d+$/);
+      if (m) return m[1];
+    }
+    return "";
+  };
   const rowPredicate = (row) => {
-    if (!allowedPages) return true;
+    if (!allowedKeys) return true;
+    const firstPids = extractPageIds(stripBackticks(row.cells[0] || "")).map((x) => pageKey(x));
+    if (firstPids.length > 0) return firstPids.some((p) => allowedKeys.has(p));
     const raw = row.cells.join(" | ");
     const rawNoCode = stripBackticks(raw);
-    const pids = (rawNoCode.match(/\bP-\d+\b/g) || []).map((x) => x.toUpperCase());
+    const pids = extractPageIds(rawNoCode).map((x) => pageKey(x));
     const ids = (rawNoCode.match(/\b(?:FEAT|FR|AC|MOD)-[A-Za-z0-9-]+\b/g) || []).map((x) => x.toUpperCase());
+    const prefix = rowCopyPrefix(row);
+    if (prefix && copyPrefixPage.has(prefix)) return allowedKeys.has(copyPrefixPage.get(prefix));
+    if (pids.length > 0 && pids.some((p) => allowedKeys.has(p))) return true;
     if (pids.length === 0 && ids.length === 0) return true;
-    if (pids.some((p) => allowedPages.has(p))) return true;
     if (ids.some((id) => allowedTokens.has(id))) return true;
     return false;
   };
   const linePredicate = (line) => {
-    if (!allowedPages) return true;
+    if (!allowedKeys) return true;
     const rawNoCode = stripBackticks(line);
-    const pids = (rawNoCode.match(/\bP-\d+\b/g) || []).map((x) => x.toUpperCase());
+    const pids = extractPageIds(rawNoCode).map((x) => pageKey(x));
     const ids = (rawNoCode.match(/\b(?:FEAT|FR|AC|MOD)-[A-Za-z0-9-]+\b/g) || []).map((x) => x.toUpperCase());
     if (pids.length === 0 && ids.length === 0) return true;
-    if (pids.some((p) => allowedPages.has(p))) return true;
+    if (pids.some((p) => allowedKeys.has(p))) return true;
     if (ids.some((id) => allowedTokens.has(id))) return true;
     return false;
   };
@@ -29759,13 +29861,12 @@ function projectUiux(model, scope) {
   const requiredSourceLines = [];
   const sec1 = findTop(parsed.sections, ["1"], /信息架构/);
   if (sec1) {
-    const childKeep = ["1.2", "1.4"];
-    const keptChildren = sec1.children.filter((c) => childKeep.includes(c.num) || /区域顺序|字段展示/.test(c.title));
+    const keptChildren = sec1.children.filter((c) => c.num === "1.2" || /区域顺序|字段展示|字段映射/.test(c.title));
     if (keptChildren.length > 0) {
       const chunk = [headingLine(sec1)];
       for (const c of keptChildren) {
         const childOpts = c.num === "1.2" || /区域/.test(c.title) ? { ...opts, dropHeaderPatterns: [/^对应需求$/] } : opts;
-        chunk.push(...sectionContent(c, childOpts, void 0, true));
+        chunk.push(...sectionContent(c, childOpts, void 0, true, allowedKeys));
         requiredSourceLines.push(...c.lines);
       }
       out.push(...chunk);
@@ -29780,7 +29881,7 @@ function projectUiux(model, scope) {
     requiredSourceLines.push(...sec2.lines);
     const children = sec2.children.filter((c) => ["2.1", "2.2", "2.3", "2.4"].includes(c.num) || /主流程|表单校验|确认层|响应式/.test(c.title));
     for (const c of children) {
-      chunk.push(...sectionContent(c, opts, void 0, true));
+      chunk.push(...sectionContent(c, opts, void 0, true, allowedKeys));
       requiredSourceLines.push(...c.lines);
     }
     if (chunk.length > 1) {
@@ -29793,7 +29894,8 @@ function projectUiux(model, scope) {
     const sec3Lines = cleanLines(sec3.lines, opts);
     const childChunk = [];
     for (const c of sec3.children) {
-      const cl = sectionContent(c, opts, void 0, false);
+      if (sectionTitleDisallowedPage(c.title, allowedKeys)) continue;
+      const cl = sectionContent(c, opts, void 0, false, allowedKeys);
       if (cl.length > 0) childChunk.push(headingLine(c), ...cl);
     }
     if (sec3Lines.length > 0 || childChunk.length > 0) {
@@ -29823,8 +29925,8 @@ ${stateChild.lines.join("\n")}` : sec4.lines.join("\n");
     for (const st of knownStates) if (stateSource.includes(st)) includedUiStates.push(st);
     const sec4Chunk = [headingLine(sec4)];
     let hasContent = false;
-    if (ruleChild) {
-      sec4Chunk.push(...sectionContent(ruleChild, opts, void 0, true));
+    if (ruleChild && !sectionTitleDisallowedPage(ruleChild.title, allowedKeys)) {
+      sec4Chunk.push(...sectionContent(ruleChild, opts, void 0, true, allowedKeys));
       requiredSourceLines.push(...ruleChild.lines);
       hasContent = true;
     }
@@ -29843,8 +29945,8 @@ ${stateChild.lines.join("\n")}` : sec4.lines.join("\n");
         }
       }
     }
-    if (stateChild) {
-      sec4Chunk.push(...sectionContent(stateChild, stateOpts, void 0, true));
+    if (stateChild && !sectionTitleDisallowedPage(stateChild.title, allowedKeys)) {
+      sec4Chunk.push(...sectionContent(stateChild, stateOpts, void 0, true, allowedKeys));
       requiredSourceLines.push(...stateChild.lines);
       hasContent = true;
     } else if (hasStateTable) {
@@ -29863,6 +29965,7 @@ ${stateChild.lines.join("\n")}` : sec4.lines.join("\n");
     const sec5Lines = cleanLines(sec5.lines, copyOpts);
     const childChunk = [];
     for (const c of sec5.children) {
+      if (sectionTitleDisallowedPage(c.title, allowedKeys)) continue;
       const cl = cleanLines(c.lines, copyOpts);
       if (cl.length > 0) childChunk.push(headingLine(c), ...cl);
     }
@@ -29902,6 +30005,7 @@ ${stateChild.lines.join("\n")}` : sec4.lines.join("\n");
     }
     const childChunk = [];
     for (const c of sec6.children) {
+      if (sectionTitleDisallowedPage(c.title, allowedKeys)) continue;
       const cl = cleanLines(c.lines, { ...opts, dropHeaderPatterns: [/^变更类型$/, /^类别$/] });
       if (cl.length > 0) childChunk.push(headingLine(c), ...cl);
     }
@@ -29915,6 +30019,7 @@ ${stateChild.lines.join("\n")}` : sec4.lines.join("\n");
     const sec7Lines = cleanLines(sec7.lines, opts);
     const childChunk = [];
     for (const c of sec7.children) {
+      if (sectionTitleDisallowedPage(c.title, allowedKeys)) continue;
       const cl = cleanLines(c.lines, opts);
       if (cl.length > 0) childChunk.push(headingLine(c), ...cl);
     }
@@ -29938,8 +30043,8 @@ ${stateChild.lines.join("\n")}` : sec4.lines.join("\n");
       includedSections.push(sec8.key);
     }
   }
-  addCleanedAnchors(anchors, anchorSeen, out, scope, allowedPages);
-  addPresentAnchors(anchors, anchorSeen, requiredSourceLines.join("\n"), [
+  addCleanedAnchors(anchors, anchorSeen, out, scope, allowedKeys);
+  addPresentAnchors(anchors, anchorSeen, out.join("\n"), [
     "当前筛选：标签=",
     "共 0 条",
     "当前未按标签筛选",
@@ -30091,7 +30196,7 @@ function projectMod(doc, scope) {
       included.push(sec9.key);
     }
   }
-  const skipUiDup = scope.isUiTask && scope.referencedTypes.has("UIUX");
+  const skipUiDup = scope.isUiOnly && scope.referencedTypes.has("UIUX");
   const sec11 = findTop(doc.sections, ["11"], /权限矩阵/);
   if (sec11 && !skipUiDup) {
     out.push(headingLine(sec11));
@@ -30264,7 +30369,7 @@ function projectAdr(doc, scope) {
     const sec = findTop(doc.sections, [num], num === "3" ? /选定方案/ : /影响与约束/);
     if (!sec) continue;
     let cleaned = cleanLines(sec.lines, {});
-    if (scope.isUiTask) {
+    if (scope.isUiOnly) {
       cleaned = cleaned.map(filterUiLine).filter((l) => Boolean(l));
     }
     if (cleaned.length === 0 && sec.children.length === 0) continue;
@@ -30327,9 +30432,96 @@ function projectTd(doc, scope, opts) {
   const includedTables = /* @__PURE__ */ new Set();
   const anchors = [];
   const anchorSeen = /* @__PURE__ */ new Set();
-  const requiredSourceLines = [];
   const isBackendish = scope.writeGlobs.length > 0 ? scope.writeGlobs.some((g) => /(^|\/)(src\/server|src\/db|scripts|backend|server)\b|src\/server|src\/db/i.test(g)) : !scope.isUiTask;
   const uiOnly = !isBackendish;
+  const knownTableMods = /* @__PURE__ */ new Map();
+  const knownModules = /* @__PURE__ */ new Set();
+  for (const tb of parseTablesInLines(doc.lines)) {
+    const nameCol = tb.headers.findIndex((h) => /表名/.test(h));
+    if (nameCol < 0) continue;
+    for (const r of tb.rows) {
+      const tn = stripBackticks(r.cells[nameCol] || "").trim();
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(tn)) continue;
+      const mods = /* @__PURE__ */ new Set();
+      for (const m of r.cells.join(" | ").matchAll(/\bMOD-[A-Z][A-Z0-9-]*\b/g)) mods.add(m[0].toUpperCase());
+      knownTableMods.set(tn, mods);
+      for (const m of mods) knownModules.add(m);
+    }
+  }
+  const docText = doc.lines.join("\n");
+  for (const m of docText.matchAll(/\bMOD-[A-Z][A-Z0-9-]*\b/g)) knownModules.add(m[0].toUpperCase());
+  const relevantModules = new Set(Array.from(scope.primaryMods).map((x) => String(x).toUpperCase()));
+  for (const tn of opts.keptTables) for (const m of knownTableMods.get(tn) || []) relevantModules.add(m);
+  const relevantTables = new Set(Array.from(opts.keptTables));
+  const relevantIds = /* @__PURE__ */ new Set([...scope.acs, ...scope.frs, ...scope.desiredRules]);
+  const relevantIfs = /* @__PURE__ */ new Set();
+  for (const m of scope.ownRaw.matchAll(/\bIF-[A-Z][A-Z0-9-]*\b/g)) relevantIfs.add(m[0].toUpperCase());
+  const relevantEndpoints = new Set(Array.from(opts.keptEndpoints));
+  const filterScopeActive = relevantModules.size > 0 || relevantTables.size > 0 || relevantIds.size > 0 || relevantIfs.size > 0 || relevantEndpoints.size > 0;
+  const wordHit = (text5, token) => new RegExp(`(?<![A-Za-z0-9_])${escRe(token)}(?![A-Za-z0-9_])`, "i").test(text5);
+  const relevanceKind = (text5) => {
+    if (!filterScopeActive) return "relevant";
+    if (Array.from(relevantModules).some((m) => wordHit(text5, m))) return "relevant";
+    if (Array.from(relevantTables).some((t) => wordHit(text5, t))) return "relevant";
+    if (Array.from(relevantIds).some((id) => wordHit(text5, id))) return "relevant";
+    if (Array.from(relevantIfs).some((id) => wordHit(text5, id))) return "relevant";
+    if (Array.from(relevantEndpoints).some((id) => wordHit(text5, id))) return "relevant";
+    const mods = (text5.match(/\bMOD-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
+    const tables = Array.from(knownTableMods.keys()).filter((t) => wordHit(text5, t));
+    const hasOtherMod = mods.some((m) => knownModules.has(m) && !relevantModules.has(m));
+    const hasOtherTable = tables.some((t) => !relevantTables.has(t));
+    if (hasOtherMod || hasOtherTable) return "unrelated";
+    return "neutral";
+  };
+  const textRelevant = (text5) => relevanceKind(text5) !== "unrelated";
+  const linePredicate = (line) => {
+    if (textRelevant(line)) return true;
+    return /^(?:[-*]|\d+\.)\s*(?:逻辑删除基线|全部业务主数据|所有表|全库|全局)/.test(line.trim());
+  };
+  const allowedIds = /* @__PURE__ */ new Set([...scope.acs, ...scope.frs, ...scope.desiredRules]);
+  const uiNfrRe = /(页面|前端|src\/public|静态|浏览器|访问边界|安全|无第三方|输入|渲染)/;
+  const tableTransform = (table, headers) => {
+    if (!filterScopeActive) return table;
+    const hasThreat = headers.some((h) => /威胁类别|落点模块|具体威胁/.test(h));
+    const hasNfr = headers.some((h) => /非功能要求|场景与规模|指标要求/.test(h));
+    const hasFieldTable = headers.some((h) => /^表名?$/.test(h.trim()));
+    const moduleCol = headers.findIndex((h) => /^(?:模块|所属模块|数据主权模块)$/.test(h.trim()));
+    let rows = table.rows;
+    if (hasFieldTable) {
+      rows = rows.filter((r) => {
+        const tn = stripBackticks(r.cells[0] || "").trim();
+        if (opts.keptTables.size > 0 && !opts.keptTables.has(tn)) return false;
+        return relevanceKind(r.cells.join(" | ")) !== "unrelated";
+      });
+    } else if (hasThreat) {
+      rows = rows.filter((r) => relevanceKind(r.cells.join(" | ")) === "relevant");
+    } else if (hasNfr) {
+      rows = rows.filter((r) => {
+        const raw = r.cells.join(" | ");
+        const ids = extractTextIds(raw, ["AC", "FR", "GBR", "BR"]);
+        if (ids.length > 0 && !ids.some((id) => allowedIds.has(id))) return false;
+        const kind = relevanceKind(raw);
+        if (kind === "unrelated") return false;
+        if (kind === "neutral" && !/(默认|通用|安全|输入|基础)/.test(raw)) return false;
+        if (uiOnly && !uiNfrRe.test(raw)) return false;
+        return true;
+      }).map((r) => ({
+        ...r,
+        cells: r.cells.map((c) => c.replace(/响应体\s*≤\s*1\s*MB\s*可证明上界：[\s\S]*$/, "响应体 ≤1 MB。"))
+      }));
+    } else if (moduleCol >= 0) {
+      rows = rows.filter((r) => {
+        const mc = r.cells[moduleCol] || "";
+        if (Array.from(relevantModules).some((m) => wordHit(mc, m))) return true;
+        if (relevantTables.size > 0 && Array.from(relevantTables).some((t) => wordHit(r.cells.join(" | "), t))) return true;
+        return false;
+      });
+    } else {
+      rows = rows.filter((r) => relevanceKind(r.cells.join(" | ")) !== "unrelated");
+    }
+    if (rows.length === 0) return null;
+    return { ...table, rows };
+  };
   const sec4 = findTop(doc.sections, ["4"], /模块划分/);
   if (sec4) {
     const sec4Chunk = [headingLine(sec4)];
@@ -30348,7 +30540,8 @@ function projectTd(doc, scope, opts) {
               if (tokens.some((tk) => globs.some((g) => globMatchesPath(g, tk)))) return true;
               return false;
             });
-            return { ...table, rows: rows.length ? rows : table.rows };
+            const filtered = rows.length ? rows : table.rows;
+            return { ...table, rows: filtered };
           }
         });
         if (lines.length > 0) {
@@ -30356,11 +30549,11 @@ function projectTd(doc, scope, opts) {
           sec4HasContent = true;
         }
       } else if (child.num === "4.2" || /架构视图与运行约束/.test(child.title)) {
-        const rawLines = cleanLines(child.lines, {});
+        const rawLines = cleanLines(child.lines, { tableTransform, linePredicate });
         const filtered = uiOnly ? filterNumberedItems(rawLines, (t) => /(src\/public|页面|静态|前端)/.test(t) && !t.includes("→")) : filterNumberedItems(rawLines, (t) => !/扩展接入边界/.test(t));
         const gcChunk = [];
         for (const gc of child.children) {
-          const gcLines = cleanLines(gc.lines, {});
+          const gcLines = cleanLines(gc.lines, { tableTransform, linePredicate });
           if (gcLines.length > 0) gcChunk.push(headingLine(gc), ...gcLines);
         }
         if (filtered.length > 0 || gcChunk.length > 0) {
@@ -30380,11 +30573,15 @@ function projectTd(doc, scope, opts) {
     if (wanted.length > 0) {
       out.push(headingLine(sec5));
       for (const c of wanted) {
-        out.push(headingLine(c));
-        out.push(...cleanLines(c.lines, {}));
+        const lines = cleanLines(c.lines, { tableTransform, linePredicate });
+        const gcChunk = [];
         for (const gc of c.children) {
-          out.push(headingLine(gc));
-          out.push(...cleanLines(gc.lines, {}));
+          const gcLines = cleanLines(gc.lines, { tableTransform, linePredicate });
+          if (gcLines.length > 0) gcChunk.push(headingLine(gc), ...gcLines);
+        }
+        if (lines.length > 0 || gcChunk.length > 0) {
+          out.push(headingLine(c), ...lines, ...gcChunk);
+          addCleanedAnchors(anchors, anchorSeen, lines, scope);
         }
       }
       included.push(sec5.key);
@@ -30403,21 +30600,21 @@ function projectTd(doc, scope, opts) {
             const rows = table.rows.filter((r) => {
               const tn = stripBackticks(r.cells[idx] || "").trim();
               if (opts.keptTables.size === 0) return true;
-              if (opts.keptTables.has(tn)) return true;
-              return false;
+              if (!opts.keptTables.has(tn)) return false;
+              return textRelevant(r.cells.join(" | "));
             });
             for (const r of rows) includedTables.add(stripBackticks(r.cells[idx] || "").trim());
             return { ...table, rows: rows.length ? rows : table.rows };
-          }
+          },
+          linePredicate
         });
         if (lines.length > 0) {
           sec6Chunk.push(headingLine(c), ...lines);
           addCleanedAnchors(anchors, anchorSeen, lines, scope);
-          requiredSourceLines.push(...uiOnly ? lines : c.lines);
           sec6HasContent = true;
         }
       } else if (c.num === "6.2" || /架构约束/.test(c.title)) {
-        let lines = cleanLines(c.lines, {});
+        let lines = cleanLines(c.lines, { linePredicate, tableTransform });
         if (uiOnly) {
           lines = lines.filter((line) => /(snake_case|^-\s*逻辑删除采用|永久保留)/.test(line)).map((line) => {
             if (/snake_case|^-\s*逻辑删除采用/.test(line)) return line;
@@ -30429,11 +30626,14 @@ function projectTd(doc, scope, opts) {
         if (lines.length > 0) {
           sec6Chunk.push(headingLine(c), ...lines);
           addCleanedAnchors(anchors, anchorSeen, lines, scope);
-          requiredSourceLines.push(...uiOnly ? lines : c.lines);
           sec6HasContent = true;
         }
       } else if (!uiOnly && (c.num === "6.3" || /偏离/.test(c.title))) {
-        const lines = cleanLines(c.lines, { dropHeaderPatterns: [/^原因$/, /^验证依据$/] });
+        const lines = cleanLines(c.lines, {
+          dropHeaderPatterns: [/^原因$/, /^验证依据$/],
+          tableTransform,
+          linePredicate
+        });
         if (lines.length > 0) {
           sec6Chunk.push(headingLine(c), ...lines);
           addCleanedAnchors(anchors, anchorSeen, lines, scope);
@@ -30450,8 +30650,27 @@ function projectTd(doc, scope, opts) {
   if (sec7 && !opts.apiReferenced) {
     out.push(headingLine(sec7));
     const hasIfTable = parseTablesInLines(sec7.lines).some((tb) => tb.headers.some((h) => /接口项编号/.test(h)));
-    const introLines = cleanLines(sec7.lines, hasIfTable ? { dropProse: true } : {});
+    const ifTableTransform = (table, headers) => {
+      const idxCol = headers.findIndex((h) => /接口项编号/.test(h));
+      if (idxCol < 0) return table;
+      let rows = table.rows;
+      if (relevantIfs.size > 0) {
+        rows = rows.filter((r) => {
+          const cell = stripBackticks(r.cells[idxCol] || "").toUpperCase();
+          return Array.from(relevantIfs).some((id) => cell === id || wordHit(cell, id));
+        });
+      } else if (relevantModules.size > 0) {
+        rows = rows.filter((r) => {
+          const raw = r.cells.join(" | ");
+          if (Array.from(relevantModules).some((m) => wordHit(raw, m))) return true;
+          return Array.from(relevantTables).some((t) => wordHit(raw, t));
+        });
+      }
+      return rows.length > 0 ? { ...table, rows } : null;
+    };
+    const introLines = cleanLines(sec7.lines, hasIfTable ? { dropProse: true, tableTransform: ifTableTransform } : {});
     out.push(...introLines);
+    addCleanedAnchors(anchors, anchorSeen, introLines, scope);
     for (const c of sec7.children) {
       if (c.num === "7.1" || /覆盖的接口/.test(c.title)) {
         out.push(headingLine(c));
@@ -30467,7 +30686,7 @@ function projectTd(doc, scope, opts) {
                 return opts.endpointMethods.some((em) => em.method === method && em.path === pth);
               }
               const pathRe = escRe(pth).replace(/\\\{[^}]+\\\}/g, "(?:\\{[^}]+\\}|[A-Za-z0-9_-]+)");
-              const re = new RegExp(`\\b${escRe(method)}\\s+${pathRe}(?![A-Za-z0-9/_{\\-])`, "i");
+              const re = new RegExp(`\\b${escRe(method)}\\s+${pathRe}(?![A-Za-z0-9/_\\-])`, "i");
               return re.test(stripBackticks(scope.searchText));
             });
             if (rows.length > 0) return { ...table, rows };
@@ -30486,65 +30705,63 @@ function projectTd(doc, scope, opts) {
   const sec8 = findTop(doc.sections, ["8"], /非功能方案/);
   if (sec8) {
     out.push(headingLine(sec8));
-    const allowedIds = /* @__PURE__ */ new Set([...scope.acs, ...scope.frs, ...scope.desiredRules]);
-    const uiNfrRe = /(页面|前端|src\/public|静态|浏览器|访问边界|安全|无第三方|输入|渲染)/;
-    const lines = cleanLines(sec8.lines, {
+    const direct8 = cleanLines(sec8.lines, {
       dropHeaderPatterns: [/^验证方式$/],
-      tableTransform: (table, headers) => {
-        const isNfr = headers.some((h) => /非功能要求/.test(h));
-        if (!isNfr) return table;
-        const rows = table.rows.filter((r) => {
-          const raw = r.cells.join(" | ");
-          const ids = [...extractTextIds(raw, ["AC", "FR", "GBR", "BR"])];
-          if (ids.length > 0 && !ids.some((id) => allowedIds.has(id))) return false;
-          if (uiOnly && !uiNfrRe.test(raw)) return false;
-          return true;
-        }).map((r) => ({
-          ...r,
-          cells: r.cells.map((c) => c.replace(/响应体\s*≤\s*1\s*MB\s*可证明上界：[\s\S]*$/, "响应体 ≤1 MB。"))
-        }));
-        return { ...table, rows };
-      }
+      tableTransform,
+      linePredicate
     });
-    out.push(...lines);
-    addCleanedAnchors(anchors, anchorSeen, lines, scope);
-    const uiRe = /(页面|前端|静态|src\/public|浏览器|HTML|CSS|样式|用户输入|渲染)/;
+    out.push(...direct8);
+    addCleanedAnchors(anchors, anchorSeen, direct8, scope);
     for (const c of sec8.children) {
-      if (c.num === "8.1" || /威胁建模/.test(c.title)) {
-        const cLines = cleanLines(c.lines, {});
+      if (!(c.num === "8.1" || c.num === "8.2" || /威胁建模|安全方案|偏离/.test(c.title))) continue;
+      const isThreat = /威胁建模|安全方案/.test(c.title);
+      const isDeviation = !isThreat && /偏离/.test(c.title);
+      if (isThreat) {
+        let cLines = cleanLines(c.lines, { tableTransform, linePredicate });
         if (uiOnly) {
-          const compactLines = cLines.filter((line) => /(信息泄露|拒绝服务|超 4 KB|列目录|进程保持可继续服务|异常在路由层捕获)/.test(line)).map((line) => line.replace(/（落点[^）]*）/g, "").replace(/src\/server\/\s*/g, "服务端").replace(/src\/db\/\s*/g, "数据层"));
-          if (compactLines.length > 0) {
-            out.push(headingLine(c), ...compactLines);
-            addCleanedAnchors(anchors, anchorSeen, compactLines, scope);
-            requiredSourceLines.push(...compactLines);
-          }
-          continue;
+          cLines = cLines.filter((line) => /(信息泄露|拒绝服务|超 4 KB|列目录|进程保持可继续服务|异常在路由层捕获)/.test(line)).map((line) => line.replace(/（落点[^）]*）/g, "").replace(/src\/server\/\s*/g, "服务端").replace(/src\/db\/\s*/g, "数据层"));
         }
-        out.push(headingLine(c));
-        out.push(...cLines);
-        addCleanedAnchors(anchors, anchorSeen, cLines, scope);
-        requiredSourceLines.push(...c.lines);
+        if (cLines.length > 0) {
+          out.push(headingLine(c), ...cLines);
+          addCleanedAnchors(anchors, anchorSeen, cLines, scope);
+        }
         for (const gc of c.children) {
-          out.push(headingLine(gc));
-          const gcLines = cleanLines(gc.lines, {});
-          out.push(...gcLines);
-          addCleanedAnchors(anchors, anchorSeen, gcLines, scope);
-          requiredSourceLines.push(...gc.lines);
+          const gcLines = cleanLines(gc.lines, { tableTransform, linePredicate });
+          if (gcLines.length > 0) {
+            out.push(headingLine(gc), ...gcLines);
+            addCleanedAnchors(anchors, anchorSeen, gcLines, scope);
+          }
         }
-      } else if (c.num === "8.2" || /偏离/.test(c.title)) {
+      } else if (isDeviation) {
         if (uiOnly) continue;
         const cleaned = cleanLines(c.lines, {
-          dropHeaderPatterns: [/^原因$/, /^验证依据$/]
+          dropHeaderPatterns: [/^原因$/, /^验证依据$/],
+          tableTransform,
+          linePredicate
         });
-        out.push(headingLine(c));
-        out.push(...cleaned);
-        addCleanedAnchors(anchors, anchorSeen, cleaned, scope);
+        if (cleaned.length > 0) {
+          out.push(headingLine(c), ...cleaned);
+          addCleanedAnchors(anchors, anchorSeen, cleaned, scope);
+        }
         for (const gc of c.children) {
-          out.push(headingLine(gc));
-          const gcLines = cleanLines(gc.lines, {});
-          out.push(...gcLines);
-          addCleanedAnchors(anchors, anchorSeen, gcLines, scope);
+          const gcLines = cleanLines(gc.lines, { tableTransform, linePredicate });
+          if (gcLines.length > 0) {
+            out.push(headingLine(gc), ...gcLines);
+            addCleanedAnchors(anchors, anchorSeen, gcLines, scope);
+          }
+        }
+      } else {
+        const cLines = cleanLines(c.lines, { tableTransform, linePredicate });
+        if (cLines.length > 0) {
+          out.push(headingLine(c), ...cLines);
+          addCleanedAnchors(anchors, anchorSeen, cLines, scope);
+        }
+        for (const gc of c.children) {
+          const gcLines = cleanLines(gc.lines, { tableTransform, linePredicate });
+          if (gcLines.length > 0) {
+            out.push(headingLine(gc), ...gcLines);
+            addCleanedAnchors(anchors, anchorSeen, gcLines, scope);
+          }
         }
       }
     }
@@ -30558,7 +30775,7 @@ function projectTd(doc, scope, opts) {
       out.push(headingLine(risk));
       const backendTechRe = /(node:sqlite|SQLite|幂等记录|数据库|磁盘|备份|恢复脚本|日志|进程|事务|本地共享)/;
       const frontendRe = /(页面|前端|静态|src\/public|浏览器|HTML|CSS|样式|标题|链接|输入|渲染)/;
-      out.push(...cleanLines(risk.lines, {
+      const riskLines = cleanLines(risk.lines, {
         dropHeaderPatterns: [/^验证方式$/],
         tableTransform: uiOnly ? (table, headers) => {
           if (!headers.some((h) => /风险描述/.test(h))) return table;
@@ -30571,8 +30788,11 @@ function projectTd(doc, scope, opts) {
               return true;
             })
           };
-        } : void 0
-      }));
+        } : tableTransform,
+        linePredicate
+      });
+      out.push(...riskLines);
+      addCleanedAnchors(anchors, anchorSeen, riskLines, scope);
       for (const gc of risk.children) {
         out.push(headingLine(gc));
         out.push(...cleanLines(gc.lines, {}));
@@ -30590,7 +30810,7 @@ function projectTd(doc, scope, opts) {
     }
     included.push(sec11.key);
   }
-  addPresentAnchors(anchors, anchorSeen, requiredSourceLines.join("\n"), [
+  addPresentAnchors(anchors, anchorSeen, out.join("\n"), [
     "snake_case",
     "camelCase",
     "逻辑删除",
@@ -30736,6 +30956,9 @@ function computeMissingCoverage(coverage, content3, sourceBlocks) {
 function compileFocusedContext(input) {
   const { task, ctx, sources, postProcess } = input;
   const scope = buildScope(task, ctx, sources);
+  if (scope.isUiTask && !scope.referencedTypes.has("UIUX") && ctx.docs.some((d) => d && d.type === "UIUX")) {
+    scope.errors.push("前端任务缺少 UIUX 上游引用：仓库存在 UIUX 文档时，前端/界面 TASK 须在 §2 引用对应 UIUX 文档并生成页面投影，不得删除 UIUX 引用规避页面覆盖检查；请补回引用后运行 docpack build/refresh");
+  }
   const parsedByDoc = /* @__PURE__ */ new Map();
   for (const s of sources) parsedByDoc.set(s.docCode, parseDocSections(s.body));
   const apiModels = /* @__PURE__ */ new Map();
