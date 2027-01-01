@@ -23177,8 +23177,8 @@ function validateConstitution(repoRoot) {
 }
 
 // tools/gate/src/engine.ts
-var import_node_fs10 = __toESM(require("node:fs"));
-var import_node_path15 = __toESM(require("node:path"));
+var import_node_fs11 = __toESM(require("node:fs"));
+var import_node_path16 = __toESM(require("node:path"));
 
 // tools/gate/src/finding.ts
 function finding(ruleId, target, line, message, extra = {}) {
@@ -32956,13 +32956,630 @@ function tcIdPresentInRaw(raw, tcId) {
   return new RegExp(`(?<![A-Za-z0-9-])${esc}(?![A-Za-z0-9-])`, "i").test(String(raw || ""));
 }
 
+// tools/gate/src/evidence.ts
+var import_node_fs10 = __toESM(require("node:fs"));
+var import_node_path15 = __toESM(require("node:path"));
+var import_node_crypto3 = __toESM(require("node:crypto"));
+var import_node_child_process3 = require("node:child_process");
+var TASK_PLAN_SCHEMA_VERSION = "task-plan/v1";
+var DELIVERY_EVIDENCE_SCHEMA_VERSION = "delivery-evidence/v1";
+var TASK_PLAN_DIR = ".sdlc/plans";
+var ALLOWED_SDLC_PREFIXES = [".sdlc/evidence/", ".sdlc/plans/", ".sdlc/reviews/"];
+var PROTECTED_KIT_PREFIXES = [
+  "docs/00-governance/templates/",
+  "docs/00-governance/scripts/",
+  "contracts/",
+  "docs/standards/",
+  "docs/.archive/"
+];
+function isPlainObj3(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+function toPosix3(p) {
+  return String(p || "").replace(/\\/g, "/").replace(/^\.\//, "").trim();
+}
+function normalizeRel(p) {
+  return toPosix3(p).replace(/^\/+/, "");
+}
+function isSafeRelPath(p) {
+  const s = String(p || "").trim();
+  if (!s) return false;
+  const posix = toPosix3(s);
+  if (!posix || posix.startsWith("/") || /^[A-Za-z]:/.test(posix)) return false;
+  if (posix.split("/").some((seg) => seg === "..")) return false;
+  return true;
+}
+function uniqueSorted(values) {
+  return Array.from(new Set(values.filter((x) => typeof x === "string" && x.trim() !== ""))).sort();
+}
+function canonicalJson(value) {
+  if (value === null || typeof value !== "object") {
+    const s = JSON.stringify(value);
+    return s === void 0 ? "null" : s;
+  }
+  if (Array.isArray(value)) {
+    return "[" + value.map((v) => canonicalJson(v === void 0 ? null : v)).join(",") + "]";
+  }
+  const obj = value;
+  const keys = Object.keys(obj).filter((k) => obj[k] !== void 0).sort();
+  return "{" + keys.map((k) => JSON.stringify(k) + ":" + canonicalJson(obj[k])).join(",") + "}";
+}
+function hashCanonicalJson(value) {
+  return "sha256:" + sha256Hex(canonicalJson(value));
+}
+function sha256Prefixed(content3) {
+  return "sha256:" + import_node_crypto3.default.createHash("sha256").update(content3).digest("hex");
+}
+function globToRegExp(glob) {
+  const g = toPosix3(glob).toLowerCase();
+  let out = "^";
+  for (let i = 0; i < g.length; i++) {
+    const ch = g[i];
+    if (ch === "*") {
+      if (g[i + 1] === "*") {
+        let j = i;
+        while (j < g.length && g[j] === "*") j++;
+        if (g[j] === "/") {
+          out += "(?:.*/)?";
+          i = j;
+        } else {
+          out += ".*";
+          i = j - 1;
+        }
+      } else {
+        out += "[^/]*";
+      }
+    } else if (ch === "?") {
+      out += "[^/]";
+    } else if ("\\^$+.()|{}[]".includes(ch)) {
+      out += "\\" + ch;
+    } else {
+      out += ch;
+    }
+  }
+  out += "$";
+  return new RegExp(out);
+}
+function normalizeGlobList(raw) {
+  const items = [];
+  if (Array.isArray(raw)) {
+    for (const v of raw) items.push(String(v ?? "").trim());
+  } else if (typeof raw === "string") {
+    for (const part of raw.split(/[,\n，;；]+/)) items.push(part.trim());
+  }
+  const out = [];
+  for (const item of items) {
+    const g = toPosix3(item.replace(/`/g, ""));
+    if (!g || g === "—" || g === "-" || g === "无") continue;
+    if (!out.includes(g)) out.push(g);
+  }
+  return out;
+}
+function matchesAnyGlob(relPath, globs) {
+  const rel = normalizeRel(relPath).toLowerCase();
+  if (!rel) return false;
+  return globs.some((g) => {
+    const norm = toPosix3(g).toLowerCase();
+    if (!norm) return false;
+    try {
+      return globToRegExp(norm).test(rel);
+    } catch {
+      return false;
+    }
+  });
+}
+function isAllowedSdlcPath(relPath) {
+  const rel = normalizeRel(relPath).toLowerCase();
+  return ALLOWED_SDLC_PREFIXES.some((p) => rel.startsWith(p));
+}
+function isProtectedKitPath(relPath) {
+  const rel = normalizeRel(relPath).toLowerCase();
+  return PROTECTED_KIT_PREFIXES.some((p) => rel.startsWith(p.toLowerCase()));
+}
+function isDocLikePath(relPath) {
+  const rel = normalizeRel(relPath).toLowerCase();
+  return rel.startsWith("docs/") || /\.(md|markdown)$/i.test(rel);
+}
+function isCodeChangedPath(relPath) {
+  const rel = normalizeRel(relPath).toLowerCase();
+  if (!rel) return false;
+  if (rel.startsWith("docs/") || rel.startsWith(".sdlc/")) return false;
+  if (/\.(md|markdown)$/i.test(rel)) return false;
+  return true;
+}
+function deliveryTaskCode(deliveryDoc) {
+  const raw = deliveryDoc.frontmatter?.["任务包"] ?? deliveryDoc.fields?.["任务包"] ?? "";
+  const text5 = String(raw ?? "").trim();
+  if (!text5) return "";
+  const ids = extractIds(text5, "TASK");
+  return ids[0] || text5;
+}
+function taskWriteScope(taskDoc) {
+  if (!taskDoc) return [];
+  return normalizeGlobList(taskDoc.frontmatter?.write_scope ?? taskDoc.fields?.write_scope);
+}
+function taskDocScope(taskDoc) {
+  if (!taskDoc) return [];
+  return normalizeGlobList(taskDoc.frontmatter?.doc_scope ?? taskDoc.fields?.doc_scope);
+}
+function parseDeclaredScope(deliveryDoc) {
+  const raw = deliveryDoc.frontmatter?.["提交范围"] ?? deliveryDoc.fields?.["提交范围"];
+  const out = [];
+  if (Array.isArray(raw)) {
+    for (const v of raw) out.push(normalizeRel(String(v ?? "")));
+  } else if (typeof raw === "string") {
+    for (const part of raw.split(/[,\n，;；]+/)) out.push(normalizeRel(part));
+  }
+  return uniqueSorted(out.map((x) => x.replace(/^`+|`+$/g, "").trim()).filter((x) => x && x !== "—" && x !== "-" && x !== "无"));
+}
+function readTaskPlan(repoRootInput, taskCode) {
+  const repoRoot = import_node_path15.default.resolve(repoRootInput);
+  const task = String(taskCode || "").trim();
+  const planRel = `${TASK_PLAN_DIR}/${task}.json`;
+  const absPath = import_node_path15.default.join(repoRoot, ".sdlc", "plans", `${task}.json`);
+  const safeTask = /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(task);
+  if (!safeTask || !import_node_fs10.default.existsSync(absPath) || !import_node_fs10.default.statSync(absPath).isFile()) {
+    return { task, planRel, absPath, exists: false, raw: null, plan_hash: null, plan: null, parseError: null };
+  }
+  let raw = "";
+  try {
+    raw = import_node_fs10.default.readFileSync(absPath, "utf8");
+  } catch (e) {
+    return { task, planRel, absPath, exists: false, raw: null, plan_hash: null, plan: null, parseError: String(e && e.message ? e.message : e) };
+  }
+  const plan_hash = sha256Prefixed(normalizeText(raw));
+  try {
+    const parsed = JSON.parse(normalizeLfOnly(raw));
+    return { task, planRel, absPath, exists: true, raw, plan_hash, plan: parsed, parseError: null };
+  } catch (e) {
+    return { task, planRel, absPath, exists: true, raw, plan_hash, plan: null, parseError: String(e && e.message ? e.message : e) };
+  }
+}
+function normalizeRelList(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((x) => normalizeRel(String(x ?? "").trim())).filter(Boolean);
+}
+function planPathAllowed(rel, writeScope) {
+  const norm = normalizeRel(rel);
+  if (!isSafeRelPath(norm)) return false;
+  if (isAllowedSdlcPath(norm)) return true;
+  if (isDocLikePath(norm)) return true;
+  return matchesAnyGlob(norm, writeScope);
+}
+function validateTaskPlanObject(plan, taskCode, taskDoc) {
+  const errors = [];
+  if (!isPlainObj3(plan)) {
+    errors.push("task-plan 顶层必须为 JSON 对象");
+    return errors;
+  }
+  if (plan.schema_version !== TASK_PLAN_SCHEMA_VERSION) {
+    errors.push(`schema_version 必须为 ${TASK_PLAN_SCHEMA_VERSION}，实际=${String(plan.schema_version)}`);
+  }
+  if (String(plan.task || "").trim() !== taskCode) {
+    errors.push(`task 必须为 ${taskCode}，实际=${String(plan.task)}`);
+  }
+  if (plan.mode !== "feature" && plan.mode !== "bugfix") {
+    errors.push(`mode 必须为 feature 或 bugfix，实际=${String(plan.mode)}`);
+  }
+  const writeScope = taskDoc ? taskWriteScope(taskDoc) : [];
+  if (!Array.isArray(plan.files) || plan.files.length === 0) {
+    errors.push("files 必须为非空路径数组");
+  } else {
+    plan.files.forEach((f, idx) => {
+      if (typeof f !== "string" || !f.trim()) {
+        errors.push(`files[${idx}] 必须为非空字符串`);
+        return;
+      }
+      const rel = normalizeRel(f);
+      if (!isSafeRelPath(rel)) {
+        errors.push(`files[${idx}] 路径非法：${f}`);
+        return;
+      }
+      if (taskDoc && !planPathAllowed(rel, writeScope)) {
+        errors.push(`files 路径 ${rel} 不在 TASK ${taskCode} 的 write_scope 内（文档/证据/任务清单除外）`);
+      }
+    });
+  }
+  if (!Array.isArray(plan.steps) || plan.steps.length === 0) {
+    errors.push("steps 必须为非空字符串数组");
+  } else {
+    plan.steps.forEach((s, idx) => {
+      if (typeof s !== "string" || !s.trim()) errors.push(`steps[${idx}] 必须为非空字符串`);
+    });
+  }
+  if (!Array.isArray(plan.risks)) {
+    errors.push("risks 必须为数组");
+  } else {
+    plan.risks.forEach((r, idx) => {
+      if (!isPlainObj3(r) || typeof r.risk !== "string" || !r.risk.trim() || typeof r.mitigation !== "string" || !r.mitigation.trim() || typeof r.rollback !== "string" || !r.rollback.trim()) {
+        errors.push(`risks[${idx}] 必须包含非空 risk/mitigation/rollback`);
+      }
+    });
+  }
+  if (!Array.isArray(plan.verification)) {
+    errors.push("verification 必须为数组");
+  } else {
+    plan.verification.forEach((v, idx) => {
+      if (!isPlainObj3(v) || typeof v.command !== "string" || !v.command.trim() || typeof v.expected !== "string" || !v.expected.trim()) {
+        errors.push(`verification[${idx}] 必须包含非空 command/expected`);
+        return;
+      }
+      if (v.evidence !== void 0 && (typeof v.evidence !== "string" || !v.evidence.trim())) {
+        errors.push(`verification[${idx}].evidence 若存在必须为非空字符串`);
+      }
+    });
+  }
+  if (plan.new_test_files !== void 0) {
+    if (!Array.isArray(plan.new_test_files)) {
+      errors.push("new_test_files 若存在必须为路径数组");
+    } else {
+      plan.new_test_files.forEach((f, idx) => {
+        if (typeof f !== "string" || !f.trim()) {
+          errors.push(`new_test_files[${idx}] 必须为非空字符串`);
+          return;
+        }
+        const rel = normalizeRel(f);
+        if (!isSafeRelPath(rel)) {
+          errors.push(`new_test_files[${idx}] 路径非法：${f}`);
+          return;
+        }
+        if (taskDoc && !planPathAllowed(rel, writeScope)) {
+          errors.push(`new_test_files 路径 ${rel} 不在 TASK ${taskCode} 的 write_scope 内`);
+        }
+      });
+    }
+  }
+  return errors;
+}
+function git2(repoRoot, args) {
+  return (0, import_node_child_process3.spawnSync)("git", ["-c", "core.quotepath=false", "-C", repoRoot, ...args], {
+    encoding: "utf8",
+    timeout: 1e4,
+    maxBuffer: 32 * 1024 * 1024
+  });
+}
+function resolveGitBase(repoRoot) {
+  if (!import_node_fs10.default.existsSync(import_node_path15.default.join(repoRoot, ".git"))) return { available: false };
+  const head = git2(repoRoot, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+  if (head.status !== 0 || !String(head.stdout || "").trim()) return { available: false };
+  const envRef = String(process.env.SDLC_BASE_REF || "").trim();
+  let baseRef = null;
+  if (envRef) {
+    const r = git2(repoRoot, ["rev-parse", "--verify", "--quiet", `${envRef}^{commit}`]);
+    if (r.status === 0 && String(r.stdout || "").trim()) baseRef = envRef;
+  } else {
+    for (const ref of ["origin/main", "main", "origin/master", "master"]) {
+      const r = git2(repoRoot, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+      if (r.status === 0 && String(r.stdout || "").trim()) {
+        baseRef = ref;
+        break;
+      }
+    }
+  }
+  let baseCommit = null;
+  if (baseRef) {
+    const mb = git2(repoRoot, ["merge-base", baseRef, "HEAD"]);
+    if (mb.status === 0 && String(mb.stdout || "").trim()) baseCommit = String(mb.stdout).trim();
+  }
+  if (!baseCommit) {
+    const h = git2(repoRoot, ["rev-parse", "HEAD"]);
+    if (h.status === 0 && String(h.stdout || "").trim()) baseCommit = String(h.stdout).trim();
+  }
+  if (!baseCommit) return { available: false };
+  return { available: true, baseCommit };
+}
+function gitChangedFiles(repoRoot, baseCommit) {
+  const set = /* @__PURE__ */ new Set();
+  const diff = git2(repoRoot, ["diff", "--name-status", "-M", baseCommit]);
+  if (diff.status === 0) {
+    for (const rawLine of String(diff.stdout || "").split(/\r?\n/)) {
+      const line = rawLine.trimEnd();
+      if (!line) continue;
+      const parts = line.split("	");
+      const code3 = (parts[0] || "")[0] || "";
+      if ((code3 === "R" || code3 === "C") && parts[1] && parts[2]) {
+        set.add(normalizeRel(parts[1]));
+        set.add(normalizeRel(parts[2]));
+      } else if (parts[1]) {
+        set.add(normalizeRel(parts[1]));
+      }
+    }
+  }
+  const untracked = git2(repoRoot, ["ls-files", "--others", "--exclude-standard"]);
+  if (untracked.status === 0) {
+    for (const line of String(untracked.stdout || "").split(/\r?\n/)) {
+      const rel = normalizeRel(line.trim());
+      if (rel) set.add(rel);
+    }
+  }
+  return Array.from(set).filter((rel) => rel && !isAllowedSdlcPath(rel));
+}
+function hashFileEntries(repoRoot, rels) {
+  const out = [];
+  for (const rel of uniqueSorted(rels)) {
+    if (!isSafeRelPath(rel) || isAllowedSdlcPath(rel)) continue;
+    const abs = import_node_path15.default.join(repoRoot, rel);
+    try {
+      if (!import_node_fs10.default.existsSync(abs) || !import_node_fs10.default.statSync(abs).isFile()) continue;
+      out.push({ path: rel, sha256: sha256Prefixed(import_node_fs10.default.readFileSync(abs)) });
+    } catch {
+    }
+  }
+  return out;
+}
+function declaredJunitPaths(plan) {
+  const rels = /* @__PURE__ */ new Set();
+  if (isPlainObj3(plan) && Array.isArray(plan.verification)) {
+    for (const v of plan.verification) {
+      if (!isPlainObj3(v) || typeof v.evidence !== "string") continue;
+      const rel = normalizeRel(v.evidence.replace(/^`+|`+$/g, "").trim());
+      if (rel && isSafeRelPath(rel) && /\.xml$/i.test(rel)) rels.add(rel);
+    }
+  }
+  return uniqueSorted(Array.from(rels));
+}
+function collectJunitFiles(repoRoot, plan) {
+  const declared = declaredJunitPaths(plan);
+  let rels;
+  if (declared.length > 0) {
+    rels = declared;
+  } else {
+    const scanned = [];
+    const dirAbs = import_node_path15.default.join(repoRoot, ".sdlc", "evidence");
+    if (import_node_fs10.default.existsSync(dirAbs) && import_node_fs10.default.statSync(dirAbs).isDirectory()) {
+      for (const e of import_node_fs10.default.readdirSync(dirAbs, { withFileTypes: true })) {
+        if (e.isFile() && /\.xml$/i.test(e.name)) scanned.push(`.sdlc/evidence/${e.name}`);
+      }
+    }
+    rels = uniqueSorted(scanned);
+  }
+  const out = [];
+  for (const rel of uniqueSorted(rels)) {
+    const abs = import_node_path15.default.join(repoRoot, rel);
+    try {
+      if (!import_node_fs10.default.existsSync(abs) || !import_node_fs10.default.statSync(abs).isFile()) continue;
+      out.push({ path: rel, sha256: sha256Prefixed(import_node_fs10.default.readFileSync(abs)) });
+    } catch {
+    }
+  }
+  return out;
+}
+function collectDeliveryEvidence(repoRootInput, deliveryDoc, opts = {}) {
+  const repoRoot = import_node_path15.default.resolve(repoRootInput);
+  const task = String(opts.task || deliveryTaskCode(deliveryDoc) || "").trim();
+  const planLoad = readTaskPlan(repoRoot, task);
+  const planFiles = isPlainObj3(planLoad.plan) ? uniqueSorted(normalizeRelList(planLoad.plan.files)) : [];
+  const newTestFiles = isPlainObj3(planLoad.plan) ? uniqueSorted(normalizeRelList(planLoad.plan.new_test_files)) : [];
+  const junitFiles = collectJunitFiles(repoRoot, planLoad.plan);
+  const gitBase = resolveGitBase(repoRoot);
+  if (gitBase.available && gitBase.baseCommit) {
+    const changed2 = opts.changedFilesOverride ? uniqueSorted(
+      normalizeRelList(opts.changedFilesOverride.changed_files).filter(
+        (rel) => rel && !isAllowedSdlcPath(rel)
+      )
+    ) : uniqueSorted(gitChangedFiles(repoRoot, gitBase.baseCommit));
+    const baseCommit = opts.changedFilesOverride ? opts.changedFilesOverride.base_commit ?? null : gitBase.baseCommit;
+    const evidence2 = {
+      schema_version: DELIVERY_EVIDENCE_SCHEMA_VERSION,
+      mode: "git",
+      task,
+      base_commit: baseCommit,
+      changed_files: changed2,
+      code_files: hashFileEntries(repoRoot, changed2.filter((rel) => !isDocLikePath(rel))),
+      junit_files: junitFiles,
+      plan_path: planLoad.planRel,
+      plan_hash: planLoad.plan_hash,
+      plan_files: planFiles
+    };
+    return { evidence: evidence2, evidence_hash: hashCanonicalJson(evidence2), task, plan: planLoad };
+  }
+  const declaredScope = parseDeclaredScope(deliveryDoc);
+  const changed = uniqueSorted([...declaredScope, ...planFiles, ...newTestFiles]);
+  const evidence = {
+    schema_version: DELIVERY_EVIDENCE_SCHEMA_VERSION,
+    mode: "declared",
+    task,
+    base_commit: null,
+    declared_scope: declaredScope,
+    changed_files: changed,
+    code_files: hashFileEntries(repoRoot, changed.filter((rel) => !isDocLikePath(rel))),
+    junit_files: junitFiles,
+    plan_path: planLoad.planRel,
+    plan_hash: planLoad.plan_hash,
+    plan_files: planFiles
+  };
+  return { evidence, evidence_hash: hashCanonicalJson(evidence), task, plan: planLoad };
+}
+function extractDeviationSection(deliveryDoc) {
+  const section = deliveryDoc.parsed.h2.find((s) => /^\s*3\./.test(s.title) || s.title.includes("偏差与处理"));
+  if (!section) return "";
+  return String(section.inner || "").replace(/<!--[\s\S]*?-->/g, "").replace(/\\/g, "/").toLowerCase();
+}
+function deviationMentionsPath(deviationText, relPath) {
+  if (!deviationText) return false;
+  const rel = normalizeRel(relPath).toLowerCase();
+  if (!rel) return false;
+  return deviationText.includes(rel);
+}
+function validateG5Evidence(opts) {
+  const repoRoot = import_node_path15.default.resolve(opts.repoRoot);
+  const taskCode = String(opts.taskCode || "").trim();
+  const taskDoc = opts.taskDoc || null;
+  const deliveryDoc = opts.deliveryDoc || null;
+  const findings = [];
+  const checked = [];
+  const writeScope = taskWriteScope(taskDoc);
+  const docScope = taskDocScope(taskDoc);
+  const planInfo = readTaskPlan(repoRoot, taskCode);
+  let planValid = false;
+  if (!planInfo.exists) {
+    findings.push(finding(
+      "TASK-PLAN-MISSING",
+      planInfo.planRel || `${TASK_PLAN_DIR}/<task>.json`,
+      1,
+      `G5 缺少实现计划文件 ${planInfo.planRel}（task-plan/v1，编码前创建并经人类确认）`
+    ));
+  } else if (planInfo.parseError) {
+    findings.push(finding(
+      "TASK-PLAN-MISSING",
+      planInfo.planRel,
+      1,
+      `G5 实现计划 JSON 解析失败：${planInfo.planRel}（${planInfo.parseError}）`
+    ));
+  } else if (!isPlainObj3(planInfo.plan)) {
+    findings.push(finding(
+      "TASK-PLAN-MISSING",
+      planInfo.planRel,
+      1,
+      `G5 实现计划必须为 JSON 对象：${planInfo.planRel}`
+    ));
+  } else {
+    const planErrors = validateTaskPlanObject(planInfo.plan, taskCode, taskDoc);
+    if (planErrors.length > 0) {
+      for (const msg of planErrors) {
+        findings.push(finding("TASK-PLAN-MISSING", planInfo.planRel, 1, `G5 实现计划非法：${msg}`));
+      }
+    } else {
+      planValid = true;
+    }
+  }
+  checked.push(planValid ? `计划合法：${planInfo.planRel}（plan_hash=${planInfo.plan_hash}）` : `计划校验失败：${planInfo.planRel}`);
+  if (planValid && isPlainObj3(planInfo.plan)) {
+    for (const rel of declaredJunitPaths(planInfo.plan)) {
+      const abs = import_node_path15.default.join(repoRoot, rel);
+      let exists = false;
+      try {
+        exists = import_node_fs10.default.existsSync(abs) && import_node_fs10.default.statSync(abs).isFile();
+      } catch {
+        exists = false;
+      }
+      if (!exists) {
+        findings.push(finding(
+          "G5-EVIDENCE-STALE",
+          rel,
+          1,
+          `G5 计划 ${planInfo.planRel} verification 声明的 JUnit 证据文件不存在：${rel}（须先真实运行测试生成该 XML，或修正计划声明）`
+        ));
+      }
+    }
+  }
+  let evidence;
+  let evidenceHash;
+  if (deliveryDoc) {
+    const ev = collectDeliveryEvidence(repoRoot, deliveryDoc, { task: taskCode });
+    const freshEvidence = ev.evidence;
+    evidence = freshEvidence;
+    evidenceHash = ev.evidence_hash;
+    checked.push(`证据收集：mode=${freshEvidence.mode}，changed_files=${freshEvidence.changed_files.length}，evidence_hash=${ev.evidence_hash}`);
+    if (opts.storedReview) {
+      const recHash = typeof opts.storedReview.evidence_hash === "string" ? opts.storedReview.evidence_hash : "";
+      const storedEv = isPlainObj3(opts.storedReview.evidence) ? opts.storedReview.evidence : null;
+      if (!recHash) {
+        findings.push(finding(
+          "G5-EVIDENCE-STALE",
+          deliveryDoc.relPath,
+          1,
+          `Critic 审查记录缺少 evidence_hash（旧记录）；须重新执行 review pack --file ${deliveryDoc.relPath} 与 review submit 绑定当前交付证据`
+        ));
+      } else {
+        let currentEvidence = freshEvidence;
+        let currentHash = ev.evidence_hash;
+        if (freshEvidence.mode === "git" && storedEv && storedEv.mode === "git" && Array.isArray(storedEv.changed_files) && storedEv.changed_files.every((x) => typeof x === "string")) {
+          const cmp = collectDeliveryEvidence(repoRoot, deliveryDoc, {
+            task: taskCode,
+            changedFilesOverride: {
+              base_commit: typeof storedEv.base_commit === "string" ? storedEv.base_commit : null,
+              changed_files: storedEv.changed_files
+            }
+          });
+          currentEvidence = cmp.evidence;
+          currentHash = cmp.evidence_hash;
+        }
+        const storedChanged = new Set(
+          storedEv && Array.isArray(storedEv.changed_files) ? normalizeRelList(storedEv.changed_files).map((x) => normalizeRel(x)) : []
+        );
+        const extraCode = freshEvidence.changed_files.filter(
+          (rel) => isCodeChangedPath(rel) && !storedChanged.has(normalizeRel(rel))
+        );
+        if (stripHashPrefix(recHash) !== stripHashPrefix(currentHash)) {
+          findings.push(finding(
+            "G5-EVIDENCE-STALE",
+            deliveryDoc.relPath,
+            1,
+            `交付证据已变化：审查记录 evidence_hash=${recHash}，当前 evidence_hash=${currentHash}；审查后修改代码/JUnit/计划或证据文件均会失效，须重新 review pack 与 submit`
+          ));
+        } else if (extraCode.length > 0) {
+          findings.push(finding(
+            "G5-EVIDENCE-STALE",
+            deliveryDoc.relPath,
+            1,
+            `交付证据已变化：审查后新增/改动未纳入原审查证据的代码文件 ${extraCode.join(", ")}；须重新 review pack 与 submit`
+          ));
+        } else {
+          evidence = currentEvidence;
+          evidenceHash = currentHash;
+        }
+      }
+    }
+    if (!taskDoc) {
+      findings.push(finding("TASK-SCOPE-DIFF", ".sdlc/plans", 1, `G5 无法校验写域：未找到活动 TASK ${taskCode}`));
+    } else {
+      for (const rel of freshEvidence.changed_files) {
+        const relNorm = normalizeRel(rel);
+        if (!isSafeRelPath(relNorm)) {
+          findings.push(finding("TASK-SCOPE-DIFF", relNorm || String(rel || "unknown"), 1, `G5 改动路径非法或越界：${rel}`));
+          continue;
+        }
+        if (isAllowedSdlcPath(relNorm)) continue;
+        if (isProtectedKitPath(relNorm)) {
+          findings.push(finding(
+            "TASK-SCOPE-DIFF",
+            relNorm,
+            1,
+            `G5 改动触碰 kit 受保护路径：${relNorm}（禁止修改模板、脚本、契约、规范或归档）`
+          ));
+          continue;
+        }
+        if (!matchesAnyGlob(relNorm, writeScope) && !matchesAnyGlob(relNorm, docScope)) {
+          findings.push(finding(
+            "TASK-SCOPE-DIFF",
+            relNorm,
+            1,
+            `G5 改动文件不在 TASK ${taskCode} 的 write_scope/doc_scope 内：${relNorm}`
+          ));
+        }
+      }
+    }
+    if (planValid && isPlainObj3(planInfo.plan)) {
+      const planAllowed = /* @__PURE__ */ new Set([
+        ...normalizeRelList(planInfo.plan.files),
+        ...normalizeRelList(planInfo.plan.new_test_files)
+      ]);
+      const deviationText = extractDeviationSection(deliveryDoc);
+      for (const rel of freshEvidence.changed_files) {
+        const relNorm = normalizeRel(rel);
+        if (!isSafeRelPath(relNorm) || isAllowedSdlcPath(relNorm) || !isCodeChangedPath(relNorm)) continue;
+        if (planAllowed.has(relNorm)) continue;
+        if (deviationMentionsPath(deviationText, relNorm)) continue;
+        findings.push(finding(
+          "TASK-PLAN-MISMATCH",
+          relNorm,
+          1,
+          `G5 实际改动代码文件不在计划 files 内且未在 DELIVERY §3 偏差与处理中登记：${relNorm}（计划=${planInfo.planRel}）`
+        ));
+      }
+    }
+  }
+  return { findings, evidence, evidence_hash: evidenceHash, plan: planInfo, checked };
+}
+
 // tools/gate/src/engine.ts
 var ENV_EXIT2_RULES = /* @__PURE__ */ new Set(["GATE-ENV-NO-DOCS", "GATE-ENV-UNRECOGNIZED", "GATE-ARGS-UNKNOWN"]);
 function resolveRepoRoot(start) {
-  let cur = import_node_path15.default.resolve(start);
+  let cur = import_node_path16.default.resolve(start);
   for (let i = 0; i < 30; i++) {
-    if (import_node_fs10.default.existsSync(import_node_path15.default.join(cur, "docs", "00-governance")) || import_node_fs10.default.existsSync(import_node_path15.default.join(cur, ".git"))) return cur;
-    const parent = import_node_path15.default.dirname(cur);
+    if (import_node_fs11.default.existsSync(import_node_path16.default.join(cur, "docs", "00-governance")) || import_node_fs11.default.existsSync(import_node_path16.default.join(cur, ".git"))) return cur;
+    const parent = import_node_path16.default.dirname(cur);
     if (parent === cur) break;
     cur = parent;
   }
@@ -33000,10 +33617,28 @@ function buildGateResult(command, repoRoot, findings, checkedFiles, startMs, ext
     extra: { repoRoot, ...extra || {} }
   };
 }
+function activeTaskScopeGlobs(ctx) {
+  const globs = [];
+  for (const t of ctx.docs) {
+    if (!t || t.unrecognized || t.type !== "TASK" || !t.spec) continue;
+    globs.push(...taskWriteScope(t), ...taskDocScope(t));
+  }
+  return globs;
+}
+function isDeclaredByActiveTaskScope(ctx, relPath, scopeGlobs) {
+  const globs = scopeGlobs ?? activeTaskScopeGlobs(ctx);
+  return globs.length > 0 && matchesAnyGlob(relPath, globs);
+}
 function lintDocs(ctx, docs, opts = {}) {
   const findings = [];
+  const scopeGlobs = activeTaskScopeGlobs(ctx);
+  const taskDeclaredAuxDocs = [];
   for (const d of docs) {
     if (d.unrecognized && isGovernedRelPath(d.relPath) && !d.spec) {
+      if (isDeclaredByActiveTaskScope(ctx, d.relPath, scopeGlobs)) {
+        taskDeclaredAuxDocs.push(d);
+        continue;
+      }
       findings.push(finding("LINT-TYPE-UNRECOGNIZED", d, 1, `受治理目录内文档无法归类到 22 类文档契约：${d.relPath}（请按契约命名/落位并补齐 frontmatter）`));
     }
   }
@@ -33023,7 +33658,7 @@ function lintDocs(ctx, docs, opts = {}) {
     docs: recognized,
     scanSqlDirs: opts.scanSqlDirs ?? !ctx.explicitPathsGiven
   }));
-  findings.push(...runSecretScanRules(ctx, { docs: recognized }));
+  findings.push(...runSecretScanRules(ctx, { docs: [...recognized, ...taskDeclaredAuxDocs] }));
   findings.push(...runMcpIsolationRules(ctx, { docs: recognized }));
   findings.push(...runReqLayeringRules(ctx, { docs: recognized }));
   findings.push(...runReadabilityRules(ctx, recognized));
@@ -33037,8 +33672,8 @@ function lintDocs(ctx, docs, opts = {}) {
 function runGate(opts) {
   const startMs = Date.now();
   const command = opts.command || "lint";
-  const repoRoot = import_node_path15.default.resolve(opts.repoRoot);
-  if (!import_node_fs10.default.existsSync(repoRoot)) {
+  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
+  if (!import_node_fs11.default.existsSync(repoRoot)) {
     return buildGateResult(command, repoRoot, [
       finding("GATE-ENV-NO-DOCS", "docs", 1, `项目根目录不存在：${repoRoot}`)
     ], [], startMs);
@@ -33059,7 +33694,7 @@ function runGate(opts) {
       finding("GATE-ENV-NO-DOCS", "docs", 1, "默认扫描未发现任何受治理文档（请在已安装 kit 的项目根目录运行，或用 --path 显式指定文件）")
     ], [], startMs);
   }
-  if (ctx.explicitPathsGiven && ctx.targetDocs.every((d) => d.unrecognized)) {
+  if (ctx.explicitPathsGiven && ctx.targetDocs.every((d) => d.unrecognized && !isDeclaredByActiveTaskScope(ctx, d.relPath))) {
     return buildGateResult(command, repoRoot, [
       finding("GATE-ENV-UNRECOGNIZED", ctx.targetDocs[0].relPath, 1, `显式指定的 ${ctx.targetDocs.length} 篇文档全部无法识别文档类型（不在 22 类模板契约内）`)
     ], [], startMs);
@@ -33350,623 +33985,6 @@ var review_default = {
     exhaustedAction: "停止自动循环，保持未通过并如实报告剩余阻断、已尝试修复与所需信息，不得写通过；由人决定追加一轮或走 CR/重做"
   }
 };
-
-// tools/gate/src/evidence.ts
-var import_node_fs11 = __toESM(require("node:fs"));
-var import_node_path16 = __toESM(require("node:path"));
-var import_node_crypto3 = __toESM(require("node:crypto"));
-var import_node_child_process3 = require("node:child_process");
-var TASK_PLAN_SCHEMA_VERSION = "task-plan/v1";
-var DELIVERY_EVIDENCE_SCHEMA_VERSION = "delivery-evidence/v1";
-var TASK_PLAN_DIR = ".sdlc/plans";
-var ALLOWED_SDLC_PREFIXES = [".sdlc/evidence/", ".sdlc/plans/", ".sdlc/reviews/"];
-var PROTECTED_KIT_PREFIXES = [
-  "docs/00-governance/templates/",
-  "docs/00-governance/scripts/",
-  "contracts/",
-  "docs/standards/",
-  "docs/.archive/"
-];
-function isPlainObj3(v) {
-  return v !== null && typeof v === "object" && !Array.isArray(v);
-}
-function toPosix3(p) {
-  return String(p || "").replace(/\\/g, "/").replace(/^\.\//, "").trim();
-}
-function normalizeRel(p) {
-  return toPosix3(p).replace(/^\/+/, "");
-}
-function isSafeRelPath(p) {
-  const s = String(p || "").trim();
-  if (!s) return false;
-  const posix = toPosix3(s);
-  if (!posix || posix.startsWith("/") || /^[A-Za-z]:/.test(posix)) return false;
-  if (posix.split("/").some((seg) => seg === "..")) return false;
-  return true;
-}
-function uniqueSorted(values) {
-  return Array.from(new Set(values.filter((x) => typeof x === "string" && x.trim() !== ""))).sort();
-}
-function canonicalJson(value) {
-  if (value === null || typeof value !== "object") {
-    const s = JSON.stringify(value);
-    return s === void 0 ? "null" : s;
-  }
-  if (Array.isArray(value)) {
-    return "[" + value.map((v) => canonicalJson(v === void 0 ? null : v)).join(",") + "]";
-  }
-  const obj = value;
-  const keys = Object.keys(obj).filter((k) => obj[k] !== void 0).sort();
-  return "{" + keys.map((k) => JSON.stringify(k) + ":" + canonicalJson(obj[k])).join(",") + "}";
-}
-function hashCanonicalJson(value) {
-  return "sha256:" + sha256Hex(canonicalJson(value));
-}
-function sha256Prefixed(content3) {
-  return "sha256:" + import_node_crypto3.default.createHash("sha256").update(content3).digest("hex");
-}
-function globToRegExp(glob) {
-  const g = toPosix3(glob).toLowerCase();
-  let out = "^";
-  for (let i = 0; i < g.length; i++) {
-    const ch = g[i];
-    if (ch === "*") {
-      if (g[i + 1] === "*") {
-        let j = i;
-        while (j < g.length && g[j] === "*") j++;
-        if (g[j] === "/") {
-          out += "(?:.*/)?";
-          i = j;
-        } else {
-          out += ".*";
-          i = j - 1;
-        }
-      } else {
-        out += "[^/]*";
-      }
-    } else if (ch === "?") {
-      out += "[^/]";
-    } else if ("\\^$+.()|{}[]".includes(ch)) {
-      out += "\\" + ch;
-    } else {
-      out += ch;
-    }
-  }
-  out += "$";
-  return new RegExp(out);
-}
-function normalizeGlobList(raw) {
-  const items = [];
-  if (Array.isArray(raw)) {
-    for (const v of raw) items.push(String(v ?? "").trim());
-  } else if (typeof raw === "string") {
-    for (const part of raw.split(/[,\n，;；]+/)) items.push(part.trim());
-  }
-  const out = [];
-  for (const item of items) {
-    const g = toPosix3(item.replace(/`/g, ""));
-    if (!g || g === "—" || g === "-" || g === "无") continue;
-    if (!out.includes(g)) out.push(g);
-  }
-  return out;
-}
-function matchesAnyGlob(relPath, globs) {
-  const rel = normalizeRel(relPath).toLowerCase();
-  if (!rel) return false;
-  return globs.some((g) => {
-    const norm = toPosix3(g).toLowerCase();
-    if (!norm) return false;
-    try {
-      return globToRegExp(norm).test(rel);
-    } catch {
-      return false;
-    }
-  });
-}
-function isAllowedSdlcPath(relPath) {
-  const rel = normalizeRel(relPath).toLowerCase();
-  return ALLOWED_SDLC_PREFIXES.some((p) => rel.startsWith(p));
-}
-function isProtectedKitPath(relPath) {
-  const rel = normalizeRel(relPath).toLowerCase();
-  return PROTECTED_KIT_PREFIXES.some((p) => rel.startsWith(p.toLowerCase()));
-}
-function isDocLikePath(relPath) {
-  const rel = normalizeRel(relPath).toLowerCase();
-  return rel.startsWith("docs/") || /\.(md|markdown)$/i.test(rel);
-}
-function isCodeChangedPath(relPath) {
-  const rel = normalizeRel(relPath).toLowerCase();
-  if (!rel) return false;
-  if (rel.startsWith("docs/") || rel.startsWith(".sdlc/")) return false;
-  if (/\.(md|markdown)$/i.test(rel)) return false;
-  return true;
-}
-function deliveryTaskCode(deliveryDoc) {
-  const raw = deliveryDoc.frontmatter?.["任务包"] ?? deliveryDoc.fields?.["任务包"] ?? "";
-  const text5 = String(raw ?? "").trim();
-  if (!text5) return "";
-  const ids = extractIds(text5, "TASK");
-  return ids[0] || text5;
-}
-function taskWriteScope(taskDoc) {
-  if (!taskDoc) return [];
-  return normalizeGlobList(taskDoc.frontmatter?.write_scope ?? taskDoc.fields?.write_scope);
-}
-function taskDocScope(taskDoc) {
-  if (!taskDoc) return [];
-  return normalizeGlobList(taskDoc.frontmatter?.doc_scope ?? taskDoc.fields?.doc_scope);
-}
-function parseDeclaredScope(deliveryDoc) {
-  const raw = deliveryDoc.frontmatter?.["提交范围"] ?? deliveryDoc.fields?.["提交范围"];
-  const out = [];
-  if (Array.isArray(raw)) {
-    for (const v of raw) out.push(normalizeRel(String(v ?? "")));
-  } else if (typeof raw === "string") {
-    for (const part of raw.split(/[,\n，;；]+/)) out.push(normalizeRel(part));
-  }
-  return uniqueSorted(out.map((x) => x.replace(/^`+|`+$/g, "").trim()).filter((x) => x && x !== "—" && x !== "-" && x !== "无"));
-}
-function readTaskPlan(repoRootInput, taskCode) {
-  const repoRoot = import_node_path16.default.resolve(repoRootInput);
-  const task = String(taskCode || "").trim();
-  const planRel = `${TASK_PLAN_DIR}/${task}.json`;
-  const absPath = import_node_path16.default.join(repoRoot, ".sdlc", "plans", `${task}.json`);
-  const safeTask = /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(task);
-  if (!safeTask || !import_node_fs11.default.existsSync(absPath) || !import_node_fs11.default.statSync(absPath).isFile()) {
-    return { task, planRel, absPath, exists: false, raw: null, plan_hash: null, plan: null, parseError: null };
-  }
-  let raw = "";
-  try {
-    raw = import_node_fs11.default.readFileSync(absPath, "utf8");
-  } catch (e) {
-    return { task, planRel, absPath, exists: false, raw: null, plan_hash: null, plan: null, parseError: String(e && e.message ? e.message : e) };
-  }
-  const plan_hash = sha256Prefixed(normalizeText(raw));
-  try {
-    const parsed = JSON.parse(normalizeLfOnly(raw));
-    return { task, planRel, absPath, exists: true, raw, plan_hash, plan: parsed, parseError: null };
-  } catch (e) {
-    return { task, planRel, absPath, exists: true, raw, plan_hash, plan: null, parseError: String(e && e.message ? e.message : e) };
-  }
-}
-function normalizeRelList(raw) {
-  if (!Array.isArray(raw)) return [];
-  return raw.map((x) => normalizeRel(String(x ?? "").trim())).filter(Boolean);
-}
-function planPathAllowed(rel, writeScope) {
-  const norm = normalizeRel(rel);
-  if (!isSafeRelPath(norm)) return false;
-  if (isAllowedSdlcPath(norm)) return true;
-  if (isDocLikePath(norm)) return true;
-  return matchesAnyGlob(norm, writeScope);
-}
-function validateTaskPlanObject(plan, taskCode, taskDoc) {
-  const errors = [];
-  if (!isPlainObj3(plan)) {
-    errors.push("task-plan 顶层必须为 JSON 对象");
-    return errors;
-  }
-  if (plan.schema_version !== TASK_PLAN_SCHEMA_VERSION) {
-    errors.push(`schema_version 必须为 ${TASK_PLAN_SCHEMA_VERSION}，实际=${String(plan.schema_version)}`);
-  }
-  if (String(plan.task || "").trim() !== taskCode) {
-    errors.push(`task 必须为 ${taskCode}，实际=${String(plan.task)}`);
-  }
-  if (plan.mode !== "feature" && plan.mode !== "bugfix") {
-    errors.push(`mode 必须为 feature 或 bugfix，实际=${String(plan.mode)}`);
-  }
-  const writeScope = taskDoc ? taskWriteScope(taskDoc) : [];
-  if (!Array.isArray(plan.files) || plan.files.length === 0) {
-    errors.push("files 必须为非空路径数组");
-  } else {
-    plan.files.forEach((f, idx) => {
-      if (typeof f !== "string" || !f.trim()) {
-        errors.push(`files[${idx}] 必须为非空字符串`);
-        return;
-      }
-      const rel = normalizeRel(f);
-      if (!isSafeRelPath(rel)) {
-        errors.push(`files[${idx}] 路径非法：${f}`);
-        return;
-      }
-      if (taskDoc && !planPathAllowed(rel, writeScope)) {
-        errors.push(`files 路径 ${rel} 不在 TASK ${taskCode} 的 write_scope 内（文档/证据/任务清单除外）`);
-      }
-    });
-  }
-  if (!Array.isArray(plan.steps) || plan.steps.length === 0) {
-    errors.push("steps 必须为非空字符串数组");
-  } else {
-    plan.steps.forEach((s, idx) => {
-      if (typeof s !== "string" || !s.trim()) errors.push(`steps[${idx}] 必须为非空字符串`);
-    });
-  }
-  if (!Array.isArray(plan.risks)) {
-    errors.push("risks 必须为数组");
-  } else {
-    plan.risks.forEach((r, idx) => {
-      if (!isPlainObj3(r) || typeof r.risk !== "string" || !r.risk.trim() || typeof r.mitigation !== "string" || !r.mitigation.trim() || typeof r.rollback !== "string" || !r.rollback.trim()) {
-        errors.push(`risks[${idx}] 必须包含非空 risk/mitigation/rollback`);
-      }
-    });
-  }
-  if (!Array.isArray(plan.verification)) {
-    errors.push("verification 必须为数组");
-  } else {
-    plan.verification.forEach((v, idx) => {
-      if (!isPlainObj3(v) || typeof v.command !== "string" || !v.command.trim() || typeof v.expected !== "string" || !v.expected.trim()) {
-        errors.push(`verification[${idx}] 必须包含非空 command/expected`);
-        return;
-      }
-      if (v.evidence !== void 0 && (typeof v.evidence !== "string" || !v.evidence.trim())) {
-        errors.push(`verification[${idx}].evidence 若存在必须为非空字符串`);
-      }
-    });
-  }
-  if (plan.new_test_files !== void 0) {
-    if (!Array.isArray(plan.new_test_files)) {
-      errors.push("new_test_files 若存在必须为路径数组");
-    } else {
-      plan.new_test_files.forEach((f, idx) => {
-        if (typeof f !== "string" || !f.trim()) {
-          errors.push(`new_test_files[${idx}] 必须为非空字符串`);
-          return;
-        }
-        const rel = normalizeRel(f);
-        if (!isSafeRelPath(rel)) {
-          errors.push(`new_test_files[${idx}] 路径非法：${f}`);
-          return;
-        }
-        if (taskDoc && !planPathAllowed(rel, writeScope)) {
-          errors.push(`new_test_files 路径 ${rel} 不在 TASK ${taskCode} 的 write_scope 内`);
-        }
-      });
-    }
-  }
-  return errors;
-}
-function git2(repoRoot, args) {
-  return (0, import_node_child_process3.spawnSync)("git", ["-c", "core.quotepath=false", "-C", repoRoot, ...args], {
-    encoding: "utf8",
-    timeout: 1e4,
-    maxBuffer: 32 * 1024 * 1024
-  });
-}
-function resolveGitBase(repoRoot) {
-  if (!import_node_fs11.default.existsSync(import_node_path16.default.join(repoRoot, ".git"))) return { available: false };
-  const head = git2(repoRoot, ["rev-parse", "--verify", "--quiet", "HEAD"]);
-  if (head.status !== 0 || !String(head.stdout || "").trim()) return { available: false };
-  const envRef = String(process.env.SDLC_BASE_REF || "").trim();
-  let baseRef = null;
-  if (envRef) {
-    const r = git2(repoRoot, ["rev-parse", "--verify", "--quiet", `${envRef}^{commit}`]);
-    if (r.status === 0 && String(r.stdout || "").trim()) baseRef = envRef;
-  } else {
-    for (const ref of ["origin/main", "main", "origin/master", "master"]) {
-      const r = git2(repoRoot, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
-      if (r.status === 0 && String(r.stdout || "").trim()) {
-        baseRef = ref;
-        break;
-      }
-    }
-  }
-  let baseCommit = null;
-  if (baseRef) {
-    const mb = git2(repoRoot, ["merge-base", baseRef, "HEAD"]);
-    if (mb.status === 0 && String(mb.stdout || "").trim()) baseCommit = String(mb.stdout).trim();
-  }
-  if (!baseCommit) {
-    const h = git2(repoRoot, ["rev-parse", "HEAD"]);
-    if (h.status === 0 && String(h.stdout || "").trim()) baseCommit = String(h.stdout).trim();
-  }
-  if (!baseCommit) return { available: false };
-  return { available: true, baseCommit };
-}
-function gitChangedFiles(repoRoot, baseCommit) {
-  const set = /* @__PURE__ */ new Set();
-  const diff = git2(repoRoot, ["diff", "--name-status", "-M", baseCommit]);
-  if (diff.status === 0) {
-    for (const rawLine of String(diff.stdout || "").split(/\r?\n/)) {
-      const line = rawLine.trimEnd();
-      if (!line) continue;
-      const parts = line.split("	");
-      const code3 = (parts[0] || "")[0] || "";
-      if ((code3 === "R" || code3 === "C") && parts[1] && parts[2]) {
-        set.add(normalizeRel(parts[1]));
-        set.add(normalizeRel(parts[2]));
-      } else if (parts[1]) {
-        set.add(normalizeRel(parts[1]));
-      }
-    }
-  }
-  const untracked = git2(repoRoot, ["ls-files", "--others", "--exclude-standard"]);
-  if (untracked.status === 0) {
-    for (const line of String(untracked.stdout || "").split(/\r?\n/)) {
-      const rel = normalizeRel(line.trim());
-      if (rel) set.add(rel);
-    }
-  }
-  return Array.from(set).filter((rel) => rel && !isAllowedSdlcPath(rel));
-}
-function hashFileEntries(repoRoot, rels) {
-  const out = [];
-  for (const rel of uniqueSorted(rels)) {
-    if (!isSafeRelPath(rel) || isAllowedSdlcPath(rel)) continue;
-    const abs = import_node_path16.default.join(repoRoot, rel);
-    try {
-      if (!import_node_fs11.default.existsSync(abs) || !import_node_fs11.default.statSync(abs).isFile()) continue;
-      out.push({ path: rel, sha256: sha256Prefixed(import_node_fs11.default.readFileSync(abs)) });
-    } catch {
-    }
-  }
-  return out;
-}
-function declaredJunitPaths(plan) {
-  const rels = /* @__PURE__ */ new Set();
-  if (isPlainObj3(plan) && Array.isArray(plan.verification)) {
-    for (const v of plan.verification) {
-      if (!isPlainObj3(v) || typeof v.evidence !== "string") continue;
-      const rel = normalizeRel(v.evidence.replace(/^`+|`+$/g, "").trim());
-      if (rel && isSafeRelPath(rel) && /\.xml$/i.test(rel)) rels.add(rel);
-    }
-  }
-  return uniqueSorted(Array.from(rels));
-}
-function collectJunitFiles(repoRoot, plan) {
-  const declared = declaredJunitPaths(plan);
-  let rels;
-  if (declared.length > 0) {
-    rels = declared;
-  } else {
-    const scanned = [];
-    const dirAbs = import_node_path16.default.join(repoRoot, ".sdlc", "evidence");
-    if (import_node_fs11.default.existsSync(dirAbs) && import_node_fs11.default.statSync(dirAbs).isDirectory()) {
-      for (const e of import_node_fs11.default.readdirSync(dirAbs, { withFileTypes: true })) {
-        if (e.isFile() && /\.xml$/i.test(e.name)) scanned.push(`.sdlc/evidence/${e.name}`);
-      }
-    }
-    rels = uniqueSorted(scanned);
-  }
-  const out = [];
-  for (const rel of uniqueSorted(rels)) {
-    const abs = import_node_path16.default.join(repoRoot, rel);
-    try {
-      if (!import_node_fs11.default.existsSync(abs) || !import_node_fs11.default.statSync(abs).isFile()) continue;
-      out.push({ path: rel, sha256: sha256Prefixed(import_node_fs11.default.readFileSync(abs)) });
-    } catch {
-    }
-  }
-  return out;
-}
-function collectDeliveryEvidence(repoRootInput, deliveryDoc, opts = {}) {
-  const repoRoot = import_node_path16.default.resolve(repoRootInput);
-  const task = String(opts.task || deliveryTaskCode(deliveryDoc) || "").trim();
-  const planLoad = readTaskPlan(repoRoot, task);
-  const planFiles = isPlainObj3(planLoad.plan) ? uniqueSorted(normalizeRelList(planLoad.plan.files)) : [];
-  const newTestFiles = isPlainObj3(planLoad.plan) ? uniqueSorted(normalizeRelList(planLoad.plan.new_test_files)) : [];
-  const junitFiles = collectJunitFiles(repoRoot, planLoad.plan);
-  const gitBase = resolveGitBase(repoRoot);
-  if (gitBase.available && gitBase.baseCommit) {
-    const changed2 = opts.changedFilesOverride ? uniqueSorted(
-      normalizeRelList(opts.changedFilesOverride.changed_files).filter(
-        (rel) => rel && !isAllowedSdlcPath(rel)
-      )
-    ) : uniqueSorted(gitChangedFiles(repoRoot, gitBase.baseCommit));
-    const baseCommit = opts.changedFilesOverride ? opts.changedFilesOverride.base_commit ?? null : gitBase.baseCommit;
-    const evidence2 = {
-      schema_version: DELIVERY_EVIDENCE_SCHEMA_VERSION,
-      mode: "git",
-      task,
-      base_commit: baseCommit,
-      changed_files: changed2,
-      code_files: hashFileEntries(repoRoot, changed2.filter((rel) => !isDocLikePath(rel))),
-      junit_files: junitFiles,
-      plan_path: planLoad.planRel,
-      plan_hash: planLoad.plan_hash,
-      plan_files: planFiles
-    };
-    return { evidence: evidence2, evidence_hash: hashCanonicalJson(evidence2), task, plan: planLoad };
-  }
-  const declaredScope = parseDeclaredScope(deliveryDoc);
-  const changed = uniqueSorted([...declaredScope, ...planFiles, ...newTestFiles]);
-  const evidence = {
-    schema_version: DELIVERY_EVIDENCE_SCHEMA_VERSION,
-    mode: "declared",
-    task,
-    base_commit: null,
-    declared_scope: declaredScope,
-    changed_files: changed,
-    code_files: hashFileEntries(repoRoot, changed.filter((rel) => !isDocLikePath(rel))),
-    junit_files: junitFiles,
-    plan_path: planLoad.planRel,
-    plan_hash: planLoad.plan_hash,
-    plan_files: planFiles
-  };
-  return { evidence, evidence_hash: hashCanonicalJson(evidence), task, plan: planLoad };
-}
-function extractDeviationSection(deliveryDoc) {
-  const section = deliveryDoc.parsed.h2.find((s) => /^\s*3\./.test(s.title) || s.title.includes("偏差与处理"));
-  if (!section) return "";
-  return String(section.inner || "").replace(/<!--[\s\S]*?-->/g, "").replace(/\\/g, "/").toLowerCase();
-}
-function deviationMentionsPath(deviationText, relPath) {
-  if (!deviationText) return false;
-  const rel = normalizeRel(relPath).toLowerCase();
-  if (!rel) return false;
-  return deviationText.includes(rel);
-}
-function validateG5Evidence(opts) {
-  const repoRoot = import_node_path16.default.resolve(opts.repoRoot);
-  const taskCode = String(opts.taskCode || "").trim();
-  const taskDoc = opts.taskDoc || null;
-  const deliveryDoc = opts.deliveryDoc || null;
-  const findings = [];
-  const checked = [];
-  const writeScope = taskWriteScope(taskDoc);
-  const docScope = taskDocScope(taskDoc);
-  const planInfo = readTaskPlan(repoRoot, taskCode);
-  let planValid = false;
-  if (!planInfo.exists) {
-    findings.push(finding(
-      "TASK-PLAN-MISSING",
-      planInfo.planRel || `${TASK_PLAN_DIR}/<task>.json`,
-      1,
-      `G5 缺少实现计划文件 ${planInfo.planRel}（task-plan/v1，编码前创建并经人类确认）`
-    ));
-  } else if (planInfo.parseError) {
-    findings.push(finding(
-      "TASK-PLAN-MISSING",
-      planInfo.planRel,
-      1,
-      `G5 实现计划 JSON 解析失败：${planInfo.planRel}（${planInfo.parseError}）`
-    ));
-  } else if (!isPlainObj3(planInfo.plan)) {
-    findings.push(finding(
-      "TASK-PLAN-MISSING",
-      planInfo.planRel,
-      1,
-      `G5 实现计划必须为 JSON 对象：${planInfo.planRel}`
-    ));
-  } else {
-    const planErrors = validateTaskPlanObject(planInfo.plan, taskCode, taskDoc);
-    if (planErrors.length > 0) {
-      for (const msg of planErrors) {
-        findings.push(finding("TASK-PLAN-MISSING", planInfo.planRel, 1, `G5 实现计划非法：${msg}`));
-      }
-    } else {
-      planValid = true;
-    }
-  }
-  checked.push(planValid ? `计划合法：${planInfo.planRel}（plan_hash=${planInfo.plan_hash}）` : `计划校验失败：${planInfo.planRel}`);
-  if (planValid && isPlainObj3(planInfo.plan)) {
-    for (const rel of declaredJunitPaths(planInfo.plan)) {
-      const abs = import_node_path16.default.join(repoRoot, rel);
-      let exists = false;
-      try {
-        exists = import_node_fs11.default.existsSync(abs) && import_node_fs11.default.statSync(abs).isFile();
-      } catch {
-        exists = false;
-      }
-      if (!exists) {
-        findings.push(finding(
-          "G5-EVIDENCE-STALE",
-          rel,
-          1,
-          `G5 计划 ${planInfo.planRel} verification 声明的 JUnit 证据文件不存在：${rel}（须先真实运行测试生成该 XML，或修正计划声明）`
-        ));
-      }
-    }
-  }
-  let evidence;
-  let evidenceHash;
-  if (deliveryDoc) {
-    const ev = collectDeliveryEvidence(repoRoot, deliveryDoc, { task: taskCode });
-    const freshEvidence = ev.evidence;
-    evidence = freshEvidence;
-    evidenceHash = ev.evidence_hash;
-    checked.push(`证据收集：mode=${freshEvidence.mode}，changed_files=${freshEvidence.changed_files.length}，evidence_hash=${ev.evidence_hash}`);
-    if (opts.storedReview) {
-      const recHash = typeof opts.storedReview.evidence_hash === "string" ? opts.storedReview.evidence_hash : "";
-      const storedEv = isPlainObj3(opts.storedReview.evidence) ? opts.storedReview.evidence : null;
-      if (!recHash) {
-        findings.push(finding(
-          "G5-EVIDENCE-STALE",
-          deliveryDoc.relPath,
-          1,
-          `Critic 审查记录缺少 evidence_hash（旧记录）；须重新执行 review pack --file ${deliveryDoc.relPath} 与 review submit 绑定当前交付证据`
-        ));
-      } else {
-        let currentEvidence = freshEvidence;
-        let currentHash = ev.evidence_hash;
-        if (freshEvidence.mode === "git" && storedEv && storedEv.mode === "git" && Array.isArray(storedEv.changed_files) && storedEv.changed_files.every((x) => typeof x === "string")) {
-          const cmp = collectDeliveryEvidence(repoRoot, deliveryDoc, {
-            task: taskCode,
-            changedFilesOverride: {
-              base_commit: typeof storedEv.base_commit === "string" ? storedEv.base_commit : null,
-              changed_files: storedEv.changed_files
-            }
-          });
-          currentEvidence = cmp.evidence;
-          currentHash = cmp.evidence_hash;
-        }
-        const storedChanged = new Set(
-          storedEv && Array.isArray(storedEv.changed_files) ? normalizeRelList(storedEv.changed_files).map((x) => normalizeRel(x)) : []
-        );
-        const extraCode = freshEvidence.changed_files.filter(
-          (rel) => isCodeChangedPath(rel) && !storedChanged.has(normalizeRel(rel))
-        );
-        if (stripHashPrefix(recHash) !== stripHashPrefix(currentHash)) {
-          findings.push(finding(
-            "G5-EVIDENCE-STALE",
-            deliveryDoc.relPath,
-            1,
-            `交付证据已变化：审查记录 evidence_hash=${recHash}，当前 evidence_hash=${currentHash}；审查后修改代码/JUnit/计划或证据文件均会失效，须重新 review pack 与 submit`
-          ));
-        } else if (extraCode.length > 0) {
-          findings.push(finding(
-            "G5-EVIDENCE-STALE",
-            deliveryDoc.relPath,
-            1,
-            `交付证据已变化：审查后新增/改动未纳入原审查证据的代码文件 ${extraCode.join(", ")}；须重新 review pack 与 submit`
-          ));
-        } else {
-          evidence = currentEvidence;
-          evidenceHash = currentHash;
-        }
-      }
-    }
-    if (!taskDoc) {
-      findings.push(finding("TASK-SCOPE-DIFF", ".sdlc/plans", 1, `G5 无法校验写域：未找到活动 TASK ${taskCode}`));
-    } else {
-      for (const rel of freshEvidence.changed_files) {
-        const relNorm = normalizeRel(rel);
-        if (!isSafeRelPath(relNorm)) {
-          findings.push(finding("TASK-SCOPE-DIFF", relNorm || String(rel || "unknown"), 1, `G5 改动路径非法或越界：${rel}`));
-          continue;
-        }
-        if (isAllowedSdlcPath(relNorm)) continue;
-        if (isProtectedKitPath(relNorm)) {
-          findings.push(finding(
-            "TASK-SCOPE-DIFF",
-            relNorm,
-            1,
-            `G5 改动触碰 kit 受保护路径：${relNorm}（禁止修改模板、脚本、契约、规范或归档）`
-          ));
-          continue;
-        }
-        if (!matchesAnyGlob(relNorm, writeScope) && !matchesAnyGlob(relNorm, docScope)) {
-          findings.push(finding(
-            "TASK-SCOPE-DIFF",
-            relNorm,
-            1,
-            `G5 改动文件不在 TASK ${taskCode} 的 write_scope/doc_scope 内：${relNorm}`
-          ));
-        }
-      }
-    }
-    if (planValid && isPlainObj3(planInfo.plan)) {
-      const planAllowed = /* @__PURE__ */ new Set([
-        ...normalizeRelList(planInfo.plan.files),
-        ...normalizeRelList(planInfo.plan.new_test_files)
-      ]);
-      const deviationText = extractDeviationSection(deliveryDoc);
-      for (const rel of freshEvidence.changed_files) {
-        const relNorm = normalizeRel(rel);
-        if (!isSafeRelPath(relNorm) || isAllowedSdlcPath(relNorm) || !isCodeChangedPath(relNorm)) continue;
-        if (planAllowed.has(relNorm)) continue;
-        if (deviationMentionsPath(deviationText, relNorm)) continue;
-        findings.push(finding(
-          "TASK-PLAN-MISMATCH",
-          relNorm,
-          1,
-          `G5 实际改动代码文件不在计划 files 内且未在 DELIVERY §3 偏差与处理中登记：${relNorm}（计划=${planInfo.planRel}）`
-        ));
-      }
-    }
-  }
-  return { findings, evidence, evidence_hash: evidenceHash, plan: planInfo, checked };
-}
 
 // tools/gate/src/review.ts
 var REVIEW_CONTRACT = review_default;

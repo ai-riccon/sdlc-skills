@@ -44,12 +44,12 @@ node docs/00-governance/scripts/sdlc-gate.cjs lint --path docs/design/auth/auth-
 ```
 
 - 参数：`--path <文件或目录>`（可重复或逗号分隔；省略时扫描全仓受管文档）、`--all`、`--openapi <yaml>`、`--junit <xml>`、`--repo-root <dir>`、`--json`。
-- 行为：只读；检查模板版本、H2 章节、表格列、占位符、编号唯一与一致性、AC 模糊词、可读性填充句、安全凭据扫描、需求侧技术泄漏、API/OpenAPI 契约匹配、DB 逻辑删除索引、TASK 切片/上下文覆盖一致性（`TASK-CONTEXT-INCOMPLETE`）、定稿变更/归档链（`LINEAGE-ARCHIVE-TRACE`）、基线不可变（`BASELINE-IMMUTABLE`，Git 仓库中对比基线检测原地改写与归档原文一致性）、任务清单一致性（`TASKLIST-CONSISTENCY`）、CR 影响同步（`CR-IMPACT-SYNC`）与结构化引用方向（`TRACE-DIRECTION`）等。
+- 行为：只读；检查模板版本、H2 章节、表格列、占位符、编号唯一与一致性、AC 模糊词、可读性填充句、安全凭据扫描、需求侧技术泄漏、API/OpenAPI 契约匹配、DB 逻辑删除索引、TASK 切片/上下文覆盖一致性（`TASK-CONTEXT-INCOMPLETE`）、定稿变更/归档链（`LINEAGE-ARCHIVE-TRACE`）、基线不可变（`BASELINE-IMMUTABLE`，Git 仓库中对比基线检测原地改写与归档原文一致性）、任务清单一致性（`TASKLIST-CONSISTENCY`）、CR 影响同步（`CR-IMPACT-SYNC`）与结构化引用方向（`TRACE-DIRECTION`）等。TASK frontmatter `write_scope`/`doc_scope`（含 glob）显式声明的非受管辅助 Markdown（位于 `docs/` 受治理目录）不报 `LINT-TYPE-UNRECOGNIZED`，不计入 22 类受管文档、不要求模板章节/Critic/追溯，但仍执行密钥扫描；未被任何活动 TASK 声明的受治理目录未知文档仍报原错。
 - 输出（`--json`）：`ok`、`exitCode`、`command`、`checkedCount`、`findings`（每项含 `rule_id`、`severity`、`file`、`line`、`message`）等。
 - 退出码：`0` 无 error；`1` 存在 error 级 finding；`2` 参数/环境错误（如 `GATE-ENV-NO-DOCS`）。
 - 常见 `rule_id`：
   - 环境与参数：`GATE-ENV-NO-DOCS`、`GATE-ENV-UNRECOGNIZED`、`GATE-ARGS-UNKNOWN`、`GATE-ENV-INTERNAL`
-  - 结构与类型：`LINT-TYPE-UNRECOGNIZED`、`LINT-FRONTMATTER-SCHEMA`、`LINT-SECTIONS-EXACT`
+  - 结构与类型：`LINT-TYPE-UNRECOGNIZED`（TASK `write_scope`/`doc_scope` 显式声明的非受管辅助交付物除外）、`LINT-FRONTMATTER-SCHEMA`、`LINT-SECTIONS-EXACT`
   - 模板与占位：`LINT-TEMPLATE-VERSION`、`LINT-TABLE-ALL-NOT-FIRST`、`LINT-PLACEHOLDER-ZERO`（尖括号占位符与真实下划线占位符如 `__TODO__`/`____` 零容忍；路径/文件名/代码标识符中的合法双下划线如 `V1__BaselineSchema.java`、`__tests__/`、`__init__.py` 不误报）、`DOC-FILLER-ZERO`
   - 编号与内容：`LINT-ID-CONSISTENCY`、`LINT-ID-REPO-UNIQUE`、`LINT-ID-FORMAT-NO-SKIP`、`LINT-AC-TESTABLE`、`DOC-READABILITY`
   - 领域契约：`REQ-LAYERING-AST`、`API-OPENAPI-PARSE`、`API-CONTRACT-MATCH`、`API-IF-IN-TD`、`DB-LOGIC-DELETE`

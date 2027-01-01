@@ -268,6 +268,62 @@ test('受治理目录内无法归类的文档命中 LINT-TYPE-UNRECOGNIZED', () 
   assert.ok(ruleIds(res).includes('LINT-TYPE-UNRECOGNIZED'), res.out);
 });
 
+test('TASK write_scope/doc_scope 声明的非受管辅助交付物不报 LINT-TYPE-UNRECOGNIZED（精确/通配/未声明/密钥扫描）', () => {
+  // 精确路径声明在 doc_scope：受治理目录内的非受管辅助交付物不再误报
+  const exact = cloneProject(base);
+  replaceOnce(exact.root, exact.docs.TASK,
+    'doc_scope:\n  - docs/tasks/**',
+    'doc_scope:\n  - docs/tasks/**\n  - docs/operations/guide.md');
+  writeText(exact.root, 'docs/operations/guide.md', '# 其它项目接入规范与初始化说明\n\n正文。\n');
+  let res = runGate(exact.root, ['lint']);
+  assert.equal(res.code, 0, res.out);
+  assert.equal(findingsOf(res, 'LINT-TYPE-UNRECOGNIZED').length, 0, res.out);
+
+  // 精确路径不豁免未声明的同目录未知文档
+  const sibling = cloneProject(exact);
+  writeText(sibling.root, 'docs/operations/not-declared.md', '# 未声明文档\n\n正文。\n');
+  res = runGate(sibling.root, ['lint']);
+  assert.equal(res.code, 1, res.out);
+  assert.ok(findingsOf(res, 'LINT-TYPE-UNRECOGNIZED').some((f) => f.file === 'docs/operations/not-declared.md'), res.out);
+
+  // 通配路径声明在 write_scope（frontmatter 与实现约束表保持一致）
+  const wildcard = cloneProject(base);
+  replaceOnce(wildcard.root, wildcard.docs.TASK,
+    'write_scope:\n  - src/main/java/auth/**\n  - src/test/java/auth/**',
+    'write_scope:\n  - src/main/java/auth/**\n  - src/test/java/auth/**\n  - docs/operations/guide-*.md');
+  replaceOnce(wildcard.root, wildcard.docs.TASK,
+    '| src/test/java/auth/** | 账户冻结单元测试与集成测试代码 |',
+    '| src/test/java/auth/** | 账户冻结单元测试与集成测试代码 |\n| docs/operations/guide-*.md | 其它项目接入规范与初始化说明 |');
+  writeText(wildcard.root, 'docs/operations/guide-init.md', '# 初始化指南\n\n正文。\n');
+  res = runGate(wildcard.root, ['lint']);
+  assert.equal(res.code, 0, res.out);
+  assert.equal(findingsOf(res, 'LINT-TYPE-UNRECOGNIZED').length, 0, res.out);
+
+  // 单星不跨目录；未匹配的嵌套未知文档仍报错
+  writeText(wildcard.root, 'docs/operations/nested/guide-init.md', '# 嵌套文档\n\n正文。\n');
+  res = runGate(wildcard.root, ['lint']);
+  assert.equal(res.code, 1, res.out);
+  assert.ok(findingsOf(res, 'LINT-TYPE-UNRECOGNIZED').some((f) => f.file === 'docs/operations/nested/guide-init.md'), res.out);
+
+  // 双星跨目录匹配
+  const deep = cloneProject(base);
+  replaceOnce(deep.root, deep.docs.TASK,
+    'doc_scope:\n  - docs/tasks/**',
+    'doc_scope:\n  - docs/tasks/**\n  - docs/operations/**');
+  writeText(deep.root, 'docs/operations/nested/guide-init.md', '# 嵌套文档\n\n正文。\n');
+  res = runGate(deep.root, ['lint']);
+  assert.equal(res.code, 0, res.out);
+  assert.equal(findingsOf(res, 'LINT-TYPE-UNRECOGNIZED').length, 0, res.out);
+
+  // 非受管辅助交付物仍执行全局密钥扫描
+  const secret = cloneProject(exact);
+  mutateDoc(secret.root, 'docs/operations/guide.md', (s) => s + '\npassword: "AuxSecret123!"\n');
+  res = runGate(secret.root, ['lint']);
+  assert.equal(res.code, 1, res.out);
+  assert.equal(findingsOf(res, 'LINT-TYPE-UNRECOGNIZED').length, 0, res.out);
+  assert.ok(findingsOf(res, 'SEC-CRED-SCAN').some((f) => f.file === 'docs/operations/guide.md'), res.out);
+});
+
 test('受管文档子文件夹策略：多层嵌套目录分类正确且 lint 不误报章节/字段错配', () => {
   const p = cloneProject(base, 'sdlc-lint-nested-');
   const moves = [

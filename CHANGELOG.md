@@ -4,6 +4,13 @@
 
 ## 未发布（基于 v4.1.0 的缺陷修复）
 
+### LINT-TYPE-UNRECOGNIZED 误报 TASK 声明的非受管辅助交付物修复（试点 riccon-rbac 接入指南缺陷）
+
+- 根因：试点 TASK-ROLE-02-01 v1.2 在 `write_scope`/`doc_scope` 显式将 `docs/operations/rbac-integration-guide.md` 声明为 FR-ROLE-02-06 / AC-ROLE-02-18「其它项目接入规范与初始化说明」的交付物，但 `lintDocs` 对受治理目录内所有无法归类的 Markdown 一律报 `LINT-TYPE-UNRECOGNIZED`，导致仓库级 `lint --repo-root .` exit 1（G5 单任务门禁已通过），作者只能登记偏差。
+- 修复：`tools/gate/src/engine.ts` 对 unrecognized 且位于受治理目录的 Markdown，若其 relPath 被任意活动且已识别 TASK 的 frontmatter `write_scope`/`doc_scope`（含精确路径与 `*`/`**`/`?` glob，复用 G5 同口径 `taskWriteScope`/`taskDocScope`/`matchesAnyGlob`）匹配，则不再报 `LINT-TYPE-UNRECOGNIZED`；仍不视为 22 类受管文档（不要求 Critic/模板章节/结构化追溯，不计入受管文档），但继续纳入密钥扫描（`SEC-CRED-SCAN`）。未被任何活动 TASK 声明的受治理目录未知文档、以及归档 TASK 的声明仍报原错；显式 `lint --path` 指向已声明辅助交付物时不再误报 `GATE-ENV-UNRECOGNIZED`。`review pack/submit`、`stage-check`、`trace` 对 unrecognized 文档的既有排除保持不变。
+- 同步：`docs/user-guide/cli-reference.md` 与 kit `docs/README.md` 补充 `LINT-TYPE-UNRECOGNIZED` 辅助交付物例外说明；重建 gate dist 并同步 kit bundle（`tools/gate/scripts/build.mjs`）。
+- 证据：`tools/gate/test/lint-rules.test.mjs` 新增回归（精确 `doc_scope`、通配 `write_scope` 与实现约束表一致、单星不跨目录、双星跨目录、未声明同目录文档仍报 `LINT-TYPE-UNRECOGNIZED`、已声明辅助交付物仍命中 `SEC-CRED-SCAN`）；`node tools/gate/scripts/build.mjs`、`node --test tools/gate/test/lint-rules.test.mjs`、`node tools/codegen/generate.mjs --check`、`node tools/codegen/check-consistency.mjs`、`node scripts/check-docs.mjs`、`node scripts/verify-dist-src.mjs` 全部 exit 0。
+
 ### 写域自洽、跨 TASK 交接落项与真实 JUnit 证据口径修复（试点 riccon-rbac TASK-AUTH-01-02 缺陷）
 
 - 根因：试点 TASK-AUTH-01-02 的 §4 要求实现 P07 在线会话页面并接入接口、退出登录入口与 P07 会话失效跳转 P01，但该 TASK frontmatter/`write_scope` 未包含 `frontend/src/router/index.ts`、`frontend/src/layout/**`、`frontend/src/stores/auth.ts`、`frontend/src/api/http.ts`、`frontend/src/views/login/**`（路由/布局归 TASK-ROLE-02-02）及 `backend/pom.xml`；执行会话只能在写域内交付 P07 页面/独立路由模块，把路由/布局/退出入口接线留给 TASK-ROLE-02-02，而 TASK-ROLE-02-02 任务包并未明确承接 P07 接入；JUnit 因不能改 `pom.xml` 只能从真实 Surefire 报告聚合生成独立 XML 并在 DELIVERY 登记偏差，Critic 也指出下游任务未明确落项。

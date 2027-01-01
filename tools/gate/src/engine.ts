@@ -15,6 +15,7 @@ import { runLineageRules } from './rules/lineage';
 import { runTasklistRules } from './rules/tasklist';
 import { runTaskSliceRule, runTaskWriteScopeRule } from './docpack';
 import { describeBaseline, getBaselineChanges } from './git-baseline';
+import { matchesAnyGlob, taskDocScope, taskWriteScope } from './evidence';
 
 export interface EngineOptions {
   repoRoot: string;
@@ -81,10 +82,30 @@ export function buildGateResult(command: string, repoRoot: string, findings: Fin
   };
 }
 
+function activeTaskScopeGlobs(ctx: RepoContext): string[] {
+  const globs: string[] = [];
+  for (const t of ctx.docs) {
+    if (!t || t.unrecognized || t.type !== 'TASK' || !t.spec) continue;
+    globs.push(...taskWriteScope(t), ...taskDocScope(t));
+  }
+  return globs;
+}
+
+function isDeclaredByActiveTaskScope(ctx: RepoContext, relPath: string, scopeGlobs?: string[]): boolean {
+  const globs = scopeGlobs ?? activeTaskScopeGlobs(ctx);
+  return globs.length > 0 && matchesAnyGlob(relPath, globs);
+}
+
 export function lintDocs(ctx: RepoContext, docs: Doc[], opts: LintDocsOptions = {}): Finding[] {
   const findings: Finding[] = [];
+  const scopeGlobs = activeTaskScopeGlobs(ctx);
+  const taskDeclaredAuxDocs: Doc[] = [];
   for (const d of docs) {
     if (d.unrecognized && isGovernedRelPath(d.relPath) && !d.spec) {
+      if (isDeclaredByActiveTaskScope(ctx, d.relPath, scopeGlobs)) {
+        taskDeclaredAuxDocs.push(d);
+        continue;
+      }
       findings.push(finding('LINT-TYPE-UNRECOGNIZED', d, 1, `受治理目录内文档无法归类到 22 类文档契约：${d.relPath}（请按契约命名/落位并补齐 frontmatter）`));
     }
   }
@@ -104,7 +125,7 @@ export function lintDocs(ctx: RepoContext, docs: Doc[], opts: LintDocsOptions = 
     docs: recognized,
     scanSqlDirs: opts.scanSqlDirs ?? !ctx.explicitPathsGiven,
   }));
-  findings.push(...runSecretScanRules(ctx, { docs: recognized }));
+  findings.push(...runSecretScanRules(ctx, { docs: [...recognized, ...taskDeclaredAuxDocs] }));
   findings.push(...runMcpIsolationRules(ctx, { docs: recognized }));
   findings.push(...runReqLayeringRules(ctx, { docs: recognized }));
   findings.push(...runReadabilityRules(ctx, recognized));
@@ -141,7 +162,7 @@ export function runGate(opts: EngineOptions): GateResult {
       finding('GATE-ENV-NO-DOCS', 'docs', 1, '默认扫描未发现任何受治理文档（请在已安装 kit 的项目根目录运行，或用 --path 显式指定文件）'),
     ], [], startMs);
   }
-  if (ctx.explicitPathsGiven && ctx.targetDocs.every(d => d.unrecognized)) {
+  if (ctx.explicitPathsGiven && ctx.targetDocs.every(d => d.unrecognized && !isDeclaredByActiveTaskScope(ctx, d.relPath))) {
     return buildGateResult(command, repoRoot, [
       finding('GATE-ENV-UNRECOGNIZED', ctx.targetDocs[0].relPath, 1, `显式指定的 ${ctx.targetDocs.length} 篇文档全部无法识别文档类型（不在 22 类模板契约内）`),
     ], [], startMs);

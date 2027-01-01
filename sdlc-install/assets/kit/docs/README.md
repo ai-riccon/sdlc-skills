@@ -237,6 +237,8 @@ docs/
 
 不涉及的文档类型不创建空文档；追溯矩阵对应检查项填写 `不适用` 并写明理由。规范示例落位与模板索引以 `00-governance/templates/README.md` 为准。
 
+受治理目录辅助交付物：TASK frontmatter `write_scope`/`doc_scope`（含 glob）显式声明的非受管 Markdown（如其它项目接入规范 `docs/operations/<guide>.md`）不属于 22 类受管文档，`lint` 不报 `LINT-TYPE-UNRECOGNIZED`、不要求 Critic/模板章节/追溯，但仍执行密钥扫描；未被任何活动 TASK 声明的受治理目录未知文档仍报 `LINT-TYPE-UNRECOGNIZED`。
+
 ## 项目记忆、执行期护栏与维护 seed
 
 - `CLAUDE.md`：项目入口说明、构建/测试/lint/门禁命令、架构与约定索引、常见错误沉淀（PROJECT 维护）；与 `AGENTS.md` 托管块分工清晰，不重复托管规则。
