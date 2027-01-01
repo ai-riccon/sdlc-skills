@@ -4,6 +4,13 @@
 
 ## 未发布（基于 v4.1.0 的缺陷修复）
 
+### LINT-PLACEHOLDER-ZERO 下划线占位符误报修复（试点 Flyway/路径双下划线缺陷）
+
+- 根因：`tools/gate/src/rules/lint.ts` 对任意 `_{2,}` 连续下划线一律判为未替换占位符，导致 DELIVERY 合法记录 Flyway 迁移文件名（如 `V1__BaselineSchema.java`、`db/migration/V1__BaselineSchema.java`）及 `__tests__/`、`__init__.py`、`__types__/` 等路径/代码标识符被误报。
+- 修复：新增上下文判定 `isUnderlinePlaceholder`，按代码/路径 token 区分：仍拦截纯下划线空白（`____`、`__`）、3 个及以上连续下划线、包裹占位词或大写/数字内容的双下划线（`__TODO__`、`__FILL_ME__`、`__todo__`、`__待填写__`）以及路径中的真实占位段（如 `__TODO__/`）；放行 Flyway 版本分隔符、Python/前端 dunder 目录与文件名、合法代码标识符中的双下划线。尖括号占位符检测与白名单 HTML 标签行为不变。
+- 同步：`docs/user-guide/cli-reference.md` 明确下划线占位符口径；重建 gate bundle 并同步 kit bundle（`tools/gate/scripts/build.mjs`）。
+- 证据：`tools/gate/test/lint-rules.test.mjs` 新增正负例回归（真实占位符 `____`/`__FILL_ME__`/`__todo__`/`__待填写__` 仍报 `LINT-PLACEHOLDER-ZERO`；`V1__BaselineSchema.java`、`db/migration/V1__BaselineSchema.java`、`frontend/src/api/__types__/auth.ts`、`__tests__/`、`__init__.py`、`block__element--modifier`、`Card__Internal` 不再误报）。
+
 ### focused 上下文投影遵循 §2 需读章节硬上界并进一步压缩（试点 TASK 上下文超 64KB 缺陷）
 
 - 根因：`context-compiler.ts` 的 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 专用投影完全忽略 `FocusedSourceInput.declaredSelectors`（仅 fallback 分支使用），且 `parseSectionSelectors` 只接受顶层整数，无法声明 `§4.2` 等小数子节；试点 TASK 即使已按 §2 收窄或只关注部分章节，投影仍输出未声明章节（如 UIUX §6/§7），并叠加 DB §3.1 全量字段字典重复、§4.2 未按任务接口项过滤的行，17 个 TASK 生成区 111–238KB，全部超 64KB 软预算。

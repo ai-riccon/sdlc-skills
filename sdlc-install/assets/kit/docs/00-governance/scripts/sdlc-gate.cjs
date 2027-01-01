@@ -23299,6 +23299,25 @@ function isWhitelistedHtmlTag(inner) {
   if (/^<!--/.test(inner) || /^!/.test(inner)) return true;
   return false;
 }
+var CODE_TOKEN_CHAR = /[A-Za-z0-9_.\\/~@$-]/;
+var PLACEHOLDER_WORD_RE = /^(?:todo|tbd|fixme|placeholder|replace|replaceme|replace_me|fill|fillme|fill_me|fillin|fill_in|changeme|change_me|待填|待填写|待补|待补充|占位|占位符|x{3,})$/i;
+function isUnderlinePlaceholder(str, start, end) {
+  let ts = start;
+  while (ts > 0 && CODE_TOKEN_CHAR.test(str[ts - 1])) ts--;
+  let te = end;
+  while (te < str.length && CODE_TOKEN_CHAR.test(str[te])) te++;
+  const token = str.slice(ts, te);
+  if (/^_+$/.test(token)) return true;
+  if (end - start >= 3) return true;
+  for (const m of token.matchAll(/_{2,}([A-Za-z0-9]+(?:_[A-Za-z0-9]+)*)_{2,}/g)) {
+    const inner = m[1];
+    if (PLACEHOLDER_WORD_RE.test(inner)) return true;
+    if (/[A-Z0-9]/.test(inner)) return true;
+  }
+  const bare = token.replace(/^[./\\_]+|[./\\_]+$/g, "");
+  if (bare && PLACEHOLDER_WORD_RE.test(bare)) return true;
+  return false;
+}
 function cellIdTokens(cellRaw) {
   const tokens = /* @__PURE__ */ new Set([...parseCellIdCandidates(cellRaw), ...expandRangeTokens(cellRaw)]);
   return Array.from(tokens);
@@ -23537,10 +23556,12 @@ function runLintRules(ctx, docsToCheck) {
       }
       const underRe = /_{2,}/g;
       for (const m of str.matchAll(underRe)) {
-        const before = str.slice(0, m.index || 0);
+        const idx = m.index ?? 0;
+        if (!isUnderlinePlaceholder(str, idx, idx + m[0].length)) continue;
+        const before = str.slice(0, idx);
         const ls = before.split("\n");
         const ln = isFirstLine ? baseOffsetLine + ls.length - 1 : line + ls.length - 1;
-        const cc = ls.length === 1 ? col + m.index : ls[ls.length - 1].length + 1;
+        const cc = ls.length === 1 ? col + idx : ls[ls.length - 1].length + 1;
         const k = `${ln}:${cc}:${m[0]}`;
         if (!seenOffsets.has(k)) {
           seenOffsets.add(k);

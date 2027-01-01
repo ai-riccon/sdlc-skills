@@ -63,6 +63,31 @@ test('LINT-PLACEHOLDER-ZERO：尖括号与下划线占位符零容忍', () => {
   assert.ok(f.some((x) => /下划线空白占位符/.test(x.message)));
 });
 
+test('LINT-PLACEHOLDER-ZERO 下划线回归：拦截真实占位符，不误报合法路径/文件名/标识符双下划线', () => {
+  const bad = lintOnClone(base.docs.DELIVERY, (p) => {
+    mutateDoc(p.root, p.docs.DELIVERY, (s) => s
+      + '\n补充：____ 必须替换。'
+      + '\n占位1：`__FILL_ME__` 必须替换。'
+      + '\n占位2：`__todo__` 必须替换。'
+      + '\n占位3：`__待填写__` 必须替换。'
+      + '\n占位4：`__TODO__` 必须替换。'
+      + '\n占位5：路径 `docs/__TODO__/x.md` 同样必须替换。\n');
+  });
+  assert.equal(bad.res.code, 1, bad.res.out);
+  const bf = findingsOf(bad.res, 'LINT-PLACEHOLDER-ZERO');
+  assert.ok(bf.length >= 6, `应拦截真实下划线占位符：${bad.res.out}`);
+  assert.ok(bf.every((x) => /下划线空白占位符/.test(x.message)), bad.res.out);
+
+  const good = lintOnClone(base.docs.DELIVERY, (p) => {
+    mutateDoc(p.root, p.docs.DELIVERY, (s) => s
+      + '\n迁移脚本 `V1__BaselineSchema.java`，路径 `db/migration/V1__BaselineSchema.java`，'
+      + '前端 `frontend/src/api/__types__/auth.ts`、`__tests__/`、`__init__.py`，'
+      + 'CSS 类 block__element--modifier 与标识符 Card__Internal 均合法。\n');
+  });
+  assert.equal(good.res.code, 0, good.res.out);
+  assert.equal(findingsOf(good.res, 'LINT-PLACEHOLDER-ZERO').length, 0, good.res.out);
+});
+
 test('LINT-SECTIONS-EXACT：章节改名、新增与空章节均被拦截', () => {
   const renamed = lintOnClone(base.docs.PRD, (p) => replaceOnce(p.root, p.docs.PRD, '## 2. 范围', '## 2. 范围说明'));
   assert.equal(renamed.res.code, 1, renamed.res.out);

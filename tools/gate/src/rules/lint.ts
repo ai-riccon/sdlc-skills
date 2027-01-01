@@ -74,6 +74,32 @@ function isWhitelistedHtmlTag(inner: string): boolean {
   return false;
 }
 
+const CODE_TOKEN_CHAR = /[A-Za-z0-9_.\\/~@$-]/;
+const PLACEHOLDER_WORD_RE = /^(?:todo|tbd|fixme|placeholder|replace|replaceme|replace_me|fill|fillme|fill_me|fillin|fill_in|changeme|change_me|待填|待填写|待补|待补充|占位|占位符|x{3,})$/i;
+
+/**
+ * 判断一处连续下划线是否是未替换占位符。
+ * 仍拦截：纯下划线空白（____/__）、3 个及以上连续下划线、包裹占位词/大写内容的双下划线（__TODO__/__FILL_ME__/__todo__）。
+ * 放行：路径/文件名/代码标识符中的合法双下划线（V1__BaselineSchema.java、db/migration/...、__tests__/、__init__.py、block__element）。
+ */
+function isUnderlinePlaceholder(str: string, start: number, end: number): boolean {
+  let ts = start;
+  while (ts > 0 && CODE_TOKEN_CHAR.test(str[ts - 1])) ts--;
+  let te = end;
+  while (te < str.length && CODE_TOKEN_CHAR.test(str[te])) te++;
+  const token = str.slice(ts, te);
+  if (/^_+$/.test(token)) return true;
+  if (end - start >= 3) return true;
+  for (const m of token.matchAll(/_{2,}([A-Za-z0-9]+(?:_[A-Za-z0-9]+)*)_{2,}/g)) {
+    const inner = m[1];
+    if (PLACEHOLDER_WORD_RE.test(inner)) return true;
+    if (/[A-Z0-9]/.test(inner)) return true;
+  }
+  const bare = token.replace(/^[./\\_]+|[./\\_]+$/g, '');
+  if (bare && PLACEHOLDER_WORD_RE.test(bare)) return true;
+  return false;
+}
+
 function cellIdTokens(cellRaw: string): string[] {
   const tokens = new Set<string>([...parseCellIdCandidates(cellRaw), ...expandRangeTokens(cellRaw)]);
   return Array.from(tokens);
@@ -330,10 +356,12 @@ export function runLintRules(ctx: RepoContext, docsToCheck: Doc[]): Finding[] {
       }
       const underRe = /_{2,}/g;
       for (const m of str.matchAll(underRe)) {
-        const before = str.slice(0, m.index || 0);
+        const idx = m.index ?? 0;
+        if (!isUnderlinePlaceholder(str, idx, idx + m[0].length)) continue;
+        const before = str.slice(0, idx);
         const ls = before.split('\n');
         const ln = isFirstLine ? (baseOffsetLine + ls.length - 1) : (line + ls.length - 1);
-        const cc = ls.length === 1 ? col + m.index! : ls[ls.length - 1].length + 1;
+        const cc = ls.length === 1 ? col + idx : ls[ls.length - 1].length + 1;
         const k = `${ln}:${cc}:${m[0]}`;
         if (!seenOffsets.has(k)) {
           seenOffsets.add(k);
