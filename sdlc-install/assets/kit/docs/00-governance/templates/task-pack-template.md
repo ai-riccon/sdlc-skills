@@ -59,11 +59,12 @@ ctx: 无
 
 ## 4. 开发任务清单
 
-<!-- section-spec purpose="本节用于记录 TASK 中「开发任务清单」的事实与结论。" required="本节事实/结论、依据与引用（文档编号+章节）、可核对证据或未验证说明" good="TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。" bad="只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。" -->
+<!-- section-spec purpose="列出 TASK 编码前计划、实现步骤、测试与证据生成步骤，步骤与 write_scope、共享集成点及验收自洽。" required="步骤序号、实现/测试步骤、涉及文件与共享集成点、write_scope 覆盖说明、跨 TASK 承接与衔接点、验证命令与证据输出路径" good="TASK 的 §4 逐步列出文件/共享集成点及 write_scope 覆盖或承接 TASK 编号与验收点，并给出与构建配置一致的 JUnit 输出路径。" bad="§4 要求实现共享路由/布局或生成 JUnit，但 write_scope 未包含相关文件、承接 TASK 未落项，或只写证据路径而无构建配置或聚合口径。" -->
 1. 核对 frontmatter `covers_ac`（来自 FEAT AC，与 task-list 映射一致）与任务范围，阅读 §3 紧凑上下文并核对验收标准；缺信息按 §2 引用追读或 docpack refresh，不得臆测。
 2. 编码前按 `docs/00-governance/plans/README.md` 创建/确认 `.sdlc/plans/` 下按任务编号命名的计划文件（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`：文件清单、步骤、风险与回滚、验证命令及期望结果；`verification[].evidence` 声明本任务独立 JUnit 文件，如 `.sdlc/evidence/TASK-AUTH-02-01-junit.xml`，运行 JUnit 前创建 `.sdlc/evidence` 目录），经人类确认并写 `.sdlc/active-task.json`；编码/交付完成或失败后清理。
-3. 在 write_scope 允许路径内实现冻结校验与状态迁移，计划外文件登记 DELIVERY §3 偏差。
-4. 补充正向、越权与重复提交自测用例并保留执行证据。
+3. 核对每步涉及的全部文件与共享集成点（路由、布局、导航、状态/请求模块、构建与证据输出配置等）均在 write_scope 内；确需后续 TASK 承接时写明承接 TASK 编号/衔接点，承接 TASK §4 步骤/§7 风险必须落项，禁止口头遗留或仅交付时登记。
+4. 测试/证据输出路径须与构建配置一致：在 write_scope 允许路径内实现冻结校验与状态迁移并产出任务独立 JUnit；计划外文件登记 DELIVERY §3 偏差。
+5. 补充正向、越权与重复提交自测用例并保留执行证据。
 
 ## 5. 实现约束
 
@@ -85,8 +86,8 @@ write_scope 声明本任务允许写入的路径 glob，并与实现约束表逐
 
 ## 7. 依赖与风险
 
-<!-- section-spec purpose="本节用于记录 TASK 中「依赖与风险」的事实与结论。" required="风险描述、概率/影响、缓解措施、验证方式" good="TASK 的该节写明具体编号、条件、可观察结果/约束与证据位置（如 TASK-示例 对应章节）。" bad="只写“已按上游完成”“详见设计文档”或留空，无编号、无判定条件、无证据。" -->
-依赖上游规则切片校验值保持一致；上游切片更新后必须先执行 docpack refresh 再继续开发。
+<!-- section-spec purpose="记录 TASK 依赖与风险，包含上游切片、共享集成点归属、构建/证据输出配置与跨 TASK 承接落项。" required="风险描述、概率/影响、缓解措施、验证方式、跨 TASK 承接编号与落项" good="TASK 的 §7 说明上游切片、共享路由/布局或构建配置由哪个承接 TASK 落项及验收点，并记录证据路径与构建配置的一致性风险。" bad="只写“依赖上游切片”，把共享集成点/构建配置留给口头遗留或只写“后续处理”，承接 TASK 未落项。" -->
+依赖上游规则切片校验值保持一致；上游切片更新后必须先执行 docpack refresh 再继续开发。跨 TASK 承接的共享集成点、构建/证据输出配置或接口接线须登记承接 TASK 编号与衔接点，并在承接 TASK §4/§7 落项与验收；未落项不得开工或交付。
 
 ## 8. 完成判据（只读）
 

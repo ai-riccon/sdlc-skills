@@ -4,6 +4,13 @@
 
 ## 未发布（基于 v4.1.0 的缺陷修复）
 
+### 写域自洽、跨 TASK 交接落项与真实 JUnit 证据口径修复（试点 riccon-rbac TASK-AUTH-01-02 缺陷）
+
+- 根因：试点 TASK-AUTH-01-02 的 §4 要求实现 P07 在线会话页面并接入接口、退出登录入口与 P07 会话失效跳转 P01，但该 TASK frontmatter/`write_scope` 未包含 `frontend/src/router/index.ts`、`frontend/src/layout/**`、`frontend/src/stores/auth.ts`、`frontend/src/api/http.ts`、`frontend/src/views/login/**`（路由/布局归 TASK-ROLE-02-02）及 `backend/pom.xml`；执行会话只能在写域内交付 P07 页面/独立路由模块，把路由/布局/退出入口接线留给 TASK-ROLE-02-02，而 TASK-ROLE-02-02 任务包并未明确承接 P07 接入；JUnit 因不能改 `pom.xml` 只能从真实 Surefire 报告聚合生成独立 XML 并在 DELIVERY 登记偏差，Critic 也指出下游任务未明确落项。
+- 修复：`sdlc-to-tasks` 硬约束新增「写域自洽」：`write_scope` 须与 §4 步骤/验收自洽并覆盖全部文件及共享集成点（路由、布局、导航、状态/请求模块、构建与证据输出配置）；确需后续 TASK 承接时须在当前 TASK 引用承接 TASK 编号/衔接点，并在承接 TASK §4 步骤/§7 风险落项，禁止口头遗留或仅交付时登记；JUnit/证据输出路径须与构建配置一致并写明产出或聚合口径。`sdlc-implement` 与 `sdlc-test-driven-development` 新增真实证据生成口径：优先在计划/写域内测试配置产出任务独立 JUnit；构建配置属其他 TASK 写域时不得越界修改，可基于真实测试执行产生的 Surefire/JUnit 报告聚合为任务独立 `.sdlc/evidence/<TASK>-junit.xml` 并在 DELIVERY §3 明确登记偏差；聚合仅限真实用例/结果，不得虚构或改写，未执行不得写通过。
+- 同步：TASK 模板 §4/§7 section-spec 与正文（源 `contracts/docs/section-specs.json`、`tools/codegen/lib/templates.mjs`）及 DELIVERY §3 指引、kit 模板与契约镜像、`docs/user-guide/quickstart.md` 的 `sdlc-to-tasks`/`sdlc-implement` Prompt；16 份 SKILL 经 codegen 重新生成（均 `< 8192B`），quickstart 保持 `< 32KB`。
+- 证据：`tools/gate/test/source-health.test.mjs` 新增写域/承接/证据生成回归断言；`node tools/codegen/generate.mjs --check`、`node tools/codegen/check-consistency.mjs`、`node scripts/check-docs.mjs`、`node --test tools/gate/test/source-health.test.mjs` 全部通过（exit 0）。
+
 ### LINT-PLACEHOLDER-ZERO 下划线占位符误报修复（试点 Flyway/路径双下划线缺陷）
 
 - 根因：`tools/gate/src/rules/lint.ts` 对任意 `_{2,}` 连续下划线一律判为未替换占位符，导致 DELIVERY 合法记录 Flyway 迁移文件名（如 `V1__BaselineSchema.java`、`db/migration/V1__BaselineSchema.java`）及 `__tests__/`、`__init__.py`、`__types__/` 等路径/代码标识符被误报。

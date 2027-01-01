@@ -40,7 +40,7 @@ const SKILLS = {
       '测试名或注解绑定 AC（如 `@Tag("AC-AUTH-01-01")`）；断言真实验证行为而非只测 mock；不得删除失败测试或改期望迎合实现。',
       '只在任务 write_scope 允许路径内改动；超范围先更新任务包或提交变更申请；不得改门禁脚本或模板。',
       '测试断言禁止模糊词（{fuzzy}），预期写具体状态值、结果码或字段变化；仅以真实执行结果与 JUnit XML 作为证据。',
-      '证据文件：运行 JUnit 前确保 `.sdlc/evidence` 目录存在；每个 TASK 使用独立文件 `.sdlc/evidence/<TASK>-junit.xml` 并写入计划 `verification[].evidence`（G5 只绑定计划声明的 XML，防止多任务互相使 evidence 失效）。',
+      '证据文件：运行 JUnit 前确保 `.sdlc/evidence` 目录存在；每个 TASK 使用独立文件 `.sdlc/evidence/<TASK>-junit.xml` 并写入计划 `verification[].evidence`（G5 只绑定计划声明 XML，防多任务失效）；优先在计划/写域内测试配置产出独立报告，构建配置属他 TASK 写域时不得越界修改，可基于真实执行产生的 Surefire/JUnit 报告聚合为任务独立 XML，不得虚构用例/结果，未执行不得写通过。',
     ],
     rulesTitle: 'TDD 约束',
     commands: [
@@ -263,22 +263,23 @@ const SKILLS = {
     title: '任务包拆解与生成区构建（TASK）',
     description: '把需求/设计拆成原子 TASK：定义 write_scope、§2 需读章节并用 docpack 生成上游切片生成区。拆任务、构建或刷新任务包时触发；不编码。',
     triggers: ['从 FEAT/TD/API/DB 拆解 TASK', '运行 docpack build/refresh/verify', '维护与任务包同目录的 task-list.md'],
-    notTriggers: ['直接写代码（用 sdlc-implement / sdlc-test-driven-development）', '手改生成区或改上游验收标准', '编写 TP/TC（用 sdlc-to-testing，独立主技能会话）'],
+    notTriggers: ['直接写代码（用 sdlc-implement / sdlc-test-driven-development）', '手改生成区或改上游验收标准', '编写 TP/TC（用 sdlc-to-testing）'],
     inputs: 'FEAT/MOD/PRD 与必要的 TD/API/DB/UIUX 文档（含 FEAT AC 范围）。',
     outputs: 'TASK 任务包与同目录 TASKLIST 活清单 task-list.md（含执行顺序与并行调度）。',
     owned: ['TASK', 'TASKLIST'],
     rules: [
-      'H2 与模板一致；禁手改 `SDLC:GENERATED` 生成区；`write_scope` 双声明一致非空；旧 TASK 不改写。',
-      '§2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游；测试口径取自 FEAT 的 FR/AC，不嵌入测试结果；TRACE-DIRECTION 清零）；声明版本/需读章节/校验值，章节填具体号/最小范围（支持 §N.M），禁 全文。',
-      '新 TASK 的 covers_ac 为 FEAT AC 编号数组并与 task-list 一致；focused 时 docpack build/refresh 按任务范围生成 §3 compact 语义投影（保留实现必需 AC/FR/规则/契约/约束，去噪，头部清单与 generatedBytes/contextCoverage/contextBytesBySource），软预算 64KB，超限须收窄或拆分；verify后 TASK-CONTEXT-INCOMPLETE 与 TASK-SLICE-SET-MATCH 清零，不伪造校验值；无 slice_focus 存量保持全量兼容。',
-      'TASK 拆分粒度：按可独立交付/端到端验证的垂直切片拆分；同一功能/同一 FEAT 的前端、后端、数据库迁移与测试必须在同一 TASK（同一服务/部署单元 write_scope 同时含前后端），禁止按技术层或前端/后端拆 TASK；仅跨独立部署单元/微服务按服务拆并用 blocked_by/集成验证衔接；单 TASK 超 64KB/过大先收窄需读章节，仍超限按同 FEAT 内聚 AC 子集拆且每片端到端、AC 不重叠；平台基座可单独前置；allowed_commands/write_scope 匹配技术栈与写域，禁照搬他端命令/无关引用。',
-      '目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/域[服务]（可平铺根）；任务清单与任务包同目录（平铺根 docs/tasks/task-list.md；多任务用根总览+各目录明细分片）；归档原路径。',
-      '维护同目录 task-list.md（TASKLIST）：§2 task-order（同序可并行、依赖取 blocked_by、可并行列同号任务、调度说明、相对链接）、§3 进度、§4 有效 AC 行（共享 AC 列全部 TASK）、§5 任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；总览根四表空并用 task-list-index 分片。',
-      '先核对上游开放问题全部关闭，遇未决停下直接向用户提问澄清并回填结论/状态，不得带未关闭开放问题继续。',
-      '任务计划与并行：TASK §4 须写明编码前创建 `.sdlc/plans/<TASK编号>.json`（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`）并写 `.sdlc/active-task.json`、计划经人类确认；同执行顺序并行任务的 write_scope/doc_scope 须互不重叠；`.sdlc/active-task.json` 与 G5 git diff 证据为单工作区单例：同工作区多个可并行 TASK 必须串行或各用独立 git worktree/会话与独立 active-task/plan/JUnit，禁止同工作区并发修改共享 task-list；task-order 可并行仅指依赖/写域允许，不要求同目录并发。',
-      'G3 双技能边界：仅产出 TASK/TASKLIST，禁止加载 sdlc-to-testing 或代写 TP/TC；缺 TP/TC 仅报告为待补项（由独立 sdlc-to-testing 会话补齐），不扩展本会话；前端 TASK 必须保留 UIUX 引用，不得删上游引用或降覆盖规避门禁/预算告警，遇工具缺陷停报。',
+      'H2 与模板一致；禁手改 `SDLC:GENERATED`；`write_scope` 双声明一致非空；旧 TASK 不改写。',
+      '§2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER；测试口径取自 FEAT 的 FR/AC，不嵌入测试结果；TRACE-DIRECTION 清零）；声明版本/需读章节/校验值，章节填具体号/最小范围（支持 §N.M），禁全文。',
+      '新 TASK 的 covers_ac 为 FEAT AC 数组并与 task-list 一致；focused 时 docpack build/refresh 生成 §3 compact 投影（按需投影去噪，头部清单与 generatedBytes/contextCoverage/contextBytesBySource），软预算 64KB，超限收窄或拆分；verify 后 TASK-CONTEXT-INCOMPLETE 与 TASK-SLICE-SET-MATCH 清零，不伪造校验值；无 slice_focus 存量兼容全量。',
+      '写域自洽：write_scope 须与 §4 步骤/验收自洽，覆盖全部文件及共享集成点（路由、布局、导航、状态/请求模块、构建与证据输出配置）；确需他 TASK 承接时当前 TASK 引用承接 TASK 编号/衔接点，承接 TASK §4 步骤/§7 风险落项，禁口头遗留或仅 DELIVERY 登记；JUnit/证据路径须与构建配置一致并写明产出/聚合口径。',
+      'TASK 拆分粒度：按可独立交付/端到端验证的垂直切片拆分；同一功能/同一 FEAT 的前端、后端、数据库迁移与测试必须在同一 TASK（同一服务/部署单元 write_scope 同含前后端），禁止按技术层或前端/后端拆 TASK；仅跨独立部署单元/微服务按服务拆并用 blocked_by/集成验证衔接；超 64KB/过大先收窄需读章节，仍超限按同 FEAT 内聚 AC 子集拆且每片端到端、AC 不重叠；平台基座可前置；allowed_commands/write_scope 匹配技术栈，禁照搬他端命令。',
+      '目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/域[服务]；任务清单与任务包同目录（平铺根 docs/tasks/task-list.md；多任务根总览+各目录明细分片）；归档原路径。',
+      '维护同目录 task-list.md（TASKLIST）：§2 task-order（同序可并行、依赖取 blocked_by、可并行列同号、调度说明、相对链接）、§3 进度、§4 有效 AC 行（共享 AC 列全部 TASK）、§5 任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵，TASKLIST-CONSISTENCY 清零；总览根四表空并用 task-list-index 分片。',
+      '先核对上游开放问题全部关闭；未决停下直接向用户提问澄清并回填结论/状态，不得带未关闭开放问题继续。',
+      '任务计划与并行：TASK §4 写明编码前创建 `.sdlc/plans/<TASK编号>.json`（模板 `docs/00-governance/plans/task-plan-template.json`）并写 `.sdlc/active-task.json`、计划经人类确认；同序并行任务 write_scope/doc_scope 互不重叠；`.sdlc/active-task.json` 与 G5 diff 证据为单工作区单例：同工作区并行 TASK 须串行或各用独立 git worktree/会话与独立 active-task/plan/JUnit，禁止同工作区并发修改共享 task-list；task-order 可并行仅指依赖/写域允许，不要求同目录并发。',
+      'G3 双技能边界：仅产出 TASK/TASKLIST，禁止加载 sdlc-to-testing 或代写 TP/TC；缺 TP/TC 仅报告待补项，不扩展本会话；前端 TASK 必须保留 UIUX 引用，不得删上游引用或降覆盖规避门禁/预算告警，遇缺陷停报。',
     ],
-    gapGuard: '上游章节/接口项缺口或矛盾须先按 sdlc-change-request 发起 CR 并加载对应上游 skill 修订、过上游门禁与独立 Critic 后重新 docpack build/refresh；不得改上游迁就任务包。',
+    gapGuard: '上游章节/接口项缺口或矛盾须先按 sdlc-change-request 发起 CR 并加载对应上游 skill 修订、过上游门禁与独立 Critic 后重新 docpack build/refresh；不得改上游迁就。',
     rulesTitle: '任务包硬约束',
     trace: true,
     commands: [
@@ -286,8 +287,8 @@ const SKILLS = {
       '{gate} docpack verify --path <TASK 路径>',
       '{gate} lint --path <TASK 或 task-list 路径>',
     ],
-    upstream: 'G1/G2 文档齐备且 `stage-check --phase G2` 通过、TD/API/DB/UIUX（前端）就绪、上游开放问题全部关闭',
-    unlock: '本 skill 的 TASK/TASKLIST 与独立 sdlc-to-testing 的 TP/TC 均完成并 `stage-check --phase G3` 通过，解锁 G4/G5 sdlc-implement（默认加载 sdlc-test-driven-development）与 sdlc-test-execution',
+    upstream: 'G1/G2 文档齐备且 `stage-check --phase G2` 通过、TD/API/DB/UIUX 就绪、上游开放问题全部关闭',
+    unlock: '本 skill 的 TASK/TASKLIST 与独立 sdlc-to-testing 的 TP/TC 均完成并 `stage-check --phase G3` 通过，解锁 G4/G5 sdlc-implement（含 TDD）与 sdlc-test-execution',
   },
 
   'sdlc-implement': {
@@ -301,14 +302,15 @@ const SKILLS = {
     owned: ['DELIVERY'],
     rules: [
       '必须由请求指定 TASK 编号或路径；未指定时只读列出候选并请用户指定，禁止自动选默认开工。',
-      '实现前运行 `docpack verify --task <TASK编号>`（`TASK-CONTEXT-INCOMPLETE` 清零）并核对 frontmatter `covers_ac`；默认只读 §3 compact 生成区（任务 AC/FR/规则/API/DB/UIUX/TD 约束已按任务范围投影并去重去噪），缺信息按 §2 引用定位追读或触发 refresh，不得凭记忆补写；生成区超 64KB 软预算须收窄或拆分，不得删必需上下文；只在 `write_scope` 允许路径改动，超出范围先更新任务包或提交变更申请。',
-      '计划先行（plan-first）：编码前按 `docs/00-governance/plans/README.md` 创建/确认 `.sdlc/plans/<TASK>.json`（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`：文件清单、步骤、风险与回滚、验证命令及期望结果），计划须人类确认；写 `.sdlc/active-task.json`（task+plan 路径），编码/交付完成或失败后清理；计划列出的文件须落在 write_scope 内，计划外文件在 DELIVERY §3 登记偏差。',
+      '实现前运行 `docpack verify --task <TASK编号>`（`TASK-CONTEXT-INCOMPLETE` 清零）并核对 frontmatter `covers_ac`；默认只读 §3 compact 生成区，缺信息按 §2 引用定位追读或 refresh，不得凭记忆补写；生成区超 64KB 须收窄或拆分，不得删必需上下文；只在 `write_scope` 允许路径改动，超出范围先更新任务包或提交变更申请。',
+      '计划先行（plan-first）：编码前按 `docs/00-governance/plans/README.md` 创建/确认 `.sdlc/plans/<TASK>.json`（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`，含文件/步骤/风险/验证），计划须人类确认；写 `.sdlc/active-task.json`（task/plan 路径），完成或失败后清理；计划文件须在 write_scope 内，计划外文件在 DELIVERY §3 登记偏差。',
       '执行期护栏：OpenCode guard 等宿主插件保护受保护路径、`.sdlc/reviews`、`.sdlc/evidence`、TASK §3 生成区与越界写（bugfix 模式保护既有测试），不得绕过；宿主未启用时仍按同等约束自律。',
       '【强制 TDD】开始编码前必须调用 skill 工具加载 `sdlc-test-driven-development` 并真实按其执行（先写失败测试→最小实现→重构，保留红/绿证据与 JUnit），禁止只在文字中写“内联 TDD”而不加载；`sdlc-change-request` 触发的修复同样先写失败复现测试；测试绑定 AC，真实 JUnit XML 归档 `.sdlc/evidence/`。',
-      '证据文件：运行 JUnit 前确保 `.sdlc/evidence` 目录存在；每个 TASK 使用独立文件 `.sdlc/evidence/<TASK>-junit.xml` 并写入计划 `verification[].evidence`（G5 只绑定计划声明的 XML，防止多任务互相使 evidence 失效）。',
-      '单工作区约束：`.sdlc/active-task.json` 与 G5 git diff 证据为单工作区单例；同工作区多个可并行 TASK 必须串行（每个验收提交后再下一个）或各用独立 git worktree/会话与独立 active-task/plan/JUnit，禁止同工作区并发修改共享 task-list；task-order 可并行仅指依赖/写域允许，不要求同目录并发。',
-      'DELIVERY 按模板记录改动摘要、逐章自检结果（含适用编码/安全规范强制条款核对及真实命令与退出码）、偏差与处理、遗留清单、验证记录与 Agent 参与情况；§5 绑定 `.sdlc/evidence` JUnit XML、代码 diff 证据哈希与独立 Critic 记录（见 `REVIEW.md`）；不得改写门禁或模板。',
-      'G5 完成后更新与任务包同目录的任务清单 task-list.md（多任务目录更新包含该 TASK 的明细分片，总览根保持空明细表）：本任务覆盖 AC 行若本任务是该 AC 关联的最后一个未交付任务则标 开发状态=开发完成，否则标 开发中；同步任务索引交付说明/提交与证据、进度总览计数；不得伪造；TASKLIST-CONSISTENCY 与 stage-check --phase G5 --task <TASK编号> 必须通过。',
+      '证据文件：运行 JUnit 前确保 `.sdlc/evidence` 目录存在；每个 TASK 使用独立文件 `.sdlc/evidence/<TASK>-junit.xml` 并写入计划 `verification[].evidence`（G5 只绑定计划声明 XML，防多任务失效）。',
+      '证据生成：优先在计划/写域内测试配置产出独立 JUnit；构建配置属其他 TASK 写域时不得越界修改，可基于真实测试执行产生的 Surefire/JUnit 报告聚合为 `.sdlc/evidence/<TASK>-junit.xml` 并在 DELIVERY §3 明确登记偏差；聚合仅限真实用例/结果，不得虚构/改写，未执行不得写通过。',
+      '单工作区约束：`.sdlc/active-task.json` 与 G5 git diff 证据为单工作区单例；同工作区多并行 TASK 须串行（每个验收提交后再下一个）或各用独立 git worktree/会话与独立 active-task/plan/JUnit，禁止同工作区并发修改共享 task-list；task-order 可并行仅指依赖/写域允许，不要求同目录并发。',
+      'DELIVERY 按模板记录改动摘要/逐章自检（含适用编码/安全规范强制条款核对及真实命令与退出码）/偏差与处理/遗留清单/验证记录与 Agent 参与情况；§5 绑定 `.sdlc/evidence` JUnit XML、代码 diff 证据哈希与独立 Critic 记录（见 `REVIEW.md`）；不得改写门禁或模板。',
+      'G5 完成后更新同目录 task-list.md（多任务更新含该 TASK 明细分片，总览根空明细表）：本任务覆盖 AC 行若为关联最后未交付任务则标 开发状态=开发完成，否则开发中；同步任务索引交付说明/提交/证据与进度计数；不得伪造；TASKLIST-CONSISTENCY 与 stage-check --phase G5 --task <TASK编号> 必须通过。',
       '下游不改上游；上游变更经 CR 替代版本与 change-impact 登记同步下游/同级，CR-IMPACT-SYNC、BASELINE-IMMUTABLE 与 TRACE-DIRECTION 清零；不重写旧 TASK。',
     ],
     gapGuard: '发现上游/TASK 口径缺口须先按 sdlc-change-request 发起 CR 并由对应上游 skill 修订/重出任务包，过门禁与独立 Critic 后再继续；不得直接改上游、旧 TASK 或越 write_scope。',
@@ -463,7 +465,7 @@ const SKILLS = {
   },
 };
 
-const TRACE_NOTE = '- trace：维护 `docs/00-governance/traceability-matrix.md` 17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。';
+const TRACE_NOTE = '- trace：维护 `docs/00-governance/traceability-matrix.md` 17 项按阶段填「是/不适用」+证据（未到填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。';
 const TRACE_NOTE_GOV = '- trace：维护追溯矩阵 17 项按阶段填「是/不适用」+证据、主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。';
 
 function escCell(s) {
@@ -559,9 +561,9 @@ export function renderSkillMarkdown(skillName, contracts) {
   if (precondition === 'none') {
     L.push(`**上游/上下文门禁**：本 skill 无上游 stage-check 前置（${m.upstream}）；只核对模板/契约/规范齐备，开放问题由本 skill 或 \`sdlc-grilling\` 澄清并登记结论/状态（STAGE-OPEN-QUESTIONS）；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；完成后解锁：${m.unlock}。`);
   } else if (precondition === 'clarify') {
-    L.push(`**上游/上下文门禁**：开始前核对「${m.upstream}」与模板/契约/规范齐备；开放问题须经 \`sdlc-grilling\` 澄清或显式登记结论/状态（STAGE-OPEN-QUESTIONS），不得把未决项写成既定事实；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：${m.unlock}。`);
+    L.push(`**上游/上下文门禁**：开始前核对「${m.upstream}」与模板/契约/规范齐备；开放问题须经 \`sdlc-grilling\` 澄清或登记结论/状态（STAGE-OPEN-QUESTIONS），不得把未决项写成既定事实；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：${m.unlock}。`);
   } else if (precondition === 'gate') {
-    L.push(`**上游/上下文门禁**：开始前核对「${m.upstream}」、上游 stage-check 通过、无未关闭开放问题（STAGE-OPEN-QUESTIONS）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：${m.unlock}。`);
+    L.push(`**上游/上下文门禁**：核对「${m.upstream}」、stage-check 通过、开放问题关闭（STAGE-OPEN-QUESTIONS）、模板/契约/规范齐备；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；解锁：${m.unlock}。`);
   } else {
     throw new Error(`技能 ${skillName} 的 precondition 非法：${precondition}`);
   }
@@ -570,7 +572,7 @@ export function renderSkillMarkdown(skillName, contracts) {
     L.push('**强制澄清前置（grilling）**：先调用 skill 工具加载并真实执行 `sdlc-grilling`，向用户提问并记录答复落盘 `.sdlc/grilling/`，回填开放问题结论/状态（已关闭/已解决/已确认/不适用）后方可写文档；未答复前禁写文档，未关闭开放问题不得交付或进入下一阶段。');
     L.push('');
   }
-  L.push('人类触发后由本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号、引用、测试结果或证据，不明确处向用户确认回填开放问题；产出/修改后运行门禁与独立 Critic（记录真实退出码）：');
+  L.push('人类触发后本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号/引用/测试结果/证据，不明确处向用户确认并回填开放问题；产出/修改后运行门禁与独立 Critic（记退出码）：');
   L.push('');
   const gateScriptRel = 'docs/00-governance/scripts/sdlc-gate.cjs';
   if (m.commands.length) {
@@ -585,8 +587,8 @@ export function renderSkillMarkdown(skillName, contracts) {
   }
   if (m.gateNote) L.push(`- 门禁说明：${m.gateNote}`);
   if (m.owned.length) {
-    L.push('- Critic：`review pack --file <交付物> --json`（批量 `--files` 出 `critic-report-bundle/v1`）取材料；`--author-session <作者会话>` pack 仅标注、submit 强制；交只读新子会话按 `contracts/review/review.json` 出 `critic-report/v1` 或 bundle（含 `critic_session`/`standards_checked`，DELIVERY 加 `verification_runs`，可含 `coverage`），prompt 用完整仓库相对路径、报告写 `.sdlc/review-packs/`；`review submit` 记入 `.sdlc/reviews/<hash16>.json`（`coverage` 一并写入并计哈希链）；每轮新建子会话，不得复用上一轮会话上下文。');
-    L.push('- 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。');
+    L.push('- Critic：`review pack --file <交付物> --json`（批量 `--files` 出 `critic-report-bundle/v1`）取材料；`--author-session` pack 仅标注、submit 强制；交只读新子会话按 `contracts/review/review.json` 出 `critic-report/v1`/bundle（含 `critic_session`/`standards_checked`，DELIVERY 加 `verification_runs`，可含 `coverage`），prompt 用仓库相对路径、报告写 `.sdlc/review-packs/`；`review submit` 记入 `.sdlc/reviews/<hash16>.json`（`coverage` 写入并计哈希链）；每轮新建会话，不得复用上一轮会话上下文。');
+    L.push('- 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。');
   } else {
     L.push('- 本 skill 无受管交付物：不执行 `review pack`/`review submit`；其产出的受管文档由对应领域技能执行 lint 与独立 Critic 留证。');
   }
@@ -599,6 +601,6 @@ export function renderSkillMarkdown(skillName, contracts) {
 
   // 4
   L.push('## 4. 交付与自检', '');
-  L.push('- 交付：改动摘要、命令与退出码、证据与等级（实测/静态核验/未验证）、遗留与下一步；阻断修复复检通过后结束，超限或无法完成如实报告；未执行不得写为通过；生成物不得手改。');
+  L.push('- 交付：改动摘要、命令/退出码、证据与等级（实测/静态核验/未验证）、遗留与下一步；阻断修复复检通过后结束；超限或无法完成如实报告；未执行不得写通过；生成物不得手改。');
   return L.join('\n').replace(/\r?\n/g, '\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }

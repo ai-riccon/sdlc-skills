@@ -27,13 +27,13 @@ version: "4.1.0"
 - 测试名或注解绑定 AC（如 `@Tag("AC-AUTH-01-01")`）；断言真实验证行为而非只测 mock；不得删除失败测试或改期望迎合实现。
 - 只在任务 write_scope 允许路径内改动；超范围先更新任务包或提交变更申请；不得改门禁脚本或模板。
 - 测试断言禁止模糊词（“正常”、“正确”、“符合预期”、“无异常”、“运行良好”、“友好提示”），预期写具体状态值、结果码或字段变化；仅以真实执行结果与 JUnit XML 作为证据。
-- 证据文件：运行 JUnit 前确保 `.sdlc/evidence` 目录存在；每个 TASK 使用独立文件 `.sdlc/evidence/<TASK>-junit.xml` 并写入计划 `verification[].evidence`（G5 只绑定计划声明的 XML，防止多任务互相使 evidence 失效）。
+- 证据文件：运行 JUnit 前确保 `.sdlc/evidence` 目录存在；每个 TASK 使用独立文件 `.sdlc/evidence/<TASK>-junit.xml` 并写入计划 `verification[].evidence`（G5 只绑定计划声明 XML，防多任务失效）；优先在计划/写域内测试配置产出独立报告，构建配置属他 TASK 写域时不得越界修改，可基于真实执行产生的 Surefire/JUnit 报告聚合为任务独立 XML，不得虚构用例/结果，未执行不得写通过。
 
 ## 3. 工作方式
 
-**上游/上下文门禁**：开始前核对「通过 `docpack verify` 的就绪 TASK、上游切片与现有测试/构建命令（G3/G4 已通过）」与模板/契约/规范齐备；开放问题须经 `sdlc-grilling` 澄清或显式登记结论/状态（STAGE-OPEN-QUESTIONS），不得把未决项写成既定事实；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：红/绿证据与 JUnit 归档后解锁 sdlc-implement 完成 DELIVERY（G5）与 sdlc-test-execution 的 TR（G6）。
+**上游/上下文门禁**：开始前核对「通过 `docpack verify` 的就绪 TASK、上游切片与现有测试/构建命令（G3/G4 已通过）」与模板/契约/规范齐备；开放问题须经 `sdlc-grilling` 澄清或登记结论/状态（STAGE-OPEN-QUESTIONS），不得把未决项写成既定事实；不满足即停，不写/不改任何交付物，列出缺失项与需补充信息；补齐后解锁：红/绿证据与 JUnit 归档后解锁 sdlc-implement 完成 DELIVERY（G5）与 sdlc-test-execution 的 TR（G6）。
 
-人类触发后由本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号、引用、测试结果或证据，不明确处向用户确认回填开放问题；产出/修改后运行门禁与独立 Critic（记录真实退出码）：
+人类触发后本 skill 用 `node`/`pwsh` 自动执行脚本、门禁与修复循环；禁编造编号/引用/测试结果/证据，不明确处向用户确认并回填开放问题；产出/修改后运行门禁与独立 Critic（记退出码）：
 
 ```pwsh
 $GATE = "docs/00-governance/scripts/sdlc-gate.cjs"
@@ -44,9 +44,9 @@ node $GATE trace --junit .sdlc/evidence/<TASK>-junit.xml
 - 命令块为 PowerShell 7；bash 下把首行 `$GATE` 改为 `GATE`。
 - 门禁说明：本技能不直接产出受管文档；代码与测试证据随 sdlc-implement 的 DELIVERY 走 lint 与 review pack/submit 留证。
 - 本 skill 无受管交付物：不执行 `review pack`/`review submit`；其产出的受管文档由对应领域技能执行 lint 与独立 Critic 留证。
-- trace：维护 `docs/00-governance/traceability-matrix.md` 17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。
+- trace：维护 `docs/00-governance/traceability-matrix.md` 17 项按阶段填「是/不适用」+证据（未到填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。
 - 质量优先：门禁或 Critic 报错须修复；不得改门禁/契约/模板、删失败测试或伪造证据。
 
 ## 4. 交付与自检
 
-- 交付：改动摘要、命令与退出码、证据与等级（实测/静态核验/未验证）、遗留与下一步；阻断修复复检通过后结束，超限或无法完成如实报告；未执行不得写为通过；生成物不得手改。
+- 交付：改动摘要、命令/退出码、证据与等级（实测/静态核验/未验证）、遗留与下一步；阻断修复复检通过后结束；超限或无法完成如实报告；未执行不得写通过；生成物不得手改。

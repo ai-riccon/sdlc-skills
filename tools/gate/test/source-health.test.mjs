@@ -359,6 +359,25 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
   for (const needle of ['TASK 按功能端到端垂直切片拆分', '不得按技术层或前端/后端拆成多个 TASK']) {
     assert.ok(quickstart.includes(needle), `quickstart 缺少 TASK 拆分粒度口径：${needle}`);
   }
+  for (const needle of ['写域自洽', '共享集成点', '路由、布局、导航、状态/请求模块、构建与证据输出配置', '承接 TASK 编号/衔接点', '承接 TASK §4 步骤/§7 风险落项', 'JUnit/证据路径须与构建配置一致']) {
+    assert.ok(tasksSkill.includes(needle), `sdlc-to-tasks 缺少写域/交接/证据输出口径：${needle}`);
+  }
+  const implSkill = texts.get('sdlc-implement');
+  for (const needle of ['证据生成', 'Surefire/JUnit 报告聚合', 'DELIVERY §3 明确登记偏差', '不得虚构/改写', '未执行不得写通过']) {
+    assert.ok(implSkill.includes(needle), `sdlc-implement 缺少真实证据生成口径：${needle}`);
+  }
+  const tddSkill = texts.get('sdlc-test-driven-development');
+  for (const needle of ['Surefire/JUnit 报告聚合', '不得虚构用例/结果', '未执行不得写通过']) {
+    assert.ok(tddSkill.includes(needle), `sdlc-test-driven-development 缺少证据兜底口径：${needle}`);
+  }
+  for (const needle of ['共享集成点', '承接 TASK §4 步骤/§7 风险', '构建与证据输出配置']) {
+    assert.ok(taskTpl.includes(needle), `TASK 模板缺少写域/承接/证据口径：${needle}`);
+  }
+  for (const needle of ['共享集成点', 'JUnit/证据路径与构建配置一致', 'Surefire/JUnit 报告聚合']) {
+    assert.ok(quickstart.includes(needle), `quickstart 缺少写域/证据补强口径：${needle}`);
+  }
+  const deliveryTpl = fs.readFileSync(path.join(KIT_DOCS, '00-governance', 'templates', 'delivery-note-template.md'), 'utf8');
+  assert.ok(deliveryTpl.includes('基于真实 Surefire/JUnit 报告聚合任务独立证据的偏差与聚合口径'), 'DELIVERY 模板 §3 缺少证据聚合偏差口径');
   const testExecSkill = texts.get('sdlc-test-execution');
   assert.ok(testExecSkill.includes('不得修改/刷新 TASK'), 'sdlc-test-execution 缺少不得刷新 TASK 约束');
   assert.ok(testExecSkill.includes('TRACE-DIRECTION'), 'sdlc-test-execution 缺少 TRACE-DIRECTION 缺陷报告约束');
