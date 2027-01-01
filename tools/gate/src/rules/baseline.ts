@@ -4,10 +4,63 @@ import { Doc, RepoContext, originalRelPathOfArchived, parseDocFromRaw } from '..
 import { normalizeText } from '../normalize';
 import { finding } from '../finding';
 import type { Finding } from '../types';
-import { getBaselineChanges, readBaselineFile } from '../git-baseline';
+import { BaselineChanges, getBaselineChanges, readBaselineFile } from '../git-baseline';
 
 function posixRel(root: string, abs: string): string {
   return path.relative(root, abs).replace(/\\/g, '/');
+}
+
+/**
+ * TASK 的 §3 生成区与 §2 校验值属于工具维护内容（上游变化或 kit 投影升级后必须
+ * docpack refresh），不属于人工改写定稿任务范围，允许原地刷新。
+ * 比较前剥离生成区并把 task-refs 表的校验值列归一化；§2 需读章节等其余改动仍需 CR。
+ */
+function normalizeTaskGeneratedRefresh(raw: string): string {
+  let s = String(raw || '').replace(/\r\n/g, '\n');
+  s = s.replace(/<!-- SDLC:GENERATED:BEGIN -->[\s\S]*?<!-- SDLC:GENERATED:END -->/g, '<!-- SDLC:GENERATED -->');
+  const lines = s.split('\n');
+  const out: string[] = [];
+  let inRefs = false;
+  for (const line of lines) {
+    if (/^##\s/.test(line)) inRefs = false;
+    if (line.includes('<!-- table:task-refs -->')) {
+      inRefs = true;
+      out.push(line);
+      continue;
+    }
+    if (inRefs && line.trim().startsWith('|')) {
+      const parts = line.split('|');
+      if (parts.length >= 8) {
+        const idx = parts.length - 2;
+        if (/^\s*[0-9a-f]{12}\s*$/.test(parts[idx] || '') || /^\s*—\s*$/.test(parts[idx] || '')) {
+          parts[idx] = ' — ';
+          out.push(parts.join('|'));
+          continue;
+        }
+      }
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+/**
+ * TASK 相对 Git 基线的修改是否仅为 §3 生成区与 §2 校验值机器刷新。
+ * BASELINE-IMMUTABLE 与 CR-IMPACT-SYNC 共用该判定：前者放置豁免原地改写，
+ * 后者在核对 change-impact 处置与基线实际 diff 时不得把机器刷新误判为 CR 改写。
+ */
+export function isTaskMachineRefreshOnly(ctx: RepoContext, doc: Doc, changes: BaselineChanges): boolean {
+  if (!doc || doc.type !== 'TASK') return false;
+  if (!changes.available || !changes.baseCommit) return false;
+  const rel = posixRel(ctx.repoRoot, doc.absPath);
+  const relLower = rel.toLowerCase();
+  const modified = Array.from(changes.modified).some((p) => p.toLowerCase() === relLower);
+  if (!modified) return false;
+  const baseRaw = readBaselineFile(ctx.repoRoot, changes.baseCommit, rel);
+  let currentRaw: string | null = null;
+  try { currentRaw = fs.readFileSync(doc.absPath, 'utf8'); } catch { currentRaw = null; }
+  if (baseRaw === null || currentRaw === null) return false;
+  return normalizeText(normalizeTaskGeneratedRefresh(baseRaw)) === normalizeText(normalizeTaskGeneratedRefresh(currentRaw));
 }
 
 function isLivingManagedDoc(doc: Doc): boolean {
@@ -33,6 +86,9 @@ export function runBaselineImmutableRule(ctx: RepoContext): Finding[] {
   for (const changedPath of changes.modified) {
     const doc = activeByRel.get(changedPath.toLowerCase());
     if (!doc) continue;
+    if (doc.type === 'TASK' && isTaskMachineRefreshOnly(ctx, doc, changes)) {
+      continue;
+    }
     out.push(finding('BASELINE-IMMUTABLE', doc, 1,
       `已提交基线文档被原地修改（相对基线 ${changes.baseRef || changes.baseCommit}）：${doc.relPath}；已定稿并提交的受管文档不得原地改写，须按 sdlc-change-request 新建 CR、替代版本（新文件名）并原样归档原文档；仅矩阵/task-list 活文档与 TC 测试执行结果/证据更新可原地更新`,
     ));

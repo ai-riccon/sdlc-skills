@@ -59,7 +59,7 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► plan (.sdlc/plans/<TASK
 |---|---|---|
 | 版本 | `version [--json]` | 输出 pack / kit / 模板版本 |
 | 内容规则 | `lint` | 模板结构、编号唯一、占位零容忍、AC 可测、需求分层、API/DB 契约、安全扫描、上游新鲜度；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/`change-map` 标注，`BASELINE-IMMUTABLE` 按 Git 基线 diff 校验已提交基线文档原地改写（仅 TASKLIST/矩阵活文档与 TC 执行结果/证据回填豁免）与归档原文一致性，`TASKLIST-CONSISTENCY` 校验 `task-list.md`（同目录；含 task-order 顺序/并行/依赖、状态/计数/双向索引与总览+明细分片，拒绝同序任务 `write_scope`/`doc_scope` 重叠）；`CR-IMPACT-SYNC` 校验 CR 全部关联文档影响评估覆盖、显式声明行与 Git 基线实际 diff 自洽（不追溯旧 CR 的后续替代版本）；`TRACE-DIRECTION` 校验结构化引用方向（TASK §2 仅允许上游需求/设计文档，禁止下游/执行/记录文档作上游依赖）；规则共 53 条 |
-| 切片 | `docpack build\|refresh\|verify` | TASK §2 引用与 §3 生成区一致性；`slice_focus: focused`（新模板默认，frontmatter `covers_ac`）按任务范围对 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 做语义投影（仅实现必需内容、去重去噪、紧凑标记 + 头部来源清单，输出 `contextCoverage`/`contextBytesBySource`），软预算 64KB（>64KB `sizeWarning` 提示收窄/拆分），`TASK-CONTEXT-INCOMPLETE` 校验覆盖；无 `slice_focus` 存量保持全量兼容，旧 focused 需 refresh；活动文档未命中时回退归档原路径（旧 TASK 解析归档旧版本切片） |
+| 切片 | `docpack build\|refresh\|verify` | TASK §2 引用与 §3 生成区一致性；`slice_focus: focused`（新模板默认 `covers_ac`）按任务范围对 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 做语义投影（仅必需内容、去重去噪、紧凑标记 + 头部来源清单与覆盖统计），§2 需读章节为硬上界（支持 `§N.M`），软预算 64KB（>64KB `sizeWarning` 提示收窄/拆分），`TASK-CONTEXT-INCOMPLETE` 校验覆盖；无 `slice_focus` 存量保持全量兼容，旧 focused 需 refresh；活动文档未命中时回退归档原路径（旧版本切片） |
 | 追溯 | `trace` | 矩阵、覆盖检查、引用有效性（CR 目标文档允许活动或归档编号）与 JUnit 证据；同时暴露 `LINEAGE-ARCHIVE-TRACE`、`BASELINE-IMMUTABLE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC` 与 `TRACE-DIRECTION` |
 | 变更辅助 | `change impact --file <CR>` | 自动计算 CR 目标文档、实际变更文档、引用变更文档的全部活动下游/同级关联文档与 `change-impact` 缺失评估行，输出待评估清单；减少手工检索，不替代语义判断 |
 | 阶段 | `stage-check --phase G0..G8` | 阶段产出完整性与正确性核对；`STAGE-OPEN-QUESTIONS` 阻断所有阶段未关闭开放问题；G1–G8 按阶段核对交付物当前哈希的 `.sdlc/reviews` 通过记录（TASKLIST 活文档除外），缺失/过期/阻断即阻断；G3/G5/G6 要求 TASKLIST 存在并 lint（G5 `--task` 在分片校验任务交付与索引引用，G6 聚合全部分片校验有效 AC 开发完成且测试通过/不适用）；G5 `--task` 另校验 `delivery-evidence/v1` 哈希新鲜度（`G5-EVIDENCE-STALE`）、写域/受保护路径（`TASK-SCOPE-DIFF`）、计划合法存在（`TASK-PLAN-MISSING`）与偏差登记（`TASK-PLAN-MISMATCH`） |
@@ -107,7 +107,7 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► plan (.sdlc/plans/<TASK
    - 实现类任务先写 `.sdlc/plans/<TASK>.json` 并经人类确认，开始实现写 `.sdlc/active-task.json`、结束清理；上下文经济另由精简 kit `AGENTS.md` 托管块、`CLAUDE.md`（项目入口与常见错误 seed）和 `REVIEW.md`（PR 审查策略 seed）支撑；模板仅补章节指引，不改 H2 与必填表列。
 3. 技能先跑适用机器门禁至零 error，再自动调用 `review pack --file <文档>`（复检为 `--recheck`；变更集批量可用 `review pack --files <doc1,doc2,...>`）输出只读审查材料，并派生全新上下文的只读 Critic 子会话（复检/级联同样必须新建子会话，不得复用上一轮）。
    - Critic 只审查正确性并输出 `critic-report.json`（`critic-report/v1`，批量用 `critic-report-bundle/v1`）；首轮一次列全全部 blocker/major findings；DELIVERY 审查必须绑定 `evidence_hash`。
-4. 技能调用 `review submit --file <文档> --report <critic-report.json>`（批量 `review submit --files ... --report <bundle-report.json>`）校验并记录到 `.sdlc/reviews/`（含当前周期 `attempts` 历史；DELIVERY 附 `evidence`/`evidence_hash`，记录附 `provenance`，批量逐文档写入并附 `bundle_hash`）。
+4. 技能调用 `review submit --file <文档> --report <critic-report.json>`（批量 `review submit --files ... --report <bundle-report.json>`）校验并记录到 `.sdlc/reviews/`（含当前周期 `attempts` 历史；DELIVERY 附 `evidence`/`evidence_hash`，记录附 `provenance` 与报告 `coverage`，批量逐文档写入并附 `bundle_hash`）。
    - 阻断 findings 修复后重新门禁，并用 `review pack --recheck` 复检；默认每周期 1 轮全量 + 至多 1 次阻断复检，原阻断全关但修复引入新阻断可级联 1 次（单周期≤3 次）；无效提交不计数；预算用尽仍阻断须停止并如实上报，不得写通过。
 5. 技能在交付说明或响应中列出改动文件、执行命令与退出码、证据路径、遗留问题与未验证范围。
 

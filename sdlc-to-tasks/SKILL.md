@@ -25,11 +25,11 @@ version: "4.1.0"
 
 **任务包硬约束**：
 - H2 与模板一致；禁手改 `SDLC:GENERATED` 生成区；`write_scope` 双声明一致非空；旧 TASK 不改写。
-- §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游；测试口径取自 FEAT 的 FR/AC，不嵌入测试结果；TRACE-DIRECTION 清零）；声明版本/需读章节/校验值，章节填具体号/最小范围，禁 全文。
-- 新 TASK 的 covers_ac 为 FEAT AC 编号数组并与 task-list 一致；focused 时 docpack build/refresh 按任务范围生成 §3 compact 语义投影（仅保留实现必需 AC/FR/规则/契约/约束并去重去噪，头部输出来源清单与 generatedBytes/contextCoverage/contextBytesBySource），软预算 64KB，超限须收窄或拆分；verify 后 TASK-CONTEXT-INCOMPLETE 与 TASK-SLICE-SET-MATCH 清零，不伪造校验值；无 slice_focus 存量保持全量兼容。
+- §2 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游；测试口径取自 FEAT 的 FR/AC，不嵌入测试结果；TRACE-DIRECTION 清零）；声明版本/需读章节/校验值，章节填具体号/最小范围（支持 §N.M），禁 全文。
+- 新 TASK 的 covers_ac 为 FEAT AC 编号数组并与 task-list 一致；focused 时 docpack build/refresh 按任务范围生成 §3 compact 语义投影（保留实现必需 AC/FR/规则/契约/约束，去噪，头部清单与 generatedBytes/contextCoverage/contextBytesBySource），软预算 64KB，超限须收窄或拆分；verify后 TASK-CONTEXT-INCOMPLETE 与 TASK-SLICE-SET-MATCH 清零，不伪造校验值；无 slice_focus 存量保持全量兼容。
 - TASK 拆分粒度：按可独立交付/端到端验证的垂直切片拆分；同一功能/同一 FEAT 的前端、后端、数据库迁移与测试必须在同一 TASK（同一服务/部署单元 write_scope 同时含前后端），禁止按技术层或前端/后端拆 TASK；仅跨独立部署单元/微服务按服务拆并用 blocked_by/集成验证衔接；单 TASK 超 64KB/过大先收窄需读章节，仍超限按同 FEAT 内聚 AC 子集拆且每片端到端、AC 不重叠；平台基座可单独前置；allowed_commands/write_scope 匹配技术栈与写域，禁照搬他端命令/无关引用。
-- 目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/域[服务]（小型可平铺根）；任务清单与任务包同目录（平铺根 docs/tasks/task-list.md，域目录同目录 task-list.md；多任务用根总览+各目录明细分片）；归档镜像原路径。
-- 维护同目录 task-list.md（TASKLIST）：§2 task-order（同序可并行、依赖取自 blocked_by、可并行列同号其他任务、调度说明、同目录相对链接）、§3 进度、§4 有效 AC 行（共享 AC 列全部 TASK）、§5 任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；总览根四表为空并用 task-list-index 分片。
+- 目录按 docs/README.md 子文件夹策略：TASK/DELIVERY 放 tasks/域[服务]（可平铺根）；任务清单与任务包同目录（平铺根 docs/tasks/task-list.md；多任务用根总览+各目录明细分片）；归档原路径。
+- 维护同目录 task-list.md（TASKLIST）：§2 task-order（同序可并行、依赖取 blocked_by、可并行列同号任务、调度说明、相对链接）、§3 进度、§4 有效 AC 行（共享 AC 列全部 TASK）、§5 任务索引 TASK→AC→FR→FEAT→MOD；无遗漏/幽灵编号，TASKLIST-CONSISTENCY 清零；总览根四表空并用 task-list-index 分片。
 - 先核对上游开放问题全部关闭，遇未决停下直接向用户提问澄清并回填结论/状态，不得带未关闭开放问题继续。
 - 任务计划与并行：TASK §4 须写明编码前创建 `.sdlc/plans/<TASK编号>.json`（task-plan/v1，模板 `docs/00-governance/plans/task-plan-template.json`）并写 `.sdlc/active-task.json`、计划经人类确认；同执行顺序并行任务的 write_scope/doc_scope 须互不重叠；`.sdlc/active-task.json` 与 G5 git diff 证据为单工作区单例：同工作区多个可并行 TASK 必须串行或各用独立 git worktree/会话与独立 active-task/plan/JUnit，禁止同工作区并发修改共享 task-list；task-order 可并行仅指依赖/写域允许，不要求同目录并发。
 - G3 双技能边界：仅产出 TASK/TASKLIST，禁止加载 sdlc-to-testing 或代写 TP/TC；缺 TP/TC 仅报告为待补项（由独立 sdlc-to-testing 会话补齐），不扩展本会话；前端 TASK 必须保留 UIUX 引用，不得删上游引用或降覆盖规避门禁/预算告警，遇工具缺陷停报。
@@ -49,7 +49,7 @@ node $GATE lint --path <TASK 或 task-list 路径>
 ```
 
 - 命令块为 PowerShell 7；bash 下把首行 `$GATE` 改为 `GATE`。
-- Critic：`review pack --file <交付物> --json`（批量 `--files` 出 `critic-report-bundle/v1`）取材料；`--author-session <作者会话>` pack 仅标注、submit 强制；交只读新子会话按 `contracts/review/review.json` 出 `critic-report/v1` 或 bundle（含 `critic_session`/`standards_checked`，DELIVERY 加 `verification_runs`），prompt 用完整仓库相对路径、报告写 `.sdlc/review-packs/`；`review submit` 记入 `.sdlc/reviews/<hash16>.json`；每轮新建子会话，不得复用上一轮会话上下文。
+- Critic：`review pack --file <交付物> --json`（批量 `--files` 出 `critic-report-bundle/v1`）取材料；`--author-session <作者会话>` pack 仅标注、submit 强制；交只读新子会话按 `contracts/review/review.json` 出 `critic-report/v1` 或 bundle（含 `critic_session`/`standards_checked`，DELIVERY 加 `verification_runs`，可含 `coverage`），prompt 用完整仓库相对路径、报告写 `.sdlc/review-packs/`；`review submit` 记入 `.sdlc/reviews/<hash16>.json`（`coverage` 一并写入并计哈希链）；每轮新建子会话，不得复用上一轮会话上下文。
 - 预算（每周期）：1 轮全量 + ≤1 次复检（`review pack --recheck`）；修复引入新阻断可级联 1 次（总≤3）；无效提交不计，通过/新版本/CR 重置；超限停上报、禁写通过；`stage-check` 核对本阶段交付物 `.sdlc/reviews` 通过记录（缺/过期/阻断即阻断；TASKLIST 活文档除外）。
 - 文档简洁：只写本层决策/契约/可验证内容，不复述上游/重复表。
 - trace：维护 `docs/00-governance/traceability-matrix.md` 17 项按阶段填「是/不适用」+证据（未到阶段填不适用+依据），主表/证据行完整；G1–G4 仅缺 TC/JUnit 的 `TRACE-COVERAGE-JUNIT` 可 exit 1，其余清零；G5 起 TC↔AC↔JUnit 清零。

@@ -1049,6 +1049,35 @@ test('focused 语义投影：仅任务范围 AC/FR/规则/端点/表/页面，�
   assert.match(human.stdout, /来源 Top: /);
 });
 
+test('focused 投影遵循 §2 需读章节声明（含小数子章节）：未声明章节不进入上下文，收窄后体积下降且覆盖完整', () => {
+  const p = setupCompactionProject('sdlc-ctx-selector-');
+  const task = p.docs.TASK;
+  // 仅声明任务必需的 UIUX 子章节：2.3（页面交互）/4.2（十状态标注表）
+  mutateDoc(p.root, task, (raw) => raw.replace(
+    /(\| UIUX-AUTH-001 \| 上游界面交互规范 \| [^|]+ \| v1\.1 \| )§1、§2、§3、§4、§5、§6、§7( \|)/,
+    '$1§2.3、§4.2$2'));
+  const built = buildFixture(p);
+  const t = built.json.tasks[0];
+  assert.equal(t.contextCoverage.complete, true, built.out);
+  assert.ok(t.contextBytesBySource['UIUX-AUTH-001'] > 0, built.out);
+  // 收窄后 UIUX 仅保留声明子章节，且体积显著小于 64KB
+  assert.ok(t.contextBytesBySource['UIUX-AUTH-001'] < 10 * 1024, `UIUX 收窄后应显著变小：${t.contextBytesBySource['UIUX-AUTH-001']}`);
+  const raw = readText(p.root, task);
+  const uiBlock = raw.match(/<!-- ctx:UIUX-AUTH-001 -->\n([\s\S]*?)\n<!-- ctx:end -->/)[1];
+  assert.ok(uiBlock.includes('### 2.3 页面内删除确认层交互'), raw);
+  assert.ok(uiBlock.includes('### 4.2 十状态标注表'), raw);
+  assert.ok(uiBlock.includes('初始加载'), raw);
+  assert.ok(!uiBlock.includes('### 2.1 '), '未声明的 2.1 不应进入上下文');
+  assert.ok(!uiBlock.includes('## 3. 视觉稿'), '未声明的 §3 不应进入上下文');
+  assert.ok(!uiBlock.includes('--auth-color-primary'), '未声明章节内容不应泄漏进上下文');
+  assert.ok(!uiBlock.includes('## 5. 界面文案清单'), '未声明的 §5 不应进入上下文');
+  assert.ok(!uiBlock.includes('## 7. 可访问性标注'), '未声明的 §7 不应进入上下文');
+  assert.match(raw, /doc=UIUX-AUTH-001[^\n]*decl=2\.3,4\.2[^\n]*sections=2\.3,4\.2[^\n]*omitted=[^\n]*$/m);
+  // verify 通过（manifest/ctx/切片哈希与当前投影一致）
+  const verify = runGate(p.root, ['docpack', 'verify', '--task', TASK_CODE]);
+  assert.equal(verify.code, 0, verify.out);
+});
+
 test('任务范围回退：covers_ac 缺失时依次使用 task-list / 任务正文 / FEAT 全部 AC，并支持区间写法', () => {
   // task-list 回退
   const p1 = setupCompactionProject('sdlc-ctx-tl-', { coversAc: null });

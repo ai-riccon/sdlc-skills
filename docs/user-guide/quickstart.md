@@ -64,7 +64,7 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 - 必须写出准确的 `sdlc-*` 技能名，一次只触发一个主技能；不得只描述任务让 Agent 猜测路由。
 - 输入必须给真实编号/路径或业务事实；信息不足用 `<...>` 占位并由技能先提问澄清或停在上游门禁，禁止编造编号、引用、测试结果或证据。
 - 固定约束不得弱化或要求绕过：不改 `docs/00-governance/templates/`、`docs/00-governance/scripts/sdlc-gate.cjs`、`contracts/`、TASK §3 生成区，不伪造或手改审查记录与 JUnit 证据，不跳过失败测试。
-- 强制前置不得省略：需求/设计类技能先执行 `sdlc-grilling`；`sdlc-implement` 必须指定 TASK 编号或路径，先 `docpack verify`，编码前给出 `.sdlc/plans/<TASK>.json` 由人类确认并加载 `sdlc-test-driven-development`。
+- 强制前置不得省略：需求/设计类技能先执行 `sdlc-grilling` 并等待人类答复；`sdlc-implement` 必须指定 TASK 编号或路径，先 `docpack verify`，编码前给出 `.sdlc/plans/<TASK>.json` 由人类确认并加载 `sdlc-test-driven-development`。
 - 已定稿文档变更、上游缺口或跨层修改走 `sdlc-change-request`，不得让下游代写上游；技能发现越界或缺口时会停下并列出需补充项。
 - 人类只提供业务信息与决策（答复澄清、确认计划、提供发布/事件事实）；脚本、门禁、测试、修复与 Critic 循环由技能自动执行。
 
@@ -73,7 +73,7 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 ```text
 使用 sdlc-install 技能：<init/upgrade/check> 项目 kit（目标项目 <项目目录>，技能包 <技能包目录>）。
 输入：<既有 kit 配置、升级或校验诉求>。
-约束与交付：保留项目活文档与已有 seed，不手改模板/门禁；执行适用安装脚本与 stage-check --phase G0，回报真实退出码、kit 版本与缺失项。
+约束与交付：保留项目活文档与已有 seed，不手改模板/门禁；执行适用安装脚本、kit 一致性校验与 stage-check --phase G0，回报真实退出码、kit 版本与缺失项。
 ```
 
 **`sdlc-grilling`（可选 · 需求澄清）**
@@ -81,14 +81,14 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 ```text
 使用 sdlc-grilling 技能：澄清「<需求或设计主题>」的口径。
 输入：<原始诉求/草稿/上游文档编号与路径>；待澄清：<边界、异常、并发、权限、验收口径>。
-约束与交付：按 frontier 分轮提问并给推荐答案，可查事实先自查，不写正式受管文档；答复落盘 .sdlc/grilling/ 并回填开放问题结论/状态。
+约束与交付：按 frontier 分轮提问并给推荐答案，每轮等我答复后再继续，不得自问自答或代我决策；可查事实先自查，不写正式受管文档；答复落盘 .sdlc/grilling/ 并回填开放问题结论/状态。
 ```
 
 **`sdlc-to-requirements`（G1 需求）**
 
 ```text
 使用 sdlc-to-requirements 技能：为「<业务域/产品线>」编写 PRD/MOD/FEAT。
-输入：<业务目标、角色与场景>；grilling 结论见 .sdlc/grilling/<文件>。
+输入：<业务目标、角色与场景>；已有 grilling 结论路径（如有）：.sdlc/grilling/<文件>。
 约束与交付：先执行 sdlc-grilling 并等我答复；只写需求层（不写接口/表结构），不改已定稿基线；产出 PRD/MOD/FEAT 并通过 G1 门禁与独立 Critic。
 ```
 
@@ -97,15 +97,15 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 ```text
 使用 sdlc-to-tech-design 技能：基于 <PRD/MOD/FEAT 编号与路径> 编写 TD 与必要 ADR。
 输入：<上游需求与架构/部署约束>。
-约束与交付：先执行 sdlc-grilling；接口项在 TD §7 登记；不写 OpenAPI 细节、建表或任务拆解，不改上游；产出 TD/ADR 并通过 G2 门禁与独立 Critic。
+约束与交付：先执行 sdlc-grilling 并等我答复；接口项在 TD §7 登记；不写 OpenAPI 细节、建表或任务拆解，不改上游；产出 TD/ADR 并通过 G2 门禁与独立 Critic。
 ```
 
 **`sdlc-to-api`（G2 设计）**
 
 ```text
 使用 sdlc-to-api 技能：为 <FEAT/TD 编号与路径> 编写 API 与 OpenAPI 3.1。
-输入：<FEAT AC、TD 已登记接口项（如 IF-AUTH-001）、安全与幂等约束>。
-约束与交付：遵守统一信封/六位错误码/camelCase/幂等契约，Markdown 与同目录 .openapi.yaml 一致；不写需求或表结构，不改上游；产出 API 文档与 .openapi.yaml 并通过 G2 门禁与独立 Critic。
+输入：<FEAT AC、TD 已登记接口项（如 IF-AUTH-01）、安全与幂等约束>。
+约束与交付：先执行 sdlc-grilling 并等我答复；遵守统一信封/六位错误码/camelCase/幂等契约，Markdown 与同目录 .openapi.yaml 一致；不写需求或表结构，不改上游；产出 API 文档与 .openapi.yaml 并通过 G2 门禁与独立 Critic。
 ```
 
 **`sdlc-to-database`（G2 设计）**
@@ -113,7 +113,7 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 ```text
 使用 sdlc-to-database 技能：为 <TD/FEAT 编号与路径> 编写数据库设计 DB。
 输入：<TD 数据模型、FEAT 数据需求、数据量与保留/迁移约束>。
-约束与交付：遵守 MySQL 契约（表名/字段精度/索引/delete_token 逻辑删除/金额整数/时区）并含回滚；不写接口或业务 AC，不改上游；产出 DB 文档并通过 G2 门禁与独立 Critic。
+约束与交付：先执行 sdlc-grilling 并等我答复；遵守 MySQL 契约（表名/字段精度/索引/delete_token 逻辑删除/金额整数/时区）并含回滚与保留策略；不写接口或业务 AC，不改上游；产出 DB 文档并通过 G2 门禁与独立 Critic。
 ```
 
 **`sdlc-to-uiux`（G2 设计）**
@@ -121,21 +121,21 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 ```text
 使用 sdlc-to-uiux 技能：为 <FEAT 与 API 编号与路径> 编写 UIUX 交互规格。
 输入：<FEAT AC、API 字段与错误码、页面范围>。
-约束与交付：补齐 10 种界面状态列（不适用写明原因），文案与字段映射和上游一致；不生成海报插画、不写接口或表结构，不改上游；产出 UIUX 文档并通过 G2 门禁与独立 Critic。
+约束与交付：先执行 sdlc-grilling 并等我答复；补齐 10 种界面状态列（不适用写明原因），文案与字段映射和上游一致；不生成海报插画、不写接口或表结构，不改上游；产出 UIUX 文档并通过 G2 门禁与独立 Critic。
 ```
 
 **`sdlc-to-tasks`（G3 任务与测试设计）**
 
 ```text
-使用 sdlc-to-tasks 技能：把 <FEAT/AC 与 TD/API/DB/UIUX 编号与路径> 拆为 TASK 并维护同目录 task-list.md。
+使用 sdlc-to-tasks 技能：把 <PRD/MOD/FEAT/AC 与 TD/API/DB/UIUX 编号与路径> 拆为 TASK 并维护同目录 task-list.md。
 输入：<上游文档、AC 范围、并行与交付约束；按需引用已产出的 TP/TC 映射至任务清单>。
-约束与交付：填写 covers_ac 与功能端到端 write_scope（同一功能/同一 FEAT 的前端、后端、迁移与测试放同一 TASK，不得按技术层或前端/后端拆 TASK；仅跨独立部署单元/微服务按服务拆），执行 docpack build/verify 清零 TASK-CONTEXT-INCOMPLETE/TASK-SLICE-SET-MATCH，并行任务写域不重叠；不编码、不改上游；前端 TASK 必须保留 UIUX 引用；不得加载 sdlc-to-testing 或代写 TP/TC，缺 TP/TC 如实报告为 G3 待补项；产出 TASK 与 task-list.md 并通过 TASK/TASKLIST 门禁与独立 Critic（完整 G3 门禁需与独立 sdlc-to-testing 会话的 TP/TC 一并通过）。
+约束与交付：填写 covers_ac 与功能端到端 write_scope（同一功能/同一 FEAT 的前端、后端、迁移与测试放同一 TASK，不得按技术层或前端/后端拆 TASK；仅跨独立部署单元/微服务按服务拆）；§2 需读章节取最小范围（支持 §N.M），超 64KB 先收窄再拆分；执行 docpack build/verify 清零 TASK-CONTEXT-INCOMPLETE/TASK-SLICE-SET-MATCH，并行任务 write_scope/doc_scope 不重叠；不编码、不改上游/旧 TASK；前端 TASK 必须保留 UIUX 引用；不得加载 sdlc-to-testing 或代写 TP/TC，缺 TP/TC 如实报告为 G3 待补项；产出 TASK 与 task-list.md 并通过 TASK/TASKLIST 门禁与独立 Critic（完整 G3 门禁需与独立 sdlc-to-testing 会话的 TP/TC 一并通过）。
 ```
 
 **`sdlc-to-testing`（G3 任务与测试设计）**
 
 ```text
-使用 sdlc-to-testing 技能：为 <FEAT 编号与路径> 编写 TP 与 TC。
+使用 sdlc-to-testing 技能：为 <FEAT 编号与路径列表、被测版本> 编写 TP 与 TC。
 输入：<FEAT FR/AC、TD/API/DB 契约、测试环境与数据约束>。
 约束与交付：覆盖正向/边界/异常/权限，预期写具体状态或字段值、禁模糊词，不降 AC 标准、不改上游；不得加载 sdlc-to-tasks 或代写 TASK/TASKLIST，缺 TASK/TASKLIST 如实报告为 G3 待补项；产出 TP/TC 并通过 TP/TC 门禁与独立 Critic（完整 G3 门禁需与独立 sdlc-to-tasks 会话的 TASK/TASKLIST 一并通过）。
 ```
@@ -185,7 +185,7 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 ```text
 使用 sdlc-governance 技能：对 <范围/阶段> 做追溯核对、一致性审计并编写 REVIEW。
 输入：<受管文档集合、追溯矩阵、task-list.md、门禁与 JUnit 证据、上线结果与遗留项>。
-约束与交付：追溯只认 frontmatter 与受管表格，17 项检查填「是/不适用」+依据，report --json 只读观测；不代写业务规格、不修代码/执行测试，上游缺口只登记并提请 CR；更新矩阵与产出 REVIEW 并通过 G8 门禁与独立 Critic。
+约束与交付：追溯只认 frontmatter 与受管表格，17 项检查填「是/不适用」+依据，report --json 只读观测；审计 task-list 与 CR 影响（CR-IMPACT-SYNC/TRACE-DIRECTION 清零）；不代写业务规格、不修代码/执行测试，上游缺口只登记并提请 CR；更新矩阵与产出 REVIEW 并通过 G8 门禁与独立 Critic。
 ```
 
 **`sdlc-change-request`（全程变更）**
@@ -193,14 +193,14 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 ```text
 使用 sdlc-change-request 技能：针对 <变更诉求/缺陷> 发起并处置 CR。
 输入：<目标文档/章节、变更依据、影响范围；是否小修复快车道>。
-约束与交付：先运行 change impact --file <CR> --json 补齐 §2 change-impact；定稿基线不得原地改写，冲突走替代版本+归档+change-map，上游缺口先修订上游过门禁与 Critic 再同步下游；小修复快车道仍须失败复现测试、diff 评审、门禁、BASELINE-IMMUTABLE 与 Critic；产出 CR 与相关修订并通过受影响阶段门禁与独立 Critic。
+约束与交付：新建 CR 后先运行 change impact --file <CR> --json 并补齐 §2 change-impact 至 complete=true；定稿基线不得原地改写，冲突走替代版本（原文档原样归档，frontmatter 写 version/原文档版本/变更来源/替代文档）与 change-map，上游缺口先修订上游过门禁与 Critic 再同步下游；小修复快车道仍须失败复现测试、diff 评审、门禁、BASELINE-IMMUTABLE 与 Critic；产出 CR 与相关修订并通过受影响阶段门禁与独立 Critic。
 ```
 
 ## 3. 产出 22 类文档
 
 - 模板位于 `docs/00-governance/templates/`（22 份：原 21 类交付物不删减 + 新增 TASKLIST 活清单，由 Codegen 生成，禁止手改）；索引见 `templates/README.md`。
 - 落位目录与文件名规则见项目内 `docs/README.md` 的「22 类交付物入口（原 21 类不删减 + 新增 TASKLIST 活清单）」与「受管文档子文件夹划分策略」：需求/设计/任务/测试按业务域/服务/模块子目录分组（单域小型项目兼容 PRD 根、tasks 根等现有布局）；任务清单 `task-list.md` 与任务包同目录（平铺根为 `docs/tasks/task-list.md`；多任务目录根总览+各目录明细分片）、追溯矩阵固定根单例；`project/`、`operations/` 项目级平铺；归档镜像原相对路径；文件名与编号规则不变。
-- TASK 任务包声明上游引用后，由 `sdlc-to-tasks` 填 frontmatter `covers_ac`（FEAT AC 编号数组，与 task-list 映射一致）并自动执行 `docpack build` 生成 §3 compact 上下文：`slice_focus: focused` 按任务范围对 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 做语义投影，仅保留实现必需的 AC/FR/规则/契约/约束并去重去噪（头部来源清单与紧凑标记，输出 generatedBytes/contextCoverage/contextBytesBySource）；软预算 64KB，超限须收窄需读范围或拆分任务且不得删必需上下文；`TASK-CONTEXT-INCOMPLETE` 与 `TASK-SLICE-SET-MATCH` 清零后 `docpack verify` 确认切片新鲜；存量 TASK 无 `slice_focus` 保持全量切片兼容，旧 focused 任务须 `docpack refresh` 重建；禁止手改生成区。`sdlc-to-tasks` 同时在任务包同目录初始化 `task-list.md`：第 2 节 `task-order` 给出执行顺序、依赖、可并行任务与人类可读调度说明供调度 Agent，第 3 节进度总览，第 4 节全部有效 AC 开发/测试状态，第 5 节自下而上任务索引。同执行顺序的并行任务 `write_scope` 与 `doc_scope` 必须互不重叠（write/write、doc/doc、交叉均由 `TASKLIST-CONSISTENCY` 拒绝）；并行调度可用隔离 worktree/目录约定（见 `adapters/README.md`），不得让并行 Agent 写同一文件。
+- TASK 任务包声明上游引用后，由 `sdlc-to-tasks` 填 frontmatter `covers_ac`（FEAT AC 编号数组，与 task-list 映射一致）并自动执行 `docpack build` 生成 §3 compact 上下文：`slice_focus: focused` 按任务范围对 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 做语义投影，仅保留实现必需的 AC/FR/规则/契约/约束并去重去噪（头部来源清单与紧凑标记，输出 generatedBytes/contextCoverage/contextBytesBySource）；§2 需读章节是投影硬上界（支持 `§N.M` 小数子节，如 `2.3、4.2`），未声明章节不会进入投影；软预算 64KB，超限须收窄需读章节或拆分任务且不得删必需上下文；`TASK-CONTEXT-INCOMPLETE` 与 `TASK-SLICE-SET-MATCH` 清零后 `docpack verify` 确认切片新鲜；存量 TASK 无 `slice_focus` 保持全量切片兼容，旧 focused 任务须 `docpack refresh` 重建；禁止手改生成区。`sdlc-to-tasks` 同时在任务包同目录初始化 `task-list.md`：第 2 节 `task-order` 给出执行顺序、依赖、可并行任务与人类可读调度说明供调度 Agent，第 3 节进度总览，第 4 节全部有效 AC 开发/测试状态，第 5 节自下而上任务索引。同执行顺序的并行任务 `write_scope` 与 `doc_scope` 必须互不重叠（write/write、doc/doc、交叉均由 `TASKLIST-CONSISTENCY` 拒绝）；并行调度可用隔离 worktree/目录约定（见 `adapters/README.md`），不得让并行 Agent 写同一文件。
 - Plan-first 与执行期护栏：实现前从 `docs/00-governance/plans/task-plan-template.json` 复制为 `.sdlc/plans/<TASK>.json`（`task-plan/v1`：files/steps/risks/verification，`bugfix` 可列 `new_test_files`）并经人类确认；`sdlc-implement` 开始任务写 `.sdlc/active-task.json`，完成/失败后清理。OpenCode seed 插件 `.opencode/plugins/sdlc-guard.js`（V2 hooks 主路径 + V1 `server()` 兜底）配合 `.opencode/opencode.json` 权限规则与 `.sdlc/guard-policy.json` 阻断受保护路径、敏感文件读取、TASK §3 生成区篡改、越界写、bugfix 既有测试修改与危险 shell；无 active-task 时仅执行全局护栏。
 - 维护与发布 seed：`docs/00-governance/seed/intent-template.md`（需求意向入口）、`scan-triage-template.md`（周期扫描/分流闭环与外部工单 source of truth 映射）不新增受管文档；CR 小修复可走快车道（精简链路但不跳过失败复现测试、diff 评审、门禁、`BASELINE-IMMUTABLE` 与 Critic）；RELEASE 回滚方案须含可执行回滚命令、最近演练日期/环境与证据路径、回滚后验证点；INCIDENT 改进项须写明承接类型与编号（CR/FEAT/BUG/规范条款/TC/评测用例）与验证状态。
 - 大规模项目分片：存在多个任务目录或上千任务时，根 `docs/tasks/task-list.md` 用 `清单模式: 总览` + §3 `task-list-index` 索引（task-order/task-progress/task-checklist/task-index 为空表），各任务目录维护与任务包同目录的明细分片（`清单模式: 明细`，`task-list.md` 或 `task-list-<scope>.md`，同一 FEAT 全部 AC 必须在同一分片），G5 `--task`/G6 聚合全部明细分片；追溯矩阵 17 项检查固定根 `docs/00-governance/traceability-matrix.md`，大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md` 并在根填写 `traceability-index`；ITER/RELEASE、INCIDENT/SECURITY、CR/REVIEW 可按年份/迭代/发布分组，RUNBOOK 保持根单例 `ops-runbook.md`，BUG 可按周期 `<period>-bugs.md` 拆分，`error-codes.yaml` 项目级单文件不拆分（详见项目内 `docs/README.md`「大规模项目分片与归档策略」）。
@@ -232,7 +232,7 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 
 1. 技能先运行适用机器门禁至零 error，再调用 `review pack --file <文档>` 生成只读审查材料（当前快照与检查项；DELIVERY 另含 `delivery_evidence` 与 `evidence_hash`；v4.1 起材料含 `review_policy` 快照与完整性字段模板/指令，建议同时传 `--author-session <作者会话>` 或设置 `SDLC_AUTHOR_SESSION`）。
 2. 技能派生只读、全新上下文的 Critic 子会话，只审查结果正确性（内容、一致性、可测性、可追溯、安全、测试证据、代码缺陷）；首轮须一次列全全部阻断 findings；变更集可批量 `review pack --files <doc1,doc2,...>`（`critic-report-bundle/v1`、`bundle_hash`、`targets[]`）。
-3. Critic 输出 `critic-report.json`（含 target/target_hash/verdict/findings；DELIVERY 另含 `evidence_hash`；v4.1 起另须含 `critic_session`、`standards_checked[]` 与 DELIVERY 的 `verification_runs[]`）；技能调用 `review submit --author-session <作者会话>`（或环境变量 `SDLC_AUTHOR_SESSION`）校验并记录（含当前周期 `attempts` 历史、`provenance`；批量用 `review submit --files ... --report <bundle-report.json>` 逐文档写入）；证据可信度校验失败即 exit 1 且不写审查记录。
+3. Critic 输出 `critic-report.json`（含 target/target_hash/verdict/findings；DELIVERY 另含 `evidence_hash`；v4.1 起另须含 `critic_session`、`standards_checked[]` 与 DELIVERY 的 `verification_runs[]`；建议附 `coverage`，`review submit` 会将其写入 `.sdlc/reviews/<hash16>.json` 并纳入哈希链）；技能调用 `review submit --author-session <作者会话>`（或环境变量 `SDLC_AUTHOR_SESSION`）校验并记录（含当前周期 `attempts` 历史、`provenance`；批量用 `review submit --files ... --report <bundle-report.json>` 逐文档写入）；证据可信度校验失败即 exit 1 且不写审查记录。
 4. 阻断级 findings 全部修复并重跑门禁后，用 `review pack --file <文档> --recheck` 取上一轮阻断 findings 复检；每审查周期默认 1 轮全量 + 至多 1 次阻断复检，修复引入新阻断可级联 1 次（单周期≤3 次）；无效提交不计数，通过/新版本/CR 重置周期；超限仍阻断须停止并如实上报，不得写通过。未实际执行的检查不得写为通过。
 5. 修改已审查文档会改变 `target_hash`，修改代码/JUnit/计划会改变 G5 `evidence_hash`，均使旧记录失效：须重新 `review pack` + Critic + `review submit`；`stage-check` G1–G8 会按阶段核对本阶段交付物的 `.sdlc/reviews` 通过记录（缺失/过期/阻断即阻断，TASKLIST 活文档除外），G5 另校验证据哈希、写域与计划一致性。
 

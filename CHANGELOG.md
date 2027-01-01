@@ -4,6 +4,28 @@
 
 ## 未发布（基于 v4.1.0 的缺陷修复）
 
+### focused 上下文投影遵循 §2 需读章节硬上界并进一步压缩（试点 TASK 上下文超 64KB 缺陷）
+
+- 根因：`context-compiler.ts` 的 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 专用投影完全忽略 `FocusedSourceInput.declaredSelectors`（仅 fallback 分支使用），且 `parseSectionSelectors` 只接受顶层整数，无法声明 `§4.2` 等小数子节；试点 TASK 即使已按 §2 收窄或只关注部分章节，投影仍输出未声明章节（如 UIUX §6/§7），并叠加 DB §3.1 全量字段字典重复、§4.2 未按任务接口项过滤的行，17 个 TASK 生成区 111–238KB，全部超 64KB 软预算。
+- 修复：
+  - `parseSectionSelectors` 支持小数子章节（如 `4.2`、`3.1`，仍支持 `N-M` 区间/§N/全文），`formatCtxLine`/manifest 排序按层级数值比较。
+  - focused 投影以 §2 需读章节为硬上界：新增 `filterContentBySelectors` 在投影后统一裁剪未声明章节（选择 `4` 保留 `4.x` 子树；选择 `4.2` 只保留 `4.2` 及其后代；非数字类型标题继承最近数字祖先），并同步裁剪 anchors/omitted 章节，保证 manifest、覆盖校验与切片哈希一致。
+  - DB 投影：§2 DDL 已覆盖任务相关表时省略重复的 §3.1 全量字段字典；§4.2 核心查询表按 API 端点映射出的 IF 接口项过滤（API 模型解析接口项编号）。
+  - UIUX/DB/TD 投影遵循声明章节后体积显著下降；试点 RBAC 文档副本（通用收窄示例）17 个 TASK 生成区平均从约 150KB 降至约 64KB（10/17 ≤64KB，最大 102KB）。
+- 证据：`tools/gate/test/context-compaction.test.mjs` 新增小数子章节收窄回归用例（未声明章节不泄漏、覆盖完整、verify 通过）；`tools/gate/test/docpack-trace-review.test.mjs` 同步夹具声明章节。
+
+### Critic 审查覆盖证据持久化（试点 coverage 与报告丢失缺陷）
+
+- 根因：`review submit` 丢弃报告里的 `coverage`/`not_covered`，唯一落盘位置 `.sdlc/review-packs/` 被 `.gitignore` 忽略且易丢失，试点评审后无法复核覆盖声明并出现悬空报告引用。
+- 修复：`review submit`（单文档与批量）将报告中的 `coverage` 写入 `.sdlc/reviews/<hash16>.json` 的 `coverage` 字段并纳入 `record_hash`（批量按 `coverage[target]`/`coverage.targets[target]` 逐目标写入）；`report` 的 `integrity.coverageEvidence` 统计含覆盖证据的记录数；`contracts/review/review.json` 将 `coverage` 列为可选字段；同步 `docs/user-guide/review-reference.md`/`review-prompts-g1-g3-l1-l2.md`/`cli-reference.md`/`quickstart.md`/`architecture.md` 与 kit `docs/README.md`。
+- 证据：`tools/gate/test/docpack-trace-review.test.mjs` 新增 coverage 写入记录并纳入哈希链（篡改 coverage 触发 `REVIEW-RECORD-TAMPERED`）回归用例；无 coverage 报告保持兼容。
+
+### TASK 机器刷新豁免（kit 升级/投影修复后 refresh 与 BASELINE-IMMUTABLE 冲突）
+
+- 根因：`slice_focus: focused` 投影规则升级后，已提交 TASK 的 §3 生成区与 §2 校验值随工具变化，按设计须 `docpack refresh`；但 `BASELINE-IMMUTABLE` 仅豁免 TASKLIST/TC，导致纯机器刷新也被判原地改写基线。
+- 修复：`tools/gate/src/rules/baseline.ts` 对 TASK 比较基线原文时剥离 `SDLC:GENERATED` 生成区并归一化 task-refs 表校验值列；仅这两处变化的刷新放行，改动 §2 需读章节等任务范围仍需走 CR 替代版本。`CR-IMPACT-SYNC` 与 `change impact` 复用同一判定，不把仅机器刷新的 TASK 视为 CR 实际改写，避免新 CR 对 TASK 声明 `核对无需修改`/`不适用` 时被基线 diff 误报。
+- 证据：`tools/gate/test/direction-impact.test.mjs` 新增正负例（仅生成区/校验值刷新不报 `BASELINE-IMMUTABLE` 与 `CR-IMPACT-SYNC` 基线 diff 冲突且 `change impact` complete=true；改需读章节仍报两项规则）。
+
 ### G3 双技能边界与路由修复（试点任务拆解会话缺陷）
 
 - 根因：`sdlc-to-tasks` 的示例 Prompt 要求「通过 G3 门禁」，而 `stage-check --phase G3` 同时要求 TP/TC（属 `sdlc-to-testing`）；试点任务拆解会话因此加载 `sdlc-to-testing` 并在同一会话代写 TP/TC/TC 文档，偏离任务拆解主技能边界。

@@ -112,7 +112,7 @@ test('docpack 自动聚焦切片：保留任务相关页面/接口/表与通用�
     `$1${[
       `| API-AUTH-001 | 接口文档 | ${apiRel} | v1.0 | §1、§2 | — |`,
       `| DB-AUTH-001 | 数据库设计 | ${dbRel} | v1.0 | §2 | — |`,
-      `| UIUX-AUTH-001 | 界面交互规范 | ${uiuxRel} | v1.0 | §2 | — |`,
+      `| UIUX-AUTH-001 | 界面交互规范 | ${uiuxRel} | v1.0 | §2、§4 | — |`,
     ].join('\n')}\n`,
   ));
   replaceOnce(p.root, taskRel, '## 5. 实现约束',
@@ -363,6 +363,39 @@ test('review submit：minor-only 通过并写入 critic-result/v1 记录', () =>
   assert.equal(stored.finding_count, 1);
   assert.equal(stored.findings[0].severity, 'minor');
   assert.equal(runGate(p.root, ['stage-check', '--phase', 'G5']).code, 0);
+});
+
+test('review submit：报告 coverage 写入审查记录并纳入哈希链，覆盖证据可持久复核', () => {
+  const p = cloneProject(base);
+  const pack = packReview(p.root, p.docs.DELIVERY);
+  assert.equal(pack.code, 0, pack.out);
+  const coverage = {
+    dimensions: [{ id: 'spec-correctness', verdict: 'checked', basis: '逐节核对 TASK §1-§9' }],
+    not_covered: [
+      { id: 'runtime-behavior', status: 'not-covered', why: '运行时行为实现后由测试验证' },
+      { id: 'business-semantics', status: 'covered', why: '对照上游 FEAT 核对' },
+    ],
+  };
+  const report = makeCriticReport(pack.json, { findings: [] });
+  report.coverage = coverage;
+  const res = submitReport(p.root, p.docs.DELIVERY, report, 'coverage-report.json');
+  assert.equal(res.code, 0, res.out);
+  const stored = JSON.parse(readText(p.root, res.json.result_path));
+  assert.deepEqual(stored.coverage, coverage);
+  // 覆盖字段纳入 record_hash：篡改 coverage 会触发记录完整性校验失败
+  const tampered = JSON.parse(readText(p.root, res.json.result_path));
+  tampered.coverage.not_covered[0].status = 'covered';
+  writeText(p.root, res.json.result_path, JSON.stringify(tampered, null, 2) + '\n');
+  const stage = runGate(p.root, ['stage-check', '--phase', 'G5']);
+  assert.equal(stage.code, 1, stage.out);
+  assert.ok(findingsOf(stage, 'REVIEW-RECORD-TAMPERED').length >= 1, stage.out);
+  // 不含 coverage 的报告仍可提交（向后兼容）
+  const q = cloneProject(base);
+  const pack2 = packReview(q.root, q.docs.DELIVERY);
+  const res2 = submitReport(q.root, q.docs.DELIVERY, makeCriticReport(pack2.json), 'no-coverage-report.json');
+  assert.equal(res2.code, 0, res2.out);
+  const stored2 = JSON.parse(readText(q.root, res2.json.result_path));
+  assert.equal(Object.prototype.hasOwnProperty.call(stored2, 'coverage'), false);
 });
 
 test('review submit：blocker/major 阻断 finding 被拒绝（REVIEW-BLOCKING-FINDINGS），G5 也拒绝阻断结果', () => {

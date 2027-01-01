@@ -27,7 +27,8 @@ node docs/00-governance/scripts/sdlc-gate.cjs review submit --files docs/require
   - `critic_session`：`session_id` + `isolated: true`，且不得与作者会话相同 → `REVIEW-SESSION-MISSING` / `REVIEW-SESSION-NOT-ISOLATED`。
   - `standards_checked[]`：`standard` 须为仓库内真实文件、`clause` 去空白后须可在该文件内命中、`verdict` ∈ `compliant`/`deviation`/`not-applicable`、`evidence` 非空 → `REVIEW-STANDARDS-EVIDENCE-INVALID`。
   - DELIVERY 另需 `verification_runs[]` 且 `exit_code === 0` → `REVIEW-VERIFICATION-RUNS-MISSING`；策略要求时需 `manual_review` → `REVIEW-MANUAL-MISSING`。
-- 记录写入 `review_policy`/`session`/`standards_checked`/`verification_runs`/`manual_review`/`prev_record_hash`/`record_hash`（`record_hash` 覆盖除自身外的整条记录）；被手工改写的记录在 `stage-check` 报 `REVIEW-RECORD-TAMPERED`（防改写，不防刻意伪造）。
+- 报告可选携带 `coverage`（维度覆盖、`not_covered` 固定清单等），`review submit` 会把报告中的 `coverage` 写入审查记录（单文档直接写入，批量报告按 `coverage[target]`/`coverage.targets[target]` 逐目标写入），并纳入 `record_hash`；`report` 的 `integrity.coverageEvidence` 统计带覆盖证据的记录数。
+- 记录写入 `review_policy`/`session`/`standards_checked`/`verification_runs`/`manual_review`/`coverage`（如报告提供）/`prev_record_hash`/`record_hash`（`record_hash` 覆盖除自身外的整条记录）；被手工改写的记录在 `stage-check` 报 `REVIEW-RECORD-TAMPERED`（防改写，不防刻意伪造）。
 - JUnit 执行元数据：`junitMetadata=required` 时要求 `testsuite/@timestamp` 或 `<property name="sdlc.executed_at">`（可解析且非未来时间）与 `sdlc.ci_run_url`（http/https），否则 `EVIDENCE-JUNIT-META`；Node 内置 junit reporter 不含 `timestamp`/`property`，故默认 `advisory`。
 - 字段级升级与过渡办法见 [v4.0-to-v4.1.md](../migration/v4.0-to-v4.1.md)。
 
@@ -50,10 +51,10 @@ node docs/00-governance/scripts/sdlc-gate.cjs review submit --files docs/require
 ## 5. review submit --file（单文档）
 
 - `review submit --file <文档> --report <critic-report.json> [--author-session <id>] [--json]`：校验 Critic 报告并写入审查记录。
-  - 报告 Schema：`schema_version` 为 `critic-report/v1`；必填 `target`（文档相对路径）、`target_hash`、`verdict`（`pass`/`revise`）、`findings`；DELIVERY 另必填 `evidence_hash`（须等于当前 `delivery-evidence/v1` 哈希）；证据可信度字段见 §2。
+  - 报告 Schema：`schema_version` 为 `critic-report/v1`；必填 `target`（文档相对路径）、`target_hash`、`verdict`（`pass`/`revise`）、`findings`；DELIVERY 另必填 `evidence_hash`（须等于当前 `delivery-evidence/v1` 哈希）；可选 `coverage`（写入记录并纳入 `record_hash`）；证据可信度字段见 §2。
   - finding 必填：`severity`（`blocker`/`major`/`minor`）、`summary`、`evidence`、`suggestion`；可选 `dimension`（`spec-correctness`/`consistency-traceability`/`api-db-uiux`/`implementation-correctness`/`tests-evidence`/`security-readability`）、`location`。
   - 阻断规则：`blocker`/`major` 为阻断；有阻断时 `verdict` 必须为 `revise`，否则必须为 `pass`；过期/哈希不符的 `target_hash`、缺失/不符的 `evidence_hash` 与 schema 错误均拒绝（`REVIEW-SCHEMA-INVALID`）。
-  - 记录路径：`.sdlc/reviews/<sha256(目标相对路径)前16位>.json`（`critic-result/v1`）；`attempts[]` 记录当前周期内每次有效提交（`target_hash`/`verdict`/`blocking_count`/`finding_count`）；`provenance` 记录 pack/kit/template 版本、gate bundle sha256、Node 版本与时间戳；DELIVERY 记录另存 `evidence`、`evidence_hash`。
+  - 记录路径：`.sdlc/reviews/<sha256(目标相对路径)前16位>.json`（`critic-result/v1`）；`attempts[]` 记录当前周期内每次有效提交（`target_hash`/`verdict`/`blocking_count`/`finding_count`）；`provenance` 记录 pack/kit/template 版本、gate bundle sha256、Node 版本与时间戳；报告提供 `coverage` 时记录另存 `coverage`；DELIVERY 记录另存 `evidence`、`evidence_hash`。
   - 预算计数：只统计通过 schema、当前 `target_hash`/证据校验与证据可信度校验并写入记录的有效提交；`REVIEW-SCHEMA-INVALID`、哈希过期、文件缺失、完整性校验失败等拒绝提交不计数；上次结果 `pass` 后的下一次提交开启新周期（`attempts` 重置），同一周期内修复不重置；默认 1 轮全量 + 至多 1 次阻断复检，修复引入新阻断可级联 1 次（单周期≤3 次）；用尽仍阻断须停止上报，不得写通过（规则见 `contracts/review/review.json` 的 `reviewBudget`）。
   - `--json` 字段：`ok`、`exitCode`、`command`、`target`、`target_hash`、`verdict`、`blocking_count`、`finding_count`、`attempt`、`result_path`、`evidence_hash`（DELIVERY）、`message`、`findings`、`review_findings`。
   - 退出码：`0` 无阻断 finding；`1` 报告非法（`REVIEW-SCHEMA-INVALID`）、证据可信度校验失败或存在阻断 findings（`REVIEW-BLOCKING-FINDINGS`）；`2` 目标/报告文件不存在或参数错误。阻断时结果仍会记录，修复后须重新 pack + Critic + submit。

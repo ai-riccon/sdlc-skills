@@ -278,6 +278,55 @@ function headingKeysOf(content: string): string[] {
   return flattenSections(parsed.sections).map((s) => s.key);
 }
 
+/**
+ * Honor §2 需读章节 selectors as a hard ceiling for focused task projections.
+ * Selector `4` keeps §4 and all descendants (4.1, 4.2 ...); selector `4.2`
+ * keeps only §4.2 and its descendants. Non-numeric child headings inherit the
+ * allowed state of their nearest numeric ancestor (e.g. API type blocks).
+ */
+function filterContentBySelectors(content: string, declaredSelectors: string[]): string {
+  const sels = (declaredSelectors || [])
+    .map((s) => String(s || '').trim().replace(/^§+\s*/, ''))
+    .filter((s) => s && s !== '全文' && s !== '*');
+  if (sels.length === 0) return content;
+  const lines = normalizeLfOnly(content).split('\n');
+  const out: string[] = [];
+  const stack: Array<{ level: number; allowed: boolean }> = [];
+  let inCode = false;
+  let currentAllowed = false;
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) {
+      inCode = !inCode;
+      if (currentAllowed) out.push(line);
+      continue;
+    }
+    if (inCode) {
+      if (currentAllowed) out.push(line);
+      continue;
+    }
+    const hm = line.match(/^(#{2,6})\s+(.+?)\s*#*\s*$/);
+    if (hm) {
+      const level = hm[1].length;
+      const title = hm[2].trim();
+      const numM = title.match(/^(\d+(?:\.\d+)*)[\.、\s]?/);
+      let allowed = false;
+      if (numM) {
+        const num = numM[1];
+        allowed = sels.some((sel) => num === sel || num.startsWith(sel + '.'));
+      } else if (stack.length > 0) {
+        allowed = stack[stack.length - 1].allowed;
+      }
+      while (stack.length > 0 && stack[stack.length - 1].level >= level) stack.pop();
+      stack.push({ level, allowed });
+      currentAllowed = allowed;
+      if (allowed) out.push(line);
+      continue;
+    }
+    if (currentAllowed) out.push(line);
+  }
+  return out.join('\n').trim();
+}
+
 function sectionOwnHasContent(sec: MdSection): boolean {
   if (sec.lines.some((l) => l.trim() !== '')) return true;
   return sec.children.some((c) => sectionOwnHasContent(c));
@@ -728,6 +777,7 @@ interface TableRowPlan {
 
 interface EndpointModel {
   id: string;
+  ifId: string;
   heading: string;
   headingLevel: number;
   title: string;
@@ -1059,9 +1109,10 @@ function parseApiModel(docCode: string, body: string): ApiDocModel {
   const parsed = parseDocSections(body);
   const lines = parsed.lines;
   const overview = new Map<string, { id: string; purpose: string; title: string }>();
-  const tableRows: Array<{ id: string; method: string; path: string; operationId: string; purpose: string }> = [];
+  const tableRows: Array<{ id: string; ifId: string; method: string; path: string; operationId: string; purpose: string }> = [];
   for (const tb of parseTablesInLines(lines)) {
     const idCol = tb.headers.findIndex((h) => /接口编号/.test(h));
+    const ifCol = tb.headers.findIndex((h) => /接口项/.test(h));
     const methodCol = tb.headers.findIndex((h) => /^方法$/.test(h.trim()));
     const pathCol = tb.headers.findIndex((h) => /^路径$/.test(h.trim()));
     const opCol = tb.headers.findIndex((h) => /operationId/i.test(h));
@@ -1070,11 +1121,13 @@ function parseApiModel(docCode: string, body: string): ApiDocModel {
     for (const r of tb.rows) {
       const id = stripBackticks(r.cells[idCol] || '').trim().toUpperCase();
       if (!/^API-[A-Z][A-Z0-9]{1,15}-\d{3}-\d{2}$/.test(id)) continue;
+      const ifCell = ifCol >= 0 ? stripBackticks(r.cells[ifCol] || '') : '';
+      const ifId = (ifCell.match(/\bIF-[A-Z][A-Z0-9-]*\b/) || [''])[0];
       const method = (methodCol >= 0 ? stripBackticks(r.cells[methodCol] || '') : '').trim().toUpperCase();
       const pth = methodCol >= 0 ? cleanPathToken(pathCol >= 0 ? r.cells[pathCol] || '' : '') : '';
       const op = (opCol >= 0 ? stripBackticks(r.cells[opCol] || '') : '').trim();
       const purpose = (purposeCol >= 0 ? r.cells[purposeCol] || '' : '').trim();
-      tableRows.push({ id, method, path: pth, operationId: op, purpose });
+      tableRows.push({ id, ifId, method, path: pth, operationId: op, purpose });
     }
   }
   for (const row of tableRows) if (!overview.has(row.id)) overview.set(row.id, { id: row.id, purpose: row.purpose, title: row.purpose });
@@ -1158,8 +1211,11 @@ function parseApiModel(docCode: string, body: string): ApiDocModel {
       titleText = (ov.purpose || '').split(/[，,；;。]/)[0].trim();
     }
     if (!titleText) titleText = title;
+    const matchedRow = tableRows.find((r) => r.id === id);
+    const ifId = matchedRow?.ifId
+      || (blockText.match(/\bIF-[A-Z][A-Z0-9-]*\b/) || [''])[0];
     endpoints.push({
-      id, heading: lines[hb.start], headingLevel: hb.level, title: titleText,
+      id, ifId, heading: lines[hb.start], headingLevel: hb.level, title: titleText,
       method, path: pth, operationId, bodyLines: blockLines.slice(1), text: blockText,
     });
     usedStarts.add(hb.start);
@@ -1365,7 +1421,7 @@ function planDbTables(db: DbDocModel, scope: TaskScope): { kept: Set<string>; al
   return { kept: matched, all };
 }
 
-function projectDb(db: DbDocModel, scope: TaskScope): ProjectionOutcome {
+function projectDb(db: DbDocModel, scope: TaskScope, opts: { relevantIfIds?: Set<string> } = {}): ProjectionOutcome {
   const plan = planDbTables(db, scope);
   const kept = plan.kept;
   const parsed = db.parsed;
@@ -1487,6 +1543,8 @@ function projectDb(db: DbDocModel, scope: TaskScope): ProjectionOutcome {
   // §3 字段定义：按表过滤字段表，保留相关子节
   const sec3 = findTop(parsed.sections, ['3'], /字段定义/);
   if (sec3) {
+    const sec2Text = sec2 ? [sec2, ...flattenSections(sec2.children)].flatMap((s) => s.lines).join('\n') : '';
+    const sec2HasDdlForAll = keptList.length > 0 && keptList.every((tn) => new RegExp(`CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?\\s+[\`"]?${escRe(tn)}[\`"]?`, 'i').test(sec2Text));
     const sec3HasFieldTable = parseTablesInLines(sec3.lines).some((tb) => tb.headers.some((h) => /字段$|字段名/.test(h.trim())));
     const tblOpts: CleanOptions = {
       dropProse: sec3HasFieldTable,
@@ -1497,6 +1555,8 @@ function projectDb(db: DbDocModel, scope: TaskScope): ProjectionOutcome {
     const sec3Lines = cleanLines(sec3.lines, tblOpts);
     const childChunk: string[] = [];
     for (const child of sec3.children) {
+      // §3.1 全量字段字典与 §2 DDL 重复；§2 已含全部相关表 DDL 时省略以压缩上下文。
+      if (sec2HasDdlForAll && (child.num === '3.1' || /全部表字段|字段定义/.test(child.title))) continue;
       const cl = cleanLines(child.lines, tblOpts);
       if (cl.length === 0) continue;
       const relevantChild = !filterActive
@@ -1524,11 +1584,28 @@ function projectDb(db: DbDocModel, scope: TaskScope): ProjectionOutcome {
       if (/^[-*]/.test(t) && !/(更新与删除|不执行物理|WHERE)/.test(t)) return false;
       return textRelevant(line);
     };
+    const relevantIfIds = opts.relevantIfIds || new Set<string>();
+    const queryTableTransform = (table: MdTable, headers: string[]): MdTable | null => {
+      const base = tableTransform(table, headers);
+      if (!base || relevantIfIds.size === 0) return base;
+      if (!headers.some((h) => /接口项|场景与接口/.test(h))) return base;
+      const rows = base.rows.filter((r) => {
+        const raw = r.cells.join(' | ');
+        const ifs = (raw.match(/\bIF-[A-Z][A-Z0-9-]*\b/g) || []).map((x) => x.toUpperCase());
+        if (ifs.length > 0) return ifs.some((id) => relevantIfIds.has(id));
+        return rowRelevant(r);
+      });
+      return rows.length > 0 ? { ...base, rows } : null;
+    };
     const sec4Direct = cleanLines(prepLines(sec4.lines), { tableTransform, linePredicate: sec4LinePred });
     const childChunks: string[][] = [];
     const collect4 = (sec: MdSection) => {
       if (/执行计划/.test(sec.title)) return;
-      const lines = childLinesFor(sec, { tableTransform, linePredicate: sec4LinePred });
+      const isQuerySection = sec.num === '4.2' || /核心查询/.test(sec.title);
+      const lines = childLinesFor(sec, {
+        tableTransform: isQuerySection ? queryTableTransform : tableTransform,
+        linePredicate: sec4LinePred,
+      });
       if (lines.length > 0) childChunks.push([headingLine(sec), ...lines]);
     };
     for (const child of sec4.children) collect4(child);
@@ -2270,7 +2347,7 @@ function filterNumberedItems(lines: string[], keep: (itemText: string) => boolea
 function projectTd(
   doc: ParsedDoc,
   scope: TaskScope,
-  opts: { apiReferenced: boolean; adrReferenced: boolean; dbReferenced: boolean; involvesDb: boolean; keptEndpoints: Set<string>; endpointMethods: Array<{ method: string; path: string }>; keptTables: Set<string> },
+  opts: { apiReferenced: boolean; adrReferenced: boolean; dbReferenced: boolean; involvesDb: boolean; keptEndpoints: Set<string>; endpointMethods: Array<{ method: string; path: string }>; keptTables: Set<string>; relevantIfIds?: Set<string> },
 ): ProjectionOutcome {
   const out: string[] = [];
   const included: string[] = [];
@@ -2306,6 +2383,7 @@ function projectTd(
   const relevantIds = new Set<string>([...scope.acs, ...scope.frs, ...scope.desiredRules]);
   const relevantIfs = new Set<string>();
   for (const m of scope.ownRaw.matchAll(/\bIF-[A-Z][A-Z0-9-]*\b/g)) relevantIfs.add(m[0].toUpperCase());
+  for (const id of opts.relevantIfIds || []) relevantIfs.add(id);
   const relevantEndpoints = new Set<string>(Array.from(opts.keptEndpoints));
   const filterScopeActive = relevantModules.size > 0 || relevantTables.size > 0
     || relevantIds.size > 0 || relevantIfs.size > 0 || relevantEndpoints.size > 0;
@@ -2868,6 +2946,8 @@ export function compileFocusedContext(input: CompileFocusedInput): CompiledFocus
   const keptTables = new Set<string>();
   for (const plan of dbPlans.values()) for (const t of plan.kept) keptTables.add(t);
   const keptEndpoints = new Set<string>();
+  const keptIfIds = new Set<string>();
+  for (const m of scope.searchText.matchAll(/\bIF-[A-Z][A-Z0-9-]*\b/g)) keptIfIds.add(m[0].toUpperCase());
   const endpointMethods: Array<{ method: string; path: string }> = [];
   for (const [docCode, plan] of apiPlans.entries()) {
     const model = apiModels.get(docCode);
@@ -2875,6 +2955,7 @@ export function compileFocusedContext(input: CompileFocusedInput): CompiledFocus
     for (const ep of model.endpoints) {
       if (!plan.kept.has(ep.id)) continue;
       keptEndpoints.add(ep.id);
+      if (ep.ifId) keptIfIds.add(ep.ifId.toUpperCase());
       if (ep.method && ep.path) endpointMethods.push({ method: ep.method, path: ep.path });
     }
   }
@@ -2955,7 +3036,7 @@ export function compileFocusedContext(input: CompileFocusedInput): CompiledFocus
     } else if (type === 'API') {
       outcome = projectApi(apiModels.get(s.docCode)!, scope);
     } else if (type === 'DB') {
-      outcome = projectDb(dbModels.get(s.docCode)!, scope);
+      outcome = projectDb(dbModels.get(s.docCode)!, scope, { relevantIfIds: keptIfIds });
     } else if (type === 'UIUX') {
       const model = parseUiuxModel(s.docCode, s.body);
       outcome = projectUiux(model, scope);
@@ -2968,6 +3049,7 @@ export function compileFocusedContext(input: CompileFocusedInput): CompiledFocus
         keptEndpoints,
         endpointMethods,
         keptTables,
+        relevantIfIds: keptIfIds,
       });
     } else {
       const fb = fallbackExtract(task, ctx, s.body, s.declaredSelectors);
@@ -2981,6 +3063,18 @@ export function compileFocusedContext(input: CompileFocusedInput): CompiledFocus
       const fb = fallbackExtract(task, ctx, s.body, s.declaredSelectors);
       content = fb.content;
       outcome = { ...outcome, content, includedSections: fb.included, omittedSections: fb.omitted };
+    }
+    const filteredContent = filterContentBySelectors(content, s.declaredSelectors);
+    if (filteredContent !== content) {
+      content = filteredContent;
+      const includedAfterFilter = headingKeysOf(content);
+      outcome = {
+        ...outcome,
+        content,
+        includedSections: includedAfterFilter,
+        omittedSections: Array.from(new Set(flattenSections(parsed.sections).map((sec) => sec.key))).filter((k) => !includedAfterFilter.includes(k)),
+        anchors: (outcome.anchors || []).filter((a) => anchorPresent(content, a)),
+      };
     }
     if (postProcess) content = postProcess(content);
     content = normalizeLfOnly(content).replace(/\s+$/, '').trim();

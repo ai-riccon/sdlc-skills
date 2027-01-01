@@ -2,7 +2,7 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  DEFAULT_TASK, cleanupTemp, cloneProject, createCleanProject, findingsOf, readText, removeFile,
+  DEFAULT_TASK, cleanupTemp, cloneProject, createCleanProject, findingsOf, mutateDoc, readText, removeFile,
   renderDoc, replaceOnce, ruleIds, runGate, writeText,
 } from './helpers/sandbox.mjs';
 
@@ -374,6 +374,68 @@ test('BASELINE-IMMUTABLE：TC 测试执行结果/证据原地更新允许（G6 �
   r = runGate(p.root, ['lint', '--path', apiRel], { env: { SDLC_BASE_REF: baseHash } });
   assert.equal(r.code, 1, r.out);
   assert.ok(findingsOf(r, 'BASELINE-IMMUTABLE').some((f) => f.file === apiRel), r.out);
+});
+
+test('BASELINE-IMMUTABLE：TASK 仅刷新 §3 生成区与 §2 校验值允许，改动需读章节仍被拦截', () => {
+  const p = cloneProject(base, 'sdlc-baseline-task-refresh-');
+  const git = (args) => {
+    const r = spawnSync('git', ['-C', p.root, ...args], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')} 失败：${r.stderr || r.stdout}`);
+    return r.stdout;
+  };
+  const taskRel = p.docs.TASK;
+  const buildBefore = runGate(p.root, ['docpack', 'build', '--task', DEFAULT_TASK]);
+  assert.equal(buildBefore.code, 0, buildBefore.out);
+  git(['init']);
+  git(['config', 'user.email', 'test@example.com']);
+  git(['config', 'user.name', 'Tester']);
+  git(['add', '-A']);
+  git(['commit', '-m', 'baseline']);
+  const baseHash = String(git(['rev-parse', 'HEAD'])).trim();
+
+  // 模拟 kit 投影升级后的机器刷新（仅 §3 生成区与 §2 校验值变化）
+  mutateDoc(p.root, taskRel, (raw) => raw
+    .replace(/<!-- SDLC:GENERATED:BEGIN -->[\s\S]*?<!-- SDLC:GENERATED:END -->/, '<!-- SDLC:GENERATED:BEGIN -->\nrefreshed generated context\n<!-- SDLC:GENERATED:END -->')
+    .replace(/(\| [^|]* \| v\d+\.\d+ \| [^|]* \| )([0-9a-f]{12})( \|)/g, '$1ffffffffffff$3'));
+  let r = runGate(p.root, ['lint', '--path', taskRel], { env: { SDLC_BASE_REF: baseHash } });
+  assert.equal(findingsOf(r, 'BASELINE-IMMUTABLE').length, 0, r.out);
+
+  // 修改 §2 需读章节（人工改变任务范围）仍被 BASELINE-IMMUTABLE 拦截
+  mutateDoc(p.root, taskRel, (raw) => raw.replace(/\| §7 \|/, '| §7、§9 |'));
+  r = runGate(p.root, ['lint', '--path', taskRel], { env: { SDLC_BASE_REF: baseHash } });
+  assert.equal(r.code, 1, r.out);
+  assert.ok(findingsOf(r, 'BASELINE-IMMUTABLE').some((f) => f.file === taskRel), r.out);
+});
+
+test('CR-IMPACT-SYNC：TASK 仅 §3 生成区/§2 校验值机器刷新不视为基线实际改写', () => {
+  const p = makeFeatRevisionProject('sdlc-impact-task-refresh-');
+  const git = (args) => {
+    const r = spawnSync('git', ['-C', p.root, ...args], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`git ${args.join(' ')} 失败：${r.stderr || r.stdout}`);
+    return r.stdout;
+  };
+  git(['init']);
+  git(['config', 'user.email', 'test@example.com']);
+  git(['config', 'user.name', 'Tester']);
+  git(['add', '-A']);
+  git(['commit', '-m', 'baseline']);
+  const baseHash = String(git(['rev-parse', 'HEAD'])).trim();
+
+  const taskRel = p.docs.TASK;
+  mutateDoc(p.root, taskRel, (raw) => raw
+    .replace(/<!-- SDLC:GENERATED:BEGIN -->[\s\S]*?<!-- SDLC:GENERATED:END -->/, '<!-- SDLC:GENERATED:BEGIN -->\nrefreshed generated context\n<!-- SDLC:GENERATED:END -->')
+    .replace(/(\| [^|]* \| v\d+\.\d+ \| [^|]* \| )([0-9a-f]{12})( \|)/g, '$1ffffffffffff$3'));
+  let r = runGate(p.root, ['lint', '--path', CR_REL], { env: { SDLC_BASE_REF: baseHash } });
+  assert.equal(findingsOf(r, 'CR-IMPACT-SYNC').length, 0, r.out);
+  const imp = runGate(p.root, ['change', 'impact', '--file', CR_REL], { env: { SDLC_BASE_REF: baseHash } });
+  assert.equal(imp.code, 0, imp.out);
+  assert.equal(imp.json.complete, true, imp.out);
+
+  // 修改 §2 需读章节（人工任务范围变更）仍视为基线实际改写，与“核对无需修改”冲突
+  mutateDoc(p.root, taskRel, (raw) => raw.replace(/\| §7 \|/, '| §7、§9 |'));
+  r = runGate(p.root, ['lint', '--path', CR_REL], { env: { SDLC_BASE_REF: baseHash } });
+  assert.ok(findingsOf(r, 'CR-IMPACT-SYNC').some((f) =>
+    /处置=核对无需修改 与基线实际改动不一致/.test(f.message) && f.message.includes(taskRel)), r.out);
 });
 
 test('CR-IMPACT-SYNC 负例：Git 基线实际修改与 change-impact“核对无需修改”冲突', () => {

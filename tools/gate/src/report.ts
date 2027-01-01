@@ -35,6 +35,7 @@ export interface ReviewRecordSummary {
   standards_count: number;
   verification_runs: number;
   has_manual_review: boolean;
+  has_coverage: boolean;
   chain_ok: boolean | null;
 }
 
@@ -54,6 +55,7 @@ export interface ReviewsIntegrity {
   averageCitedClauses: number | null;
   verificationRuns: number;
   manualReview: number;
+  coverageEvidence: number;
   chained: number;
   chainBroken: number;
   unchained: number;
@@ -260,6 +262,7 @@ interface RecordIntegrity {
   standards_count: number;
   verification_runs: number;
   has_manual_review: boolean;
+  has_coverage: boolean;
   chain_ok: boolean | null;
 }
 
@@ -279,6 +282,7 @@ function recordIntegrity(data: any): RecordIntegrity {
     standards_count: standards,
     verification_runs: runs,
     has_manual_review: isPlainObj(data.manual_review),
+    has_coverage: isPlainObj(data.coverage),
     chain_ok: chainOk,
   };
 }
@@ -299,6 +303,7 @@ function emptyIntegrity(policy?: ReturnType<typeof loadReviewPolicy>): ReviewsIn
     averageCitedClauses: null,
     verificationRuns: 0,
     manualReview: 0,
+    coverageEvidence: 0,
     chained: 0,
     chainBroken: 0,
     unchained: 0,
@@ -432,6 +437,7 @@ function scanReviews(repoRoot: string): ReviewScan {
     section.integrity.citedClauses += ri.standards_count;
     if (ri.verification_runs > 0) section.integrity.verificationRuns++;
     if (ri.has_manual_review) section.integrity.manualReview++;
+    if (ri.has_coverage) section.integrity.coverageEvidence++;
     if (ri.chain_ok === true) section.integrity.chained++;
     else if (ri.chain_ok === false) section.integrity.chainBroken++;
     else section.integrity.unchained++;
@@ -474,6 +480,7 @@ function scanReviews(repoRoot: string): ReviewScan {
       standards_count: ri.standards_count,
       verification_runs: ri.verification_runs,
       has_manual_review: ri.has_manual_review,
+      has_coverage: ri.has_coverage,
       chain_ok: ri.chain_ok,
     });
   }
@@ -836,7 +843,7 @@ export function formatReportText(res: ReportResult): string {
   lines.push(`reviews: total=${r.total} passed=${r.passed} blocking=${r.blocking} invalid=${r.invalidCount} attempts=${r.totalAttempts} (1:${r.attemptsHistogram['1']}, 2:${r.attemptsHistogram['2']}, 3+:${r.attemptsHistogram['3+']}) passRate=${fmtRate(r.passRate)} firstPassRate=${fmtRate(r.firstPassRate)} bundleHashRecords=${r.bundleHashRecords} evidenceHashRecords=${r.withEvidenceHash}`);
   lines.push(`findings: total=${r.totalFindings} byDimension=${JSON.stringify(r.findingsByDimension)} bySeverity=${JSON.stringify(r.findingsBySeverity)}`);
   const ig = r.integrity;
-  lines.push(`integrity: policy=${ig.policySource}(sessionIsolation=${ig.sessionIsolation}, standards=${ig.requireStandardsEvidence}, verificationRuns=${ig.requireVerificationRuns}, manualReview=${ig.requireManualReview}, junitMetadata=${ig.junitMetadata}) sessionEvidence=${ig.sessionEvidence}/${r.total} sessionIsolated=${ig.sessionIsolated} standardsEvidence=${ig.standardsEvidence} citedClauses=${ig.citedClauses} avgCitedClauses=${ig.averageCitedClauses ?? 'n/a'} verificationRuns=${ig.verificationRuns} manualReview=${ig.manualReview} chained=${ig.chained} chainBroken=${ig.chainBroken} unchained=${ig.unchained}${ig.policyWarnings.length ? ` warnings=${JSON.stringify(ig.policyWarnings)}` : ''}`);
+  lines.push(`integrity: policy=${ig.policySource}(sessionIsolation=${ig.sessionIsolation}, standards=${ig.requireStandardsEvidence}, verificationRuns=${ig.requireVerificationRuns}, manualReview=${ig.requireManualReview}, junitMetadata=${ig.junitMetadata}) sessionEvidence=${ig.sessionEvidence}/${r.total} sessionIsolated=${ig.sessionIsolated} standardsEvidence=${ig.standardsEvidence} citedClauses=${ig.citedClauses} avgCitedClauses=${ig.averageCitedClauses ?? 'n/a'} verificationRuns=${ig.verificationRuns} manualReview=${ig.manualReview} coverageEvidence=${ig.coverageEvidence} chained=${ig.chained} chainBroken=${ig.chainBroken} unchained=${ig.unchained}${ig.policyWarnings.length ? ` warnings=${JSON.stringify(ig.policyWarnings)}` : ''}`);
   lines.push(`tasks: available=${t.available} count=${t.count} averageGeneratedBytes=${t.averageGeneratedBytes} maxGeneratedBytes=${t.maxGeneratedBytes} over64KB=${t.over64KB} over200KB=${t.over200KB}${t.error ? ` error=${t.error}` : ''}`);
   lines.push(`deliveries: count=${d.count} reviewedPassed=${d.reviewedPassed} withEvidenceHash=${d.withEvidenceHash} withPlan=${d.withPlan}${d.error ? ` error=${d.error}` : ''}`);
   lines.push(`documents: total=${docs.total} cr=${docs.cr} tr=${docs.tr} bug=${docs.bug} byType=${JSON.stringify(docs.byType)}${docs.error ? ` error=${docs.error}` : ''}`);

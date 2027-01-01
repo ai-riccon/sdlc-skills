@@ -77,7 +77,7 @@ L1 + L2 都 pass，得到的是**四个可核对的事实**，不是一个"零�
 
 **它不保证的事**（机器不校验、模型也可能漏）：
 
-- 维度是否真的被逐个查过——`findings: []` + `verdict: pass` 在 schema 上完全合法，覆盖情况只靠报告里的 `coverage` 字段和 `standards_checked` 留证；其中 `not_covered` 是固定 9 项清单逐项打勾，漏项即视为声明不完整。
+- 维度是否真的被逐个查过——`findings: []` + `verdict: pass` 在 schema 上完全合法，覆盖情况靠报告里的 `coverage` 字段和 `standards_checked` 留证（`review submit` 会把 `coverage` 写入 `.sdlc/reviews/<hash16>.json` 并纳入哈希链）；其中 `not_covered` 是固定 9 项清单逐项打勾，漏项即视为声明不完整。
 - 语义正确性、跨文档与跨阶段一致性、运行时行为、外部依赖与合规（牌照、第三方接口、数据出境）。
 - 模型评审本身有漏检率：两层都是 LLM（同级模型初审 + 旗舰模型终审），会话隔离只降低相关性，不等于独立验证；同一模型家族共享的盲区两层都看不到。
 
@@ -165,7 +165,7 @@ TASK 类另跑 docpack verify --path <TASK>。
 
 ## 第四步：评审（6 维度 + 类型必查项 + 规范条款）
 6 维度逐个给结论：spec-correctness、consistency-traceability、api-db-uiux、implementation-correctness、tests-evidence、security-readability。不适用写 not-applicable 并说明理由，不得跳过不提。
-每个维度的结论要落到第五步报告的 coverage 字段里（写清核对了哪些章节/表格、依据哪条规范、结论是什么），不能只留在对话里——记录只保留 findings 与证据字段，对话里的覆盖说明事后无法复核。
+每个维度的结论要落到第五步报告的 coverage 字段里（写清核对了哪些章节/表格、依据哪条规范、结论是什么），不能只留在对话里——submit 会把报告 coverage 写入审查记录，对话里的覆盖说明事后无法复核。
 跨文档一致性：只审单个文件时，你看不到上下游，必须主动读取本文档引用的上游文档与引用它的下游文档（至少核对编号闭合、字段/口径/角色是否一致）；读不到就在 coverage 里声明"跨文档一致性未覆盖"并在汇报里提示"建议按目录整批审"，不要因为看不到就默认一致。
 
 通用判据（所有类型）：
@@ -233,10 +233,10 @@ standard 填仓库内相对路径；clause 必须是该文件里真实存在的�
     other-doc-types         范围内不属于这 12 类的受管文档（BUG/CR/TR/REVIEW 等）
     trace-matrix            追溯矩阵是否已维护（trace 的模板态项归这里）
   每一项都要给 status 与一句 why；写 not-covered 不扣分，漏写才扣分——它决定这份 pass 能被承诺到什么程度。
-  注意：coverage 只存在于报告文件里，不会写进 .sdlc/reviews/<hash16>.json（记录只保留 findings、attempts、session、standards_checked、verification_runs、manual_review、provenance、review_policy 与哈希链）。所以报告文件必须留着，长期留档另写 REVIEW md 纪要。
+  注意：`review submit` 会把报告里的 `coverage` 原样写入 `.sdlc/reviews/<hash16>.json` 的 `coverage` 字段并纳入 `record_hash`（旧记录可无该字段）；报告文件仍建议归档以便回看完整证据，长期留档另写 REVIEW md 纪要。
 多文档报告（critic-report-bundle/v1）写到 .sdlc/review-packs/<日期>-L1-critic-report-bundle.json，字段：
   schema_version、bundle_hash（原样复制）、verdict、targets[]、findings[]（每条必须带合法的 target，且属于本次 targets）
-  bundle 报告无法在记录里逐份留 coverage，所以另写一份 .sdlc/review-packs/<日期>-L1-coverage.json，把每份文档的 coverage 按 target 记全。
+  bundle 报告可在 `coverage` 字段按 target 映射（`coverage[target] = {...}`）或另写 .sdlc/review-packs/<日期>-L1-coverage.json 留档；`review submit --files` 会把对应目标的 coverage 写入各自 `.sdlc/reviews/<hash16>.json` 并纳入哈希链。
 verdict 规则：任一 blocker/major → revise；否则 pass。
 
 提交：
@@ -314,7 +314,7 @@ Q4 遗漏约束：上游明确要求而本文档未承接的内容（非功能�
 2. 写报告 critic-report/v1 到 .sdlc/review-packs/<文档编号>-L2-critic-report.json（文件名带 L1/L2 标记，下一轮好定位；降级另加 -advisory）。必备字段与 L1 相同：schema_version、target、target_hash（原样复制本次 pack 返回的值）、verdict、findings[]、critic_session{session_id,isolated:true}、standards_checked[]。
    · 每条 finding 带 severity/summary/evidence/suggestion/dimension/location；dimension 只用这 4 个，按问题最贴近的维度归：Q1→consistency-traceability，Q2→implementation-correctness，Q3→security-readability，Q4→spec-correctness。本层不产出 tests-evidence（G1–G3 设计文档的测试与证据完整性由 L1 负责）；若问题本质是"缺验证手段"，归 implementation-correctness 的可验证性并在 summary 里说明。
    · standards_checked 不能空（策略里 requireStandardsEvidence 是强制的）：至少实读 agent-collaboration-guideline 中关于独立 Critic 的条款，外加问题涉及的规范条款；每条必须同时给 standard（仓库内相对路径）、clause（文件里真实存在的标题）、verdict（compliant / deviation / not-applicable）、evidence（核对了什么）——四项缺一即 REVIEW-STANDARDS-EVIDENCE-INVALID。verdict=deviation 必须对应至少一条 finding，否则是自相矛盾的假通过。
-   · 同样加 coverage 字段：{ questions: [{id: Q1..Q4, verdict: checked|not-applicable, basis}], not_covered: [{id, status, why}] }，写进报告文件（不进记录）。not_covered 用与 L1 相同的固定清单逐项打勾（cross-doc-consistency、cross-stage-continuity、business-semantics、runtime-behavior、external-dependency、compliance、tests-evidence、other-doc-types、trace-matrix）；本层不重跑门禁与 trace，这几项直接沿用 L1 报告里的判定，只在四问范围内重判 cross-stage-continuity 与 external-dependency。
+   · 同样加 coverage 字段：{ questions: [{id: Q1..Q4, verdict: checked|not-applicable, basis}], not_covered: [{id, status, why}] }；`review submit` 会把它写入记录 `coverage` 并纳入哈希链。not_covered 用与 L1 相同的固定清单逐项打勾（cross-doc-consistency、cross-stage-continuity、business-semantics、runtime-behavior、external-dependency、compliance、tests-evidence、other-doc-types、trace-matrix）；本层不重跑门禁与 trace，这几项直接沿用 L1 报告里的判定，只在四问范围内重判 cross-stage-continuity 与 external-dependency。
    · evidence 里附 "L1:<对应 finding 摘要>"，无 L1 报告时写 "无 L1 报告"。
 3. 只有【准入】状态才提交记录：
    node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档> --report <L2 报告> --author-session <作者会话>
@@ -548,9 +548,9 @@ $ … review submit --file docs/requirements/prd-100-auth.md --report .sdlc/revi
 exit=0
 ```
 
-② 报告里加 schema 之外的 `coverage` 字段不会被拒（校验只查必填项，不拒绝未知字段），所以可以放心用它记录"每个维度查了什么、哪些没覆盖"。
+② 报告里加 `coverage` 字段不会被拒，`review submit` 会将其写入 `.sdlc/reviews/<hash16>.json` 的 `coverage` 字段并纳入 `record_hash`（`contracts/review/review.json` 已将 `coverage` 列为可选字段；批量报告按目标映射写入）。旧版本生成的记录可无该字段，仍兼容读取。
 
-③ 但记录里没有它：`.sdlc/reviews/991c6ee915f39df6.json` 的键是 `schema_version, target, target_hash, verdict, blocking_count, finding_count, findings, attempts, provenance, review_policy, session, standards_checked, verification_runs, manual_review, prev_record_hash, record_hash`——`has coverage: False`，而 `standards_checked[0]` 完整保留了 `standard, clause, verdict, evidence`。结论：**覆盖说明只活在报告文件里**，报告不归档就等于没留证。
+③ 因此覆盖说明不再只活在临时报告目录：记录里的 `coverage` 可长期复核，`report` 的 `integrity.coverageEvidence` 统计带覆盖证据的记录数；报告文件仍可归档以便查看完整证据原文。
 
 ### 3.12 跨文档机器证据的两条实测（为什么 trace 只能采集、不能当门禁）
 
@@ -588,7 +588,7 @@ checked=1  rules=TRACE-COVERAGE-ALL-ITEMS
 
 **4) 仲裁**：L2 不得降级或撤销 L1 的阻断、不得把 revise 改判 pass；两层冲突取更严的一方，由文档 owner 一轮内裁定，理由写进 REVIEW 或 DELIVERY，不得来回拉锯。L1、L2、每次复检都必须是全新只读会话，`critic_session.session_id` 不得等于 `--author-session`，L1 与 L2 之间也不得复用会话。
 
-**5) 证据链**：记录 `.sdlc/reviews/<hash16>.json` 只保留 findings、attempts、session、standards_checked、verification_runs、manual_review、provenance、review_policy 与哈希链（`record_hash` 覆盖整条记录，`prev_record_hash` 保留被覆盖前那份的哈希，手改会触发 `REVIEW-RECORD-TAMPERED`）。**coverage 与未覆盖项不在记录里**，只在 `.sdlc/review-packs/` 的报告文件中。所以一次可信审查要留三件套：pack 快照、L1 报告、L2 报告，外加各自的 `target_hash`。长期留档按 REVIEW 模板写 md 纪要，至少写清目标文档、target_hash、两层 verdict、阻断与 minor 清单、未覆盖项、报告路径。
+**5) 证据链**：记录 `.sdlc/reviews/<hash16>.json` 保留 findings、attempts、session、standards_checked、verification_runs、manual_review、`coverage`（如报告提供）、provenance、review_policy 与哈希链（`record_hash` 覆盖整条记录，`prev_record_hash` 保留被覆盖前那份的哈希，手改会触发 `REVIEW-RECORD-TAMPERED`）。报告仍可归档到 `.sdlc/review-packs/` 作为完整证据原文；长期留档按 REVIEW 模板写 md 纪要，至少写清目标文档、target_hash、两层 verdict、阻断与 minor 清单、未覆盖项、报告路径。
 
 复核入口是 `node docs/00-governance/scripts/sdlc-gate.cjs report`（只读）：看 `integrity` 段的 `sessionEvidence`/`sessionIsolated`（会话隔离证据）、`standardsEvidence`/`citedClauses`（规范实读证据）、`chained`/`chainBroken`（哈希链是否完整）。`passRate`/`firstPassRate` 只反映结果比例，两层全量运行时还会因记录被覆盖而失真，不能当质量指标。
 

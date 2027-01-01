@@ -233,6 +233,16 @@ export function recomputeRecordHash(record: any): string | null {
   }
 }
 
+function pickReportCoverage(report: any, target?: string): Record<string, any> | null {
+  const raw = isPlainObj(report?.coverage) ? report.coverage : null;
+  if (!raw) return null;
+  if (!target) return raw;
+  if (isPlainObj(raw[target])) return raw[target];
+  if (isPlainObj(raw.targets) && isPlainObj(raw.targets[target])) return raw.targets[target];
+  if (isPlainObj(raw.target_coverage) && isPlainObj(raw.target_coverage[target])) return raw.target_coverage[target];
+  return null;
+}
+
 function toPosix(p: string): string {
   return String(p || '').replace(/\\/g, '/').replace(/^\.\//, '').trim();
 }
@@ -706,6 +716,8 @@ export function runReviewSubmit(opts: { repoRoot: string; file: string; report: 
     storedBase.evidence = currentEvidence;
     storedBase.evidence_hash = evidenceHash;
   }
+  const reportCoverage = pickReportCoverage(parsed);
+  if (reportCoverage) storedBase.coverage = reportCoverage;
   const stored = withRecordHash(storedBase, prevRecordHash ? `sha256:${prevRecordHash}` : null);
   atomicWriteText(resultAbs, JSON.stringify(stored, null, 2) + '\n');
   if (checked.blocking.length > 0) {
@@ -1085,6 +1097,8 @@ export function runReviewSubmitBundle(opts: { repoRoot: string; files: string[];
       storedBase.evidence = target.delivery_evidence;
       storedBase.evidence_hash = target.evidence_hash;
     }
+    const reportCoverage = pickReportCoverage(parsed, key);
+    if (reportCoverage) storedBase.coverage = reportCoverage;
     const resultAbs = reviewResultPath(repoRoot, doc.relPath);
     const resultRel = path.relative(repoRoot, resultAbs).replace(/\\/g, '/');
     const prevRecordHash = sha256FileHex(resultAbs);

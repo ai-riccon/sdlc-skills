@@ -112,8 +112,12 @@
       "critic_session",
       "standards_checked",
       "verification_runs",
-      "manual_review"
+      "manual_review",
+      "coverage"
     ],
+    "coverage": {
+      "description": "可选但建议提供：报告中的覆盖说明（维度结论、not_covered 固定清单、机器门禁摘要等）。review submit 会把该对象规范化写入 .sdlc/reviews/<hash16>.json 的 coverage 字段并纳入 record_hash，作为可持久复核的覆盖证据；报告正文仍可按需另存。"
+    },
     "integrity": {
       "description": "证据可信度字段（v4.1 新增）。是否强制由项目策略 .sdlc/review-policy.json 决定（默认 sessionIsolation=enforce、requireStandardsEvidence=true、requireVerificationRuns=true、requireManualReview=false）；策略要求时缺失或非法即 REVIEW-SESSION-MISSING / REVIEW-SESSION-NOT-ISOLATED / REVIEW-STANDARDS-EVIDENCE-INVALID / REVIEW-VERIFICATION-RUNS-MISSING / REVIEW-MANUAL-MISSING，提交被拒绝且不写记录。",
       "critic_session": {
@@ -169,8 +173,12 @@
       "critic_session",
       "standards_checked",
       "verification_runs",
-      "manual_review"
+      "manual_review",
+      "coverage"
     ],
+    "coverage": {
+      "description": "可选但建议提供：按目标映射的覆盖说明对象（coverage[target] = { dimensions, not_covered, ... }，或 coverage.targets[target]）；review submit 会按目标写入对应 .sdlc/reviews/<hash16>.json 的 coverage 字段并纳入 record_hash。"
+    },
     "bundleHashPattern": "^(sha256:)?[0-9a-f]{64}$",
     "targetHashPattern": "^(sha256:)?[0-9a-f]{64}$",
     "targets": {

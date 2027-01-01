@@ -7,6 +7,7 @@ import { finding } from '../finding';
 import type { DocTable, Finding } from '../types';
 import { extractReferenceCandidates, getReferenceGraph, refLabel } from './references';
 import { getBaselineChanges } from '../git-baseline';
+import { isTaskMachineRefreshOnly } from './baseline';
 
 const GIT_UNTRACKED = 'UNTRACKED';
 
@@ -203,7 +204,7 @@ export function runCrImpactRules(ctx: RepoContext): Finding[] {
           // 处置=核对无需修改/不适用 却实际修改了目标文档：与 Git 基线 diff 对照
           if (baseline.available && (disposal === '核对无需修改' || disposal === '不适用')) {
             const rel = String(target.relPath || '').replace(/\\/g, '/');
-            if (active && baseline.changed.has(rel)) {
+            if (active && baseline.changed.has(rel) && !isTaskMachineRefreshOnly(ctx, target, baseline)) {
               push(r.line, `change-impact 行 处置=${disposal} 与基线实际改动不一致：${rel} 相对基线 ${baseline.baseRef || baseline.baseCommit} 已修改，不得声明无需修改/不适用；须改为 已同步/本CR修订 并走替代版本，或拆出新的 CR`);
             }
           }
@@ -370,7 +371,7 @@ export function runChangeImpact(opts: { repoRoot: string; file: string; cwd?: st
         continue;
       }
       if (r.disposition === '核对无需修改' || r.disposition === '不适用') {
-        if (baseline.available && baseline.changed.has(rel)) continue;
+        if (baseline.available && baseline.changed.has(rel) && !isTaskMachineRefreshOnly(ctx, doc, baseline)) continue;
         return r.disposition;
       }
     }

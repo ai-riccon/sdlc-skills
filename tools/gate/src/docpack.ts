@@ -72,12 +72,25 @@ export function parseSectionSelectors(raw: string): { selectors: string[]; error
       for (let n = a; n <= b; n++) out.push(String(n));
       continue;
     }
-    if (!/^\d+$/.test(body)) return { selectors: [], error: `无法解析章节选择器“${p}”（支持数字、§N、全文与 N-M 区间）` };
-    out.push(String(Number(body)));
+    if (!/^\d+(?:\.\d+)*$/.test(body)) return { selectors: [], error: `无法解析章节选择器“${p}”（支持数字/小数章节如 4.2、§N、全文与 N-M 区间）` };
+    out.push(body.split('.').map((x) => String(Number(x))).join('.'));
   }
   const uniq = Array.from(new Set(out));
-  uniq.sort((a, b) => (a === '全文' ? -1 : b === '全文' ? 1 : Number(a) - Number(b)));
+  uniq.sort(compareSectionSelectors);
   return { selectors: uniq };
+}
+
+function compareSectionSelectors(a: string, b: string): number {
+  if (a === '全文') return -1;
+  if (b === '全文') return 1;
+  const pa = a.split('.').map((x) => Number(x));
+  const pb = b.split('.').map((x) => Number(x));
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const va = pa[i] ?? -1;
+    const vb = pb[i] ?? -1;
+    if (va !== vb) return va - vb;
+  }
+  return a.localeCompare(b);
 }
 
 function sectionSetOfSelectors(selectors: string[]): string[] {
@@ -86,11 +99,12 @@ function sectionSetOfSelectors(selectors: string[]): string[] {
     if (s === '全文') return ['全文'];
     expanded.push(s);
   }
-  return Array.from(new Set(expanded)).sort((a, b) => Number(a) - Number(b));
+  return Array.from(new Set(expanded)).sort(compareSectionSelectors);
 }
 
 function formatCtxLine(selectors: string[]): string {
   const set = sectionSetOfSelectors(selectors);
+  // keep declaration order readable: dotted selectors rendered as §4.2 etc.
   if (set.length === 0) return 'ctx: 无';
   if (set.length === 1 && set[0] === '全文') return 'ctx: 全文';
   return 'ctx: ' + set.map((s) => '§' + s).join('、');
