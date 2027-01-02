@@ -581,6 +581,202 @@ function deviationMentionsPath(deviationText: string, relPath: string): boolean 
   return deviationText.includes(rel);
 }
 
+const REVIEWS_DIR_REL = '.sdlc/reviews';
+
+interface ReviewInheritanceSource {
+  target: string;
+  evidence: any;
+  codeFiles: Map<string, string>;
+  changedFiles: Set<string>;
+}
+
+interface InheritanceCheckResult {
+  ok: boolean;
+  inherited: string[];
+  deleted: string[];
+  unexplained: string[];
+}
+
+function normalizeHashHex(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const hex = stripHashPrefix(value).toLowerCase();
+  return /^[0-9a-f]{64}$/.test(hex) ? hex : '';
+}
+
+function parseEvidenceFileHashMap(raw: unknown): Map<string, string> | null {
+  if (!Array.isArray(raw)) return null;
+  const out = new Map<string, string>();
+  for (const item of raw) {
+    if (!isPlainObj(item)) return null;
+    if (typeof item.path !== 'string' || !item.path.trim()) return null;
+    const rel = normalizeRel(item.path);
+    if (!rel) return null;
+    const hex = normalizeHashHex(item.sha256);
+    if (!hex) return null;
+    const prev = out.get(rel);
+    if (prev !== undefined && prev !== hex) return null;
+    out.set(rel, hex);
+  }
+  return out;
+}
+
+function evidenceHashMatches(evidence: any, hash: unknown): boolean {
+  if (!isPlainObj(evidence)) return false;
+  const expected = normalizeHashHex(hash);
+  if (!expected) return false;
+  return expected === normalizeHashHex(hashCanonicalJson(evidence));
+}
+
+function sameHashMap(a: Map<string, string>, b: Map<string, string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [k, v] of a) {
+    if (b.get(k) !== v) return false;
+  }
+  return true;
+}
+
+function evidenceWithoutCodeFiles(evidence: any): any {
+  const out: Record<string, any> = {};
+  for (const key of Object.keys(evidence)) {
+    if (key !== 'code_files') out[key] = evidence[key];
+  }
+  return out;
+}
+
+function reviewRecordRelForTarget(relPath: string): string {
+  const key = sha256Hex(toPosix(relPath)).slice(0, 16);
+  return `${REVIEWS_DIR_REL}/${key}.json`;
+}
+
+/**
+ * 仅收集“其他 DELIVERY 的有效 pass 审查记录”：schema/verdict/blocking 自洽、
+ * evidence.mode=git 且包含 changed_files/code_files，并校验该记录自身
+ * evidence_hash 等于其 evidence 快照的规范化哈希（避免伪造/损坏记录成为继承来源）。
+ */
+function loadInheritanceSources(repoRoot: string, currentTargetRel: string, currentRecordRel: string): ReviewInheritanceSource[] {
+  const dir = path.join(repoRoot, '.sdlc', 'reviews');
+  let entries: fs.Dirent[];
+  try {
+    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) return [];
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const currentTarget = toPosix(currentTargetRel);
+  const currentRecord = toPosix(currentRecordRel).toLowerCase();
+  const out: ReviewInheritanceSource[] = [];
+  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!entry.isFile() || !/\.json$/i.test(entry.name)) continue;
+    const rel = `${REVIEWS_DIR_REL}/${entry.name}`;
+    if (toPosix(rel).toLowerCase() === currentRecord) continue;
+    let data: any;
+    try {
+      data = JSON.parse(fs.readFileSync(path.join(dir, entry.name), 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!isPlainObj(data)) continue;
+    if (data.schema_version !== 'critic-result/v1') continue;
+    if (data.verdict !== 'pass') continue;
+    if (typeof data.blocking_count !== 'number' || data.blocking_count !== 0) continue;
+    if (typeof data.target !== 'string' || !data.target.trim()) continue;
+    if (toPosix(data.target) === currentTarget) continue;
+    if (!Array.isArray(data.evidence?.changed_files) || !data.evidence.changed_files.every((x: any) => typeof x === 'string')) continue;
+    if (!evidenceHashMatches(data.evidence, data.evidence_hash)) continue;
+    const ev = data.evidence;
+    if (ev.mode !== 'git') continue;
+    const codeFiles = parseEvidenceFileHashMap(ev.code_files);
+    if (!codeFiles) continue;
+    const changedFiles = new Set<string>(normalizeRelList(ev.changed_files));
+    out.push({ target: toPosix(data.target), evidence: ev, codeFiles, changedFiles });
+  }
+  return out;
+}
+
+function checkInheritedGitEvidence(
+  repoRoot: string,
+  currentTargetRel: string,
+  storedEv: any,
+  recomputedEv: DeliveryEvidence,
+): InheritanceCheckResult {
+  const fail = (unexplained: string[]): InheritanceCheckResult => ({ ok: false, inherited: [], deleted: [], unexplained });
+  if (!isPlainObj(storedEv) || storedEv.mode !== 'git') return fail(['审查记录 evidence 不是 git 模式']);
+  if (!Array.isArray(storedEv.changed_files) || !storedEv.changed_files.every((x: any) => typeof x === 'string')) {
+    return fail(['审查记录缺少冻结 changed_files']);
+  }
+  if (!Array.isArray(storedEv.code_files)) return fail(['审查记录缺少 code_files 快照']);
+  // 计划与 JUnit 不允许被继承：必须与当前计划/收集结果完全一致
+  if (typeof storedEv.plan_path !== 'string' || storedEv.plan_path !== recomputedEv.plan_path) {
+    return fail(['计划路径 plan_path 已变化']);
+  }
+  if (storedEv.plan_hash !== recomputedEv.plan_hash) {
+    return fail(['计划哈希 plan_hash 已变化']);
+  }
+  const storedJunit = parseEvidenceFileHashMap(storedEv.junit_files);
+  const currentJunit = parseEvidenceFileHashMap(recomputedEv.junit_files);
+  if (!storedJunit || !currentJunit) return fail(['JUnit 证据快照格式非法']);
+  if (!sameHashMap(storedJunit, currentJunit)) return fail(['JUnit 证据已变化']);
+  if (canonicalJson(evidenceWithoutCodeFiles(storedEv)) !== canonicalJson(evidenceWithoutCodeFiles(recomputedEv))) {
+    return fail(['证据元数据（changed_files/base_commit/task/plan_files 等）已变化']);
+  }
+  const storedCode = parseEvidenceFileHashMap(storedEv.code_files);
+  const currentCode = parseEvidenceFileHashMap(recomputedEv.code_files);
+  if (!storedCode || !currentCode) return fail(['code_files 证据快照格式非法']);
+
+  const sources = loadInheritanceSources(
+    repoRoot,
+    currentTargetRel,
+    reviewRecordRelForTarget(currentTargetRel),
+  );
+  const inherited: string[] = [];
+  const deleted: string[] = [];
+  const unexplained: string[] = [];
+
+  for (const [rel, storedHex] of storedCode) {
+    const safe = isSafeRelPath(rel);
+    const abs = safe ? path.join(repoRoot, rel) : '';
+    let exists = false;
+    let isFile = false;
+    let actualHex = '';
+    if (safe) {
+      try {
+        exists = fs.existsSync(abs);
+        if (exists) {
+          isFile = fs.statSync(abs).isFile();
+          if (isFile) actualHex = normalizeHashHex(sha256Prefixed(fs.readFileSync(abs)));
+        }
+      } catch {
+        isFile = false;
+      }
+    }
+    if (!exists) {
+      // 当前文件已被删除：仅当另一条有效 pass 记录的 changed_files 明确包含该 path 且其快照已无该文件时，视为删除已被审查继承
+      const covered = sources.some((s) => s.changedFiles.has(rel) && !s.codeFiles.has(rel));
+      if (covered) deleted.push(rel);
+      else unexplained.push(rel);
+      continue;
+    }
+    if (!isFile || !actualHex) {
+      unexplained.push(rel);
+      continue;
+    }
+    if (actualHex === storedHex) continue;
+    const covered = sources.some((s) => s.codeFiles.get(rel) === actualHex);
+    if (covered) inherited.push(rel);
+    else unexplained.push(rel);
+  }
+  // 冻结 changed_files 中原本无 code_files 快照（审查时缺失/不可读）而当前新增的代码文件
+  for (const [rel, currentHex] of currentCode) {
+    if (storedCode.has(rel)) continue;
+    const covered = sources.some((s) => s.codeFiles.get(rel) === currentHex);
+    if (covered) inherited.push(rel);
+    else unexplained.push(rel);
+  }
+  if (unexplained.length > 0) return fail(unexplained);
+  if (inherited.length === 0 && deleted.length === 0) return fail(['未发现可被后续已审查记录继承的差异']);
+  return { ok: true, inherited: uniqueSorted(inherited), deleted: uniqueSorted(deleted), unexplained: [] };
+}
+
 export function validateG5Evidence(opts: G5ValidationOptions): G5ValidationResult {
   const repoRoot = path.resolve(opts.repoRoot);
   const taskCode = String(opts.taskCode || '').trim();
@@ -647,6 +843,7 @@ export function validateG5Evidence(opts: G5ValidationOptions): G5ValidationResul
       } else {
         let currentEvidence = freshEvidence;
         let currentHash = ev.evidence_hash;
+        let recomputedForFrozen: DeliveryEvidence | null = null;
         if (
           freshEvidence.mode === 'git' &&
           storedEv &&
@@ -664,6 +861,7 @@ export function validateG5Evidence(opts: G5ValidationOptions): G5ValidationResul
           });
           currentEvidence = cmp.evidence;
           currentHash = cmp.evidence_hash;
+          recomputedForFrozen = cmp.evidence;
         }
         const storedChanged = new Set<string>(
           storedEv && Array.isArray(storedEv.changed_files)
@@ -673,15 +871,43 @@ export function validateG5Evidence(opts: G5ValidationOptions): G5ValidationResul
         const extraCode = freshEvidence.changed_files.filter(
           (rel) => isCodeChangedPath(rel) && !storedChanged.has(normalizeRel(rel)),
         );
-        if (stripHashPrefix(recHash) !== stripHashPrefix(currentHash)) {
+        let hashMatches = stripHashPrefix(recHash) === stripHashPrefix(currentHash);
+        let inheritedApplied = false;
+        let inheritedSignatures: string[] = [];
+        let unexplained: string[] = [];
+        if (
+          !hashMatches &&
+          recomputedForFrozen !== null &&
+          isPlainObj(storedEv) &&
+          Array.isArray(storedEv.code_files) &&
+          evidenceHashMatches(storedEv, recHash)
+        ) {
+          // 后续已审查任务在自身 write_scope/CR 范围内修改/删除前序任务已交付的共享代码文件：
+          // 仅当全部代码差异都能被其他有效 pass 审查记录的证据快照覆盖时，才视为证据有效
+          const inherited = checkInheritedGitEvidence(repoRoot, deliveryDoc.relPath, storedEv, recomputedForFrozen);
+          if (inherited.ok) {
+            inheritedApplied = true;
+            currentEvidence = storedEv as DeliveryEvidence;
+            currentHash = recHash;
+            hashMatches = true;
+            inheritedSignatures = [...inherited.inherited, ...inherited.deleted];
+          } else {
+            unexplained = inherited.unexplained;
+          }
+        }
+        if (!hashMatches) {
+          const detail = unexplained.length > 0 ? `；未覆盖差异：${unexplained.slice(0, 5).join(', ')}` : '';
           findings.push(finding('G5-EVIDENCE-STALE', deliveryDoc.relPath, 1,
-            `交付证据已变化：审查记录 evidence_hash=${recHash}，当前 evidence_hash=${currentHash}；审查后修改代码/JUnit/计划或证据文件均会失效，须重新 review pack 与 submit`));
+            `交付证据已变化：审查记录 evidence_hash=${recHash}，当前 evidence_hash=${currentHash}；审查后修改代码/JUnit/计划或证据文件均会失效，须重新 review pack 与 submit${detail}`));
         } else if (extraCode.length > 0) {
           findings.push(finding('G5-EVIDENCE-STALE', deliveryDoc.relPath, 1,
             `交付证据已变化：审查后新增/改动未纳入原审查证据的代码文件 ${extraCode.join(', ')}；须重新 review pack 与 submit`));
         } else {
           evidence = currentEvidence;
           evidenceHash = currentHash;
+          if (inheritedApplied) {
+            checked.push(`证据继承：${inheritedSignatures.join(', ')} 已被后续已通过审查记录的证据快照覆盖，沿用原审查快照 evidence_hash=${recHash}`);
+          }
         }
       }
     }

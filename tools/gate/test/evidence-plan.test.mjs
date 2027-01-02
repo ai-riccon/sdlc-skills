@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import {
   AUTHOR_SESSION_ID, DEFAULT_TASK, JUNIT_PASS_XML, cleanupTemp, cloneProject, createCleanProject, findingsOf,
   integrityFields, makeCriticReport, mutateDoc, packReview, readText, removeFile, replaceOnce, runGate, runRepoCli,
-  submitReport, writeJunit, writeText,
+  submitReport, writeDoc, writeJunit, writeText,
 } from './helpers/sandbox.mjs';
 
 const PLAN_REL = `.sdlc/plans/${DEFAULT_TASK}.json`;
@@ -244,6 +244,191 @@ test('TASK-PLAN-MISMATCH：计划外代码改动被拒，DELIVERY §3 登记偏�
   g5 = runGate(p.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
   assert.equal(g5.code, 0, g5.out);
   assert.equal(findingsOf(g5, 'TASK-PLAN-MISMATCH').length, 0, g5.out);
+});
+
+const TASK2_CODE = 'TASK-AUTH-02-02';
+const TASK2_REL = 'docs/tasks/auth-task-02-02-share.md';
+const TASK2_DELIVERY_REL = 'docs/tasks/auth-task-02-02-delivery.md';
+
+/** 顺序任务 A(TASK-AUTH-02-01) → B(TASK-AUTH-02-02) 的共享 AC 项目：两个 DELIVERY 均已交付、任务清单与 TC 自洽。 */
+function makeSequentialTasksProject(prefix = 'sdlc-evseq-') {
+  const p = cloneProject(base, prefix);
+  const { root } = p;
+  writeText(root, TASK2_REL, [
+    '---',
+    `code: ${TASK2_CODE}`,
+    'template_version: v4.0',
+    'version: v1.0',
+    'title: 顺序共享文件第二任务',
+    '所属模块: MOD-AUTH',
+    '所属特性: FEAT-AUTH-01',
+    'write_scope:',
+    '  - "src/main/java/auth/**"',
+    '  - "src/test/java/auth/**"',
+    'doc_scope:',
+    '  - "docs/tasks/task-list.md"',
+    '  - "docs/tasks/**"',
+    '---',
+    '',
+    '# 顺序共享文件第二任务',
+    '',
+  ].join('\n'));
+  writeDoc(root, 'DELIVERY', {
+    rel: TASK2_DELIVERY_REL,
+    placementOverrides: { title: '共享文件第二任务交付说明' },
+    fmOverrides: { 任务包: TASK2_CODE, 提交范围: CODE_REL },
+  });
+  writeText(root, `.sdlc/plans/${TASK2_CODE}.json`, JSON.stringify({
+    ...makePlan(),
+    task: TASK2_CODE,
+  }, null, 2) + '\n');
+  replaceOnce(root, p.docs.TASKLIST,
+    `| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | ${DEFAULT_TASK} | 开发完成 | TC-AUTH-01-001 | 测试通过 | docs/tasks/auth-delivery.md；.sdlc/evidence/junit.xml |`,
+    `| MOD-AUTH | FEAT-AUTH-01 | FR-AUTH-01-01 | AC-AUTH-01-01 | ${DEFAULT_TASK}、${TASK2_CODE} | 开发完成 | TC-AUTH-01-001 | 测试通过 | docs/tasks/auth-delivery.md；${TASK2_DELIVERY_REL}；.sdlc/evidence/junit.xml |`);
+  mutateDoc(root, p.docs.TASKLIST, (raw) => {
+    let next = raw.replace(
+      `| ${DEFAULT_TASK} | docs/tasks/auth-delivery.md | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | .sdlc/evidence/junit.xml |`,
+      `| ${DEFAULT_TASK} | docs/tasks/auth-delivery.md | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | .sdlc/evidence/junit.xml |\n| ${TASK2_CODE} | ${TASK2_DELIVERY_REL} | AC-AUTH-01-01 | FR-AUTH-01-01 | FEAT-AUTH-01 | MOD-AUTH | .sdlc/evidence/junit.xml |`,
+    );
+    next = next.replace(
+      `| 1 | [${DEFAULT_TASK}](auth-task-02-01-freeze.md) | 无 | 无 | 无前置依赖；可直接调度单个 Agent 完成任务包实现、自测与门禁验证 |`,
+      `| 1 | [${DEFAULT_TASK}](auth-task-02-01-freeze.md) | 无 | 无 | 无前置依赖；可直接调度单个 Agent 完成任务包实现、自测与门禁验证 |\n| 2 | ${TASK2_CODE} | 无 | 无 | 顺序执行第二任务；在第一任务交付后修改共享文件 |`,
+    );
+    return next;
+  });
+  return p;
+}
+
+/** 顺序任务 A→B：A 交付共享文件 f 并审查 pass、提交；B 修改 f 并审查 pass、提交。 */
+function reviewSequentialSharedFileProject(prefix = 'sdlc-evseq-run-') {
+  const p = makeSequentialTasksProject(prefix);
+  const { root } = p;
+  writeText(root, CODE_REL, 'class CardFreezeHandler { /* baseline */ }\n');
+  initGitBaseline(root);
+  // A 修改共享文件 f 并审查 pass、提交
+  writeText(root, CODE_REL, 'class CardFreezeHandler { /* task A v1 */ }\n');
+  const packA = packReview(root, p.docs.DELIVERY);
+  assert.equal(packA.code, 0, packA.out);
+  assert.equal(packA.json.delivery_evidence.mode, 'git');
+  assert.ok(packA.json.delivery_evidence.changed_files.includes(CODE_REL), packA.out);
+  const submitA = submitReport(root, p.docs.DELIVERY, makeCriticReport(packA.json), 'seq-task-a-review.json');
+  assert.equal(submitA.code, 0, submitA.out);
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-m', 'deliver task A']);
+  // B 在自身已批准 write_scope/计划内修改同一共享文件 f 并审查 pass、提交
+  writeText(root, CODE_REL, 'class CardFreezeHandler { /* task B v2 */ }\n');
+  const packB = packReview(root, TASK2_DELIVERY_REL);
+  assert.equal(packB.code, 0, packB.out);
+  assert.equal(packB.json.delivery_evidence.mode, 'git');
+  assert.ok(packB.json.delivery_evidence.changed_files.includes(CODE_REL), packB.out);
+  const submitB = submitReport(root, TASK2_DELIVERY_REL, makeCriticReport(packB.json), 'seq-task-b-review.json');
+  assert.equal(submitB.code, 0, submitB.out);
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-m', 'deliver task B']);
+  return { ...p, packA, submitA, packB, submitB };
+}
+
+test('G5 证据继承：顺序任务 A→B 在 B 修改共享文件并审查 pass 后，--task A 与 --task B 均通过', () => {
+  const p = reviewSequentialSharedFileProject('sdlc-evseq-pass-');
+  const g5A = runGate(p.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5A.code, 0, g5A.out);
+  assert.equal(findingsOf(g5A, 'G5-EVIDENCE-STALE').length, 0, g5A.out);
+  assert.ok(g5A.json.evidence.some((x) => x.includes('G5 证据绑定一致') && x.includes(`evidence_hash=${p.submitA.json.evidence_hash}`)), g5A.out);
+
+  const g5B = runGate(p.root, ['stage-check', '--phase', 'G5', '--task', TASK2_CODE]);
+  assert.equal(g5B.code, 0, g5B.out);
+  assert.equal(findingsOf(g5B, 'G5-EVIDENCE-STALE').length, 0, g5B.out);
+});
+
+test('G5 证据继承：后续已审查任务删除共享文件且其证据 changed_files 显式包含该路径时视为已继承', () => {
+  const p = makeSequentialTasksProject('sdlc-evseq-delete-');
+  const { root } = p;
+  writeText(root, CODE_REL, 'class CardFreezeHandler { /* baseline */ }\n');
+  initGitBaseline(root);
+  writeText(root, CODE_REL, 'class CardFreezeHandler { /* task A v1 */ }\n');
+  const packA = packReview(root, p.docs.DELIVERY);
+  assert.equal(packA.code, 0, packA.out);
+  assert.equal(submitReport(root, p.docs.DELIVERY, makeCriticReport(packA.json), 'delete-a-review.json').code, 0);
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-m', 'deliver A']);
+  removeFile(root, CODE_REL);
+  const packB = packReview(root, TASK2_DELIVERY_REL);
+  assert.equal(packB.code, 0, packB.out);
+  assert.equal(packB.json.delivery_evidence.mode, 'git');
+  assert.ok(packB.json.delivery_evidence.changed_files.includes(CODE_REL), packB.out);
+  assert.ok(!packB.json.delivery_evidence.code_files.some((x) => x.path === CODE_REL), packB.out);
+  assert.equal(submitReport(root, TASK2_DELIVERY_REL, makeCriticReport(packB.json), 'delete-b-review.json').code, 0);
+  git(root, ['add', '-A']);
+  git(root, ['commit', '-m', 'deliver B deleting shared file']);
+
+  const g5A = runGate(root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5A.code, 0, g5A.out);
+  assert.equal(findingsOf(g5A, 'G5-EVIDENCE-STALE').length, 0, g5A.out);
+  const g5B = runGate(root, ['stage-check', '--phase', 'G5', '--task', TASK2_CODE]);
+  assert.equal(g5B.code, 0, g5B.out);
+});
+
+test('G5 证据继承负例：共享文件被未审查内容篡改、JUnit 变化或计划变化时仍报 G5-EVIDENCE-STALE', () => {
+  const tampered = reviewSequentialSharedFileProject('sdlc-evseq-tamper-');
+  writeText(tampered.root, CODE_REL, 'class CardFreezeHandler { /* unreviewed tamper */ }\n');
+  git(tampered.root, ['add', '-A']);
+  git(tampered.root, ['commit', '-m', 'unreviewed tamper']);
+  let g5 = runGate(tampered.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 1, g5.out);
+  assert.ok(findingsOf(g5, 'G5-EVIDENCE-STALE').some((f) => f.message.includes(CODE_REL)), g5.out);
+
+  const junitChanged = reviewSequentialSharedFileProject('sdlc-evseq-junit-');
+  writeJunit(junitChanged.root, JUNIT_PASS_XML.replace('time="0.01"', 'time="0.07"'));
+  g5 = runGate(junitChanged.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 1, g5.out);
+  assert.ok(findingsOf(g5, 'G5-EVIDENCE-STALE').length >= 1, g5.out);
+
+  const planChanged = reviewSequentialSharedFileProject('sdlc-evseq-plan-');
+  writePlan(planChanged.root, makePlan({ steps: ['顺序任务计划被修改'] }));
+  g5 = runGate(planChanged.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 1, g5.out);
+  assert.ok(findingsOf(g5, 'G5-EVIDENCE-STALE').length >= 1, g5.out);
+});
+
+test('G5 证据继承负例：后续记录为 revise/blocking 或 evidence_hash 不自洽时不能作为继承来源', () => {
+  // B 的审查记录为 revise（含阻断 finding），不能作为 A 共享文件变更的继承来源
+  const reviseRoot = makeSequentialTasksProject('sdlc-evseq-revise-');
+  writeText(reviseRoot.root, CODE_REL, 'class CardFreezeHandler { /* baseline */ }\n');
+  initGitBaseline(reviseRoot.root);
+  writeText(reviseRoot.root, CODE_REL, 'class CardFreezeHandler { /* task A v1 */ }\n');
+  const packA = packReview(reviseRoot.root, reviseRoot.docs.DELIVERY);
+  assert.equal(packA.code, 0, packA.out);
+  assert.equal(submitReport(reviseRoot.root, reviseRoot.docs.DELIVERY, makeCriticReport(packA.json), 'revise-a-review.json').code, 0);
+  git(reviseRoot.root, ['add', '-A']);
+  git(reviseRoot.root, ['commit', '-m', 'deliver A']);
+  writeText(reviseRoot.root, CODE_REL, 'class CardFreezeHandler { /* task B v2 */ }\n');
+  const packB = packReview(reviseRoot.root, TASK2_DELIVERY_REL);
+  assert.equal(packB.code, 0, packB.out);
+  const reviseB = submitReport(reviseRoot.root, TASK2_DELIVERY_REL, makeCriticReport(packB.json, {
+    verdict: 'revise',
+    findings: [{
+      severity: 'major', dimension: 'implementation-correctness', location: CODE_REL,
+      summary: '共享文件修改未通过审查', evidence: CODE_REL, suggestion: '修复后重审',
+    }],
+  }), 'revise-b-report.json');
+  assert.equal(reviseB.code, 1, reviseB.out);
+  assert.equal(reviseB.json.verdict, 'revise');
+  git(reviseRoot.root, ['add', '-A']);
+  git(reviseRoot.root, ['commit', '-m', 'deliver B with revise record']);
+  let g5 = runGate(reviseRoot.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 1, g5.out);
+  assert.equal(findingsOf(g5, 'G5-EVIDENCE-STALE').length >= 1, true, g5.out);
+
+  // B 的记录 verdict=pass 但 evidence_hash 与 evidence 快照不自洽（损坏/伪造），也不能作为继承来源
+  const forged = reviewSequentialSharedFileProject('sdlc-evseq-forged-');
+  const recordRel = forged.submitB.json.result_path;
+  writeText(forged.root, recordRel, JSON.stringify({
+    ...JSON.parse(readText(forged.root, recordRel)),
+    evidence_hash: 'sha256:' + '0'.repeat(64),
+  }, null, 2) + '\n');
+  g5 = runGate(forged.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 1, g5.out);
+  assert.equal(findingsOf(g5, 'G5-EVIDENCE-STALE').length >= 1, true, g5.out);
 });
 
 // ---------------------------------------------------------------- git mode

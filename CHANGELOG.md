@@ -4,6 +4,13 @@
 
 ## 未发布（基于 v4.1.0 的缺陷修复）
 
+### G5 证据跨提交继承修复（试点 riccon-rbac 多任务顺序交付共享文件误报 G5-EVIDENCE-STALE）
+
+- 根因：`validateG5Evidence` 在 Git 模式下按 DELIVERY 审查记录冻结的 `evidence.changed_files` 重算证据哈希，但对其中每个 `code_files` 读取当前工作区内容哈希；多任务顺序交付中后续 TASK 在自身已批准 `write_scope`/CR 内合法修改前序 TASK 交付过的共享文件（如前端路由/导航、后端登录服务等），导致前序 TASK 完成后重跑 `stage-check --phase G5 --task <TASK>` 被误报 `G5-EVIDENCE-STALE`。
+- 修复：仅在审查记录与当前按冻结 `changed_files` 重算的 `evidence_hash` 不一致，且 stored 记录为 `mode: git`（`changed_files` 为字符串数组且存在 `code_files`）时尝试“后续已审查任务继承”：stored 计划（`plan_path`/`plan_hash`）与 JUnit（`junit_files` path+sha256 集合）必须与当前完全一致；代码文件差异按文件判定，当前文件 sha256 等于 stored，或等于另一条有效 pass 审查记录 `evidence.code_files[]` 中同 path 的 sha256（该记录须 `mode: git`、`evidence_hash` 等于自身 `evidence` 的规范化哈希，且排除当前 target/记录文件），或被另一条有效 pass 记录 `changed_files` 显式包含且当前文件已不存在（删除继承），才视为已被后续已审查任务继承；仅全部差异均可解释时通过并返回 stored 快照与 `recHash`，否则仍报 `G5-EVIDENCE-STALE`；计划/JUnit 变化、未被覆盖的代码篡改与 `extraCode` 检查仍阻断；declared 模式与无 `evidence_hash` 的旧记录行为不变。
+- 同步：`docs/user-guide/cli-reference.md`、`docs/user-guide/quickstart.md` G5 行与 kit `docs/README.md` 补充 G5 证据继承口径；重建 gate dist 并同步 kit bundle（`tools/gate/scripts/build.mjs`）。
+- 证据：`tools/gate/test/evidence-plan.test.mjs` 新增回归（顺序任务 A→B 共享文件继承后 `--task A`/`--task B` 均 exit 0、共享文件删除继承、篡改未覆盖内容/JUnit 变化/计划变化仍 `G5-EVIDENCE-STALE`、后续 revise/blocking 或 `evidence_hash` 不自洽记录不能作为继承来源）；`npm run typecheck`、`npm run test` 零失败。
+
 ### LINT-TYPE-UNRECOGNIZED 误报 TASK 声明的非受管辅助交付物修复（试点 riccon-rbac 接入指南缺陷）
 
 - 根因：试点 TASK-ROLE-02-01 v1.2 在 `write_scope`/`doc_scope` 显式将 `docs/operations/rbac-integration-guide.md` 声明为 FR-ROLE-02-06 / AC-ROLE-02-18「其它项目接入规范与初始化说明」的交付物，但 `lintDocs` 对受治理目录内所有无法归类的 Markdown 一律报 `LINT-TYPE-UNRECOGNIZED`，导致仓库级 `lint --repo-root .` exit 1（G5 单任务门禁已通过），作者只能登记偏差。

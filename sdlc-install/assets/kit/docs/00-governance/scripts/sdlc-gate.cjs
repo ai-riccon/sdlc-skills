@@ -32,9 +32,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// tools/gate/node_modules/yaml/dist/nodes/identity.js
+// node_modules/yaml/dist/nodes/identity.js
 var require_identity = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/identity.js"(exports2) {
+  "node_modules/yaml/dist/nodes/identity.js"(exports2) {
     "use strict";
     var ALIAS = Symbol.for("yaml.alias");
     var DOC = Symbol.for("yaml.document");
@@ -89,9 +89,9 @@ var require_identity = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/visit.js
+// node_modules/yaml/dist/visit.js
 var require_visit = __commonJS({
-  "tools/gate/node_modules/yaml/dist/visit.js"(exports2) {
+  "node_modules/yaml/dist/visit.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var BREAK = Symbol("break visit");
@@ -247,9 +247,9 @@ var require_visit = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/doc/directives.js
+// node_modules/yaml/dist/doc/directives.js
 var require_directives = __commonJS({
-  "tools/gate/node_modules/yaml/dist/doc/directives.js"(exports2) {
+  "node_modules/yaml/dist/doc/directives.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var visit2 = require_visit();
@@ -418,9 +418,9 @@ var require_directives = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/doc/anchors.js
+// node_modules/yaml/dist/doc/anchors.js
 var require_anchors = __commonJS({
-  "tools/gate/node_modules/yaml/dist/doc/anchors.js"(exports2) {
+  "node_modules/yaml/dist/doc/anchors.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var visit2 = require_visit();
@@ -488,9 +488,9 @@ var require_anchors = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/doc/applyReviver.js
+// node_modules/yaml/dist/doc/applyReviver.js
 var require_applyReviver = __commonJS({
-  "tools/gate/node_modules/yaml/dist/doc/applyReviver.js"(exports2) {
+  "node_modules/yaml/dist/doc/applyReviver.js"(exports2) {
     "use strict";
     function applyReviver(reviver, obj, key, val) {
       if (val && typeof val === "object") {
@@ -538,9 +538,9 @@ var require_applyReviver = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/toJS.js
+// node_modules/yaml/dist/nodes/toJS.js
 var require_toJS = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/toJS.js"(exports2) {
+  "node_modules/yaml/dist/nodes/toJS.js"(exports2) {
     "use strict";
     var identity = require_identity();
     function toJS(value, arg, ctx) {
@@ -568,9 +568,9 @@ var require_toJS = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/Node.js
+// node_modules/yaml/dist/nodes/Node.js
 var require_Node = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/Node.js"(exports2) {
+  "node_modules/yaml/dist/nodes/Node.js"(exports2) {
     "use strict";
     var applyReviver = require_applyReviver();
     var identity = require_identity();
@@ -609,9 +609,9 @@ var require_Node = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/Alias.js
+// node_modules/yaml/dist/nodes/Alias.js
 var require_Alias = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/Alias.js"(exports2) {
+  "node_modules/yaml/dist/nodes/Alias.js"(exports2) {
     "use strict";
     var anchors = require_anchors();
     var visit2 = require_visit();
@@ -727,9 +727,9 @@ var require_Alias = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/Scalar.js
+// node_modules/yaml/dist/nodes/Scalar.js
 var require_Scalar = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/Scalar.js"(exports2) {
+  "node_modules/yaml/dist/nodes/Scalar.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Node = require_Node();
@@ -757,9 +757,9 @@ var require_Scalar = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/doc/createNode.js
+// node_modules/yaml/dist/doc/createNode.js
 var require_createNode = __commonJS({
-  "tools/gate/node_modules/yaml/dist/doc/createNode.js"(exports2) {
+  "node_modules/yaml/dist/doc/createNode.js"(exports2) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -832,9 +832,9 @@ var require_createNode = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/Collection.js
+// node_modules/yaml/dist/nodes/Collection.js
 var require_Collection = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/Collection.js"(exports2) {
+  "node_modules/yaml/dist/nodes/Collection.js"(exports2) {
     "use strict";
     var createNode = require_createNode();
     var identity = require_identity();
@@ -975,9 +975,9 @@ var require_Collection = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyComment.js
+// node_modules/yaml/dist/stringify/stringifyComment.js
 var require_stringifyComment = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyComment.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyComment.js"(exports2) {
     "use strict";
     var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
     function indentComment(comment, indent2) {
@@ -992,9 +992,9 @@ var require_stringifyComment = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/foldFlowLines.js
+// node_modules/yaml/dist/stringify/foldFlowLines.js
 var require_foldFlowLines = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/foldFlowLines.js"(exports2) {
+  "node_modules/yaml/dist/stringify/foldFlowLines.js"(exports2) {
     "use strict";
     var FOLD_FLOW = "flow";
     var FOLD_BLOCK = "block";
@@ -1128,9 +1128,9 @@ ${indent2}${text5.slice(fold + 1, end2)}`;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyString.js
+// node_modules/yaml/dist/stringify/stringifyString.js
 var require_stringifyString = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyString.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyString.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var foldFlowLines = require_foldFlowLines();
@@ -1411,9 +1411,9 @@ ${indent2}`);
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringify.js
+// node_modules/yaml/dist/stringify/stringify.js
 var require_stringify = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringify.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringify.js"(exports2) {
     "use strict";
     var anchors = require_anchors();
     var identity = require_identity();
@@ -1535,9 +1535,9 @@ ${ctx.indent}${str}`;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyPair.js
+// node_modules/yaml/dist/stringify/stringifyPair.js
 var require_stringifyPair = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyPair.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyPair.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1668,9 +1668,9 @@ ${ctx.indent}`;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/log.js
+// node_modules/yaml/dist/log.js
 var require_log = __commonJS({
-  "tools/gate/node_modules/yaml/dist/log.js"(exports2) {
+  "node_modules/yaml/dist/log.js"(exports2) {
     "use strict";
     var node_process = require("process");
     function debug(logLevel, ...messages) {
@@ -1690,9 +1690,9 @@ var require_log = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/merge.js
+// node_modules/yaml/dist/schema/yaml-1.1/merge.js
 var require_merge = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1750,9 +1750,9 @@ var require_merge = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/addPairToJSMap.js
+// node_modules/yaml/dist/nodes/addPairToJSMap.js
 var require_addPairToJSMap = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports2) {
+  "node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports2) {
     "use strict";
     var log = require_log();
     var merge = require_merge();
@@ -1814,9 +1814,9 @@ var require_addPairToJSMap = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/Pair.js
+// node_modules/yaml/dist/nodes/Pair.js
 var require_Pair = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/Pair.js"(exports2) {
+  "node_modules/yaml/dist/nodes/Pair.js"(exports2) {
     "use strict";
     var createNode = require_createNode();
     var stringifyPair = require_stringifyPair();
@@ -1854,9 +1854,9 @@ var require_Pair = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyCollection.js
+// node_modules/yaml/dist/stringify/stringifyCollection.js
 var require_stringifyCollection = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyCollection.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyCollection.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -2005,9 +2005,9 @@ ${indent2}${end}`;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/YAMLMap.js
+// node_modules/yaml/dist/nodes/YAMLMap.js
 var require_YAMLMap = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/YAMLMap.js"(exports2) {
+  "node_modules/yaml/dist/nodes/YAMLMap.js"(exports2) {
     "use strict";
     var stringifyCollection = require_stringifyCollection();
     var addPairToJSMap = require_addPairToJSMap();
@@ -2149,9 +2149,9 @@ var require_YAMLMap = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/common/map.js
+// node_modules/yaml/dist/schema/common/map.js
 var require_map = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/common/map.js"(exports2) {
+  "node_modules/yaml/dist/schema/common/map.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var YAMLMap = require_YAMLMap();
@@ -2171,9 +2171,9 @@ var require_map = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/nodes/YAMLSeq.js
+// node_modules/yaml/dist/nodes/YAMLSeq.js
 var require_YAMLSeq = __commonJS({
-  "tools/gate/node_modules/yaml/dist/nodes/YAMLSeq.js"(exports2) {
+  "node_modules/yaml/dist/nodes/YAMLSeq.js"(exports2) {
     "use strict";
     var createNode = require_createNode();
     var stringifyCollection = require_stringifyCollection();
@@ -2287,9 +2287,9 @@ var require_YAMLSeq = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/common/seq.js
+// node_modules/yaml/dist/schema/common/seq.js
 var require_seq = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/common/seq.js"(exports2) {
+  "node_modules/yaml/dist/schema/common/seq.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var YAMLSeq = require_YAMLSeq();
@@ -2309,9 +2309,9 @@ var require_seq = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/common/string.js
+// node_modules/yaml/dist/schema/common/string.js
 var require_string = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/common/string.js"(exports2) {
+  "node_modules/yaml/dist/schema/common/string.js"(exports2) {
     "use strict";
     var stringifyString = require_stringifyString();
     var string3 = {
@@ -2328,9 +2328,9 @@ var require_string = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/common/null.js
+// node_modules/yaml/dist/schema/common/null.js
 var require_null = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/common/null.js"(exports2) {
+  "node_modules/yaml/dist/schema/common/null.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var nullTag = {
@@ -2346,9 +2346,9 @@ var require_null = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/core/bool.js
+// node_modules/yaml/dist/schema/core/bool.js
 var require_bool = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/core/bool.js"(exports2) {
+  "node_modules/yaml/dist/schema/core/bool.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var boolTag = {
@@ -2370,9 +2370,9 @@ var require_bool = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyNumber.js
+// node_modules/yaml/dist/stringify/stringifyNumber.js
 var require_stringifyNumber = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyNumber.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyNumber.js"(exports2) {
     "use strict";
     function stringifyNumber({ format, minFractionDigits, tag, value }) {
       if (typeof value === "bigint")
@@ -2397,9 +2397,9 @@ var require_stringifyNumber = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/core/float.js
+// node_modules/yaml/dist/schema/core/float.js
 var require_float = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/core/float.js"(exports2) {
+  "node_modules/yaml/dist/schema/core/float.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2443,9 +2443,9 @@ var require_float = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/core/int.js
+// node_modules/yaml/dist/schema/core/int.js
 var require_int = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/core/int.js"(exports2) {
+  "node_modules/yaml/dist/schema/core/int.js"(exports2) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2488,9 +2488,9 @@ var require_int = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/core/schema.js
+// node_modules/yaml/dist/schema/core/schema.js
 var require_schema = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/core/schema.js"(exports2) {
+  "node_modules/yaml/dist/schema/core/schema.js"(exports2) {
     "use strict";
     var map3 = require_map();
     var _null = require_null();
@@ -2516,9 +2516,9 @@ var require_schema = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/json/schema.js
+// node_modules/yaml/dist/schema/json/schema.js
 var require_schema2 = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/json/schema.js"(exports2) {
+  "node_modules/yaml/dist/schema/json/schema.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var map3 = require_map();
@@ -2583,9 +2583,9 @@ var require_schema2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/binary.js
+// node_modules/yaml/dist/schema/yaml-1.1/binary.js
 var require_binary = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports2) {
     "use strict";
     var node_buffer = require("buffer");
     var Scalar = require_Scalar();
@@ -2649,9 +2649,9 @@ var require_binary = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/pairs.js
+// node_modules/yaml/dist/schema/yaml-1.1/pairs.js
 var require_pairs = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -2727,9 +2727,9 @@ ${cn.comment}` : item.comment;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/omap.js
+// node_modules/yaml/dist/schema/yaml-1.1/omap.js
 var require_omap = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var toJS = require_toJS();
@@ -2805,9 +2805,9 @@ var require_omap = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/bool.js
+// node_modules/yaml/dist/schema/yaml-1.1/bool.js
 var require_bool2 = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     function boolStringify({ value, source }, ctx) {
@@ -2837,9 +2837,9 @@ var require_bool2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/float.js
+// node_modules/yaml/dist/schema/yaml-1.1/float.js
 var require_float2 = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2886,9 +2886,9 @@ var require_float2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/int.js
+// node_modules/yaml/dist/schema/yaml-1.1/int.js
 var require_int2 = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports2) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2965,9 +2965,9 @@ var require_int2 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/set.js
+// node_modules/yaml/dist/schema/yaml-1.1/set.js
 var require_set = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -3054,9 +3054,9 @@ var require_set = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
+// node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
 var require_timestamp = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports2) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     function parseSexagesimal(str, asBigInt) {
@@ -3142,9 +3142,9 @@ var require_timestamp = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/yaml-1.1/schema.js
+// node_modules/yaml/dist/schema/yaml-1.1/schema.js
 var require_schema3 = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports2) {
+  "node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports2) {
     "use strict";
     var map3 = require_map();
     var _null = require_null();
@@ -3186,9 +3186,9 @@ var require_schema3 = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/tags.js
+// node_modules/yaml/dist/schema/tags.js
 var require_tags = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/tags.js"(exports2) {
+  "node_modules/yaml/dist/schema/tags.js"(exports2) {
     "use strict";
     var map3 = require_map();
     var _null = require_null();
@@ -3280,9 +3280,9 @@ var require_tags = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/schema/Schema.js
+// node_modules/yaml/dist/schema/Schema.js
 var require_Schema = __commonJS({
-  "tools/gate/node_modules/yaml/dist/schema/Schema.js"(exports2) {
+  "node_modules/yaml/dist/schema/Schema.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var map3 = require_map();
@@ -3312,9 +3312,9 @@ var require_Schema = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/stringify/stringifyDocument.js
+// node_modules/yaml/dist/stringify/stringifyDocument.js
 var require_stringifyDocument = __commonJS({
-  "tools/gate/node_modules/yaml/dist/stringify/stringifyDocument.js"(exports2) {
+  "node_modules/yaml/dist/stringify/stringifyDocument.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -3392,9 +3392,9 @@ var require_stringifyDocument = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/doc/Document.js
+// node_modules/yaml/dist/doc/Document.js
 var require_Document = __commonJS({
-  "tools/gate/node_modules/yaml/dist/doc/Document.js"(exports2) {
+  "node_modules/yaml/dist/doc/Document.js"(exports2) {
     "use strict";
     var Alias = require_Alias();
     var Collection = require_Collection();
@@ -3701,9 +3701,9 @@ var require_Document = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/errors.js
+// node_modules/yaml/dist/errors.js
 var require_errors = __commonJS({
-  "tools/gate/node_modules/yaml/dist/errors.js"(exports2) {
+  "node_modules/yaml/dist/errors.js"(exports2) {
     "use strict";
     var YAMLError = class extends Error {
       constructor(name, pos, code3, message) {
@@ -3766,9 +3766,9 @@ ${pointer}
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-props.js
+// node_modules/yaml/dist/compose/resolve-props.js
 var require_resolve_props = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-props.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-props.js"(exports2) {
     "use strict";
     function resolveProps(tokens, { flow: flow3, indicator, next, offset, onError, parentIndent, startOnNewline }) {
       let spaceBefore = false;
@@ -3900,9 +3900,9 @@ var require_resolve_props = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/util-contains-newline.js
+// node_modules/yaml/dist/compose/util-contains-newline.js
 var require_util_contains_newline = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/util-contains-newline.js"(exports2) {
+  "node_modules/yaml/dist/compose/util-contains-newline.js"(exports2) {
     "use strict";
     function containsNewline(key) {
       if (!key)
@@ -3942,9 +3942,9 @@ var require_util_contains_newline = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/util-flow-indent-check.js
+// node_modules/yaml/dist/compose/util-flow-indent-check.js
 var require_util_flow_indent_check = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports2) {
+  "node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports2) {
     "use strict";
     var utilContainsNewline = require_util_contains_newline();
     function flowIndentCheck(indent2, fc, onError) {
@@ -3960,9 +3960,9 @@ var require_util_flow_indent_check = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/util-map-includes.js
+// node_modules/yaml/dist/compose/util-map-includes.js
 var require_util_map_includes = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/util-map-includes.js"(exports2) {
+  "node_modules/yaml/dist/compose/util-map-includes.js"(exports2) {
     "use strict";
     var identity = require_identity();
     function mapIncludes(ctx, items, search2) {
@@ -3976,9 +3976,9 @@ var require_util_map_includes = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-block-map.js
+// node_modules/yaml/dist/compose/resolve-block-map.js
 var require_resolve_block_map = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-block-map.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-block-map.js"(exports2) {
     "use strict";
     var Pair = require_Pair();
     var YAMLMap = require_YAMLMap();
@@ -4084,9 +4084,9 @@ var require_resolve_block_map = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-block-seq.js
+// node_modules/yaml/dist/compose/resolve-block-seq.js
 var require_resolve_block_seq = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-block-seq.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-block-seq.js"(exports2) {
     "use strict";
     var YAMLSeq = require_YAMLSeq();
     var resolveProps = require_resolve_props();
@@ -4135,9 +4135,9 @@ var require_resolve_block_seq = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-end.js
+// node_modules/yaml/dist/compose/resolve-end.js
 var require_resolve_end = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-end.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-end.js"(exports2) {
     "use strict";
     function resolveEnd(end, offset, reqSpace, onError) {
       let comment = "";
@@ -4178,9 +4178,9 @@ var require_resolve_end = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-flow-collection.js
+// node_modules/yaml/dist/compose/resolve-flow-collection.js
 var require_resolve_flow_collection = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -4372,9 +4372,9 @@ var require_resolve_flow_collection = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/compose-collection.js
+// node_modules/yaml/dist/compose/compose-collection.js
 var require_compose_collection = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/compose-collection.js"(exports2) {
+  "node_modules/yaml/dist/compose/compose-collection.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4437,9 +4437,9 @@ var require_compose_collection = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-block-scalar.js
+// node_modules/yaml/dist/compose/resolve-block-scalar.js
 var require_resolve_block_scalar = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     function resolveBlockScalar(ctx, scalar, onError) {
@@ -4620,9 +4620,9 @@ var require_resolve_block_scalar = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/resolve-flow-scalar.js
+// node_modules/yaml/dist/compose/resolve-flow-scalar.js
 var require_resolve_flow_scalar = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports2) {
+  "node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports2) {
     "use strict";
     var Scalar = require_Scalar();
     var resolveEnd = require_resolve_end();
@@ -4841,9 +4841,9 @@ var require_resolve_flow_scalar = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/compose-scalar.js
+// node_modules/yaml/dist/compose/compose-scalar.js
 var require_compose_scalar = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/compose-scalar.js"(exports2) {
+  "node_modules/yaml/dist/compose/compose-scalar.js"(exports2) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4922,9 +4922,9 @@ var require_compose_scalar = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/util-empty-scalar-position.js
+// node_modules/yaml/dist/compose/util-empty-scalar-position.js
 var require_util_empty_scalar_position = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports2) {
+  "node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports2) {
     "use strict";
     function emptyScalarPosition(offset, before, pos) {
       if (before) {
@@ -4952,9 +4952,9 @@ var require_util_empty_scalar_position = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/compose-node.js
+// node_modules/yaml/dist/compose/compose-node.js
 var require_compose_node = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/compose-node.js"(exports2) {
+  "node_modules/yaml/dist/compose/compose-node.js"(exports2) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -5058,9 +5058,9 @@ var require_compose_node = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/compose-doc.js
+// node_modules/yaml/dist/compose/compose-doc.js
 var require_compose_doc = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/compose-doc.js"(exports2) {
+  "node_modules/yaml/dist/compose/compose-doc.js"(exports2) {
     "use strict";
     var Document = require_Document();
     var composeNode = require_compose_node();
@@ -5101,9 +5101,9 @@ var require_compose_doc = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/compose/composer.js
+// node_modules/yaml/dist/compose/composer.js
 var require_composer = __commonJS({
-  "tools/gate/node_modules/yaml/dist/compose/composer.js"(exports2) {
+  "node_modules/yaml/dist/compose/composer.js"(exports2) {
     "use strict";
     var node_process = require("process");
     var directives = require_directives();
@@ -5309,9 +5309,9 @@ ${end.comment}` : end.comment;
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/cst-scalar.js
+// node_modules/yaml/dist/parse/cst-scalar.js
 var require_cst_scalar = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/cst-scalar.js"(exports2) {
+  "node_modules/yaml/dist/parse/cst-scalar.js"(exports2) {
     "use strict";
     var resolveBlockScalar = require_resolve_block_scalar();
     var resolveFlowScalar = require_resolve_flow_scalar();
@@ -5494,9 +5494,9 @@ var require_cst_scalar = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/cst-stringify.js
+// node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/cst-stringify.js"(exports2) {
+  "node_modules/yaml/dist/parse/cst-stringify.js"(exports2) {
     "use strict";
     var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
     function stringifyToken(token) {
@@ -5555,9 +5555,9 @@ var require_cst_stringify = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/cst-visit.js
+// node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/cst-visit.js"(exports2) {
+  "node_modules/yaml/dist/parse/cst-visit.js"(exports2) {
     "use strict";
     var BREAK = Symbol("break visit");
     var SKIP2 = Symbol("skip children");
@@ -5617,9 +5617,9 @@ var require_cst_visit = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/cst.js
+// node_modules/yaml/dist/parse/cst.js
 var require_cst = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/cst.js"(exports2) {
+  "node_modules/yaml/dist/parse/cst.js"(exports2) {
     "use strict";
     var cstScalar = require_cst_scalar();
     var cstStringify = require_cst_stringify();
@@ -5719,9 +5719,9 @@ var require_cst = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/lexer.js
+// node_modules/yaml/dist/parse/lexer.js
 var require_lexer = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/lexer.js"(exports2) {
+  "node_modules/yaml/dist/parse/lexer.js"(exports2) {
     "use strict";
     var cst = require_cst();
     function isEmpty(ch) {
@@ -6308,9 +6308,9 @@ var require_lexer = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/line-counter.js
+// node_modules/yaml/dist/parse/line-counter.js
 var require_line_counter = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/line-counter.js"(exports2) {
+  "node_modules/yaml/dist/parse/line-counter.js"(exports2) {
     "use strict";
     var LineCounter = class {
       constructor() {
@@ -6339,9 +6339,9 @@ var require_line_counter = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/parse/parser.js
+// node_modules/yaml/dist/parse/parser.js
 var require_parser = __commonJS({
-  "tools/gate/node_modules/yaml/dist/parse/parser.js"(exports2) {
+  "node_modules/yaml/dist/parse/parser.js"(exports2) {
     "use strict";
     var node_process = require("process");
     var cst = require_cst();
@@ -7213,9 +7213,9 @@ var require_parser = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/public-api.js
+// node_modules/yaml/dist/public-api.js
 var require_public_api = __commonJS({
-  "tools/gate/node_modules/yaml/dist/public-api.js"(exports2) {
+  "node_modules/yaml/dist/public-api.js"(exports2) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -7310,9 +7310,9 @@ var require_public_api = __commonJS({
   }
 });
 
-// tools/gate/node_modules/yaml/dist/index.js
+// node_modules/yaml/dist/index.js
 var require_dist = __commonJS({
-  "tools/gate/node_modules/yaml/dist/index.js"(exports2) {
+  "node_modules/yaml/dist/index.js"(exports2) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -7362,9 +7362,9 @@ var require_dist = __commonJS({
   }
 });
 
-// tools/gate/node_modules/extend/index.js
+// node_modules/extend/index.js
 var require_extend = __commonJS({
-  "tools/gate/node_modules/extend/index.js"(exports2, module2) {
+  "node_modules/extend/index.js"(exports2, module2) {
     "use strict";
     var hasOwn = Object.prototype.hasOwnProperty;
     var toStr = Object.prototype.toString;
@@ -7453,7 +7453,7 @@ var require_extend = __commonJS({
   }
 });
 
-// tools/gate/src/cli.ts
+// src/cli.ts
 var cli_exports = {};
 __export(cli_exports, {
   EXIT_ENV: () => EXIT_ENV,
@@ -7465,7 +7465,7 @@ module.exports = __toCommonJS(cli_exports);
 var import_node_fs15 = __toESM(require("node:fs"));
 var import_node_path20 = __toESM(require("node:path"));
 
-// contracts/meta.json
+// ../../contracts/meta.json
 var meta_default = {
   schemaVersion: 1,
   packName: "sdlc-skills",
@@ -7476,7 +7476,7 @@ var meta_default = {
   bundlePath: "docs/00-governance/scripts/sdlc-gate.cjs"
 };
 
-// contracts/conventions/id-patterns.json
+// ../../contracts/conventions/id-patterns.json
 var id_patterns_default = {
   PRD: "PRD-\\d{3}",
   MOD: "MOD-[A-Z][A-Z0-9]{1,15}",
@@ -7506,7 +7506,7 @@ var id_patterns_default = {
   REVIEW: "REVIEW-\\d{8}-\\d{3}"
 };
 
-// contracts/api/contract.json
+// ../../contracts/api/contract.json
 var contract_default = {
   openApiVersion: "3.1.0",
   namingConvention: "camelCase",
@@ -7670,13 +7670,13 @@ var contract_default = {
   }
 };
 
-// contracts/uiux/states.json
+// ../../contracts/uiux/states.json
 var states_default = {
   states: ["初始加载", "加载中", "空数据", "部分数据", "加载失败", "无权限", "只读", "禁用", "长文本", "超长列表"],
   rule: "所有页面/组件状态表与 UIUX 状态稿必须逐项覆盖以下 10 个状态列：初始加载、加载中、空数据、部分数据、加载失败、无权限、只读、禁用、长文本、超长列表。不适用时在对应单元格写明不适用原因，不得删列或改列名。"
 };
 
-// contracts/db/database.json
+// ../../contracts/db/database.json
 var database_default = {
   forbiddenTablePrefixes: [
     "t_",
@@ -7707,7 +7707,7 @@ var database_default = {
   }
 };
 
-// contracts/conventions/req-layering.json
+// ../../contracts/conventions/req-layering.json
 var req_layering_default = {
   docTypes: ["PRD", "MOD", "FEAT"],
   excludedLinePrefixes: ["> 非目标：", "> 非技术范围说明："],
@@ -7723,7 +7723,7 @@ var req_layering_default = {
   ]
 };
 
-// contracts/security/secrets.json
+// ../../contracts/security/secrets.json
 var secrets_default = {
   patterns: [
     {
@@ -7761,7 +7761,7 @@ var secrets_default = {
   ]
 };
 
-// contracts/workflow/phases.json
+// ../../contracts/workflow/phases.json
 var phases_default = {
   schemaVersion: 1,
   kind: "workflow-phases",
@@ -7889,7 +7889,7 @@ var phases_default = {
   ]
 };
 
-// contracts/readability/standard.json
+// ../../contracts/readability/standard.json
 var standard_default = {
   schemaVersion: 1,
   kind: "readability-standard",
@@ -7941,7 +7941,7 @@ var standard_default = {
   ]
 };
 
-// contracts/docs/matrix.json
+// ../../contracts/docs/matrix.json
 var matrix_default = {
   mainTableAnchor: "traceability-main",
   mainColumns: [
@@ -8012,7 +8012,7 @@ var matrix_default = {
   ]
 };
 
-// contracts/rules.json
+// ../../contracts/rules.json
 var rules_default = {
   schemaVersion: 2,
   kind: "gate-rules",
@@ -8397,7 +8397,7 @@ var rules_default = {
   ]
 };
 
-// contracts/docs/types.json
+// ../../contracts/docs/types.json
 var types_default = {
   version: "v4.0",
   fuzzyWords: [
@@ -9928,7 +9928,7 @@ var types_default = {
   }
 };
 
-// tools/gate/src/contracts.ts
+// src/contracts.ts
 var META = meta_default;
 var ID_PATTERNS = id_patterns_default;
 var API_CONTRACT = contract_default;
@@ -10073,12 +10073,12 @@ function expandRangeTokens(cell, expectedKind) {
   return Array.from(new Set(out));
 }
 
-// tools/gate/src/doc-model.ts
+// src/doc-model.ts
 var import_node_fs = __toESM(require("node:fs"));
 var import_node_path2 = __toESM(require("node:path"));
 var import_yaml2 = __toESM(require_dist());
 
-// tools/gate/src/normalize.ts
+// src/normalize.ts
 var import_node_crypto = __toESM(require("node:crypto"));
 var import_yaml = __toESM(require_dist());
 function normalizeText(input) {
@@ -10138,21 +10138,21 @@ function serializeFrontmatter(fm) {
   return import_yaml.default.stringify(fm, { lineWidth: 0 });
 }
 
-// tools/gate/node_modules/bail/index.js
+// node_modules/bail/index.js
 function bail(error) {
   if (error) {
     throw error;
   }
 }
 
-// tools/gate/node_modules/unified/lib/index.js
+// node_modules/unified/lib/index.js
 var import_extend = __toESM(require_extend(), 1);
 
-// tools/gate/node_modules/devlop/lib/default.js
+// node_modules/devlop/lib/default.js
 function ok() {
 }
 
-// tools/gate/node_modules/is-plain-obj/index.js
+// node_modules/is-plain-obj/index.js
 function isPlainObject(value) {
   if (typeof value !== "object" || value === null) {
     return false;
@@ -10161,7 +10161,7 @@ function isPlainObject(value) {
   return (prototype === null || prototype === Object.prototype || Object.getPrototypeOf(prototype) === null) && !(Symbol.toStringTag in value) && !(Symbol.iterator in value);
 }
 
-// tools/gate/node_modules/trough/lib/index.js
+// node_modules/trough/lib/index.js
 function trough() {
   const fns = [];
   const pipeline = { run, use };
@@ -10245,7 +10245,7 @@ function wrap(middleware, callback) {
   }
 }
 
-// tools/gate/node_modules/unist-util-stringify-position/lib/index.js
+// node_modules/unist-util-stringify-position/lib/index.js
 function stringifyPosition(value) {
   if (!value || typeof value !== "object") {
     return "";
@@ -10271,7 +10271,7 @@ function index(value) {
   return value && typeof value === "number" ? value : 1;
 }
 
-// tools/gate/node_modules/vfile-message/lib/index.js
+// node_modules/vfile-message/lib/index.js
 var VFileMessage = class extends Error {
   /**
    * Create a message for `reason`.
@@ -10434,16 +10434,16 @@ Object.defineProperties(VFileMessage.prototype, {
   source: { configurable: true, enumerable: true, writable: true }
 });
 
-// tools/gate/node_modules/vfile/lib/minpath.js
+// node_modules/vfile/lib/minpath.js
 var import_node_path = __toESM(require("node:path"), 1);
 
-// tools/gate/node_modules/vfile/lib/minproc.js
+// node_modules/vfile/lib/minproc.js
 var import_node_process = __toESM(require("node:process"), 1);
 
-// tools/gate/node_modules/vfile/lib/minurl.js
+// node_modules/vfile/lib/minurl.js
 var import_node_url = require("node:url");
 
-// tools/gate/node_modules/vfile/lib/minurl.shared.js
+// node_modules/vfile/lib/minurl.shared.js
 function isUrl(fileUrlOrPath) {
   return Boolean(
     fileUrlOrPath !== null && typeof fileUrlOrPath === "object" && "href" in fileUrlOrPath && fileUrlOrPath.href && "protocol" in fileUrlOrPath && fileUrlOrPath.protocol && // @ts-expect-error: indexing is fine.
@@ -10451,7 +10451,7 @@ function isUrl(fileUrlOrPath) {
   );
 }
 
-// tools/gate/node_modules/vfile/lib/index.js
+// node_modules/vfile/lib/index.js
 var order = (
   /** @type {const} */
   [
@@ -10907,7 +10907,7 @@ function isUint8Array(value) {
   );
 }
 
-// tools/gate/node_modules/unified/lib/callable-instance.js
+// node_modules/unified/lib/callable-instance.js
 var CallableInstance = (
   /**
    * @type {new <Parameters extends Array<unknown>, Result>(property: string | symbol) => (...parameters: Parameters) => Result}
@@ -10936,7 +10936,7 @@ var CallableInstance = (
   }
 );
 
-// tools/gate/node_modules/unified/lib/index.js
+// node_modules/unified/lib/index.js
 var own = {}.hasOwnProperty;
 var Processor = class _Processor extends CallableInstance {
   /**
@@ -11572,7 +11572,7 @@ function isUint8Array2(value) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-to-string/lib/index.js
+// node_modules/mdast-util-to-string/lib/index.js
 var emptyOptions = {};
 function toString(value, options) {
   const settings = options || emptyOptions;
@@ -11609,7 +11609,7 @@ function node(value) {
   return Boolean(value && typeof value === "object");
 }
 
-// tools/gate/node_modules/character-entities/index.js
+// node_modules/character-entities/index.js
 var characterEntities = {
   AElig: "Æ",
   AMP: "&",
@@ -13738,13 +13738,13 @@ var characterEntities = {
   zwnj: "‌"
 };
 
-// tools/gate/node_modules/decode-named-character-reference/index.js
+// node_modules/decode-named-character-reference/index.js
 var own2 = {}.hasOwnProperty;
 function decodeNamedCharacterReference(value) {
   return own2.call(characterEntities, value) ? characterEntities[value] : false;
 }
 
-// tools/gate/node_modules/micromark-util-chunked/index.js
+// node_modules/micromark-util-chunked/index.js
 function splice(list3, start, remove, items) {
   const end = list3.length;
   let chunkStart = 0;
@@ -13778,7 +13778,7 @@ function push(list3, items) {
   return items;
 }
 
-// tools/gate/node_modules/micromark-util-combine-extensions/index.js
+// node_modules/micromark-util-combine-extensions/index.js
 var hasOwnProperty = {}.hasOwnProperty;
 function combineExtensions(extensions) {
   const all2 = {};
@@ -13818,7 +13818,7 @@ function constructs(existing, list3) {
   splice(existing, 0, 0, before);
 }
 
-// tools/gate/node_modules/micromark-util-decode-numeric-character-reference/index.js
+// node_modules/micromark-util-decode-numeric-character-reference/index.js
 function decodeNumericCharacterReference(value, base) {
   const code3 = Number.parseInt(value, base);
   if (
@@ -13836,12 +13836,12 @@ function decodeNumericCharacterReference(value, base) {
   return String.fromCodePoint(code3);
 }
 
-// tools/gate/node_modules/micromark-util-normalize-identifier/index.js
+// node_modules/micromark-util-normalize-identifier/index.js
 function normalizeIdentifier(value) {
   return value.replace(/[\t\n\r ]+/g, " ").replace(/^ | $/g, "").toLowerCase().toUpperCase();
 }
 
-// tools/gate/node_modules/micromark-util-character/index.js
+// node_modules/micromark-util-character/index.js
 var asciiAlpha = regexCheck(/[A-Za-z]/);
 var asciiAlphanumeric = regexCheck(/[\dA-Za-z]/);
 var asciiAtext = regexCheck(/[#-'*+\--9=?A-Z^-~]/);
@@ -13873,7 +13873,7 @@ function regexCheck(regex) {
   }
 }
 
-// tools/gate/node_modules/micromark-factory-space/index.js
+// node_modules/micromark-factory-space/index.js
 function factorySpace(effects, ok3, type, max) {
   const limit = max ? max - 1 : Infinity;
   let size = 0;
@@ -13918,7 +13918,7 @@ function factorySpaceMinMax(effects, ok3, nok, type, min, max) {
   }
 }
 
-// tools/gate/node_modules/micromark/lib/initialize/content.js
+// node_modules/micromark/lib/initialize/content.js
 var content = {
   tokenize: initializeContent
 };
@@ -13968,7 +13968,7 @@ function initializeContent(effects) {
   }
 }
 
-// tools/gate/node_modules/micromark-util-edit-map/index.js
+// node_modules/micromark-util-edit-map/index.js
 var EditMap = class {
   /**
    * Create a new edit map.
@@ -14066,7 +14066,7 @@ function addImplementation(editMap, at, remove, add, before) {
   editMap.index.set(at, change);
 }
 
-// tools/gate/node_modules/micromark/lib/initialize/document.js
+// node_modules/micromark/lib/initialize/document.js
 var document = {
   tokenize: initializeDocument
 };
@@ -14260,7 +14260,7 @@ function tokenizeContainer(effects, ok3, nok) {
   return factorySpace(effects, effects.attempt(this.parser.constructs.document, ok3, nok), "linePrefix", this.parser.constructs.disable.null.includes("codeIndented") ? void 0 : 4);
 }
 
-// tools/gate/node_modules/micromark-util-classify-character/index.js
+// node_modules/micromark-util-classify-character/index.js
 function classifyCharacter(code3) {
   if (code3 === null || markdownLineEndingOrSpace(code3) || unicodeWhitespace(code3)) {
     return 1;
@@ -14270,7 +14270,7 @@ function classifyCharacter(code3) {
   }
 }
 
-// tools/gate/node_modules/micromark-util-resolve-all/index.js
+// node_modules/micromark-util-resolve-all/index.js
 function resolveAll(constructs2, events, context) {
   const called = [];
   let index2 = -1;
@@ -14284,7 +14284,7 @@ function resolveAll(constructs2, events, context) {
   return events;
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/attention.js
+// node_modules/micromark-core-commonmark/lib/attention.js
 var attention = {
   name: "attention",
   resolveAll: resolveAllAttention,
@@ -14407,7 +14407,7 @@ function movePoint(point3, offset) {
   point3._bufferIndex += offset;
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/autolink.js
+// node_modules/micromark-core-commonmark/lib/autolink.js
 var autolink = {
   name: "autolink",
   tokenize: tokenizeAutolink
@@ -14508,7 +14508,7 @@ function tokenizeAutolink(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/blank-line.js
+// node_modules/micromark-core-commonmark/lib/blank-line.js
 var blankLine = {
   partial: true,
   tokenize: tokenizeBlankLine
@@ -14523,7 +14523,7 @@ function tokenizeBlankLine(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/block-quote.js
+// node_modules/micromark-core-commonmark/lib/block-quote.js
 var blockQuote = {
   continuation: {
     tokenize: tokenizeBlockQuoteContinuation
@@ -14581,7 +14581,7 @@ function exit(effects) {
   effects.exit("blockQuote");
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/character-escape.js
+// node_modules/micromark-core-commonmark/lib/character-escape.js
 var characterEscape = {
   name: "characterEscape",
   tokenize: tokenizeCharacterEscape
@@ -14607,7 +14607,7 @@ function tokenizeCharacterEscape(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/character-reference.js
+// node_modules/micromark-core-commonmark/lib/character-reference.js
 var characterReference = {
   name: "characterReference",
   tokenize: tokenizeCharacterReference
@@ -14672,7 +14672,7 @@ function tokenizeCharacterReference(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/partial-non-lazy-continuation.js
+// node_modules/micromark-core-commonmark/lib/partial-non-lazy-continuation.js
 var nonLazyContinuation = {
   partial: true,
   tokenize: tokenizeNonLazyContinuation
@@ -14694,7 +14694,7 @@ function tokenizeNonLazyContinuation(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/code-fenced.js
+// node_modules/micromark-core-commonmark/lib/code-fenced.js
 var codeFenced = {
   concrete: true,
   name: "codeFenced",
@@ -14857,7 +14857,7 @@ function tokenizeCodeFenced(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/code-indented.js
+// node_modules/micromark-core-commonmark/lib/code-indented.js
 var codeIndented = {
   name: "codeIndented",
   tokenize: tokenizeCodeIndented
@@ -14915,7 +14915,7 @@ function tokenizeFurtherStart(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/code-text.js
+// node_modules/micromark-core-commonmark/lib/code-text.js
 var codeText = {
   name: "codeText",
   previous,
@@ -15030,7 +15030,7 @@ function tokenizeCodeText(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-util-subtokenize/lib/splice-buffer.js
+// node_modules/micromark-util-subtokenize/lib/splice-buffer.js
 var SpliceBuffer = class {
   /**
    * @param {ReadonlyArray<T> | null | undefined} [initial]
@@ -15223,7 +15223,7 @@ function chunkedPush(list3, right) {
   }
 }
 
-// tools/gate/node_modules/micromark-util-subtokenize/index.js
+// node_modules/micromark-util-subtokenize/index.js
 function subtokenize(eventsArray) {
   const jumps = {};
   let index2 = -1;
@@ -15376,7 +15376,7 @@ function subcontent(events, eventIndex) {
   return gaps;
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/content.js
+// node_modules/micromark-core-commonmark/lib/content.js
 var content2 = {
   resolve: resolveContent,
   tokenize: tokenizeContent
@@ -15447,7 +15447,7 @@ function tokenizeContinuation(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-factory-destination/index.js
+// node_modules/micromark-factory-destination/index.js
 function factoryDestination(effects, ok3, nok, type, literalType, literalMarkerType, rawType, stringType, max) {
   const limit = max || Number.POSITIVE_INFINITY;
   let balance = 0;
@@ -15539,7 +15539,7 @@ function factoryDestination(effects, ok3, nok, type, literalType, literalMarkerT
   }
 }
 
-// tools/gate/node_modules/micromark-factory-label/index.js
+// node_modules/micromark-factory-label/index.js
 function factoryLabel(effects, ok3, nok, type, markerType, stringType) {
   const self = this;
   let size = 0;
@@ -15600,7 +15600,7 @@ function factoryLabel(effects, ok3, nok, type, markerType, stringType) {
   }
 }
 
-// tools/gate/node_modules/micromark-factory-title/index.js
+// node_modules/micromark-factory-title/index.js
 function factoryTitle(effects, ok3, nok, type, markerType, stringType) {
   let marker;
   return start;
@@ -15662,7 +15662,7 @@ function factoryTitle(effects, ok3, nok, type, markerType, stringType) {
   }
 }
 
-// tools/gate/node_modules/micromark-factory-whitespace/index.js
+// node_modules/micromark-factory-whitespace/index.js
 function factoryWhitespace(effects, ok3) {
   let seen;
   return start;
@@ -15681,7 +15681,7 @@ function factoryWhitespace(effects, ok3) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/definition.js
+// node_modules/micromark-core-commonmark/lib/definition.js
 var definition = {
   name: "definition",
   tokenize: tokenizeDefinition
@@ -15767,7 +15767,7 @@ function tokenizeTitleBefore(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/hard-break-escape.js
+// node_modules/micromark-core-commonmark/lib/hard-break-escape.js
 var hardBreakEscape = {
   name: "hardBreakEscape",
   tokenize: tokenizeHardBreakEscape
@@ -15788,7 +15788,7 @@ function tokenizeHardBreakEscape(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/heading-atx.js
+// node_modules/micromark-core-commonmark/lib/heading-atx.js
 var headingAtx = {
   name: "headingAtx",
   resolve: resolveHeadingAtx,
@@ -15877,7 +15877,7 @@ function tokenizeHeadingAtx(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-util-html-tag-name/index.js
+// node_modules/micromark-util-html-tag-name/index.js
 var htmlBlockNames = [
   "address",
   "article",
@@ -15944,7 +15944,7 @@ var htmlBlockNames = [
 ];
 var htmlRawNames = ["pre", "script", "style", "textarea"];
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/html-flow.js
+// node_modules/micromark-core-commonmark/lib/html-flow.js
 var htmlFlow = {
   concrete: true,
   name: "htmlFlow",
@@ -16303,7 +16303,7 @@ function tokenizeBlankLineBefore(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/html-text.js
+// node_modules/micromark-core-commonmark/lib/html-text.js
 var htmlText = {
   name: "htmlText",
   tokenize: tokenizeHtmlText
@@ -16609,7 +16609,7 @@ function tokenizeHtmlText(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/label-end.js
+// node_modules/micromark-core-commonmark/lib/label-end.js
 var labelEnd = {
   name: "labelEnd",
   resolveAll: resolveAllLabelEnd,
@@ -16835,7 +16835,7 @@ function tokenizeReferenceCollapsed(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/label-start-image.js
+// node_modules/micromark-core-commonmark/lib/label-start-image.js
 var labelStartImage = {
   name: "labelStartImage",
   resolveAll: labelEnd.resolveAll,
@@ -16872,7 +16872,7 @@ function tokenizeLabelStartImage(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/label-start-link.js
+// node_modules/micromark-core-commonmark/lib/label-start-link.js
 var labelStartLink = {
   name: "labelStartLink",
   resolveAll: labelEnd.resolveAll,
@@ -16900,7 +16900,7 @@ function tokenizeLabelStartLink(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/line-ending.js
+// node_modules/micromark-core-commonmark/lib/line-ending.js
 var lineEnding = {
   name: "lineEnding",
   tokenize: tokenizeLineEnding
@@ -16915,7 +16915,7 @@ function tokenizeLineEnding(effects, ok3) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/thematic-break.js
+// node_modules/micromark-core-commonmark/lib/thematic-break.js
 var thematicBreak = {
   name: "thematicBreak",
   tokenize: tokenizeThematicBreak
@@ -16954,7 +16954,7 @@ function tokenizeThematicBreak(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/list.js
+// node_modules/micromark-core-commonmark/lib/list.js
 var list = {
   continuation: {
     tokenize: tokenizeListContinuation
@@ -17084,7 +17084,7 @@ function tokenizeListItemPrefixWhitespace(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-core-commonmark/lib/setext-underline.js
+// node_modules/micromark-core-commonmark/lib/setext-underline.js
 var setextUnderline = {
   name: "setextUnderline",
   resolveTo: resolveToSetextUnderline,
@@ -17178,7 +17178,7 @@ function tokenizeSetextUnderline(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark/lib/initialize/flow.js
+// node_modules/micromark/lib/initialize/flow.js
 var flow = {
   tokenize: initializeFlow
 };
@@ -17216,7 +17216,7 @@ function initializeFlow(effects) {
   }
 }
 
-// tools/gate/node_modules/micromark/lib/initialize/text.js
+// node_modules/micromark/lib/initialize/text.js
 var resolver = {
   resolveAll: createResolver()
 };
@@ -17358,7 +17358,7 @@ function resolveAllLineSuffixes(events, context) {
   return events;
 }
 
-// tools/gate/node_modules/micromark/lib/constructs.js
+// node_modules/micromark/lib/constructs.js
 var constructs_exports = {};
 __export(constructs_exports, {
   attentionMarkers: () => attentionMarkers,
@@ -17433,7 +17433,7 @@ var disable = {
   null: []
 };
 
-// tools/gate/node_modules/micromark/lib/create-tokenizer.js
+// node_modules/micromark/lib/create-tokenizer.js
 function createTokenizer(parser2, initialize, from) {
   let point3 = {
     _bufferIndex: -1,
@@ -17759,7 +17759,7 @@ function serializeChunks(chunks, expandTabs) {
   return result.join("");
 }
 
-// tools/gate/node_modules/micromark/lib/parse.js
+// node_modules/micromark/lib/parse.js
 function parse(options) {
   const settings = options || {};
   const constructs2 = (
@@ -17785,14 +17785,14 @@ function parse(options) {
   }
 }
 
-// tools/gate/node_modules/micromark/lib/postprocess.js
+// node_modules/micromark/lib/postprocess.js
 function postprocess(events) {
   while (!subtokenize(events)) {
   }
   return events;
 }
 
-// tools/gate/node_modules/micromark/lib/preprocess.js
+// node_modules/micromark/lib/preprocess.js
 var search = /[\0\t\n\r]/g;
 function preprocess() {
   let column = 1;
@@ -17872,7 +17872,7 @@ function preprocess() {
   }
 }
 
-// tools/gate/node_modules/micromark-util-decode-string/index.js
+// node_modules/micromark-util-decode-string/index.js
 var characterEscapeOrReference = /\\([!-/:-@[-`{-~])|&(#(?:\d{1,7}|x[\da-f]{1,6})|[\da-z]{1,31});/gi;
 function decodeString(value) {
   return value.replace(characterEscapeOrReference, decode);
@@ -17890,7 +17890,7 @@ function decode($0, $1, $2) {
   return decodeNamedCharacterReference($2) || $0;
 }
 
-// tools/gate/node_modules/mdast-util-from-markdown/lib/index.js
+// node_modules/mdast-util-from-markdown/lib/index.js
 var own3 = {}.hasOwnProperty;
 function fromMarkdown(value, encoding, options) {
   if (encoding && typeof encoding === "object") {
@@ -18660,7 +18660,7 @@ function defaultOnError(left, right) {
   }) + ") is still open");
 }
 
-// tools/gate/node_modules/remark-parse/lib/index.js
+// node_modules/remark-parse/lib/index.js
 function remarkParse(options) {
   const self = this;
   self.parser = parser2;
@@ -18677,7 +18677,7 @@ function remarkParse(options) {
   }
 }
 
-// tools/gate/node_modules/ccount/index.js
+// node_modules/ccount/index.js
 function ccount(value, character) {
   const source = String(value);
   if (typeof character !== "string") {
@@ -18692,7 +18692,7 @@ function ccount(value, character) {
   return count;
 }
 
-// tools/gate/node_modules/escape-string-regexp/index.js
+// node_modules/escape-string-regexp/index.js
 function escapeStringRegexp(string3) {
   if (typeof string3 !== "string") {
     throw new TypeError("Expected a string");
@@ -18700,7 +18700,7 @@ function escapeStringRegexp(string3) {
   return string3.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&").replace(/-/g, "\\x2d");
 }
 
-// tools/gate/node_modules/unist-util-is/lib/index.js
+// node_modules/unist-util-is/lib/index.js
 var convert = (
   // Note: overloads in JSDoc can’t yet use different `@template`s.
   /**
@@ -18799,12 +18799,12 @@ function looksLikeANode(value) {
   return value !== null && typeof value === "object" && "type" in value;
 }
 
-// tools/gate/node_modules/unist-util-visit-parents/lib/color.node.js
+// node_modules/unist-util-visit-parents/lib/color.node.js
 function color(d) {
   return "\x1B[33m" + d + "\x1B[39m";
 }
 
-// tools/gate/node_modules/unist-util-visit-parents/lib/index.js
+// node_modules/unist-util-visit-parents/lib/index.js
 var empty = [];
 var CONTINUE = true;
 var EXIT = false;
@@ -18924,7 +18924,7 @@ function toResult(value) {
   return value === null || value === void 0 ? empty : [value];
 }
 
-// tools/gate/node_modules/mdast-util-find-and-replace/lib/index.js
+// node_modules/mdast-util-find-and-replace/lib/index.js
 function findAndReplace(tree, list3, options) {
   const settings = options || {};
   const ignored = convert(settings.ignore || []);
@@ -19027,7 +19027,7 @@ function toFunction(replace2) {
   };
 }
 
-// tools/gate/node_modules/mdast-util-gfm-autolink-literal/lib/index.js
+// node_modules/mdast-util-gfm-autolink-literal/lib/index.js
 var inConstruct = "phrasing";
 var notInConstruct = ["autolink", "link", "image", "label"];
 function gfmAutolinkLiteralFromMarkdown() {
@@ -19220,7 +19220,7 @@ function previous2(match) {
   return match.index === 0 || unicodeWhitespace(code3) || unicodePunctuation(code3);
 }
 
-// tools/gate/node_modules/mdast-util-gfm-footnote/lib/index.js
+// node_modules/mdast-util-gfm-footnote/lib/index.js
 footnoteReference.peek = footnoteReferencePeek;
 function enterFootnoteCallString() {
   this.buffer();
@@ -19333,7 +19333,7 @@ function mapAll(line, index2, blank) {
   return (blank ? "" : "    ") + line;
 }
 
-// tools/gate/node_modules/mdast-util-gfm-strikethrough/lib/index.js
+// node_modules/mdast-util-gfm-strikethrough/lib/index.js
 var constructsWithoutStrikethrough = [
   "autolink",
   "destinationLiteral",
@@ -19390,7 +19390,7 @@ function peekDelete() {
   return "~";
 }
 
-// tools/gate/node_modules/markdown-table/index.js
+// node_modules/markdown-table/index.js
 function defaultStringLength(value) {
   return value.length;
 }
@@ -19533,7 +19533,7 @@ function toAlignment(value) {
   return code3 === 67 || code3 === 99 ? 99 : code3 === 76 || code3 === 108 ? 108 : code3 === 82 || code3 === 114 ? 114 : 0;
 }
 
-// tools/gate/node_modules/mdast-util-phrasing/lib/index.js
+// node_modules/mdast-util-phrasing/lib/index.js
 var phrasing = (
   /** @type {(node?: unknown) => node is Exclude<PhrasingContent, Html>} */
   convert([
@@ -19561,7 +19561,7 @@ var phrasing = (
   ])
 );
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/blockquote.js
+// node_modules/mdast-util-to-markdown/lib/handle/blockquote.js
 function blockquote(node2, _, state, info) {
   const exit3 = state.enter("blockquote");
   const tracker = state.createTracker(info);
@@ -19578,7 +19578,7 @@ function map(line, _, blank) {
   return ">" + (blank ? "" : " ") + line;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/pattern-in-scope.js
+// node_modules/mdast-util-to-markdown/lib/util/pattern-in-scope.js
 function patternInScope(stack, pattern) {
   return listInScope(stack, pattern.inConstruct, true) && !listInScope(stack, pattern.notInConstruct, false);
 }
@@ -19598,7 +19598,7 @@ function listInScope(stack, list3, none) {
   return false;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/break.js
+// node_modules/mdast-util-to-markdown/lib/handle/break.js
 function hardBreak(_, _1, state, info) {
   let index2 = -1;
   while (++index2 < state.unsafe.length) {
@@ -19610,7 +19610,7 @@ function hardBreak(_, _1, state, info) {
   return "\\\n";
 }
 
-// tools/gate/node_modules/longest-streak/index.js
+// node_modules/longest-streak/index.js
 function longestStreak(value, substring) {
   const source = String(value);
   let index2 = source.indexOf(substring);
@@ -19634,7 +19634,7 @@ function longestStreak(value, substring) {
   return max;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/format-code-as-indented.js
+// node_modules/mdast-util-to-markdown/lib/util/format-code-as-indented.js
 function formatCodeAsIndented(node2, state) {
   return Boolean(
     state.options.fences === false && node2.value && // If there’s no info…
@@ -19644,7 +19644,7 @@ function formatCodeAsIndented(node2, state) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-fence.js
+// node_modules/mdast-util-to-markdown/lib/util/check-fence.js
 function checkFence(state) {
   const marker = state.options.fence || "`";
   if (marker !== "`" && marker !== "~") {
@@ -19655,7 +19655,7 @@ function checkFence(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/code.js
+// node_modules/mdast-util-to-markdown/lib/handle/code.js
 function code(node2, _, state, info) {
   const marker = checkFence(state);
   const raw = node2.value || "";
@@ -19707,7 +19707,7 @@ function map2(line, _, blank) {
   return (blank ? "" : "    ") + line;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-quote.js
+// node_modules/mdast-util-to-markdown/lib/util/check-quote.js
 function checkQuote(state) {
   const marker = state.options.quote || '"';
   if (marker !== '"' && marker !== "'") {
@@ -19718,7 +19718,7 @@ function checkQuote(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/definition.js
+// node_modules/mdast-util-to-markdown/lib/handle/definition.js
 function definition2(node2, _, state, info) {
   const quote = checkQuote(state);
   const suffix = quote === '"' ? "Quote" : "Apostrophe";
@@ -19774,7 +19774,7 @@ function definition2(node2, _, state, info) {
   return value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-emphasis.js
+// node_modules/mdast-util-to-markdown/lib/util/check-emphasis.js
 function checkEmphasis(state) {
   const marker = state.options.emphasis || "*";
   if (marker !== "*" && marker !== "_") {
@@ -19785,7 +19785,7 @@ function checkEmphasis(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/character.js
+// node_modules/mdast-util-to-markdown/lib/util/character.js
 function firstCharacter(value) {
   const code3 = value.codePointAt(0);
   return code3 === void 0 ? "" : String.fromCodePoint(code3);
@@ -19795,12 +19795,12 @@ function lastCharacter(value) {
   return code3 !== void 0 && code3 > 65535 ? value.slice(-2) : value.slice(-1);
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/encode-character-reference.js
+// node_modules/mdast-util-to-markdown/lib/util/encode-character-reference.js
 function encodeCharacterReference(code3) {
   return "&#x" + code3.toString(16).toUpperCase() + ";";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/encode-info.js
+// node_modules/mdast-util-to-markdown/lib/util/encode-info.js
 function encodeInfo(outside, inside, marker) {
   const outsideKind = classifyCharacter(outside);
   const insideKind = classifyCharacter(inside);
@@ -19842,7 +19842,7 @@ function encodeInfo(outside, inside, marker) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/html-kind.js
+// node_modules/mdast-util-to-markdown/lib/util/html-kind.js
 function htmlKind(value) {
   let index2 = 0;
   let code3 = value.charCodeAt(index2);
@@ -19873,7 +19873,7 @@ function htmlKind(value) {
   return htmlBlockNames.includes(name) ? 6 : 7;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/container-phrasing.js
+// node_modules/mdast-util-to-markdown/lib/util/container-phrasing.js
 var builtins = /* @__PURE__ */ new Map([
   ["*", false],
   ["_", true]
@@ -20257,7 +20257,7 @@ function serialize2(items, before, after) {
   return result;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/emphasis.js
+// node_modules/mdast-util-to-markdown/lib/handle/emphasis.js
 emphasis.attention = attention2;
 emphasis.peek = peek;
 function emphasis(node2, _, state, info) {
@@ -20279,7 +20279,7 @@ function peek(_, _1, state) {
   return state.options.emphasis || "*";
 }
 
-// tools/gate/node_modules/unist-util-visit/lib/index.js
+// node_modules/unist-util-visit/lib/index.js
 function visit(tree, testOrEnterOrVisitors, enterOrVisitorsOrReverse, maybeReverse) {
   let check2;
   let visitors;
@@ -20314,7 +20314,7 @@ function wrap2(visitor) {
   }
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/format-heading-as-setext.js
+// node_modules/mdast-util-to-markdown/lib/util/format-heading-as-setext.js
 function formatHeadingAsSetext(node2, state) {
   let literalWithBreak = false;
   visit(node2, function(node3) {
@@ -20328,7 +20328,7 @@ function formatHeadingAsSetext(node2, state) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/heading.js
+// node_modules/mdast-util-to-markdown/lib/handle/heading.js
 function heading(node2, _, state, info) {
   const rank = Math.max(Math.min(6, node2.depth || 1), 1);
   const tracker = state.createTracker(info);
@@ -20371,7 +20371,7 @@ function heading(node2, _, state, info) {
   return value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/html.js
+// node_modules/mdast-util-to-markdown/lib/handle/html.js
 html.peek = htmlPeek;
 function html(node2) {
   return node2.value || "";
@@ -20380,7 +20380,7 @@ function htmlPeek() {
   return "<";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/image.js
+// node_modules/mdast-util-to-markdown/lib/handle/image.js
 image.peek = imagePeek;
 function image(node2, _, state, info) {
   const quote = checkQuote(state);
@@ -20437,7 +20437,7 @@ function imagePeek() {
   return "!";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/image-reference.js
+// node_modules/mdast-util-to-markdown/lib/handle/image-reference.js
 imageReference.peek = imageReferencePeek;
 function imageReference(node2, _, state, info) {
   const type = node2.referenceType;
@@ -20478,7 +20478,7 @@ function imageReferencePeek() {
   return "!";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/inline-code.js
+// node_modules/mdast-util-to-markdown/lib/handle/inline-code.js
 inlineCode.peek = inlineCodePeek;
 function inlineCode(node2, _, state) {
   let value = node2.value || "";
@@ -20509,7 +20509,7 @@ function inlineCodePeek() {
   return "`";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/format-link-as-autolink.js
+// node_modules/mdast-util-to-markdown/lib/util/format-link-as-autolink.js
 function formatLinkAsAutolink(node2, state) {
   const raw = toString(node2);
   return Boolean(
@@ -20524,7 +20524,7 @@ function formatLinkAsAutolink(node2, state) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/link.js
+// node_modules/mdast-util-to-markdown/lib/handle/link.js
 link.peek = linkPeek;
 function link(node2, _, state, info) {
   const quote = checkQuote(state);
@@ -20613,7 +20613,7 @@ function linkPeek(node2, _, state) {
   return formatLinkAsAutolink(node2, state) ? "<" : "[";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/link-reference.js
+// node_modules/mdast-util-to-markdown/lib/handle/link-reference.js
 linkReference.peek = linkReferencePeek;
 function linkReference(node2, _, state, info) {
   const type = node2.referenceType;
@@ -20654,7 +20654,7 @@ function linkReferencePeek() {
   return "[";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-bullet.js
+// node_modules/mdast-util-to-markdown/lib/util/check-bullet.js
 function checkBullet(state) {
   const marker = state.options.bullet || "*";
   if (marker !== "*" && marker !== "+" && marker !== "-") {
@@ -20665,7 +20665,7 @@ function checkBullet(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-bullet-other.js
+// node_modules/mdast-util-to-markdown/lib/util/check-bullet-other.js
 function checkBulletOther(state) {
   const bullet = checkBullet(state);
   const bulletOther = state.options.bulletOther;
@@ -20685,7 +20685,7 @@ function checkBulletOther(state) {
   return bulletOther;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-bullet-ordered.js
+// node_modules/mdast-util-to-markdown/lib/util/check-bullet-ordered.js
 function checkBulletOrdered(state) {
   const marker = state.options.bulletOrdered || ".";
   if (marker !== "." && marker !== ")") {
@@ -20696,7 +20696,7 @@ function checkBulletOrdered(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-rule.js
+// node_modules/mdast-util-to-markdown/lib/util/check-rule.js
 function checkRule(state) {
   const marker = state.options.rule || "*";
   if (marker !== "*" && marker !== "-" && marker !== "_") {
@@ -20707,7 +20707,7 @@ function checkRule(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/list.js
+// node_modules/mdast-util-to-markdown/lib/handle/list.js
 function list2(node2, parent, state, info) {
   const exit3 = state.enter("list");
   const bulletCurrent = state.bulletCurrent;
@@ -20747,7 +20747,7 @@ function list2(node2, parent, state, info) {
   return value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-list-item-indent.js
+// node_modules/mdast-util-to-markdown/lib/util/check-list-item-indent.js
 function checkListItemIndent(state) {
   const style = state.options.listItemIndent || "one";
   if (style !== "tab" && style !== "one" && style !== "mixed") {
@@ -20758,7 +20758,7 @@ function checkListItemIndent(state) {
   return style;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/list-item.js
+// node_modules/mdast-util-to-markdown/lib/handle/list-item.js
 function listItem(node2, parent, state, info) {
   const listItemIndent = checkListItemIndent(state);
   let bullet = state.bulletCurrent || checkBullet(state);
@@ -20787,7 +20787,7 @@ function listItem(node2, parent, state, info) {
   }
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/paragraph.js
+// node_modules/mdast-util-to-markdown/lib/handle/paragraph.js
 function paragraph(node2, _, state, info) {
   const exit3 = state.enter("paragraph");
   const subexit = state.enter("phrasing");
@@ -20797,7 +20797,7 @@ function paragraph(node2, _, state, info) {
   return value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/root.js
+// node_modules/mdast-util-to-markdown/lib/handle/root.js
 function root(node2, _, state, info) {
   const hasPhrasing = node2.children.some(function(d) {
     return phrasing(d);
@@ -20809,7 +20809,7 @@ function root(node2, _, state, info) {
   return value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-strong.js
+// node_modules/mdast-util-to-markdown/lib/util/check-strong.js
 function checkStrong(state) {
   const marker = state.options.strong || "*";
   if (marker !== "*" && marker !== "_") {
@@ -20820,7 +20820,7 @@ function checkStrong(state) {
   return marker;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/strong.js
+// node_modules/mdast-util-to-markdown/lib/handle/strong.js
 strong.attention = attention3;
 strong.peek = peek2;
 function strong(node2, _, state, info) {
@@ -20842,7 +20842,7 @@ function peek2(_, _1, state) {
   return state.options.strong || "*";
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/text.js
+// node_modules/mdast-util-to-markdown/lib/handle/text.js
 function text3(node2, parent, state, info) {
   const siblings = parent ? parent.children : [];
   const index2 = state.indexStack[state.indexStack.length - 1];
@@ -20853,7 +20853,7 @@ function text3(node2, parent, state, info) {
   });
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/util/check-rule-repetition.js
+// node_modules/mdast-util-to-markdown/lib/util/check-rule-repetition.js
 function checkRuleRepetition(state) {
   const repetition = state.options.ruleRepetition || 3;
   if (repetition < 3) {
@@ -20864,13 +20864,13 @@ function checkRuleRepetition(state) {
   return repetition;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/thematic-break.js
+// node_modules/mdast-util-to-markdown/lib/handle/thematic-break.js
 function thematicBreak2(_, _1, state) {
   const value = (checkRule(state) + (state.options.ruleSpaces ? " " : "")).repeat(checkRuleRepetition(state));
   return state.options.ruleSpaces ? value.slice(0, -1) : value;
 }
 
-// tools/gate/node_modules/mdast-util-to-markdown/lib/handle/index.js
+// node_modules/mdast-util-to-markdown/lib/handle/index.js
 var handle = {
   blockquote,
   break: hardBreak,
@@ -20894,7 +20894,7 @@ var handle = {
   thematicBreak: thematicBreak2
 };
 
-// tools/gate/node_modules/mdast-util-gfm-table/lib/index.js
+// node_modules/mdast-util-gfm-table/lib/index.js
 function gfmTableFromMarkdown() {
   return {
     enter: {
@@ -21090,7 +21090,7 @@ function formatHeadingAsSetext2(node2, state) {
   );
 }
 
-// tools/gate/node_modules/mdast-util-gfm-task-list-item/lib/index.js
+// node_modules/mdast-util-gfm-task-list-item/lib/index.js
 function gfmTaskListItemFromMarkdown() {
   return {
     exit: {
@@ -21180,7 +21180,7 @@ function taskListItemParagraph(node2) {
   }
 }
 
-// tools/gate/node_modules/mdast-util-gfm/lib/index.js
+// node_modules/mdast-util-gfm/lib/index.js
 function gfmFromMarkdown() {
   return [
     gfmAutolinkLiteralFromMarkdown(),
@@ -21202,7 +21202,7 @@ function gfmToMarkdown(options) {
   };
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-autolink-literal/lib/syntax.js
+// node_modules/micromark-extension-gfm-autolink-literal/lib/syntax.js
 var wwwPrefix = {
   tokenize: tokenizeWwwPrefix,
   partial: true
@@ -21544,7 +21544,7 @@ function previousUnbalanced(events) {
   return result;
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-footnote/lib/syntax.js
+// node_modules/micromark-extension-gfm-footnote/lib/syntax.js
 var indent = {
   tokenize: tokenizeIndent2,
   partial: true
@@ -21819,7 +21819,7 @@ function tokenizeIndent2(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-strikethrough/lib/syntax.js
+// node_modules/micromark-extension-gfm-strikethrough/lib/syntax.js
 function gfmStrikethrough(options) {
   const options_ = options || {};
   let single = options_.singleTilde;
@@ -21913,7 +21913,7 @@ function gfmStrikethrough(options) {
   }
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-table/lib/edit-map.js
+// node_modules/micromark-extension-gfm-table/lib/edit-map.js
 var EditMap2 = class {
   /**
    * Create a new edit map.
@@ -21999,7 +21999,7 @@ function addImplementation2(editMap, at, remove, add) {
   editMap.index.set(at, change);
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-table/lib/infer.js
+// node_modules/micromark-extension-gfm-table/lib/infer.js
 function gfmTableAlign(events, index2) {
   let inDelimiterRow = false;
   const align = [];
@@ -22026,7 +22026,7 @@ function gfmTableAlign(events, index2) {
   return align;
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-table/lib/syntax.js
+// node_modules/micromark-extension-gfm-table/lib/syntax.js
 function gfmTable() {
   return {
     flow: {
@@ -22417,7 +22417,7 @@ function getPoint(events, index2) {
   return event[1][side];
 }
 
-// tools/gate/node_modules/micromark-extension-gfm-task-list-item/lib/syntax.js
+// node_modules/micromark-extension-gfm-task-list-item/lib/syntax.js
 var tasklistCheck = {
   name: "tasklistCheck",
   tokenize: tokenizeTasklistCheck
@@ -22491,7 +22491,7 @@ function spaceThenNonSpace(effects, ok3, nok) {
   }
 }
 
-// tools/gate/node_modules/micromark-extension-gfm/index.js
+// node_modules/micromark-extension-gfm/index.js
 function gfm(options) {
   return combineExtensions([
     gfmAutolinkLiteral(),
@@ -22502,7 +22502,7 @@ function gfm(options) {
   ]);
 }
 
-// tools/gate/node_modules/remark-gfm/lib/index.js
+// node_modules/remark-gfm/lib/index.js
 var emptyOptions2 = {};
 function remarkGfm(options) {
   const self = (
@@ -22519,7 +22519,7 @@ function remarkGfm(options) {
   toMarkdownExtensions.push(gfmToMarkdown(settings));
 }
 
-// tools/gate/src/markdown.ts
+// src/markdown.ts
 var parser = unified().use(remarkParse).use(remarkGfm, { singleTilde: false });
 function parseAst(markdown) {
   return parser.parse(markdown);
@@ -22670,7 +22670,7 @@ function extractSectionBySelector(body, selector) {
   return sub.trim();
 }
 
-// tools/gate/src/doc-model.ts
+// src/doc-model.ts
 var GOVERNED_ROOTS = [
   "docs/requirements/",
   "docs/design/",
@@ -23176,11 +23176,11 @@ function validateConstitution(repoRoot) {
   return { ok: true, issues: [], message: "Constitution 文件结构与非占位校验通过（P0 内容合规由独立 Critic 复核）", data };
 }
 
-// tools/gate/src/engine.ts
+// src/engine.ts
 var import_node_fs11 = __toESM(require("node:fs"));
 var import_node_path16 = __toESM(require("node:path"));
 
-// tools/gate/src/finding.ts
+// src/finding.ts
 function finding(ruleId, target, line, message, extra = {}) {
   const meta = RULE_MAP.get(ruleId) || { severity: "error" };
   const relPath = typeof target === "string" ? target : target.relPath;
@@ -23197,10 +23197,10 @@ function finding(ruleId, target, line, message, extra = {}) {
   };
 }
 
-// tools/gate/src/rules/lint.ts
+// src/rules/lint.ts
 var import_node_path3 = __toESM(require("node:path"));
 
-// tools/gate/src/rule-utils.ts
+// src/rule-utils.ts
 function colAny(headers, names) {
   for (const n of names) {
     const i = colIndex(headers, n);
@@ -23230,7 +23230,7 @@ function sectionHasRealContent(inner) {
   return compact.length > 0;
 }
 
-// tools/gate/src/rules/lint.ts
+// src/rules/lint.ts
 var COLUMN_KIND_MAP = {
   "对应 FR": ["FR"],
   "接口编号": ["API_ITEM"],
@@ -23631,11 +23631,11 @@ function runLintRules(ctx, docsToCheck) {
   return out;
 }
 
-// tools/gate/src/rules/trace.ts
+// src/rules/trace.ts
 var import_node_fs3 = __toESM(require("node:fs"));
 var import_node_path5 = __toESM(require("node:path"));
 
-// tools/gate/src/review-policy.ts
+// src/review-policy.ts
 var import_node_fs2 = __toESM(require("node:fs"));
 var import_node_path4 = __toESM(require("node:path"));
 var REVIEW_POLICY_REL = ".sdlc/review-policy.json";
@@ -23704,7 +23704,7 @@ function policySnapshot(policy) {
   };
 }
 
-// tools/gate/src/rules/trace.ts
+// src/rules/trace.ts
 var MATRIX_INDEX_COLS = ["清单范围", "矩阵路径", "类型", "特性数", "状态", "最近更新"];
 var MATRIX_INDEX_STATUSES = ["未开始", "进行中", "已完成", "阻塞"];
 var MATRIX_INDEX_ANCHOR = "traceability-index";
@@ -24610,12 +24610,12 @@ function verifyCasesAgainstJunit(cases, junitCases, pushOn) {
   }
 }
 
-// tools/gate/src/rules/api.ts
+// src/rules/api.ts
 var import_node_fs4 = __toESM(require("node:fs"));
 var import_node_path6 = __toESM(require("node:path"));
 var import_yaml3 = __toESM(require_dist());
 
-// tools/gate/src/openapi.ts
+// src/openapi.ts
 var SCHEMA_TYPES = /* @__PURE__ */ new Set(["string", "number", "integer", "boolean", "array", "object", "null"]);
 var PARAM_IN = /* @__PURE__ */ new Set(["query", "header", "path", "cookie"]);
 function isPlainObj(v) {
@@ -24835,7 +24835,7 @@ function collectOpenApiOperations(doc) {
   return out;
 }
 
-// tools/gate/src/rules/api.ts
+// src/rules/api.ts
 function isPlainObj2(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
@@ -25199,7 +25199,7 @@ function findOpenApiErrorLine(raw, errMsg) {
   return 1;
 }
 
-// tools/gate/src/rules/db.ts
+// src/rules/db.ts
 var import_node_fs5 = __toESM(require("node:fs"));
 var import_node_path7 = __toESM(require("node:path"));
 function splitSqlTopLevel(body) {
@@ -25551,7 +25551,7 @@ function checkStandaloneBlock(tb, rel, push2) {
   }
 }
 
-// tools/gate/src/rules/sec.ts
+// src/rules/sec.ts
 var import_node_path8 = __toESM(require("node:path"));
 function isAllowedPlaceholderSecret(val) {
   const trimmed = val.trim();
@@ -25667,7 +25667,7 @@ function runMcpIsolationRules(ctx, opts = {}) {
   return out;
 }
 
-// tools/gate/src/rules/req-layering.ts
+// src/rules/req-layering.ts
 function runReqLayeringRules(ctx, opts) {
   const out = [];
   const docTypes = REQ_LAYERING.docTypes;
@@ -25730,7 +25730,7 @@ function runReqLayeringRules(ctx, opts) {
   return out;
 }
 
-// tools/gate/src/rules/readability.ts
+// src/rules/readability.ts
 function stripCodeBlocks(s) {
   return String(s || "").replace(/```[\s\S]*?```/g, "");
 }
@@ -25796,12 +25796,12 @@ function runReadabilityRules(_ctx, docsToCheck) {
   return out;
 }
 
-// tools/gate/src/rules/cr-impact.ts
+// src/rules/cr-impact.ts
 var import_node_fs8 = __toESM(require("node:fs"));
 var import_node_path11 = __toESM(require("node:path"));
 var import_node_child_process2 = require("node:child_process");
 
-// tools/gate/src/rules/references.ts
+// src/rules/references.ts
 var TOKEN_RE = /(?<![A-Za-z0-9-])((?:PRD|MOD|FEAT|FR|BR|GBR|AC|IF|MSG|TD|ADR|API|DB|UIUX|TASK|TP|TC|TR|BUG|CR|INC|SEC|REVIEW|ITER)-[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)(?![A-Za-z0-9-])/g;
 var RELEASE_RE = /(?<![A-Za-z0-9._-])(v\d+\.\d+(?:\.\d+)?)(?![A-Za-z0-9._-])/gi;
 var DOC_PATH_RE = /(docs\/[A-Za-z0-9_.\-\/]+?\.md)(?=$|[^A-Za-z0-9_.\-\/])/gi;
@@ -26024,7 +26024,7 @@ function refLabel(doc) {
   return doc.code || doc.relPath;
 }
 
-// tools/gate/src/git-baseline.ts
+// src/git-baseline.ts
 var import_node_fs6 = __toESM(require("node:fs"));
 var import_node_path9 = __toESM(require("node:path"));
 var import_node_child_process = require("node:child_process");
@@ -26158,7 +26158,7 @@ function describeBaseline(changes) {
   };
 }
 
-// tools/gate/src/rules/baseline.ts
+// src/rules/baseline.ts
 var import_node_path10 = __toESM(require("node:path"));
 var import_node_fs7 = __toESM(require("node:fs"));
 function posixRel(root2, abs) {
@@ -26280,7 +26280,7 @@ function runBaselineImmutableRule(ctx) {
   return out;
 }
 
-// tools/gate/src/rules/cr-impact.ts
+// src/rules/cr-impact.ts
 var GIT_UNTRACKED = "UNTRACKED";
 function gitFirstCommit(repoRoot, relPath, cache) {
   if (!import_node_fs8.default.existsSync(import_node_path11.default.join(repoRoot, ".git"))) return null;
@@ -26647,7 +26647,7 @@ function runChangeImpact(opts) {
   };
 }
 
-// tools/gate/src/rules/direction.ts
+// src/rules/direction.ts
 var ALLOWED_UPSTREAM = {
   PRD: [],
   MOD: ["PRD"],
@@ -26961,7 +26961,7 @@ function runTraceDirectionRules(ctx) {
   return out;
 }
 
-// tools/gate/src/rules/lineage.ts
+// src/rules/lineage.ts
 var CHANGE_TYPES = ["沿用", "新增", "修改", "废止"];
 var ID_LIKE_RE = /(?<![A-Za-z0-9_-])((?:AC|FR|BR|GBR|IF|API)-[A-Za-z0-9-]+)(?![A-Za-z0-9_-])/g;
 function cellText4(v) {
@@ -27230,7 +27230,7 @@ function runLineageRules(ctx, docsToCheck) {
   return out;
 }
 
-// tools/gate/src/rules/tasklist.ts
+// src/rules/tasklist.ts
 var import_node_path12 = __toESM(require("node:path"));
 var DEV_STATUSES = ["未开始", "开发中", "开发完成", "阻塞", "不适用"];
 var TEST_STATUSES = ["未测试", "测试中", "测试通过", "测试失败", "阻塞", "不适用"];
@@ -28567,12 +28567,12 @@ function checkStageG6Tasklist(ctx) {
   return errors;
 }
 
-// tools/gate/src/docpack.ts
+// src/docpack.ts
 var import_node_fs9 = __toESM(require("node:fs"));
 var import_node_path14 = __toESM(require("node:path"));
 var import_node_crypto2 = __toESM(require("node:crypto"));
 
-// tools/gate/src/context-compiler.ts
+// src/context-compiler.ts
 var import_node_path13 = __toESM(require("node:path"));
 var CONTEXT_BUDGET_BYTES = 64 * 1024;
 function escRe(s) {
@@ -31471,7 +31471,7 @@ function parseCompactManifest(region) {
   return { present: true, meta, entries, raw };
 }
 
-// tools/gate/src/docpack.ts
+// src/docpack.ts
 var GEN_BEGIN = "<!-- SDLC:GENERATED:BEGIN -->";
 var GEN_END = "<!-- SDLC:GENERATED:END -->";
 function parseSectionSelectors(raw) {
@@ -32956,7 +32956,7 @@ function tcIdPresentInRaw(raw, tcId) {
   return new RegExp(`(?<![A-Za-z0-9-])${esc}(?![A-Za-z0-9-])`, "i").test(String(raw || ""));
 }
 
-// tools/gate/src/evidence.ts
+// src/evidence.ts
 var import_node_fs10 = __toESM(require("node:fs"));
 var import_node_path15 = __toESM(require("node:path"));
 var import_node_crypto3 = __toESM(require("node:crypto"));
@@ -33401,6 +33401,164 @@ function deviationMentionsPath(deviationText, relPath) {
   if (!rel) return false;
   return deviationText.includes(rel);
 }
+var REVIEWS_DIR_REL = ".sdlc/reviews";
+function normalizeHashHex(value) {
+  if (typeof value !== "string") return "";
+  const hex = stripHashPrefix(value).toLowerCase();
+  return /^[0-9a-f]{64}$/.test(hex) ? hex : "";
+}
+function parseEvidenceFileHashMap(raw) {
+  if (!Array.isArray(raw)) return null;
+  const out = /* @__PURE__ */ new Map();
+  for (const item of raw) {
+    if (!isPlainObj3(item)) return null;
+    if (typeof item.path !== "string" || !item.path.trim()) return null;
+    const rel = normalizeRel(item.path);
+    if (!rel) return null;
+    const hex = normalizeHashHex(item.sha256);
+    if (!hex) return null;
+    const prev = out.get(rel);
+    if (prev !== void 0 && prev !== hex) return null;
+    out.set(rel, hex);
+  }
+  return out;
+}
+function evidenceHashMatches(evidence, hash) {
+  if (!isPlainObj3(evidence)) return false;
+  const expected = normalizeHashHex(hash);
+  if (!expected) return false;
+  return expected === normalizeHashHex(hashCanonicalJson(evidence));
+}
+function sameHashMap(a, b) {
+  if (a.size !== b.size) return false;
+  for (const [k, v] of a) {
+    if (b.get(k) !== v) return false;
+  }
+  return true;
+}
+function evidenceWithoutCodeFiles(evidence) {
+  const out = {};
+  for (const key of Object.keys(evidence)) {
+    if (key !== "code_files") out[key] = evidence[key];
+  }
+  return out;
+}
+function reviewRecordRelForTarget(relPath) {
+  const key = sha256Hex(toPosix3(relPath)).slice(0, 16);
+  return `${REVIEWS_DIR_REL}/${key}.json`;
+}
+function loadInheritanceSources(repoRoot, currentTargetRel, currentRecordRel) {
+  const dir = import_node_path15.default.join(repoRoot, ".sdlc", "reviews");
+  let entries;
+  try {
+    if (!import_node_fs10.default.existsSync(dir) || !import_node_fs10.default.statSync(dir).isDirectory()) return [];
+    entries = import_node_fs10.default.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const currentTarget = toPosix3(currentTargetRel);
+  const currentRecord = toPosix3(currentRecordRel).toLowerCase();
+  const out = [];
+  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!entry.isFile() || !/\.json$/i.test(entry.name)) continue;
+    const rel = `${REVIEWS_DIR_REL}/${entry.name}`;
+    if (toPosix3(rel).toLowerCase() === currentRecord) continue;
+    let data;
+    try {
+      data = JSON.parse(import_node_fs10.default.readFileSync(import_node_path15.default.join(dir, entry.name), "utf8"));
+    } catch {
+      continue;
+    }
+    if (!isPlainObj3(data)) continue;
+    if (data.schema_version !== "critic-result/v1") continue;
+    if (data.verdict !== "pass") continue;
+    if (typeof data.blocking_count !== "number" || data.blocking_count !== 0) continue;
+    if (typeof data.target !== "string" || !data.target.trim()) continue;
+    if (toPosix3(data.target) === currentTarget) continue;
+    if (!Array.isArray(data.evidence?.changed_files) || !data.evidence.changed_files.every((x) => typeof x === "string")) continue;
+    if (!evidenceHashMatches(data.evidence, data.evidence_hash)) continue;
+    const ev = data.evidence;
+    if (ev.mode !== "git") continue;
+    const codeFiles = parseEvidenceFileHashMap(ev.code_files);
+    if (!codeFiles) continue;
+    const changedFiles = new Set(normalizeRelList(ev.changed_files));
+    out.push({ target: toPosix3(data.target), evidence: ev, codeFiles, changedFiles });
+  }
+  return out;
+}
+function checkInheritedGitEvidence(repoRoot, currentTargetRel, storedEv, recomputedEv) {
+  const fail = (unexplained2) => ({ ok: false, inherited: [], deleted: [], unexplained: unexplained2 });
+  if (!isPlainObj3(storedEv) || storedEv.mode !== "git") return fail(["审查记录 evidence 不是 git 模式"]);
+  if (!Array.isArray(storedEv.changed_files) || !storedEv.changed_files.every((x) => typeof x === "string")) {
+    return fail(["审查记录缺少冻结 changed_files"]);
+  }
+  if (!Array.isArray(storedEv.code_files)) return fail(["审查记录缺少 code_files 快照"]);
+  if (typeof storedEv.plan_path !== "string" || storedEv.plan_path !== recomputedEv.plan_path) {
+    return fail(["计划路径 plan_path 已变化"]);
+  }
+  if (storedEv.plan_hash !== recomputedEv.plan_hash) {
+    return fail(["计划哈希 plan_hash 已变化"]);
+  }
+  const storedJunit = parseEvidenceFileHashMap(storedEv.junit_files);
+  const currentJunit = parseEvidenceFileHashMap(recomputedEv.junit_files);
+  if (!storedJunit || !currentJunit) return fail(["JUnit 证据快照格式非法"]);
+  if (!sameHashMap(storedJunit, currentJunit)) return fail(["JUnit 证据已变化"]);
+  if (canonicalJson(evidenceWithoutCodeFiles(storedEv)) !== canonicalJson(evidenceWithoutCodeFiles(recomputedEv))) {
+    return fail(["证据元数据（changed_files/base_commit/task/plan_files 等）已变化"]);
+  }
+  const storedCode = parseEvidenceFileHashMap(storedEv.code_files);
+  const currentCode = parseEvidenceFileHashMap(recomputedEv.code_files);
+  if (!storedCode || !currentCode) return fail(["code_files 证据快照格式非法"]);
+  const sources = loadInheritanceSources(
+    repoRoot,
+    currentTargetRel,
+    reviewRecordRelForTarget(currentTargetRel)
+  );
+  const inherited = [];
+  const deleted = [];
+  const unexplained = [];
+  for (const [rel, storedHex] of storedCode) {
+    const safe = isSafeRelPath(rel);
+    const abs = safe ? import_node_path15.default.join(repoRoot, rel) : "";
+    let exists = false;
+    let isFile = false;
+    let actualHex = "";
+    if (safe) {
+      try {
+        exists = import_node_fs10.default.existsSync(abs);
+        if (exists) {
+          isFile = import_node_fs10.default.statSync(abs).isFile();
+          if (isFile) actualHex = normalizeHashHex(sha256Prefixed(import_node_fs10.default.readFileSync(abs)));
+        }
+      } catch {
+        isFile = false;
+      }
+    }
+    if (!exists) {
+      const covered2 = sources.some((s) => s.changedFiles.has(rel) && !s.codeFiles.has(rel));
+      if (covered2) deleted.push(rel);
+      else unexplained.push(rel);
+      continue;
+    }
+    if (!isFile || !actualHex) {
+      unexplained.push(rel);
+      continue;
+    }
+    if (actualHex === storedHex) continue;
+    const covered = sources.some((s) => s.codeFiles.get(rel) === actualHex);
+    if (covered) inherited.push(rel);
+    else unexplained.push(rel);
+  }
+  for (const [rel, currentHex] of currentCode) {
+    if (storedCode.has(rel)) continue;
+    const covered = sources.some((s) => s.codeFiles.get(rel) === currentHex);
+    if (covered) inherited.push(rel);
+    else unexplained.push(rel);
+  }
+  if (unexplained.length > 0) return fail(unexplained);
+  if (inherited.length === 0 && deleted.length === 0) return fail(["未发现可被后续已审查记录继承的差异"]);
+  return { ok: true, inherited: uniqueSorted(inherited), deleted: uniqueSorted(deleted), unexplained: [] };
+}
 function validateG5Evidence(opts) {
   const repoRoot = import_node_path15.default.resolve(opts.repoRoot);
   const taskCode = String(opts.taskCode || "").trim();
@@ -33484,6 +33642,7 @@ function validateG5Evidence(opts) {
       } else {
         let currentEvidence = freshEvidence;
         let currentHash = ev.evidence_hash;
+        let recomputedForFrozen = null;
         if (freshEvidence.mode === "git" && storedEv && storedEv.mode === "git" && Array.isArray(storedEv.changed_files) && storedEv.changed_files.every((x) => typeof x === "string")) {
           const cmp = collectDeliveryEvidence(repoRoot, deliveryDoc, {
             task: taskCode,
@@ -33494,6 +33653,7 @@ function validateG5Evidence(opts) {
           });
           currentEvidence = cmp.evidence;
           currentHash = cmp.evidence_hash;
+          recomputedForFrozen = cmp.evidence;
         }
         const storedChanged = new Set(
           storedEv && Array.isArray(storedEv.changed_files) ? normalizeRelList(storedEv.changed_files).map((x) => normalizeRel(x)) : []
@@ -33501,12 +33661,29 @@ function validateG5Evidence(opts) {
         const extraCode = freshEvidence.changed_files.filter(
           (rel) => isCodeChangedPath(rel) && !storedChanged.has(normalizeRel(rel))
         );
-        if (stripHashPrefix(recHash) !== stripHashPrefix(currentHash)) {
+        let hashMatches = stripHashPrefix(recHash) === stripHashPrefix(currentHash);
+        let inheritedApplied = false;
+        let inheritedSignatures = [];
+        let unexplained = [];
+        if (!hashMatches && recomputedForFrozen !== null && isPlainObj3(storedEv) && Array.isArray(storedEv.code_files) && evidenceHashMatches(storedEv, recHash)) {
+          const inherited = checkInheritedGitEvidence(repoRoot, deliveryDoc.relPath, storedEv, recomputedForFrozen);
+          if (inherited.ok) {
+            inheritedApplied = true;
+            currentEvidence = storedEv;
+            currentHash = recHash;
+            hashMatches = true;
+            inheritedSignatures = [...inherited.inherited, ...inherited.deleted];
+          } else {
+            unexplained = inherited.unexplained;
+          }
+        }
+        if (!hashMatches) {
+          const detail = unexplained.length > 0 ? `；未覆盖差异：${unexplained.slice(0, 5).join(", ")}` : "";
           findings.push(finding(
             "G5-EVIDENCE-STALE",
             deliveryDoc.relPath,
             1,
-            `交付证据已变化：审查记录 evidence_hash=${recHash}，当前 evidence_hash=${currentHash}；审查后修改代码/JUnit/计划或证据文件均会失效，须重新 review pack 与 submit`
+            `交付证据已变化：审查记录 evidence_hash=${recHash}，当前 evidence_hash=${currentHash}；审查后修改代码/JUnit/计划或证据文件均会失效，须重新 review pack 与 submit${detail}`
           ));
         } else if (extraCode.length > 0) {
           findings.push(finding(
@@ -33518,6 +33695,9 @@ function validateG5Evidence(opts) {
         } else {
           evidence = currentEvidence;
           evidenceHash = currentHash;
+          if (inheritedApplied) {
+            checked.push(`证据继承：${inheritedSignatures.join(", ")} 已被后续已通过审查记录的证据快照覆盖，沿用原审查快照 evidence_hash=${recHash}`);
+          }
         }
       }
     }
@@ -33573,7 +33753,7 @@ function validateG5Evidence(opts) {
   return { findings, evidence, evidence_hash: evidenceHash, plan: planInfo, checked };
 }
 
-// tools/gate/src/engine.ts
+// src/engine.ts
 var ENV_EXIT2_RULES = /* @__PURE__ */ new Set(["GATE-ENV-NO-DOCS", "GATE-ENV-UNRECOGNIZED", "GATE-ARGS-UNKNOWN"]);
 function resolveRepoRoot(start) {
   let cur = import_node_path16.default.resolve(start);
@@ -33721,12 +33901,12 @@ function runGate(opts) {
   });
 }
 
-// tools/gate/src/review.ts
+// src/review.ts
 var import_node_fs12 = __toESM(require("node:fs"));
 var import_node_path17 = __toESM(require("node:path"));
 var import_node_crypto4 = __toESM(require("node:crypto"));
 
-// contracts/review/review.json
+// ../../contracts/review/review.json
 var review_default = {
   schemaVersion: 1,
   kind: "review-critic",
@@ -33986,7 +34166,7 @@ var review_default = {
   }
 };
 
-// tools/gate/src/review.ts
+// src/review.ts
 var REVIEW_CONTRACT = review_default;
 var STANDARDS_VERDICTS = ["compliant", "deviation", "not-applicable"];
 function normalizeForMatch(s) {
@@ -35088,12 +35268,12 @@ function inspectStoredReview(repoRoot, doc) {
   return { exists: true, pathRel, ok: true, findings: [], message: `Critic 审查结果通过（${pathRel}）` };
 }
 
-// tools/gate/src/stage.ts
+// src/stage.ts
 var import_node_fs13 = __toESM(require("node:fs"));
 var import_node_path18 = __toESM(require("node:path"));
 var import_node_crypto5 = __toESM(require("node:crypto"));
 
-// tools/gate/src/rules/open-questions.ts
+// src/rules/open-questions.ts
 var CLOSED_STATUS_RE = /^(?:已关闭|已解决|已确认|已闭环|已答复|已完成|不适用|关闭)/;
 var PENDING_CONCLUSION_RE = /^(?:待确认|待定|待讨论|待澄清|待答复|待补充|待填写|待决|TBD|TODO|FIXME|占位|占位符)/i;
 function normalizeCell(value) {
@@ -35153,7 +35333,7 @@ function runOpenQuestionsRule(docs, phaseId) {
   return out;
 }
 
-// tools/gate/src/stage.ts
+// src/stage.ts
 function canonicalKitBytes(buf) {
   if (buf.includes(0) || !buf.includes(13)) return buf;
   const out = Buffer.allocUnsafe(buf.length);
@@ -35505,7 +35685,7 @@ function stageCheck(opts) {
   };
 }
 
-// tools/gate/src/report.ts
+// src/report.ts
 var import_node_fs14 = __toESM(require("node:fs"));
 var import_node_path19 = __toESM(require("node:path"));
 var REPORT_SOFT_GENERATED_BYTES = 64 * 1024;
@@ -36063,7 +36243,7 @@ function formatReportText(res) {
   return lines.join("\n") + "\n";
 }
 
-// tools/gate/src/cli.ts
+// src/cli.ts
 var EXIT_OK = 0;
 var EXIT_VIOLATION = 1;
 var EXIT_ENV = 2;
