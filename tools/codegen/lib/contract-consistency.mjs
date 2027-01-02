@@ -288,7 +288,7 @@ export function collectContractConsistencyViolations(rootDir, contracts, artifac
 
   // 6) Generated SKILL.md checks
   const manifestSkills = parseManifestSkills(manifestText);
-  if (manifestSkills.length !== 16) push('manifest.yaml', 'SKILL-COUNT', `manifest.yaml 必须声明 16 个技能，实际 ${manifestSkills.length}`);
+  if (manifestSkills.length !== 17) push('manifest.yaml', 'SKILL-COUNT', `manifest.yaml 必须声明 17 个技能，实际 ${manifestSkills.length}`);
   for (const skillName of manifestSkills) {
     const abs = path.join(rootDir, skillName, 'SKILL.md');
     const rel = relOf(abs);

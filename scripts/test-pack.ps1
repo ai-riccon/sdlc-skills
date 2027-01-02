@@ -198,13 +198,13 @@ try {
         Assert-True (-not (Test-Path -LiteralPath (Join-Path $PackRoot 'tools\gate\dist\sdlc-context.cjs'))) 'dist 不应残留 sdlc-context.cjs'
     }
 
-    Run-Test 'INST-01 install.ps1 -Target 临时目录 -Force：16 技能、版本 4.1.0、记录字段与 UTF-8' {
+    Run-Test 'INST-01 install.ps1 -Target 临时目录 -Force：17 技能、版本 4.1.0、记录字段与 UTF-8' {
         $target = Join-Path (New-Sandbox 'inst-01') 'skills'
         $r = Invoke-PwshScript $InstallSkills @('-Target', $target, '-Force')
         Assert-Equal $r.Code 0 "install.ps1 失败：`n$($r.Out)"
         Assert-NoReplacementChar $r.Out 'install.ps1 输出'
         $skillDirs = @(Get-ChildItem -LiteralPath $target -Directory -Force | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf })
-        Assert-Equal $skillDirs.Count 16 '应安装 16 个技能目录'
+        Assert-Equal $skillDirs.Count 17 '应安装 17 个技能目录'
         foreach ($d in $skillDirs) {
             Assert-True ($d.Name -match '^sdlc-[a-z0-9-]+$') "技能目录缺少 sdlc- 前缀：$($d.Name)"
             $sk = Join-Path $d.FullName 'SKILL.md'
@@ -225,7 +225,7 @@ try {
         Assert-Equal $rec.kitVersion ([string]$MetaJson.kitVersion) '安装记录 kitVersion 不一致'
         Assert-Equal $rec.templateVersion ([string]$MetaJson.templateVersion) '安装记录 templateVersion 不一致'
         Assert-True (-not [string]::IsNullOrWhiteSpace([string]$rec.installedAt)) '安装记录缺少 installedAt'
-        Assert-True (@($rec.skills.PSObject.Properties).Count -eq 16) "安装记录 skills 数量应为 16，实际 $(@($rec.skills.PSObject.Properties).Count)"
+        Assert-True (@($rec.skills.PSObject.Properties).Count -eq 17) "安装记录 skills 数量应为 17，实际 $(@($rec.skills.PSObject.Properties).Count)"
         Assert-True ([string]$rec.sourceCommit -match '^[0-9a-f]{40}$') "sourceCommit 应为 40 位 git commit：$($rec.sourceCommit)"
         Assert-True (-not [string]::IsNullOrWhiteSpace([string]$rec.sourceBranch)) 'sourceBranch 不得为空'
         Assert-True ($rec.sourceDirty -is [bool]) 'sourceDirty 应为布尔值'

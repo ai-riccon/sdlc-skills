@@ -106,11 +106,11 @@ test('kit 卫生：仅交付 v4 最小资产，旧流程文件与旧脚本不存
   }
 });
 
-test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示、体积约束', () => {
+test('17 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示、体积约束', () => {
   const manifest = fs.readFileSync(path.join(REPO_ROOT, 'manifest.yaml'), 'utf8');
   const skills = [...manifest.matchAll(/^\s*-\s+(sdlc-[a-z0-9-]+)\s*$/gm)].map((m) => m[1]);
-  assert.equal(skills.length, 16);
-  const NON_REVIEWABLE_SKILLS = new Set(['sdlc-grilling', 'sdlc-install', 'sdlc-test-driven-development']);
+  assert.equal(skills.length, 17);
+  const NON_REVIEWABLE_SKILLS = new Set(['sdlc-grilling', 'sdlc-install', 'sdlc-test-driven-development', 'sdlc-triage']);
   const texts = new Map();
   for (const skill of skills) {
     const abs = path.join(REPO_ROOT, skill, 'SKILL.md');
@@ -254,6 +254,19 @@ test('16 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
   assert.ok(grilling.includes('强制加载的澄清器'), 'grilling 未补充被强制加载的澄清器职责');
   assert.ok(grilling.includes('直接向用户提问'), 'grilling 未要求直接向用户提问');
   assert.ok(grilling.includes('不直接写业务受管文档'), 'grilling 未限制不写业务受管文档');
+
+  const triage = texts.get('sdlc-triage');
+  for (const needle of [
+    '先按项目事实核实', 'sdlc-grilling', '确认包', '未获用户明确确认前禁止创建任何子会话或派发任务',
+    '调度者', '独立会话', '等待宿主完成通知而非空转轮询', '只读验收', 'notChecked', 'blocked',
+    '.sdlc/triage/', '每步最多 1 次纠正性重派', '宿主不具备时降级手动模式', '不得假装已派发',
+    'task-order', '独立 git worktree', '不直接改代码或受管文档', '不得写成通过',
+  ]) {
+    assert.ok(triage.includes(needle), `sdlc-triage 缺少研判/调度口径：${needle}`);
+  }
+  for (const otherSkill of skills.filter((s) => s !== 'sdlc-triage')) {
+    assert.ok(triage.includes(otherSkill), `sdlc-triage 路由未覆盖技能：${otherSkill}`);
+  }
 
   const agents = fs.readFileSync(path.join(KIT_ROOT, 'AGENTS.md'), 'utf8');
   for (const needle of [

@@ -5,7 +5,7 @@
 ## 1. 目标与原则
 
 - **单一模式**：不分档、无最小团队与角色配置；一个人或多人搭配任意数量 Agent 均可完成 0→1 交付。
-- **交付物不删减**：保留 22 类文档模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）与 G0–G8 阶段产出要求；大型/多微服务项目可按业务域拆多个需求/设计/任务文档，编号全库唯一并由追溯矩阵与任务清单统一覆盖。
+- **交付物不删减**：保留 22 类文档模板（原 21 类 + TASKLIST 活清单）与 G0–G8 阶段产出要求；大型/多微服务项目可按业务域拆多个需求/设计/任务文档，编号全库唯一并由追溯矩阵与任务清单统一覆盖。
 - **结果正确性门禁**：只检查内容、结构、一致性、可测性、可追溯性、API/DB/UIUX 规范、安全与测试证据，不检查角色/签批等流程合规；`stage-check` 核对本阶段交付物当前哈希的独立 Critic 通过记录，作为交付质量证据（TASKLIST 活文档除外）；G5 额外绑定交付证据与实现计划。
 - **轻量自动独立 Critic**：技能自动派生只读新上下文审查正确性（初始/复检/级联每轮均新建子会话，不得复用上一轮）；无签名、终审卡、人工派发或轮次状态机；默认每周期 1 轮全量 + 至多 1 次阻断复检（修复引入新阻断可级联 1 次，单周期≤3 次），超限仍阻断须停止上报，不得写通过（细则见 `contracts/review/review.json` 的 `reviewBudget`）；支持 `review pack|submit --files` 批量审查与逐文档写记录。
 - **Plan-first 与执行期护栏**：实现前用 `.sdlc/plans/<TASK>.json`（`task-plan/v1`）固定文件清单、步骤、风险/回滚与验证命令并经人类确认；OpenCode guard 在工具执行前阻断受保护路径、敏感读取、TASK §3 生成区篡改、越界写、bugfix 既有测试修改与危险 shell。
@@ -22,7 +22,7 @@ contracts/  (single source of truth: docs types, section specs, matrix, id patte
    │
    ├── tools/codegen/generate.mjs ──► kit docs/00-governance/templates/*.md (22)
    │                                  kit docs/00-governance/templates/README.md
-   │                                  sdlc-*/SKILL.md (16)
+   │                                  sdlc-*/SKILL.md (17)
    │                                  manifest.yaml / kit-policy.json version sync
    │
    └── tools/gate/src/*.ts ──► tools/gate/scripts/build.mjs
@@ -44,7 +44,7 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► plan (.sdlc/plans/<TASK
 | 来源 | 生成物/用途 | 生成器 |
 |---|---|---|
 | `contracts/docs/types.json`、`section-specs.json` | 22 份文档模板（原 21 类 + TASKLIST）、模板索引、SKILL 模板入口 | `tools/codegen/generate.mjs` |
-| `tools/codegen/lib/skills-md.mjs` | 16 份 `SKILL.md` | `tools/codegen/generate.mjs` |
+| `tools/codegen/lib/skills-md.mjs` | 17 份 `SKILL.md` | `tools/codegen/generate.mjs` |
 | `contracts/meta.json` | `manifest.yaml` 与 `kit-policy.json` 版本号、`templateVersion` | `tools/codegen/generate.mjs` |
 | `tools/gate/src/**` | 自包含 `sdlc-gate.cjs`（dist 与 kit 同步） | `tools/gate/scripts/build.mjs` |
 | `sdlc-install/assets/kit/**` + `kit-policy.json` | 项目 kit 安装/检查/升级；`.opencode` guard/权限、`.sdlc/guard-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`CLAUDE.md`/`REVIEW.md` 与 CI seed 作为项目 seed | `sdlc-install/scripts/install-kit.ps1` |
@@ -98,9 +98,10 @@ sdlc-*/SKILL.md ──► agent triggers skill ──► plan (.sdlc/plans/<TASK
   - `sdlc-grilling`、`sdlc-to-requirements`、`sdlc-to-tech-design`、`sdlc-to-api`、`sdlc-to-database`、`sdlc-to-uiux`
   - `sdlc-to-tasks`、`sdlc-implement`、`sdlc-test-driven-development`、`sdlc-to-testing`、`sdlc-test-execution`
   - `sdlc-to-release`、`sdlc-to-operations`
+- 入口研判与调度：`sdlc-triage`（核实事实、grilling、确认后调度子会话并验收）。
 - 支撑技能：`sdlc-change-request`、`sdlc-governance`、`sdlc-install`。
 
-每个技能的固定工作方式（由 Codegen 注入 `SKILL.md`）：
+技能固定工作方式（由 Codegen 注入 `SKILL.md`）：
 
 1. 人类触发 skill，提供业务信息、上游文档与决策。
 2. 技能按 `docs/standards/AGENTS.md` 映射只读适用规范与章节（不整篇加载；缺失或未读适用章节即停），读取模板/契约，起草或修改文档与代码，并运行对应 gate 命令记录真实退出码。
@@ -117,12 +118,12 @@ Critic 最小契约：
 - 批量报告使用 `critic-report-bundle/v1`：`schema_version`、`bundle_hash`、`verdict`、`findings`（每条 finding 必填 `target` 且须属于 `targets[]`），可选 `targets` 与 `evidence_hashes`。
 - finding 含 `severity`（blocker/major/minor）、`summary`、`evidence`、`suggestion`，可附 `dimension` 与 `location`。
 - 存在 blocker/major 时 `verdict=revise`；无阻断时为 `pass`。
-- Critic 不修改文件，不复用作者自检结论作为通过依据；无签名、卡片、人工派发或轮次状态机；预算计数只记录有效提交历史用于审计，不作放行依据。
+- Critic 不修改文件，不复用作者自检结论作为通过依据；无签名、卡片或轮次状态机；预算计数只记录有效提交历史用于审计，不作放行依据。
 - `report --repo-root . --json` 只读输出审查/证据/计划/TASK 体积与文档统计，不含审批、角色或流程状态机，不写文件、不阻断。
 
 ## 6. 交付物与阶段产出
 
-- 22 类文档（原 21 类交付物不删减 + 新增 TASKLIST 活清单）：
+- 22 类文档（原 21 类 + TASKLIST 活清单）：
   - PRD、MOD、FEAT、TD、ADR、API、DB、UIUX、TASKLIST、TASK、DELIVERY、TP、TC。
   - TR、BUG、ITER、RELEASE、RUNBOOK、INCIDENT、SECURITY、CR、REVIEW（合计 22 类）。
 - 模板与索引在 kit `docs/00-governance/templates/`（22 份）；任务清单 `task-list.md`（与任务包同目录）为 TASKLIST 活文档，按模板列出 `task-order` 执行顺序/并行调度、进度总览、全部有效 AC 开发/测试状态与自下而上任务索引（TASK→AC→FR→FEAT→MOD）。
@@ -133,7 +134,7 @@ Critic 最小契约：
   - G6：TR/BUG/全量 JUnit/回归记录（TASKLIST 全部有效 AC 开发完成且测试通过/不适用）；G7：RELEASE/ITER/RUNBOOK（按需 SECURITY，回滚方案含可执行命令与演练证据）；G8：REVIEW 复盘记录/上线验证/改进项（按需 INCIDENT/CR，改进项承接 CR/FEAT/BUG/规范/TC/评测用例）。
   - G1–G8 `stage-check` 均核对本阶段交付物（TASKLIST 活文档除外）的 `.sdlc/reviews` 独立 Critic 通过记录，缺失/过期/阻断即阻断。
 - kit 非受管 seed（不进入 22 类文档校验）：`docs/00-governance/plans/`、`docs/00-governance/seed/`、`CLAUDE.md`、`REVIEW.md`、`.opencode/`、`.sdlc/guard-policy.json`、`sdlc-install/assets/kit/.github/workflows/sdlc-gate.yml`。
-- 研发规范：kit `docs/standards/` 保留 17 份工程规范与 `AGENTS.md` 选读索引，聚焦工程质量与交付要求，去除角色、审批、例外与流程强制表述。
+- 研发规范：kit `docs/standards/` 保留 17 份工程规范与 `AGENTS.md` 选读索引，聚焦工程质量与交付要求。
 
 ## 7. 已删除机制
 

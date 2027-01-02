@@ -429,6 +429,7 @@ test('active-task 写域：计划/TASK scope/受控目录允许，越界与外�
     'docs/tasks/notes.md', // doc_scope
     '.sdlc/plans/TASK-AUTH-02-01.json',
     '.sdlc/grilling/session-01.md',
+    '.sdlc/triage/state.json',
     '.sdlc/review-packs/report.json',
   ];
   for (const rel of allowed) {

@@ -58,7 +58,7 @@
 
 - `plan` 可省略；省略时 guard 默认读取 `.sdlc/plans/<task>.json`。
 - 任务完成或失败退出后清理 `.sdlc/active-task.json`；运行期间 guard 拒绝直接改写该控制文件，避免绕过写域校验。
-- 存在 active-task 时，guard 对 `write`/`edit`/`patch` 只允许：计划 `files`、计划 `new_test_files`、TASK frontmatter `write_scope`/`doc_scope`，以及 `.sdlc/plans/`、`.sdlc/grilling/` 等受控工具目录；`.sdlc/evidence/` 与 `.sdlc/reviews/` 由门禁/审查命令生成，`write`/`edit` 工具写入仍受全局保护拒绝。
+- 存在 active-task 时，guard 对 `write`/`edit`/`patch` 只允许：计划 `files`、计划 `new_test_files`、TASK frontmatter `write_scope`/`doc_scope`，以及 `.sdlc/plans/`、`.sdlc/grilling/`、`.sdlc/triage/` 等受控工具目录；`.sdlc/evidence/` 与 `.sdlc/reviews/` 由门禁/审查命令生成，`write`/`edit` 工具写入仍受全局保护拒绝。
 - 不存在 `.sdlc/active-task.json`（如需求/设计/任务拆解等文档阶段）时不启用动态写域与 bugfix 规则，仅执行全局护栏（受保护路径、敏感文件、TASK 生成区、危险命令），避免误伤正常文档编辑。
 
 ### 并行执行约定（单工作区单 active-task）

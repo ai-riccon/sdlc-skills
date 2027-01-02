@@ -6,7 +6,7 @@
 .DESCRIPTION
   校验单一事实源与 kit 快照一致、无旧流程资产残留：
   1. 版本：contracts/meta.json = manifest.yaml = kit-policy.json = package.json = 4.1.0，templateVersion = v4.0
-  2. 技能：manifest 列出 16 个 sdlc-* 技能，SKILL.md < 8192B，frontmatter name/description/version 正确
+  2. 技能：manifest 列出 17 个 sdlc-* 技能，SKILL.md < 8192B，frontmatter name/description/version 正确
   3. kit 模板：22 份模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）+ README.md，模板 template_version = v4.0
   4. kit 规范：17 份规范 + AGENTS.md（共 18 个 .md）
   5. kit 脚本：仅 sdlc-gate.cjs（无旧 .ps1 包装/sdlc-context.cjs）
@@ -60,10 +60,10 @@ if ([string]$policy.packVersion -ne [string]$meta.packVersion -or [string]$polic
 } else { Pass "kit-policy.json 版本与 meta.json 一致（templateVersion=$($policy.templateVersion)）" }
 if ([string]$pkg.version -ne [string]$meta.packVersion) { Fail "tools/gate/package.json version=$($pkg.version) 与 packVersion 不一致" } else { Pass "tools/gate/package.json version 与 packVersion 一致" }
 
-# ---------- 2. 16 个技能 ----------
+# ---------- 2. 17 个技能 ----------
 $skillsBlock = [regex]::Match($manifestText, '(?ms)^skills:\s*\r?\n((?:\s*-\s*.+\r?\n?)+)').Groups[1].Value
 $skills = @([regex]::Matches($skillsBlock, '(?m)^\s*-\s*([a-z0-9-]+)\s*$') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
-if ($skills.Count -ne 16) { Fail "manifest.yaml 应声明 16 个技能，实际 $($skills.Count)" } else { Pass "manifest.yaml 声明 16 个技能（全部 sdlc- 前缀）" }
+if ($skills.Count -ne 17) { Fail "manifest.yaml 应声明 17 个技能，实际 $($skills.Count)" } else { Pass "manifest.yaml 声明 17 个技能（全部 sdlc- 前缀）" }
 foreach ($s in $skills) {
     if ($s -notmatch '^sdlc-[a-z0-9-]+$') { Fail "技能名缺少 sdlc- 前缀：$s"; continue }
     $skillPath = Join-Path $PackRoot "$s/SKILL.md"
@@ -84,7 +84,7 @@ $unregistered = @($actualSkillDirs | Where-Object { $skills -notcontains $_ })
 $missingDirs = @($skills | Where-Object { $actualSkillDirs -notcontains $_ })
 if ($unregistered.Count -gt 0) { Fail "存在未在 manifest 登记的 SKILL.md 目录：$($unregistered -join ', ')" }
 if ($missingDirs.Count -gt 0) { Fail "manifest 技能目录缺失：$($missingDirs -join ', ')" }
-if ($unregistered.Count -eq 0 -and $missingDirs.Count -eq 0 -and $skills.Count -eq 16) { Pass "技能目录与 manifest 一一对应（16 个），SKILL.md 均 < 8192B 且 frontmatter version=$($meta.packVersion)" }
+if ($unregistered.Count -eq 0 -and $missingDirs.Count -eq 0 -and $skills.Count -eq 17) { Pass "技能目录与 manifest 一一对应（17 个），SKILL.md 均 < 8192B 且 frontmatter version=$($meta.packVersion)" }
 foreach ($legacy in @('grilling', 'test-driven-development')) {
     if (Test-Path -LiteralPath (Join-Path $PackRoot $legacy)) { Fail "仓库根不应存在未加前缀的旧技能目录：$legacy" }
 }

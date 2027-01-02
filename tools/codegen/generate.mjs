@@ -82,7 +82,7 @@ export function buildArtifacts(rootDir = REPO_ROOT) {
   if (!manifestSkills.length) {
     manifestSkills = Array.from(new Set(manifestText.match(/^\s*-\s+(sdlc-[a-z0-9-]+)\s*$/gm)?.map(s => s.trim().replace(/^-\s*/, '')) || []));
   }
-  if (manifestSkills.length !== 16) throw new Error(`期望 manifest.yaml 声明 16 个技能，实际解析到 ${manifestSkills.length} 个：${manifestSkills.join(',')}`);
+  if (manifestSkills.length !== 17) throw new Error(`期望 manifest.yaml 声明 17 个技能，实际解析到 ${manifestSkills.length} 个：${manifestSkills.join(',')}`);
   for (const sk of manifestSkills) {
     const skPath = path.join(rootDir, sk, 'SKILL.md');
     out.set(skPath.replace(/\\/g, '/'), renderSkillMarkdown(sk, contracts));

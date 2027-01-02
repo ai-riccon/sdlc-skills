@@ -23,7 +23,7 @@ export const DEFAULT_PROTECTED_WRITE = [
   'docs/.archive',
 ];
 
-const ALLOWED_SDLC_DIRS = ['.sdlc/plans', '.sdlc/evidence', '.sdlc/grilling', '.sdlc/reviews', '.sdlc/review-packs'];
+const ALLOWED_SDLC_DIRS = ['.sdlc/plans', '.sdlc/evidence', '.sdlc/grilling', '.sdlc/triage', '.sdlc/reviews', '.sdlc/review-packs'];
 
 const SENSITIVE_DIR_SEGMENTS = new Set(['secrets', '.aws', '.ssh', '.gnupg', '.azure']);
 const SENSITIVE_BASENAMES = new Set([

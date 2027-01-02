@@ -10,10 +10,10 @@
 | `tools/codegen/` | Codegen：`tools/codegen/generate.mjs`、`tools/codegen/check-consistency.mjs` 与 `tools/codegen/lib/*.mjs`（模板、SKILL、契约一致性） |
 | `tools/gate/` | 门禁 TypeScript 源码 `tools/gate/src/`（含 `evidence.ts`、`report.ts`、`review.ts`、`review-policy.ts` 与规则模块）、构建脚本 `tools/gate/scripts/build.mjs`、测试 `tools/gate/test/`、打包 `tools/gate/package.json` |
 | `sdlc-install/` | 项目 kit `sdlc-install/assets/kit/`（含 `.opencode` guard/权限 seed、`.sdlc/guard-policy.json`、`.sdlc/review-policy.json`、`docs/00-governance/plans/`、`docs/00-governance/seed/`、`CLAUDE.md`/`REVIEW.md`、`sdlc-install/assets/kit/.github/workflows/sdlc-gate.yml`）、`sdlc-install/assets/kit-policy.json`、安装脚本 `sdlc-install/scripts/install-kit.ps1` |
-| `sdlc-*/` | 16 个技能的 `sdlc-*/SKILL.md`（生成物，含按需规范章节映射） |
+| `sdlc-*/` | 17 个技能的 `sdlc-*/SKILL.md`（生成物，含按需规范章节映射；`sdlc-triage` 为入口研判与调度技能） |
 | `scripts/` | 开发验证脚本：`scripts/verify-all.mjs`、`scripts/verify-kit.ps1`、`scripts/test-pack.ps1`、`scripts/check-docs.mjs`、`scripts/check-rule-registry.mjs`、`scripts/verify-dist-src.mjs`、`scripts/verify-supply-chain.mjs`、`scripts/sync-kit-contracts.mjs` |
 | `docs/` | 人类文档：用户指南、架构、维护；文档地图在 `docs/README.md` |
-| `install.ps1` | 技能包安装器（16 个 `sdlc-*` 技能 → 技能目录） |
+| `install.ps1` | 技能包安装器（17 个 `sdlc-*` 技能 → 技能目录） |
 | `adapters/`、`examples/`、`evals/` | 宿主接入说明（`adapters/opencode/` 为 hooks 首选、`adapters/ci/` 为 GitLab 示例）、0→1 端到端示例、行为评测 harness（`evals/run-evals.mjs`、8 个语料与 seeded-kit，见 `evals/README.md`） |
 
 ## 2. 构建链
@@ -114,7 +114,7 @@ node scripts/verify-supply-chain.mjs
 
 ### 4.3 新增或修改技能
 
-1. 更新 `manifest.yaml` 的 `skills:` 列表（`sdlc-` 前缀）；当前 Codegen 校验 16 个技能，新增/删除时同步调整 `tools/codegen/generate.mjs` 与相关校验脚本。
+1. 更新 `manifest.yaml` 的 `skills:` 列表（`sdlc-` 前缀）；当前 Codegen 校验 17 个技能，新增/删除时同步调整 `tools/codegen/generate.mjs` 与相关校验脚本。
 2. 在 `tools/codegen/lib/skills-md.mjs` 更新技能文案、输入/产出与门禁命令（`sdlc-to-tasks` 必须填 `covers_ac` 并清零 `TASK-CONTEXT-INCOMPLETE`/`TASK-SLICE-SET-MATCH`；`sdlc-implement` 默认只读 §3 compact 上下文、缺信息按 §2 追读或 refresh；64KB 软预算超限收窄/拆分且不得删必需上下文）；禁止手改 `sdlc-*/SKILL.md`。
 3. 运行 `node tools/codegen/generate.mjs` 与 `--check`；确认每个 `SKILL.md` < 8192 字节并通过一致性检查。
 

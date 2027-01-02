@@ -76,10 +76,10 @@ try {
   record('VER-CONSISTENCY', verMismatches.length === 0,
     `pack=${meta.packVersion}, kit=${meta.kitVersion}, template=${meta.templateVersion}, minNode=${meta.minNodeMajor}`, verMismatches);
 
-  // ---------------------------------------------------------------- 2. 16 个技能 SKILL.md
+  // ---------------------------------------------------------------- 2. 17 个技能 SKILL.md
   const skillFails = [];
   const skillNames = manifest.skills || [];
-  if (skillNames.length !== 16) skillFails.push(`manifest.skills 数量=${skillNames.length}，期望 16`);
+  if (skillNames.length !== 17) skillFails.push(`manifest.skills 数量=${skillNames.length}，期望 17`);
   for (const name of skillNames) {
     const rel = `${name}/SKILL.md`;
     if (!exists(rel)) { skillFails.push(`缺少 ${rel}`); continue; }
@@ -107,7 +107,7 @@ try {
   for (const legacyDir of ['grilling', 'test-driven-development']) {
     if (exists(legacyDir)) skillFails.push(`不应存在未加前缀的旧技能目录：${legacyDir}`);
   }
-  record('SKILL-16-MANIFEST', skillFails.length === 0,
+  record('SKILL-17-MANIFEST', skillFails.length === 0,
     `manifest 登记 ${skillNames.length} 个技能，全部 <8192B 且 frontmatter version=${ver}`, skillFails);
 
   // ---------------------------------------------------------------- 3. bundle dist ↔ kit

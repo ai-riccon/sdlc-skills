@@ -7,7 +7,7 @@
 前提：Node.js ≥ 20、PowerShell 7+（`pwsh`）、Git。安装前不需要任何角色、团队或密钥配置。
 
 ```powershell
-# 1) 安装 16 个技能到 ~/.agents/skills（-Target 可改目录；-Check 只读校验；-Force 备份覆盖）
+# 1) 安装 17 个技能到 ~/.agents/skills（-Target 可改目录；-Check 只读校验；-Force 备份覆盖）
 pwsh -NoProfile -File install.ps1 -Force
 pwsh -NoProfile -File install.ps1 -Check
 
@@ -33,6 +33,7 @@ Pop-Location
 
 | 阶段 | 触发技能 | 典型输入 | 主要产出 |
 |---|---|---|---|
+| 入口研判（不知道用哪个流程时） | `sdlc-triage` | 原始反馈/诉求 | 研判结论、确认包；确认后调度子会话并验收交付 |
 | G0 初始化 | `sdlc-install` | 项目根、升级诉求 | kit、`.sdlc/constitution.yaml` |
 | 需求澄清（可选） | `sdlc-grilling` | 模糊想法、边界问题 | 澄清结论与问题清单 |
 | G1 需求 | `sdlc-to-requirements` | 业务目标与场景 | PRD、MOD、FEAT |
@@ -50,7 +51,7 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 
 ### 2.1 标准 Prompt 示例（规范）
 
-以下结构、硬约束与各技能示例是触发 `sdlc-*` 技能的**标准规范（normative）**：每个代码块即一条可直接复制的 Prompt，把 `<...>` 替换为真实业务事实、编号或路径后发送；示例中的固定约束不得删减，只能按场景追加。交付默认包含「自动运行适用门禁与独立 Critic（无受管交付物的技能不执行 review），回报真实退出码、证据与遗留项；未执行不得写为通过」。
+以下结构、硬约束与各技能示例是触发 `sdlc-*` 技能的**标准规范（normative）**：每个代码块可直接复制，把 `<...>` 替换为真实业务事实、编号或路径后发送；固定约束不得删减，只能按场景追加。交付默认包含「自动运行适用门禁与独立 Critic（无受管交付物的技能不执行 review），回报真实退出码、证据与遗留项；未执行不得写为通过」。
 
 ```text
 使用 <sdlc-技能名> 技能：<目标>。
@@ -196,16 +197,24 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 约束与交付：新建 CR 后先运行 change impact --file <CR> --json 并补齐 §2 change-impact 至 complete=true；定稿基线不得原地改写，冲突走替代版本（原文档原样归档，frontmatter 写 version/原文档版本/变更来源/替代文档）与 change-map，上游缺口先修订上游过门禁与 Critic 再同步下游；小修复快车道仍须失败复现测试、diff 评审、门禁、BASELINE-IMMUTABLE 与 Critic；产出 CR 与相关修订并通过受影响阶段门禁与独立 Critic。
 ```
 
+**`sdlc-triage`（入口研判与调度）**
+
+```text
+使用 sdlc-triage 技能：研判「<原始反馈/诉求>」应走哪个流程并调度交付。
+输入：<原始诉求、相关文档编号或路径、仓库现状>。
+约束与交付：先只读核实，必要时用 sdlc-grilling 澄清；输出确认包，经我确认后转为调度者创建独立子会话派发、监控与验收；不直接改代码或受管文档，不跳过门禁、Critic、TDD 与须由我决策的检查点；宿主不支持时降级手动 Prompt；回报真实退出码、证据与遗留项。
+```
+
 ## 3. 产出 22 类文档
 
 - 模板位于 `docs/00-governance/templates/`（22 份：原 21 类交付物不删减 + 新增 TASKLIST 活清单，由 Codegen 生成，禁止手改）；索引见 `templates/README.md`。
 - 落位目录与文件名规则见项目内 `docs/README.md` 的「22 类交付物入口（原 21 类不删减 + 新增 TASKLIST 活清单）」与「受管文档子文件夹划分策略」：需求/设计/任务/测试按业务域/服务/模块子目录分组（单域小型项目兼容 PRD 根、tasks 根等现有布局）；任务清单 `task-list.md` 与任务包同目录（平铺根为 `docs/tasks/task-list.md`；多任务目录根总览+各目录明细分片）、追溯矩阵固定根单例；`project/`、`operations/` 项目级平铺；归档镜像原相对路径；文件名与编号规则不变。
-- TASK 任务包声明上游引用后，由 `sdlc-to-tasks` 填 frontmatter `covers_ac`（FEAT AC 编号数组，与 task-list 映射一致）并自动执行 `docpack build` 生成 §3 compact 上下文：`slice_focus: focused` 按任务范围对上游做语义投影并去重去噪（保留实现必需 AC/FR/规则/契约/约束；头部来源清单与紧凑标记，输出 generatedBytes/contextCoverage/contextBytesBySource）；§2 需读章节是投影硬上界（含 `§N.M` 如 `2.3、4.2`），未声明章节不会进入投影；软预算 64KB，超限须收窄需读章节或拆分任务且不得删必需上下文；`TASK-CONTEXT-INCOMPLETE` 与 `TASK-SLICE-SET-MATCH` 清零后 `docpack verify` 确认切片新鲜；存量 TASK 无 `slice_focus` 保持全量切片兼容，旧 focused 任务须 `docpack refresh` 重建；禁止手改生成区。`sdlc-to-tasks` 同时在任务包同目录初始化 `task-list.md`：§2 `task-order` 执行顺序/依赖/可并行任务/调度说明，§3 进度，§4 AC 状态，§5 任务索引。同执行顺序的并行任务 `write_scope` 与 `doc_scope` 必须互不重叠（由 `TASKLIST-CONSISTENCY` 校验）；并行调度可用隔离 worktree/目录约定（见 `adapters/README.md`），不得让并行 Agent 写同一文件。
+- TASK 任务包声明上游引用后，由 `sdlc-to-tasks` 填 frontmatter `covers_ac`（FEAT AC 编号数组，与 task-list 映射一致）并执行 `docpack build` 生成 §3 compact 上下文：`slice_focus: focused` 按任务范围对上游做语义投影并去重去噪（保留实现必需 AC/FR/规则/契约/约束；头部来源清单与紧凑标记，输出 generatedBytes/contextCoverage/contextBytesBySource）；§2 需读章节是投影硬上界（含 `§N.M` 如 `2.3、4.2`）；软预算 64KB，超限须收窄需读章节或拆分任务且不得删必需上下文；`TASK-CONTEXT-INCOMPLETE` 与 `TASK-SLICE-SET-MATCH` 清零后 `docpack verify` 确认切片新鲜；存量 TASK 无 `slice_focus` 保持全量切片兼容，旧 focused 任务须 `docpack refresh` 重建；禁止手改生成区。`sdlc-to-tasks` 同时在任务包同目录初始化 `task-list.md`：§2 `task-order`（含依赖与并行调度）、§3 进度、§4 AC 状态、§5 任务索引。同执行顺序的并行任务 `write_scope` 与 `doc_scope` 必须互不重叠（由 `TASKLIST-CONSISTENCY` 校验）；并行调度可用隔离 worktree/目录约定（见 `adapters/README.md`），不得让并行 Agent 写同一文件。
 - Plan-first 与执行期护栏：实现前从 `docs/00-governance/plans/task-plan-template.json` 复制为 `.sdlc/plans/<TASK>.json`（`task-plan/v1`：files/steps/risks/verification，`bugfix` 可列 `new_test_files`）并经人类确认；`sdlc-implement` 开始任务写 `.sdlc/active-task.json`，完成/失败后清理。OpenCode seed 插件 `.opencode/plugins/sdlc-guard.js`（V2 hooks 主路径 + V1 `server()` 兜底）配合 `.opencode/opencode.json` 权限规则与 `.sdlc/guard-policy.json` 阻断受保护路径、敏感文件读取、TASK §3 生成区篡改、越界写、bugfix 既有测试修改与危险 shell；无 active-task 时仅执行全局护栏。
 - 维护与发布 seed：`docs/00-governance/seed/intent-template.md`（需求意向入口）、`scan-triage-template.md`（周期扫描/分流闭环与外部工单 source of truth 映射）不新增受管文档；CR 小修复可走快车道（精简链路但不跳过失败复现测试、diff 评审、门禁、`BASELINE-IMMUTABLE` 与 Critic）；RELEASE 回滚方案须含可执行回滚命令、最近演练日期/环境与证据路径、回滚后验证点；INCIDENT 改进项须写明承接类型与编号（CR/FEAT/BUG/规范条款/TC/评测用例）与验证状态。
-- 大规模项目分片：存在多个任务目录或上千任务时，根 `docs/tasks/task-list.md` 用 `清单模式: 总览` + §3 `task-list-index` 索引（task-order/task-progress/task-checklist/task-index 为空表），各任务目录维护与任务包同目录的明细分片（`清单模式: 明细`，`task-list.md` 或 `task-list-<scope>.md`，同一 FEAT 全部 AC 必须在同一分片），G5 `--task`/G6 聚合全部明细分片；追溯矩阵 17 项检查固定根 `docs/00-governance/traceability-matrix.md`，大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md` 并在根填写 `traceability-index`；ITER/RELEASE、INCIDENT/SECURITY、CR/REVIEW 可按年份/迭代/发布分组，RUNBOOK 保持根单例 `ops-runbook.md`，BUG 可按周期 `<period>-bugs.md` 拆分，`error-codes.yaml` 项目级单文件不拆分（详见项目内 `docs/README.md`「大规模项目分片与归档策略」）。
-- 定稿变更：已通过阶段门禁并提交的受管文档/任务包不得原地改写（`BASELINE-IMMUTABLE` 按 Git 基线检测原地修改/未原样归档删除）；无冲突新增只建新文档/新编号（旧清单为基线快照无需回写，新文档写 `变更来源: CR-...` 并纳入 CR/矩阵/task-list 追溯）；冲突或已实现变更用 `sdlc-change-request` 新建替代版本（新文件名保留编号段、原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`、新文档标注 `version`/`原文档版本`/`变更来源`/`替代文档` 与 `change-map` 变更标注表），不反向修改上游迁就下游。变更须自上而下且 CR 为轻量历史快照：下游发现上游矛盾/缺口须先 CR 修订上游并关闭上游门禁，再同步下游/同级；CR §2 `change-impact` 必须评估全部关联文档（先 `change impact --file <CR>` 算实际变更/关联文档与缺失行，再登记处置与依据），`CR-IMPACT-SYNC` 校验覆盖、处置与 Git 基线实际 diff 自洽（核对无需修改/不适用与实际改写冲突即报错），旧 CR 不因后续替代版本继承变更来源被追溯重算；已提交但缺 Critic 的存量文档只读补审留证，revise 须走 CR 替代版本；TASK §2 只引用 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁止 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游，测试口径取 FEAT FR/AC，测试执行不得刷新 TASK）；其他文档仅校验显式上游声明字段与指定关系表，普通目录/对照/证据表格引用不误判，`TRACE-DIRECTION` 清零。
-- 拆分粒度：中大型/多微服务项目可按业务域拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档；PRD 按业务域/产品线、MOD 按业务能力/限界上下文且只归一个 PRD、FEAT 只属一个 MOD（建议 ≤15–20 条 AC）；**TASK 按功能端到端垂直切片拆分：同一功能/同一 FEAT 的前端、后端、数据库迁移与测试必须放在同一 TASK（同一服务/部署单元 `write_scope` 同时声明前后端路径，`allowed_commands` 匹配各自技术栈），不得按技术层或前端/后端拆成多个 TASK；仅跨独立部署单元/微服务才按服务拆并用 `blocked_by`/集成验证衔接；单 TASK 超 64KB 或过大先收窄 §2 需读章节，仍超限按同一 FEAT 内聚 AC 子集拆且每片仍端到端、AC 不重叠；平台基座可单独前置**；编号全库唯一，由追溯矩阵与任务清单统一覆盖。
+- 大规模项目分片：存在多个任务目录或上千任务时，根 `docs/tasks/task-list.md` 用 `清单模式: 总览` + §3 `task-list-index` 索引，各任务目录维护与任务包同目录的明细分片（`清单模式: 明细`，`task-list.md` 或 `task-list-<scope>.md`，同一 FEAT 全部 AC 必须在同一分片），G5 `--task`/G6 聚合全部明细分片；追溯矩阵 17 项检查固定根 `docs/00-governance/traceability-matrix.md`，大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md` 并在根填写 `traceability-index`；ITER/RELEASE、INCIDENT/SECURITY、CR/REVIEW 可按年份/迭代/发布分组，RUNBOOK 保持根单例 `ops-runbook.md`，BUG 可按周期 `<period>-bugs.md` 拆分，`error-codes.yaml` 项目级单文件不拆分。
+- 定稿变更：已通过阶段门禁并提交的受管文档/任务包不得原地改写（`BASELINE-IMMUTABLE` 按 Git 基线检测原地修改/未原样归档删除）；无冲突新增只建新文档/新编号（旧清单为基线快照无需回写；新文档写 `变更来源: CR-...` 并入追溯）；冲突或已实现变更用 `sdlc-change-request` 新建替代版本（新文件名保留编号段、原文档原样归档 `docs/.archive/YYYYMMDD/原相对路径`、新文档标注 `version`/`原文档版本`/`变更来源`/`替代文档` 与 `change-map`），不反向修改上游迁就下游。自上而下且 CR 为轻量历史快照：下游发现上游矛盾/缺口须先 CR 修订上游并关闭上游门禁，再同步下游/同级；CR §2 `change-impact` 必须评估全部关联文档（先 `change impact --file <CR>` 自动计算，再登记处置与依据），`CR-IMPACT-SYNC` 校验覆盖、处置与 Git 基线实际 diff 自洽，旧 CR 不因后续替代版本继承变更来源被追溯重算；TASK §2 只引用 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游（禁引下游测试/发布/记录文档；测试口径取 FEAT FR/AC，测试执行不得刷新 TASK）；其他文档仅校验显式上游字段与关系表，`TRACE-DIRECTION` 清零。
+- 拆分粒度：中大型/多微服务项目可按业务域拆多个 PRD/MOD/FEAT/TD/API/DB/UIUX/TASK 文档；PRD 按业务域/产品线、MOD 按业务能力/限界上下文且只归一个 PRD、FEAT 只属一个 MOD（建议 ≤15–20 条 AC）；**TASK 按功能端到端垂直切片拆分：同一功能/同一 FEAT 的前端、后端、数据库迁移与测试必须放在同一 TASK（同服务/部署单元 `write_scope` 同时声明前后端路径），不得按技术层或前端/后端拆成多个 TASK；仅跨独立部署单元/微服务才按服务拆并用 `blocked_by`/集成验证衔接；单 TASK 超 64KB 先收窄 §2 需读章节，仍超限按同一 FEAT 内聚 AC 子集拆且每片端到端、AC 不重叠；平台基座可单独前置**；编号全库唯一，由追溯矩阵与任务清单统一覆盖。
 
 ## 4. 结果正确性门禁与自动独立 Critic
 
@@ -249,7 +258,7 @@ G3 由两个独立主技能会话完成（推荐先 `sdlc-to-testing` 产出 TP/
 
 - 安装 kit 报 replace 冲突（exit 2）：确认后加 `-BackupConflicts` 重新执行，旧文件备份到 `.sdlc-backup/`。
 - 升级 kit：先 `pwsh -NoProfile -File install.ps1 -Force` 更新技能包，再 `install-kit.ps1 -Action upgrade -ProjectRoot <项目>`；升级保留项目活文档 `docs/00-governance/traceability-matrix.md`（含 `traceability/` 分片）、任务清单 `task-list.md`（含根总览与各目录明细分片）、`docs/.archive/` 与已有 seed（含 `CLAUDE.md`/`REVIEW.md`/`.opencode/opencode.json`），并补齐新版缺失的 seed 文件；若旧版已有 `.opencode/opencode.json`，需按 [adapters/opencode/README.md](../../adapters/opencode/README.md) 人工合并权限规则。
-- 旧 G5 审查记录缺 `evidence_hash`：`stage-check --phase G5 --task <TASK>` 会报 `G5-EVIDENCE-STALE`，须补齐 `.sdlc/plans/<TASK>.json` 并重新 `review pack --file <DELIVERY>` → 独立 Critic → `review submit`；无 `slice_focus` 的存量 TASK 保持全量切片兼容，`slice_focus: focused` 已升级为 compact 语义投影，旧 focused 任务须补 `covers_ac` 并 `docpack refresh`（`TASK-CONTEXT-INCOMPLETE` 清零）；单文档 `review --file` 流程保持可用。
+- 旧 G5 审查记录缺 `evidence_hash`：`stage-check --phase G5 --task <TASK>` 会报 `G5-EVIDENCE-STALE`，须补齐 `.sdlc/plans/<TASK>.json` 并重新 `review pack --file <DELIVERY>` → 独立 Critic → `review submit`；无 `slice_focus` 的存量 TASK 保持全量切片兼容，旧 focused 任务须补 `covers_ac` 并 `docpack refresh`（`TASK-CONTEXT-INCOMPLETE` 清零）。
 - 存量审查记录缺 `critic_session` / `standards_checked` / `verification_runs`（含 4.0 时期记录）：默认策略下 `stage-check` 会以 `REVIEW-SESSION-MISSING` / `REVIEW-SESSION-NOT-ISOLATED` / `REVIEW-STANDARDS-EVIDENCE-INVALID` / `REVIEW-VERIFICATION-RUNS-MISSING` 阻断；处理办法为补证据重审（重新 `review pack` → 独立 Critic → `review submit --author-session <id>`）或临时把 `.sdlc/review-policy.json` 的 `sessionIsolation` 设为 `off`、`requireStandardsEvidence` / `requireVerificationRuns` 设为 `false`（`report` 的 integrity 段会如实统计缺失覆盖率），详见 [v4.0 → v4.1 升级说明](../migration/v4.0-to-v4.1.md)。
-- 定稿文档需变更：触发 `sdlc-change-request`，按新增（不冲突）或替代版本（新文件名+归档原文档到 `docs/.archive/YYYYMMDD/原相对路径`+`change-map` 变更标注表）处理；CR 写完先运行 `change impact --file <CR> --json` 自动列出全部关联文档与缺失评估行，补齐 `change-impact` 后重跑受影响阶段与 `LINEAGE-ARCHIVE-TRACE`/`BASELINE-IMMUTABLE`/`CR-IMPACT-SYNC`/`TASKLIST-CONSISTENCY`/独立 Critic。
+- 定稿文档需变更：触发 `sdlc-change-request`，按新增或替代版本（归档原文档 + `change-map`）处理；CR 写完先运行 `change impact --file <CR> --json`，补齐 `change-impact` 后重跑受影响阶段与适用门禁、独立 Critic。
 - 需要理解内部结构或扩展规则/模板/技能/evals：见 [architecture.md](../architecture.md) 与 [maintainers.md](../maintainers.md)。

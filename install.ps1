@@ -1,7 +1,7 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-  把 sdlc-skills 中的 16 个技能安装到本机 Agent 技能目录（默认 ~/.agents/skills）。
+  把 sdlc-skills 中的 17 个技能安装到本机 Agent 技能目录（默认 ~/.agents/skills）。
 
 .DESCRIPTION
   - 普通安装：缺失技能直接安装；已存在且内容不一致的技能在未加 -Force 时跳过并报告差异（exit 1）。

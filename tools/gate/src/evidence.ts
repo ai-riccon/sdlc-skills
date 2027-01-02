@@ -11,7 +11,7 @@ import { normalizeLfOnly, normalizeText, sha256Hex, stripHashPrefix } from './no
 export const TASK_PLAN_SCHEMA_VERSION = 'task-plan/v1';
 export const DELIVERY_EVIDENCE_SCHEMA_VERSION = 'delivery-evidence/v1';
 export const TASK_PLAN_DIR = '.sdlc/plans';
-export const ALLOWED_SDLC_PREFIXES = ['.sdlc/evidence/', '.sdlc/plans/', '.sdlc/reviews/'];
+export const ALLOWED_SDLC_PREFIXES = ['.sdlc/evidence/', '.sdlc/plans/', '.sdlc/reviews/', '.sdlc/grilling/', '.sdlc/triage/'];
 export const PROTECTED_KIT_PREFIXES = [
   'docs/00-governance/templates/',
   'docs/00-governance/scripts/',

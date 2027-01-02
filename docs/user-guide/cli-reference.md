@@ -193,7 +193,7 @@ pwsh -NoProfile -File install.ps1 [-Target <技能目录>] [-Check] [-Force]
 pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action init|check|upgrade -ProjectRoot <项目> [-BackupConflicts] [-Json]
 ```
 
-- `install.ps1`：安装 16 个 `sdlc-` 技能到 `~/.agents/skills`（默认）；`-Check` 只读比对；`-Force` 覆盖前备份。
+- `install.ps1`：安装 17 个 `sdlc-` 技能到 `~/.agents/skills`（默认）；`-Check` 只读比对；`-Force` 覆盖前备份。
   - `-Check` 退出码：一致 `0` / 差异 `1` / 环境错误 `2`；未加 `-Force` 有差异时跳过并 exit 1。
   - 成功后写 `.sdlc-skills-install.json`：版本字段、`installedAt`、`skills` 哈希与 `source*` 字段。
   - 具体字段：`packVersion`、`kitVersion`、`templateVersion`、`sourceCommit`、`sourceBranch`、`sourceDirty`。

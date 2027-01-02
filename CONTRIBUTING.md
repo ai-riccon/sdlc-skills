@@ -25,7 +25,7 @@ Set-Location ../..
 |---|---|---|
 | 文档类型、H2、表头、filePattern、必填字段、模糊词 | `contracts/docs/types.json`、`section-specs.json` | 手改生成模板；在测试里另写一套正则 |
 | 机器规则 ID、严重级别、描述 | `contracts/rules.json` + `tools/gate/src/rules/*.ts` | 增删规则不登记注册表；保留仅查流程合规的规则 |
-| 22 份模板（原 21 类 + TASKLIST）、模板 README、16 份 `SKILL.md`、版本元数据 | `contracts/` 与 `tools/codegen/lib/*.mjs`，再跑 `generate.mjs` | 手改模板、`SKILL.md`、版本字段 |
+| 22 份模板（原 21 类 + TASKLIST）、模板 README、17 份 `SKILL.md`、版本元数据 | `contracts/` 与 `tools/codegen/lib/*.mjs`，再跑 `generate.mjs` | 手改模板、`SKILL.md`、版本字段 |
 | 编号正则、AC 分层、需求侧技术泄漏词 | `contracts/conventions/*.json` | 在 `src/` 硬编码另一套口径 |
 | API/DB/UIUX/安全契约 | `contracts/api/`、`db/`、`uiux/`、`security/` | 在模板写死冲突口径 |
 | 门禁逻辑（lint/docpack/trace/stage-check/review/report/证据绑定/CLI） | `tools/gate/src/**/*.ts`，再跑 `tools/gate/scripts/build.mjs` | 只改 `.cjs` bundle 不改 TS；恢复已删除命令 |
@@ -49,7 +49,7 @@ node scripts/verify-supply-chain.mjs
 
 - 契约/模板/技能/版本元数据：`generate.mjs --check` 与 `check-consistency.mjs` 必须零漂移。
 - 门禁 bundle：`build.mjs` 后 dist 与 kit 内 `sdlc-gate.cjs` 哈希一致；不得只改一边。
-- kit：模板 22 份（原 21 类交付物不删减 + 新增 TASKLIST 活清单）、规范 18 个 `.md`（17 份规范 + `AGENTS.md`）、技能 16 个、脚本仅 `sdlc-gate.cjs`。
+- kit：模板 22 份（原 21 类交付物不删减 + 新增 TASKLIST 活清单）、规范 18 个 `.md`（17 份规范 + `AGENTS.md`）、技能 17 个、脚本仅 `sdlc-gate.cjs`。
 - `scripts/test-pack.ps1` 与 `examples/0to1-demo/run-demo.mjs` 在临时沙箱中验证安装器、模板、门禁与端到端闭环；提交前以实际脚本输出为准，不得把未执行的检查写为通过。
 
 ## 4. 测试纪律

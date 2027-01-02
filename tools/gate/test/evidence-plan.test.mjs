@@ -184,6 +184,17 @@ test('TASK-SCOPE-DIFF：write_scope 越界与 kit 受保护路径被拒绝', () 
     f.message.includes('contracts/meta.json') && /受保护路径/.test(f.message)), g5.out);
 });
 
+test('G5 忽略非受管 .sdlc/triage 与 .sdlc/grilling 记录（不触发 TASK-SCOPE-DIFF）', () => {
+  const p = cloneProject(base);
+  writeText(p.root, '.sdlc/triage/triage-20270102-001.json', '{"status":"running"}\n');
+  writeText(p.root, '.sdlc/triage/triage-20270102-001-report.md', '# triage report\n');
+  writeText(p.root, '.sdlc/grilling/session-01.md', '# grilling notes\n');
+  assert.equal(reviewDelivery(p.root, { name: 'triage-state-review.json' }).code, 0);
+  const g5 = runGate(p.root, ['stage-check', '--phase', 'G5', '--task', DEFAULT_TASK]);
+  assert.equal(g5.code, 0, g5.out);
+  assert.equal(findingsOf(g5, 'TASK-SCOPE-DIFF').length, 0, g5.out);
+});
+
 test('TASK-PLAN-MISSING：计划缺失、JSON 非法、结构非法与计划文件越界均被拒绝', () => {
   const missing = cloneProject(base);
   removeFile(missing.root, PLAN_REL);

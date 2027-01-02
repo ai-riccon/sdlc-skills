@@ -4,6 +4,14 @@
 
 ## 未发布（基于 v4.1.0 的缺陷修复）
 
+### 新增入口研判与调度技能 `sdlc-triage`（技能数 16 → 17）
+
+- 定位：用户不知道该用哪个 `sdlc-*` 技能或流程、或反馈性质不明时先触发；只读核实项目事实（`docs/` 受管文档、Git 状态、只读门禁命令与已有证据），事实不清或属业务口径时调用 `sdlc-grilling` 澄清，输出分类结论与确认包。
+- 调度：经用户明确确认后同一会话转为调度者，状态记入 `.sdlc/triage/<id>.json`（非受管）；逐步创建独立子会话，每个子会话只执行一个主技能，派发 prompt 固定技能名/输入/约束/交付与结构化回报（`done|needs_user|blocked|failed`）；默认串行单工作区，仅 `task-order` 允许时并行并使用独立 git worktree/会话；等待宿主完成通知，不空转轮询，不直接改代码或受管文档，不写 `.sdlc/reviews`/`.sdlc/evidence`，不绕过 guard、门禁、TDD 或独立 Critic。
+- 确认与验收：确认包包含事实证据、分类、每步技能/依赖/目录、预期交付、验收命令与标准、需用户决策的检查点及 CR/替代版本/重开 G6/G7；下游 grilling、TASK 计划确认、发布/运维事实等须由用户决策，调度者原样转交并等待答复，不代答。每步完成后调度者独立只读验收（门禁真实退出码、交付物/JUnit/DELIVERY/Critic 记录、Git diff/写域与受保护路径、确认包标准），未验证写 `notChecked`；每步最多 1 次纠正性重派，仍失败则 `blocked` 上报；宿主不具备独立会话创建/完成通知/续派能力时降级手动 Prompt 模式，不得假装已派发或已验收。
+- 不新增门禁、规则、阶段、模板或受管文档；无受管交付物，不执行 `review pack`/`review submit`。同步更新 `README.md`、`docs/README.md`、`docs/architecture.md`、`docs/maintainers.md`、`CONTRIBUTING.md`、`adapters/README.md`、`docs/user-guide/quickstart.md`（新增入口说明与标准 Prompt）、`docs/user-guide/cli-reference.md`、`docs/user-guide/adoption-boundaries.md` 及 16 → 17 技能计数。
+- 证据：`tools/codegen/lib/skills-md.mjs` 生成 `sdlc-triage/SKILL.md`（<8192B）；`tools/gate/test/source-health.test.mjs` 补充断言（事实核实、grilling、确认包、调度者只读验收、重派上限、宿主降级、不越过门禁、路由覆盖全部其他技能）；`tools/codegen/generate.mjs --check`、`tools/codegen/check-consistency.mjs`、`scripts/check-docs.mjs`、`scripts/verify-kit.ps1`、`scripts/verify-supply-chain.mjs`、`scripts/test-pack.ps1`（17 技能安装）与 `verify-all --full` 通过。
+
 ### G5 证据跨提交继承修复（试点 riccon-rbac 多任务顺序交付共享文件误报 G5-EVIDENCE-STALE）
 
 - 根因：`validateG5Evidence` 在 Git 模式下按 DELIVERY 审查记录冻结的 `evidence.changed_files` 重算证据哈希，但对其中每个 `code_files` 读取当前工作区内容哈希；多任务顺序交付中后续 TASK 在自身已批准 `write_scope`/CR 内合法修改前序 TASK 交付过的共享文件（如前端路由/导航、后端登录服务等），导致前序 TASK 完成后重跑 `stage-check --phase G5 --task <TASK>` 被误报 `G5-EVIDENCE-STALE`。
