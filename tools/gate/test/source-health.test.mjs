@@ -261,12 +261,20 @@ test('17 个 SKILL.md：强制澄清/TDD、上游上下文门禁与解锁提示�
     '调度者', '独立会话', '等待宿主完成通知而非空转轮询', '只读验收', 'notChecked', 'blocked',
     '.sdlc/triage/', '每步最多 1 次纠正性重派', '宿主不具备时降级手动模式', '不得假装已派发',
     'task-order', '独立 git worktree', '不直接改代码或受管文档', '不得写成通过',
+    '链路须含 `sdlc-to-testing`', '不新增或修改 TC 设计', 'CR 闭环前不得单独提交基线',
+    '不得向 `docs/` 或 `.sdlc/` 写临时文件',
   ]) {
     assert.ok(triage.includes(needle), `sdlc-triage 缺少研判/调度口径：${needle}`);
   }
   for (const otherSkill of skills.filter((s) => s !== 'sdlc-triage')) {
     assert.ok(triage.includes(otherSkill), `sdlc-triage 路由未覆盖技能：${otherSkill}`);
   }
+  for (const skill of ['sdlc-change-request', 'sdlc-to-requirements', 'sdlc-to-tech-design', 'sdlc-to-api', 'sdlc-to-database', 'sdlc-to-uiux']) {
+    const raw = texts.get(skill);
+    assert.ok(raw.includes('archive --file'), `${skill} 缺少受控归档命令 archive --file`);
+    assert.ok(raw.includes('docs/.archive/'), `${skill} 缺少归档路径口径`);
+  }
+  assert.ok(texts.get('sdlc-change-request').includes('CR 闭环前不得单独提交基线'), 'sdlc-change-request 缺少 CR 生命周期口径');
 
   const agents = fs.readFileSync(path.join(KIT_ROOT, 'AGENTS.md'), 'utf8');
   for (const needle of [

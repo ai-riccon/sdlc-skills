@@ -33,7 +33,7 @@ const SENSITIVE_BASENAMES = new Set([
 const SENSITIVE_EXTENSIONS = ['.pem', '.key', '.p12', '.pfx', '.p8', '.jks', '.keystore', '.ppk', '.kdbx'];
 
 const FIX_SENSITIVE = '使用 `.env.example` 等脱敏模板，密钥交由项目密钥管理/环境变量注入；不要把凭据读入会话或写入仓库。';
-const FIX_PROTECTED = '不要直接修改 kit 受保护文件；模板/契约/脚本由 sdlc-skills 受控维护并通过 kit 升级同步，审查记录与证据由门禁/审查命令生成。';
+const FIX_PROTECTED = '不要直接修改 kit 受保护文件；模板/契约/脚本由 sdlc-skills 受控维护并通过 kit 升级同步，审查记录与证据由门禁/审查命令生成；定稿文档归档请使用 `node docs/00-governance/scripts/sdlc-gate.cjs archive --file <原文档路径> --date YYYYMMDD` 受控命令。';
 const FIX_EXTERNAL = '仅在项目根目录内写入；审查包与临时报告使用 `.sdlc/review-packs/`。确需写入外部目录时，由项目负责人在 `.sdlc/guard-policy.json` 的 `allowedExternalWriteRoots` 显式配置允许的绝对目录（默认空）。';
 const FIX_DOCPACK = '只编辑 TASK 生成区之外的章节；需要刷新上游切片时修改 §2 引用后运行 `node docs/00-governance/scripts/sdlc-gate.cjs docpack refresh --task <TASK编号>`（首次生成用 `docpack build`）。';
 const FIX_SHELL = '改用安全的等价操作（如不带 --force 的 git push、备份后手动操作、通过专用工具/门禁命令处理）；确需高风险操作时由人工在受控终端执行，不要通过 Agent shell 执行。';

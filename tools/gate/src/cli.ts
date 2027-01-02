@@ -14,6 +14,7 @@ import { stageCheck } from './stage';
 import { runChangeImpact } from './rules/cr-impact';
 import { formatReportText, runReport } from './report';
 import type { ReportEnvError, ReportResult } from './report';
+import { runArchive } from './archive';
 
 export const EXIT_OK = 0;
 export const EXIT_VIOLATION = 1;
@@ -21,7 +22,7 @@ export const EXIT_ENV = 2;
 
 const VALUE_KEYS = new Set([
   'repo-root', 'path', 'openapi', 'junit', 'phase', 'task', 'file', 'files', 'report',
-  'filter-fr', 'filter-ac', 'filter-module', 'author-session'
+  'filter-fr', 'filter-ac', 'filter-module', 'author-session', 'date'
 ]);
 const BOOL_KEYS = new Set(['json', 'all', 'help', 'version', 'clear-filter', 'recheck']);
 const ALIAS_KEYS = new Map<string, string>([
@@ -37,10 +38,11 @@ const ALLOWED_BY_COMMAND: Record<string, string[]> = {
   'stage-check': ['repo-root', 'phase', 'task', 'junit'],
   review: ['repo-root', 'file', 'files', 'report', 'recheck', 'author-session'],
   change: ['repo-root', 'file'],
+  archive: ['repo-root', 'file', 'date'],
   report: ['repo-root'],
 };
 
-const SUPPORTED_COMMANDS_TEXT = 'version、lint、docpack、trace、stage-check、review、change、report';
+const SUPPORTED_COMMANDS_TEXT = 'version、lint、docpack、trace、stage-check、review、change、archive、report';
 
 interface ParsedArgs {
   positionals: string[];
@@ -132,6 +134,7 @@ function helpText(): string {
     '                                                       校验 Critic 结果（结构/哈希绑定/会话隔离/规范条款证据/抽样复跑/阻断 findings）并记录到 .sdlc/reviews/（含周期 attempts 历史与记录哈希链；批量按目标写入单文档记录）',
     '                                                       --author-session 可用环境变量 SDLC_AUTHOR_SESSION 代替（策略 sessionIsolation=enforce 时必填）',
     '  change impact --file <CR> [--json]                   自动计算 CR 变更文档与全部关联文档，列出 change-impact 待评估/遗漏清单',
+    '  archive --file <文档> [--date YYYYMMDD] [--json]      受控归档：将 docs/ 下原文档原样移动到 docs/.archive/YYYYMMDD/原相对路径（不覆盖已有归档，供替代版本文档流程使用）',
     '  report [--repo-root <dir>] [--json]                  只读结果观测：聚合审查通过率/尝试轮次/finding 分布、TASK 生成区体积、DELIVERY 证据与计划覆盖、受管文档计数（不写文件、不阻断）',
     '',
     '退出码：0 通过；1 结果不正确/门禁不通过；2 参数或环境错误。',
@@ -539,6 +542,17 @@ export function main(rawArgv?: string[]): number {
       lines.push(res.message);
       for (const f of res.findings) lines.push(`  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`);
       return emit(res, res.exitCode, lines.join('\n') + '\n');
+    }
+
+    if (sub === 'archive') {
+      if (rest.length > 0) return argsError('archive 不接受位置参数（仅支持 --file 与 --date）', jsonMode);
+      const fileArg = getVal('file');
+      if (!fileArg) return argsError('archive 需要 --file <文档路径>', jsonMode);
+      const res = runArchive({ repoRoot, file: fileArg, date: getVal('date'), cwd });
+      const human = res.ok
+        ? `[sdlc-gate] archive: OK ${res.message} (bytes=${res.bytes}, ${res.sha256})\n`
+        : `[sdlc-gate] archive: FAIL ${res.message}\n`;
+      return emit(res, res.exitCode, human);
     }
 
     if (sub === 'report') {

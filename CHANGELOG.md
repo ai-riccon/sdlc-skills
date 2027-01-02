@@ -4,6 +4,16 @@
 
 ## 未发布（基于 v4.1.0 的缺陷修复）
 
+### 修复 OpenCode guard 与 CR 替代版本归档冲突（新增受控 `archive` 命令）
+- 根因：试点 `sdlc-triage` 会话在 `sdlc-to-requirements` 替代版本流程中执行 `docs/.archive/20270102/...` 归档时被默认 guard 拒绝（`GUARD-SHELL-PROTECTED`）；guard 默认保护 `docs/.archive`，但 `sdlc-change-request` 与 5 个设计/需求技能都要求把原文档归档到该目录，导致 CR 替代版本流程在默认 guard 下无法由 Agent 完成。
+- 修复：gate 新增受控 `archive --file <文档> [--date YYYYMMDD]` 命令（`tools/gate/src/archive.ts`）：仅允许 `docs/` 下普通文件（拒绝 `.archive`/模板/脚本/越界路径），按字节原样移动至 `docs/.archive/YYYYMMDD/原相对路径`，目标已存在拒绝覆盖；失败 output fail-closed exit 2（`GATE-ARGS-UNKNOWN` / `GATE-ENV-NO-DOCS`）。guard 仍拒绝直接写 `docs/.archive`，但放行 gate `archive` 命令；`sdlc-change-request` 与 `sdlc-to-requirements`/`sdlc-to-tech-design`/`sdlc-to-api`/`sdlc-to-database`/`sdlc-to-uiux` 的 SKILL 与命令块改为用 `archive` 命令归档；同步 kit docs/README、adapters/opencode/README、README、docs/README、cli-reference、adoption-boundaries、quickstart 与维护文档（命令 8→9 组）。
+- 证据：`tools/gate/test/archive.test.mjs`（正例/负例）、`opencode-guard.test.mjs`（受控归档命令允许、直接写仍拒绝）、`cli.test.mjs`、`source-health.test.mjs` 通过；`node tools/gate/scripts/build.mjs`、`node tools/codegen/generate.mjs --check`、`scripts/verify-supply-chain.mjs`、`scripts/verify-kit.ps1` 全通过。
+
+### 修复 `sdlc-triage` 路由与 CR 生命周期口径
+- 路由：明确凡 CR/需求/API/UIUX 变更涉及 AC 或测试口径，链路必须包含 `sdlc-to-testing`；`sdlc-test-execution` 只按 TC 执行并回填结果/TR/BUG，不新增或修改 TC 设计。核实阶段禁止向 `docs/` 或 `.sdlc/` 写临时文件。
+- CR 生命周期：`sdlc-change-request` 与 `sdlc-triage` 明确 CR 首次落盘按当前实际登记 `change-impact`（待替代目标可处置=不适用并写后续计划），替代版本落盘后必须在同一 CR 更新实际处置并重跑 `change impact`；CR 闭环前不得单独提交为基线，已提交 CR 不原地改写，由新 CR 承接。
+- 证据：`tools/gate/test/source-health.test.mjs` 新增/更新 `sdlc-triage` 与 `sdlc-change-request` 断言通过；`node tools/codegen/generate.mjs --check` 零漂移；全量 `verify-all --full` 通过。
+
 ### 新增入口研判与调度技能 `sdlc-triage`（技能数 16 → 17）
 
 - 定位：用户不知道该用哪个 `sdlc-*` 技能或流程、或反馈性质不明时先触发；只读核实项目事实（`docs/` 受管文档、Git 状态、只读门禁命令与已有证据），事实不清或属业务口径时调用 `sdlc-grilling` 澄清，输出分类结论与确认包。

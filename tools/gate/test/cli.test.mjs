@@ -22,10 +22,10 @@ test('version / --version 输出契约版本 4.1.0 / v4.0', () => {
   assert.match(human.stdout, /sdlc-gate 4\.1\.0 \(kit 4\.1\.0, template v4\.0\)/);
 });
 
-test('--help 只列出保留的 8 组核心命令，不暴露旧流程命令', () => {
+test('--help 只列出保留的 9 组核心命令，不暴露旧流程命令', () => {
   const res = runBundle(REPO_BUNDLE, ['--help']);
   assert.equal(res.code, 0, res.out);
-  for (const cmd of ['version', 'lint', 'docpack', 'trace', 'stage-check', 'review', 'change impact', 'report [--repo-root <dir>] [--json]']) {
+  for (const cmd of ['version', 'lint', 'docpack', 'trace', 'stage-check', 'review', 'change impact', 'archive --file <文档> [--date YYYYMMDD]', 'report [--repo-root <dir>] [--json]']) {
     assert.ok(res.stdout.includes(cmd), `help 缺少命令 ${cmd}`);
   }
   for (const removed of ['approve', 'approval-payload', 'review-card', 'context', 'handoff', 'runners', 'metrics', 'migrate']) {

@@ -261,7 +261,7 @@ docs/
 - 追溯矩阵：根 `docs/00-governance/traceability-matrix.md` 固定保存 17 项检查与事件表；大项目主表可拆至 `docs/00-governance/traceability/<domain>/[<service>/]traceability-matrix.md` 或 `traceability-<scope>.md`，根填写 `traceability-index` 列出全部分片；`trace` 聚合根主表与全部分片，每个 FEAT 恰好出现一次，17 项检查只在根校验。
 - 变更自上而下：下游不得反向改写上游；下游发现上游矛盾/缺口须先按 `sdlc-change-request` 发起 CR 并加载对应领域技能修订上游，过上游门禁与独立 Critic 后再同步下游/同级，不得由下游代写上游。CR 采用轻量历史快照：§2 `change-impact` 必须评估全部关联文档——先运行 `change impact --file <CR>` 自动计算实际变更文档、全部被引用关联文档与缺失行，再逐项登记处置（`已同步`/`新增`/`活文档更新`/`核对无需修改`/`不适用`）与依据验证证据；`CR-IMPACT-SYNC` 自动校验关联文档覆盖、变更来源/处置与 Git 基线实际 diff（核对无需修改/不适用 与实际改写冲突即报错；TASK 仅 §3 生成区/§2 校验值机器刷新与 `BASELINE-IMMUTABLE` 同口径不视为 CR 实际改写），不追溯旧 CR 的后续替代版本；`BASELINE-IMMUTABLE` 校验已提交基线文档不得原地改写、删除/移走须原样归档到 `docs/.archive/YYYYMMDD/原相对路径` 且归档内容与基线一致；`LINEAGE-ARCHIVE-TRACE` 校验替代/归档/change-map。上游变化后用 `docpack build|refresh` 刷新 TASK 生成区并复检（新 TASK frontmatter 填 `covers_ac` 并默认 `slice_focus: focused`：docpack 按任务范围对 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 做 compact 语义投影，仅保留实现必需的 AC/FR/规则/契约/约束并去重去噪，头部来源清单，输出 `generatedBytes`/`contextCoverage`/`contextBytesBySource`；§2 需读章节为投影硬上界（支持 `§N.M` 小数子节，未声明章节不进投影）；软预算 64KB，超限须收窄需读章节或拆任务且不得删必需上下文；`TASK-CONTEXT-INCOMPLETE` 校验任务范围覆盖并清零 `TASK-SLICE-SET-MATCH`；存量 TASK 无 `slice_focus` 保持全量切片兼容，旧 focused 任务须 `docpack refresh` 重建）；旧 TASK 不改不删（原路径定位解析归档旧版本切片），新 TASK 承接新版本。
 - 引用方向：`TRACE-DIRECTION` 禁止下游/执行/记录文档成为上游依赖或任务切片。TASK §2 `task-refs` 仅允许 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 上游文档，禁止引用 TC/TP/TR/BUG/DELIVERY/RELEASE/ITER 等下游测试/发布/记录文档（测试口径取自 FEAT 的 FR/AC，TASK 不嵌入可变测试结果）；`docpack build|refresh|verify` 同样拒绝反向引用。其他类型仅校验显式上游声明字段（如所属总纲/所属模块/所属特性/对应需求/所属技术方案/关联技术方案/关联接口项/任务包）与指定关系表（TD trace-map、FEAT dependency、TC test-cases 关联验收标准、BUG bug-list 关联需求或用例、RELEASE release-scope）；普通目录/对照/证据表格引用不判方向。测试执行只更新 TC 结果/证据、TR/BUG、任务清单测试状态与矩阵等活文档，不得修改或刷新 TASK 迁就 TC 变更。
-- 归档：定稿文档被替代时不删除、不原地改写，原文档原样归档到 `docs/.archive/YYYYMMDD/原相对路径`（必须镜像保留原相对路径及所有子目录；归档目录不参与活动文档门禁校验但保留原文），新替代文档与原文档同目录并使用新文件名保留原编号段，用 `change-map` 说明旧项去向。
+- 归档：定稿文档被替代时不删除、不原地改写，原文档用受控命令 `node docs/00-governance/scripts/sdlc-gate.cjs archive --file <原文档路径> [--date YYYYMMDD]` 原样归档到 `docs/.archive/YYYYMMDD/原相对路径`（必须镜像保留原相对路径及所有子目录；归档目录不参与活动文档门禁校验但保留原文），新替代文档与原文档同目录并使用新文件名保留原编号段，用 `change-map` 说明旧项去向。直接写入 `docs/.archive/` 被 OpenCode guard 拒绝，Agent 不得绕过。
 - 开放问题：开放问题表须写明问题、影响、期限、结论与状态；状态填 `已关闭`/`已解决`/`已确认`/`不适用` 等明确关闭值且结论非空。存在未关闭行时 `stage-check` 以 `STAGE-OPEN-QUESTIONS` 阻断，不得交付或进入下一阶段；须先经 `sdlc-grilling` 向用户澄清并回填。
 
 ## 门禁与验证
@@ -275,6 +275,7 @@ node docs/00-governance/scripts/sdlc-gate.cjs review pack --file <文档路径> 
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --file <文档路径> --report <critic-report.json>
 node docs/00-governance/scripts/sdlc-gate.cjs review pack --files <doc1,doc2,...>
 node docs/00-governance/scripts/sdlc-gate.cjs review submit --files <doc1,doc2,...> --report <bundle-report.json>
+node docs/00-governance/scripts/sdlc-gate.cjs archive --file <原文档路径> --date YYYYMMDD
 node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
 ```
 

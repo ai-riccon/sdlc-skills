@@ -23,15 +23,15 @@ version: "4.1.0"
 - **必读规范（先实际读取 `docs/standards/<名>-standard.md`）**：按 `docs/standards/AGENTS.md` 任务类型映射只读适用规范与章节（不整篇加载），核心强制条款不得跳过，缺失或未读适用章节即停。候选规范：requirements-design、document-knowledge-management、version-control、technical-design、api-design、mysql-database-design、ui-ux-design、testing、secure-development；契约入口 `contracts/`。
 
 **变更硬约束**：
-- CR 编号 `CR-\d{8}-\d{3}`、文件名 `cr-YYYYMMDD-NNN-*.md`；必填 目标文档/目标章节/提出时间；正文保持模板 4 节只写本层事实：§1 问题、§2 change-impact（先 `{gate} change impact --file <CR>` 自动计算变更文档、全部被引用关联文档与缺失行，再逐项登记 关系（本CR修订/下游/同级/新增）与处置（已同步/新增/活文档更新/核对无需修改/不适用）及依据证据）、§3 方案取舍、§4 结论/遗留项（无则写无）；归档/替代/frontmatter/change-map/验证证据由门禁自动校验，不重复抄写。
-- 自上而下：下游发现上游矛盾/缺口先 CR 修订上游过上游门禁，再同步下游/同级；禁反向改写上游。范围不清/开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写（矩阵/task-list 活文档与 G6 TC 结果/证据回填除外，测试设计变更仍须 CR），原地改写由 `BASELINE-IMMUTABLE` 阻断。补审已提交缺 Critic 文档：先只读 review pack/submit，pass 仅留证；revise 须按 CR 建替代版本，不得借补审原地改基线。
-- 新增（不冲突）只建新文档/新编号（写 `变更来源:CR-...`），原文档不动、旧清单为基线快照无需回写；经 CR、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现）新建新文件名（保留编号段与 code，不覆盖原路径），原文档原样归档 `docs/.archive/YYYYMMDD/原相对路径`。
+- CR 编号 `CR-\d{8}-\d{3}`、文件名 `cr-YYYYMMDD-NNN-*.md`；必填目标文档/章节/提出时间；正文保持模板 4 节只写本层事实：§1 问题、§2 change-impact（先 `{gate} change impact --file <CR>` 自动计算变更/关联文档与缺失行，再登记关系与处置及依据证据）、§3 方案取舍、§4 结论/遗留项；归档/替代/frontmatter/change-map/证据由门禁自动校验，不重复抄写。
+- 自上而下：下游发现上游矛盾/缺口先 CR 修订上游过上游门禁，再同步下游/同级；禁反向改写上游。范围不清/开放问题未关闭先加载 `sdlc-grilling` 澄清（未答复前不写正式文档）；定稿基线不得原地改写（矩阵/task-list 活文档与 G6 TC 结果/证据回填除外，测试设计变更仍须 CR），原地改写由 `BASELINE-IMMUTABLE` 阻断。补审缺 Critic 文档只读留证；revise 须按 CR 替代版本，不得借补审原地改基线。
+- 新增（不冲突）只建新文档/新编号（写 `变更来源:CR-...`），原文档不动、旧清单为基线快照无需回写；经 CR、矩阵与 task-list 纳入追溯（新 FEAT 声明 所属模块/所属总纲，新 MOD 声明 所属总纲）；替代（冲突/已实现）新建新文件名（保留编号段与 code，不覆盖原路径），原文档用 `archive` 命令原样归档 `docs/.archive/YYYYMMDD/原相对路径`（不得直接写归档目录，命令见命令块）。
 - 替代文档 frontmatter 必含 version（异于原版本）、原文档版本、变更来源（≥1 CR）、替代文档；变更记录放 change-map 变更标注表（编号/对象、原归属版本、变更类型 沿用/新增/修改/废止、原编号/对象），旧定义逐项注去向；PRD/MOD/FEAT 同适用。
 - 处置：旧 TASK 不改不删（归档旧切片）；新建 TASK 承接新版并 docpack build；同步矩阵与 task-list（新增/修改 AC 行重置 未开始/未测试）；重跑门禁与 Critic；`change impact --file <CR>` 核对全部关联文档已评估，`CR-IMPACT-SYNC` 按 Git 基线实际 diff 核对处置（核对无需修改/不适用却被实际修改即报错）；`LINEAGE-ARCHIVE-TRACE`、`TASKLIST-CONSISTENCY`、`CR-IMPACT-SYNC`、`BASELINE-IMMUTABLE`、`TRACE-DIRECTION` 清零。
-- 同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。后续 CR 可引用/关闭旧 CR 遗留项，旧 CR 保持历史快照不原地改写；旧 CR 不因后续替代版本继承 `变更来源` 被追溯重算（`CR-IMPACT-SYNC` 以最新 CR 为准，旧 CR 由 `BASELINE-IMMUTABLE` 锁定）。
-- 目录按 `docs/README.md` 子文件夹策略（域/服务/模块分组，小型兼容；任务清单与任务包同目录、多任务目录根总览+明细分片；矩阵根固定；归档镜像）。
+- 同主题未处理 CR 复用或说明；无需变更写依据并关闭；仅写 CR 不实施不算完成。CR 首次落盘按实际登记 change-impact（待替代目标可处置=不适用并写后续计划），替代版本落盘后须在同一 CR 更新实际处置并重跑 change impact；CR 闭环前不得单独提交基线，已提交 CR 不原地改写，由新 CR 承接。旧 CR 保持历史快照，可由后续 CR 引用/关闭遗留项；旧 CR 不因后续替代版本继承 `变更来源` 被追溯重算（`CR-IMPACT-SYNC` 以最新 CR 为准，旧 CR 由 `BASELINE-IMMUTABLE` 锁定）。
+- 目录按 `docs/README.md` 子文件夹策略（域/服务/模块分组，小型兼容；任务清单与任务包同目录、多任务根总览+明细分片；矩阵根固定；归档镜像）。
 - 小修复快车道：无规格变化的小 BUG/事故修复按 BUG/CR 记录 + 失败复现测试 + diff 评审 + DELIVERY 走精简链路（不重走全量上游文档），仍须 TDD、独立 Critic、门禁与 BASELINE-IMMUTABLE；规格/接口/表结构变化不走快车道。
-- **上游缺口处理**：修订上游须加载对应领域 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-api/sdlc-to-database/sdlc-to-uiux）执行并过其门禁与独立 Critic；CR 与被修订交付物均须独立 Critic 通过记录，不得只写 CR 或由下游代写上游；CR 必须评估全部关联文档影响（change impact --file CR 自动计算，CR-IMPACT-SYNC 按基线实际 diff 校验）。
+- **上游缺口处理**：修订上游须加载对应领域 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-api/sdlc-to-database/sdlc-to-uiux）执行并过其门禁与独立 Critic；两者均须独立 Critic 通过记录，不得只写 CR 或由下游代写上游；CR 必须评估全部关联文档影响（change impact --file CR 自动计算，CR-IMPACT-SYNC 按基线实际 diff 校验）。
 
 ## 3. 工作方式
 
@@ -44,6 +44,7 @@ $GATE = "docs/00-governance/scripts/sdlc-gate.cjs"
 node $GATE change impact --file <CR 路径> --json
 node $GATE lint --path <CR 路径>
 node $GATE trace --repo-root .
+node $GATE archive --file <原文档路径> --date YYYYMMDD
 ```
 
 - 命令块为 PowerShell 7；bash 下把首行 `$GATE` 改为 `GATE`。

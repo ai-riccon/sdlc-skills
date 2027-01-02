@@ -17,7 +17,7 @@
 - 支持 `--json` 的命令输出单一 JSON 对象（`ok`、`exitCode` 等），退出码不变。
 - `--repo-root <dir>` 指定项目根目录；省略时从当前目录向上查找 `.git` 或 `docs/00-governance`。
 - 未知命令、未知参数与已删除命令一律 fail-closed（exit 2），不会静默忽略。
-- 仅保留 8 组命令：`version`、`lint`、`docpack`、`trace`、`stage-check`、`review`、`change impact`（变更影响自动计算辅助）、`report`（只读结果观测）。
+- 仅保留 9 组命令：`version`、`lint`、`docpack`、`trace`、`stage-check`、`review`、`change impact`（变更影响自动计算辅助）、`archive`（受控归档）、`report`（只读结果观测）。
 
 ## 2. version
 
@@ -186,7 +186,21 @@ node docs/00-governance/scripts/sdlc-gate.cjs report --repo-root . --json
 - 退出码：`0` 聚合成功（即使无文档/审查记录，`summary` 仍输出且 `ok:true`）；`2` 项目根不存在/不是目录（`GATE-ENV-NO-DOCS`）或内部异常（`GATE-ENV-INTERNAL`），JSON 模式输出 `ok:false`/`exitCode:2`/`rule_id`/`message`。
 - 只读保证：不写文件、不修改审查记录/TASK/证据，不参与门禁阻断；`report` 不属于 `lint`/`trace`/`stage-check` 的检查项。
 
-## 10. 配套安装器（非 gate 子命令）
+## 10. archive（受控归档）
+
+用途：把 `docs/` 下的定稿文档或关联契约文件（如 OpenAPI）原样移动到 `docs/.archive/YYYYMMDD/原相对路径`，供 CR 替代版本流程使用；在 OpenCode guard 默认保护 `docs/.archive` 写入的情况下由 gate 命令完成受控归档，不绕过保护。
+
+```powershell
+node docs/00-governance/scripts/sdlc-gate.cjs archive --file docs/requirements/auth/auth-feat-01-login-session.md --date 20270103
+node docs/00-governance/scripts/sdlc-gate.cjs archive --file docs/design/rbac/rbac-api-001-auth.openapi.yaml --date 20270103 --json
+```
+
+- 参数：`--file <文档路径>`（必填，项目根内 `docs/` 下普通文件，且不得位于 `docs/.archive/`、模板或脚本目录）、`--date <YYYYMMDD>`（可选，默认当前日期）、`--repo-root <dir>`、`--json`。
+- 行为：源文件字节原样复制到归档路径后删除源文件；目标已存在时拒绝覆盖；`--date` 非法、源不存在、越界或非 `docs/` 路径 fail-closed exit 2。
+- `--json` 输出：`ok`、`exitCode`、`command:"archive"`、`source`、`archived`、`date`、`bytes`、`sha256`、`message`；失败时含 `rule_id`（`GATE-ARGS-UNKNOWN` 或 `GATE-ENV-NO-DOCS`）与 `message`。
+- 退出码：`0` 归档成功；`2` 参数错误或归档失败（`GATE-ARGS-UNKNOWN` / `GATE-ENV-NO-DOCS`）。
+
+## 11. 配套安装器（非 gate 子命令）
 
 ```powershell
 pwsh -NoProfile -File install.ps1 [-Target <技能目录>] [-Check] [-Force]
@@ -204,7 +218,7 @@ pwsh -NoProfile -File sdlc-install/scripts/install-kit.ps1 -Action init|check|up
 - `-Action upgrade`：更新 replace 文件与托管块（覆盖前备份到 `.sdlc-backup/<时间戳>/`）。
   - 保留 living 与 seed 本地内容；移除本地未改动的旧托管文件（备份后）；写 manifest；成功 exit 0，环境错误 exit 2。
 
-## 11. 已删除的旧命令
+## 12. 已删除的旧命令
 
 以下旧流程命令已全部删除，调用返回 exit 2（未知子命令）：角色/授权/上下文/租约（旧 `context`、`exec`、`handoff`、`runners`）；签批/评审卡（`approve`、`approval-payload`、`review-self`、`review-prepare`、旧 `review-submit`、`review-card*`、`review-pack`、`review-status`、`obligations`）；例外/审计/度量（`exception*`、`audit`、`metrics`、`rework*`、`reflow`、`converge`、`retry`）；其他旧门禁（`check`、`matrix`、`pre-release`、`check-diff`、`inventory`、`dependency-index`、`sync-standards`、`migrate`、`gate`）。
 

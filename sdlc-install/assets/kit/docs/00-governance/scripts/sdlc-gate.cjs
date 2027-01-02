@@ -109,17 +109,17 @@ var require_visit = __commonJS({
     visit2.BREAK = BREAK;
     visit2.SKIP = SKIP2;
     visit2.REMOVE = REMOVE;
-    function visit_(key, node2, visitor, path21) {
-      const ctrl = callVisitor(key, node2, visitor, path21);
+    function visit_(key, node2, visitor, path22) {
+      const ctrl = callVisitor(key, node2, visitor, path22);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path21, ctrl);
-        return visit_(key, ctrl, visitor, path21);
+        replaceNode(key, path22, ctrl);
+        return visit_(key, ctrl, visitor, path22);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path21 = Object.freeze(path21.concat(node2));
+          path22 = Object.freeze(path22.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = visit_(i, node2.items[i], visitor, path21);
+            const ci = visit_(i, node2.items[i], visitor, path22);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -130,13 +130,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path21 = Object.freeze(path21.concat(node2));
-          const ck = visit_("key", node2.key, visitor, path21);
+          path22 = Object.freeze(path22.concat(node2));
+          const ck = visit_("key", node2.key, visitor, path22);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = visit_("value", node2.value, visitor, path21);
+          const cv = visit_("value", node2.value, visitor, path22);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -157,17 +157,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP2;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node2, visitor, path21) {
-      const ctrl = await callVisitor(key, node2, visitor, path21);
+    async function visitAsync_(key, node2, visitor, path22) {
+      const ctrl = await callVisitor(key, node2, visitor, path22);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path21, ctrl);
-        return visitAsync_(key, ctrl, visitor, path21);
+        replaceNode(key, path22, ctrl);
+        return visitAsync_(key, ctrl, visitor, path22);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path21 = Object.freeze(path21.concat(node2));
+          path22 = Object.freeze(path22.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = await visitAsync_(i, node2.items[i], visitor, path21);
+            const ci = await visitAsync_(i, node2.items[i], visitor, path22);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -178,13 +178,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path21 = Object.freeze(path21.concat(node2));
-          const ck = await visitAsync_("key", node2.key, visitor, path21);
+          path22 = Object.freeze(path22.concat(node2));
+          const ck = await visitAsync_("key", node2.key, visitor, path22);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = await visitAsync_("value", node2.value, visitor, path21);
+          const cv = await visitAsync_("value", node2.value, visitor, path22);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -211,23 +211,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node2, visitor, path21) {
+    function callVisitor(key, node2, visitor, path22) {
       if (typeof visitor === "function")
-        return visitor(key, node2, path21);
+        return visitor(key, node2, path22);
       if (identity.isMap(node2))
-        return visitor.Map?.(key, node2, path21);
+        return visitor.Map?.(key, node2, path22);
       if (identity.isSeq(node2))
-        return visitor.Seq?.(key, node2, path21);
+        return visitor.Seq?.(key, node2, path22);
       if (identity.isPair(node2))
-        return visitor.Pair?.(key, node2, path21);
+        return visitor.Pair?.(key, node2, path22);
       if (identity.isScalar(node2))
-        return visitor.Scalar?.(key, node2, path21);
+        return visitor.Scalar?.(key, node2, path22);
       if (identity.isAlias(node2))
-        return visitor.Alias?.(key, node2, path21);
+        return visitor.Alias?.(key, node2, path22);
       return void 0;
     }
-    function replaceNode(key, path21, node2) {
-      const parent = path21[path21.length - 1];
+    function replaceNode(key, path22, node2) {
+      const parent = path22[path22.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node2;
       } else if (identity.isPair(parent)) {
@@ -839,10 +839,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path21, value) {
+    function collectionFromPath(schema, path22, value) {
       let v = value;
-      for (let i = path21.length - 1; i >= 0; --i) {
-        const k = path21[i];
+      for (let i = path22.length - 1; i >= 0; --i) {
+        const k = path22[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -861,7 +861,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path21) => path21 == null || typeof path21 === "object" && !!path21[Symbol.iterator]().next().done;
+    var isEmptyPath = (path22) => path22 == null || typeof path22 === "object" && !!path22[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -891,11 +891,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path21, value) {
-        if (isEmptyPath(path21))
+      addIn(path22, value) {
+        if (isEmptyPath(path22))
           this.add(value);
         else {
-          const [key, ...rest] = path21;
+          const [key, ...rest] = path22;
           const node2 = this.get(key, true);
           if (identity.isCollection(node2))
             node2.addIn(rest, value);
@@ -909,8 +909,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path21) {
-        const [key, ...rest] = path21;
+      deleteIn(path22) {
+        const [key, ...rest] = path22;
         if (rest.length === 0)
           return this.delete(key);
         const node2 = this.get(key, true);
@@ -924,8 +924,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path21, keepScalar) {
-        const [key, ...rest] = path21;
+      getIn(path22, keepScalar) {
+        const [key, ...rest] = path22;
         const node2 = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node2) ? node2.value : node2;
@@ -943,8 +943,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path21) {
-        const [key, ...rest] = path21;
+      hasIn(path22) {
+        const [key, ...rest] = path22;
         if (rest.length === 0)
           return this.has(key);
         const node2 = this.get(key, true);
@@ -954,8 +954,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path21, value) {
-        const [key, ...rest] = path21;
+      setIn(path22, value) {
+        const [key, ...rest] = path22;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3470,9 +3470,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path21, value) {
+      addIn(path22, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path21, value);
+          this.contents.addIn(path22, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3547,14 +3547,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path21) {
-        if (Collection.isEmptyPath(path21)) {
+      deleteIn(path22) {
+        if (Collection.isEmptyPath(path22)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path21) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path22) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3569,10 +3569,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path21, keepScalar) {
-        if (Collection.isEmptyPath(path21))
+      getIn(path22, keepScalar) {
+        if (Collection.isEmptyPath(path22))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path21, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path22, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3583,10 +3583,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path21) {
-        if (Collection.isEmptyPath(path21))
+      hasIn(path22) {
+        if (Collection.isEmptyPath(path22))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path21) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path22) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3603,13 +3603,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path21, value) {
-        if (Collection.isEmptyPath(path21)) {
+      setIn(path22, value) {
+        if (Collection.isEmptyPath(path22)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path21), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path22), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path21, value);
+          this.contents.setIn(path22, value);
         }
       }
       /**
@@ -5570,9 +5570,9 @@ var require_cst_visit = __commonJS({
     visit2.BREAK = BREAK;
     visit2.SKIP = SKIP2;
     visit2.REMOVE = REMOVE;
-    visit2.itemAtPath = (cst, path21) => {
+    visit2.itemAtPath = (cst, path22) => {
       let item = cst;
-      for (const [field, index2] of path21) {
+      for (const [field, index2] of path22) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index2];
@@ -5581,23 +5581,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit2.parentCollection = (cst, path21) => {
-      const parent = visit2.itemAtPath(cst, path21.slice(0, -1));
-      const field = path21[path21.length - 1][0];
+    visit2.parentCollection = (cst, path22) => {
+      const parent = visit2.itemAtPath(cst, path22.slice(0, -1));
+      const field = path22[path22.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path21, item, visitor) {
-      let ctrl = visitor(item, path21);
+    function _visit(path22, item, visitor) {
+      let ctrl = visitor(item, path22);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path21.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path22.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5608,10 +5608,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path21);
+            ctrl = ctrl(item, path22);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path21) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path22) : ctrl;
     }
     exports2.visit = visit2;
   }
@@ -6913,14 +6913,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs16 = this.flowScalar(this.type);
+              const fs17 = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map3.items.push({ start, key: fs16, sep: [] });
+                map3.items.push({ start, key: fs17, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
-                this.stack.push(fs16);
+                this.stack.push(fs17);
               } else {
-                Object.assign(it, { key: fs16, sep: [] });
+                Object.assign(it, { key: fs17, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -7048,13 +7048,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs16 = this.flowScalar(this.type);
+              const fs17 = this.flowScalar(this.type);
               if (!it || it.value)
-                fc.items.push({ start: [], key: fs16, sep: [] });
+                fc.items.push({ start: [], key: fs17, sep: [] });
               else if (it.sep)
-                this.stack.push(fs16);
+                this.stack.push(fs17);
               else
-                Object.assign(it, { key: fs16, sep: [] });
+                Object.assign(it, { key: fs17, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -7462,8 +7462,8 @@ __export(cli_exports, {
   main: () => main
 });
 module.exports = __toCommonJS(cli_exports);
-var import_node_fs15 = __toESM(require("node:fs"));
-var import_node_path20 = __toESM(require("node:path"));
+var import_node_fs16 = __toESM(require("node:fs"));
+var import_node_path21 = __toESM(require("node:path"));
 
 // contracts/meta.json
 var meta_default = {
@@ -10623,13 +10623,13 @@ var VFile = class {
    * @returns {undefined}
    *   Nothing.
    */
-  set path(path21) {
-    if (isUrl(path21)) {
-      path21 = (0, import_node_url.fileURLToPath)(path21);
+  set path(path22) {
+    if (isUrl(path22)) {
+      path22 = (0, import_node_url.fileURLToPath)(path22);
     }
-    assertNonEmpty(path21, "path");
-    if (this.path !== path21) {
-      this.history.push(path21);
+    assertNonEmpty(path22, "path");
+    if (this.path !== path22) {
+      this.history.push(path22);
     }
   }
   /**
@@ -10896,8 +10896,8 @@ function assertNonEmpty(part, name) {
     throw new Error("`" + name + "` cannot be empty");
   }
 }
-function assertPath(path21, name) {
-  if (!path21) {
+function assertPath(path22, name) {
+  if (!path22) {
     throw new Error("Setting `" + name + "` requires `path` to be set too");
   }
 }
@@ -19118,7 +19118,7 @@ function transformGfmAutolinkLiterals(tree) {
     { ignore: ["link", "linkReference"] }
   );
 }
-function findUrl(_, protocol, domain2, path21, match) {
+function findUrl(_, protocol, domain2, path22, match) {
   if (!previous2(match)) {
     return false;
   }
@@ -19131,7 +19131,7 @@ function findUrl(_, protocol, domain2, path21, match) {
   if (unicodePunctuation(domain2.charCodeAt(0)) || !isCorrectDomain(domain2)) {
     return false;
   }
-  const parts = splitUrl(domain2 + path21);
+  const parts = splitUrl(domain2 + path22);
   const result = {
     type: "link",
     title: null,
@@ -36243,6 +36243,111 @@ function formatReportText(res) {
   return lines.join("\n") + "\n";
 }
 
+// tools/gate/src/archive.ts
+var import_node_fs15 = __toESM(require("node:fs"));
+var import_node_path20 = __toESM(require("node:path"));
+var import_node_crypto6 = __toESM(require("node:crypto"));
+function archiveError(message, ruleId = "GATE-ARGS-UNKNOWN") {
+  return { ok: false, exitCode: 2, command: "archive", rule_id: ruleId, message };
+}
+function isInside(rootAbs, targetAbs) {
+  const rel = import_node_path20.default.relative(rootAbs, targetAbs);
+  return Boolean(rel) && !rel.startsWith("..") && !import_node_path20.default.isAbsolute(rel);
+}
+function localDateStamp(now = /* @__PURE__ */ new Date()) {
+  const y = String(now.getFullYear()).padStart(4, "0");
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}${m}${d}`;
+}
+function runArchive(opts) {
+  const repoRoot = import_node_path20.default.resolve(opts.repoRoot || ".");
+  const cwd = import_node_path20.default.resolve(opts.cwd || process.cwd());
+  if (!import_node_fs15.default.existsSync(repoRoot) || !import_node_fs15.default.statSync(repoRoot).isDirectory()) {
+    return archiveError(`项目根目录不存在：${repoRoot}`, "GATE-ENV-NO-DOCS");
+  }
+  const raw = String(opts.file || "").trim();
+  if (!raw) return archiveError("archive 需要 --file <文档路径>", "GATE-ARGS-UNKNOWN");
+  let sourceAbs = import_node_path20.default.isAbsolute(raw) ? import_node_path20.default.normalize(raw) : import_node_path20.default.resolve(cwd, raw);
+  if (!import_node_fs15.default.existsSync(sourceAbs)) {
+    const fromRoot = import_node_path20.default.resolve(repoRoot, raw);
+    if (import_node_fs15.default.existsSync(fromRoot)) sourceAbs = fromRoot;
+  }
+  if (!isInside(repoRoot, sourceAbs)) {
+    return archiveError(`归档源必须位于项目根目录内：${raw}`);
+  }
+  if (!import_node_fs15.default.existsSync(sourceAbs)) {
+    return archiveError(`归档源文件不存在：${raw}`, "GATE-ENV-NO-DOCS");
+  }
+  let stat;
+  try {
+    stat = import_node_fs15.default.lstatSync(sourceAbs);
+  } catch (e) {
+    return archiveError(`无法读取归档源：${raw}（${e?.message || e}）`);
+  }
+  if (!stat.isFile()) {
+    return archiveError(`归档源必须是普通文件：${raw}`);
+  }
+  const rel = import_node_path20.default.relative(repoRoot, sourceAbs).replace(/\\/g, "/");
+  const lower = rel.toLowerCase();
+  if (!lower.startsWith("docs/")) {
+    return archiveError(`仅允许归档 docs/ 下的文档或关联契约文件：${rel}`);
+  }
+  if (lower.startsWith("docs/.archive/")) {
+    return archiveError(`归档源已在 docs/.archive/ 中：${rel}`);
+  }
+  if (lower.startsWith("docs/00-governance/templates/") || lower.startsWith("docs/00-governance/scripts/")) {
+    return archiveError(`受保护 kit 资产不得归档：${rel}`);
+  }
+  let date = String(opts.date || "").trim();
+  if (!date) date = localDateStamp();
+  if (!/^\d{4}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(date)) {
+    return archiveError(`--date 必须为合法 YYYYMMDD：${date}`);
+  }
+  const archivedRel = `docs/.archive/${date}/${rel}`;
+  const archivedAbs = import_node_path20.default.resolve(repoRoot, ...archivedRel.split("/"));
+  if (!isInside(repoRoot, archivedAbs)) {
+    return archiveError(`归档目标越出项目根：${archivedRel}`);
+  }
+  if (import_node_fs15.default.existsSync(archivedAbs)) {
+    return archiveError(`归档目标已存在，禁止覆盖已有归档：${archivedRel}`);
+  }
+  let bytes;
+  try {
+    bytes = import_node_fs15.default.readFileSync(sourceAbs);
+  } catch (e) {
+    return archiveError(`读取归档源失败：${rel}（${e?.message || e}）`);
+  }
+  try {
+    import_node_fs15.default.mkdirSync(import_node_path20.default.dirname(archivedAbs), { recursive: true });
+    import_node_fs15.default.writeFileSync(archivedAbs, bytes, { flag: "wx" });
+  } catch (e) {
+    if (e && e.code === "EEXIST") return archiveError(`归档目标已存在，禁止覆盖已有归档：${archivedRel}`);
+    return archiveError(`写入归档失败：${archivedRel}（${e?.message || e}）`);
+  }
+  try {
+    import_node_fs15.default.unlinkSync(sourceAbs);
+  } catch (e) {
+    try {
+      import_node_fs15.default.unlinkSync(archivedAbs);
+    } catch {
+    }
+    return archiveError(`归档后移除源文件失败：${rel}（${e?.message || e}）`);
+  }
+  const sha256 = "sha256:" + import_node_crypto6.default.createHash("sha256").update(bytes).digest("hex");
+  return {
+    ok: true,
+    exitCode: 0,
+    command: "archive",
+    source: rel,
+    archived: archivedRel,
+    date,
+    bytes: bytes.length,
+    sha256,
+    message: `已归档 ${rel} -> ${archivedRel}`
+  };
+}
+
 // tools/gate/src/cli.ts
 var EXIT_OK = 0;
 var EXIT_VIOLATION = 1;
@@ -36260,7 +36365,8 @@ var VALUE_KEYS = /* @__PURE__ */ new Set([
   "filter-fr",
   "filter-ac",
   "filter-module",
-  "author-session"
+  "author-session",
+  "date"
 ]);
 var BOOL_KEYS = /* @__PURE__ */ new Set(["json", "all", "help", "version", "clear-filter", "recheck"]);
 var ALIAS_KEYS = /* @__PURE__ */ new Map([
@@ -36275,9 +36381,10 @@ var ALLOWED_BY_COMMAND = {
   "stage-check": ["repo-root", "phase", "task", "junit"],
   review: ["repo-root", "file", "files", "report", "recheck", "author-session"],
   change: ["repo-root", "file"],
+  archive: ["repo-root", "file", "date"],
   report: ["repo-root"]
 };
-var SUPPORTED_COMMANDS_TEXT = "version、lint、docpack、trace、stage-check、review、change、report";
+var SUPPORTED_COMMANDS_TEXT = "version、lint、docpack、trace、stage-check、review、change、archive、report";
 function parseArgs(argv) {
   const positionals = [];
   const values = /* @__PURE__ */ new Map();
@@ -36359,6 +36466,7 @@ function helpText() {
     "                                                       校验 Critic 结果（结构/哈希绑定/会话隔离/规范条款证据/抽样复跑/阻断 findings）并记录到 .sdlc/reviews/（含周期 attempts 历史与记录哈希链；批量按目标写入单文档记录）",
     "                                                       --author-session 可用环境变量 SDLC_AUTHOR_SESSION 代替（策略 sessionIsolation=enforce 时必填）",
     "  change impact --file <CR> [--json]                   自动计算 CR 变更文档与全部关联文档，列出 change-impact 待评估/遗漏清单",
+    "  archive --file <文档> [--date YYYYMMDD] [--json]      受控归档：将 docs/ 下原文档原样移动到 docs/.archive/YYYYMMDD/原相对路径（不覆盖已有归档，供替代版本文档流程使用）",
     "  report [--repo-root <dir>] [--json]                  只读结果观测：聚合审查通过率/尝试轮次/finding 分布、TASK 生成区体积、DELIVERY 证据与计划覆盖、受管文档计数（不写文件、不阻断）",
     "",
     "退出码：0 通过；1 结果不正确/门禁不通过；2 参数或环境错误。"
@@ -36374,14 +36482,14 @@ function argsError(message, jsonMode) {
   return EXIT_ENV;
 }
 function resolveRepoRootOpt(repoRootArg, cwd) {
-  if (repoRootArg) return import_node_path20.default.resolve(cwd, repoRootArg);
+  if (repoRootArg) return import_node_path21.default.resolve(cwd, repoRootArg);
   return resolveRepoRoot(cwd) || cwd;
 }
 function resolveInputPath2(p, repoRoot, cwd) {
-  if (import_node_path20.default.isAbsolute(p)) return import_node_path20.default.normalize(p);
-  const fromCwd = import_node_path20.default.resolve(cwd, p);
-  if (import_node_fs15.default.existsSync(fromCwd)) return fromCwd;
-  return import_node_path20.default.resolve(repoRoot, p);
+  if (import_node_path21.default.isAbsolute(p)) return import_node_path21.default.normalize(p);
+  const fromCwd = import_node_path21.default.resolve(cwd, p);
+  if (import_node_fs16.default.existsSync(fromCwd)) return fromCwd;
+  return import_node_path21.default.resolve(repoRoot, p);
 }
 function formatGateText(res) {
   const lines = [];
@@ -36583,14 +36691,14 @@ function main(rawArgv) {
       const taskCode = getVal("task");
       let taskDocs = [];
       if (inputPaths.length > 0) {
-        const absSet = new Set(inputPaths.map((pth) => import_node_path20.default.resolve(pth).toLowerCase()));
+        const absSet = new Set(inputPaths.map((pth) => import_node_path21.default.resolve(pth).toLowerCase()));
         taskDocs = ctx.docs.filter((d) => {
           if (d.type !== "TASK") return false;
-          const absLower = import_node_path20.default.resolve(d.absPath).toLowerCase();
+          const absLower = import_node_path21.default.resolve(d.absPath).toLowerCase();
           if (absSet.has(absLower)) return true;
           return inputPaths.some((pth) => {
             try {
-              return import_node_fs15.default.statSync(pth).isDirectory() && absLower.startsWith(import_node_path20.default.resolve(pth).toLowerCase() + import_node_path20.default.sep);
+              return import_node_fs16.default.statSync(pth).isDirectory() && absLower.startsWith(import_node_path21.default.resolve(pth).toLowerCase() + import_node_path21.default.sep);
             } catch {
               return false;
             }
@@ -36744,6 +36852,16 @@ function main(rawArgv) {
       lines.push(res.message);
       for (const f of res.findings) lines.push(`  [${f.rule_id}] ${f.file}:${f.line} ${f.message}`);
       return emit(res, res.exitCode, lines.join("\n") + "\n");
+    }
+    if (sub === "archive") {
+      if (rest.length > 0) return argsError("archive 不接受位置参数（仅支持 --file 与 --date）", jsonMode);
+      const fileArg = getVal("file");
+      if (!fileArg) return argsError("archive 需要 --file <文档路径>", jsonMode);
+      const res = runArchive({ repoRoot, file: fileArg, date: getVal("date"), cwd });
+      const human = res.ok ? `[sdlc-gate] archive: OK ${res.message} (bytes=${res.bytes}, ${res.sha256})
+` : `[sdlc-gate] archive: FAIL ${res.message}
+`;
+      return emit(res, res.exitCode, human);
     }
     if (sub === "report") {
       if (rest.length > 0) return argsError("report 不接受位置参数（仅支持 --repo-root 与 --json）", jsonMode);

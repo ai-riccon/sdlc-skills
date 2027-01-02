@@ -1,7 +1,7 @@
 # sdlc-skills 文档地图
 
 本页只做索引与事实源登记，不重复正文。
-命令与退出码（当前 8 组命令）以 [cli-reference.md](user-guide/cli-reference.md) 为准；架构与扩展以 [architecture.md](architecture.md) 为准。
+命令与退出码（当前 9 组命令）以 [cli-reference.md](user-guide/cli-reference.md) 为准；架构与扩展以 [architecture.md](architecture.md) 为准。
 
 ## 阅读入口
 
@@ -43,7 +43,7 @@
 ## 事实源约定
 
 - 契约与模板单一事实源是 `contracts/`；生成物（22 份模板：原 21 类交付物不删减 + 新增 TASKLIST 活清单、17 份 `SKILL.md`、版本元数据）由 `tools/codegen/` 生成，禁止手改；17 个技能按 `docs/standards/AGENTS.md` 映射只读适用规范与章节（缺失或未读适用章节即停）。不知道问题该走哪个流程时先触发 `sdlc-triage`（只读研判、确认后调度、监控验收）。
-- 门禁唯一实现是 `tools/gate/src/`（含 `evidence.ts`、`report.ts`、`review.ts` 批量 bundle 与阶段规则），构建为单文件 `docs/00-governance/scripts/sdlc-gate.cjs` 并同步进 kit；规则注册表 `contracts/rules.json` 当前 53 条，CLI 为 8 组命令（`version`/`lint`/`docpack`/`trace`/`stage-check`/`review`/`change impact`/`report`）。
+- 门禁唯一实现是 `tools/gate/src/`（含 `evidence.ts`、`report.ts`、`review.ts` 批量 bundle、`archive.ts` 受控归档与阶段规则），构建为单文件 `docs/00-governance/scripts/sdlc-gate.cjs` 并同步进 kit；规则注册表 `contracts/rules.json` 当前 53 条，CLI 为 9 组命令（`version`/`lint`/`docpack`/`trace`/`stage-check`/`review`/`change impact`/`archive`/`report`）。
 - 项目 kit 的唯一事实源是 `sdlc-install/assets/kit/`，策略清单是 `sdlc-install/assets/kit-policy.json`；kit 附带 seed：OpenCode guard 插件与权限规则（`sdlc-install/assets/kit/.opencode/plugins/sdlc-guard.js`、`sdlc-install/assets/kit/.opencode/opencode.json`）、`.sdlc/guard-policy.json`、计划与维护 seed（`docs/00-governance/plans/`、`docs/00-governance/seed/`）、CI seed（`sdlc-install/assets/kit/.github/workflows/sdlc-gate.yml`）与 `CLAUDE.md`/`REVIEW.md`。seed 首次安装后归项目所有，升级不覆盖已有内容、补齐缺失文件；`AGENTS.md` 为 managed 块，`traceability-matrix.md` 为 living。
 - 证据与计划事实源：`delivery-evidence/v1`、`task-plan/v1` 分别由 `tools/gate/src/evidence.ts` 收集/校验；G5 `stage-check --task` 绑定代码 diff、JUnit 与计划哈希，规则 `G5-EVIDENCE-STALE`/`TASK-SCOPE-DIFF`/`TASK-PLAN-MISSING`/`TASK-PLAN-MISMATCH`。审查契约（单文档 `critic-report/v1`、批量 `critic-report-bundle/v1`、预算）见 `contracts/review/review.json`。
 - 任务上下文事实源：新 TASK frontmatter `covers_ac`（FEAT AC 数组/逗号/区间，与 task-list 映射一致）；`slice_focus: focused` 时 docpack 按任务范围（`covers_ac` 优先，回退 task-list/正文/所属 FEAT，无法确定维度保守回退全部）对 PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 做语义投影生成 §3 compact 上下文（仅实现必需内容、去重去噪、紧凑区块标记 + 头部来源清单），生成区/JSON 输出 `contextCoverage`/`contextBytesBySource`；软预算 64KB（`sizeWarning` 提示收窄或拆分，不得删必需上下文）；规则 `TASK-CONTEXT-INCOMPLETE`（P0/error/exit 1）校验任务范围 AC/FR/规则/端点/表/页面覆盖与 `covers_ac` 合法性；无 `slice_focus` 存量 TASK 保持全量切片兼容，旧 focused 任务须 `docpack refresh` 重建。

@@ -59,12 +59,12 @@ Pop-Location
 ## v4.0.0 破坏性变更
 
 - 单一模式：不设分档、最小团队、角色权限、签批/终审卡/签名、交接与租约、例外/审计、试点与推广等流程机制；不再生成角色、执行器或审计配置及状态目录。
-- 结果正确性门禁在 `pack-v4.0.0` 标签保留 `version`、`lint`、`docpack`、`trace`、`stage-check`、`review` 6 组命令，其余流程命令已删除、调用返回 exit 2；`change impact` 与 `report` 由标签之后的提交引入并随 v4.1.0 发布（当前共 8 组，见「保留的 gate 命令」）。v4.1.0 起 `change impact --file <CR>` 自动计算 CR 实际变更文档与全部被引用关联文档/缺失影响评估行，`BASELINE-IMMUTABLE` 与 `CR-IMPACT-SYNC` 自动校验基线原地改写、归档原文一致性、关联文档覆盖与基线实际 diff 自洽，不引入人工审批。
+- 结果正确性门禁在 `pack-v4.0.0` 标签保留 `version`、`lint`、`docpack`、`trace`、`stage-check`、`review` 6 组命令，其余流程命令已删除、调用返回 exit 2；`change impact` 与 `report` 由标签之后的提交引入并随 v4.1.0 发布，未发布新增受控归档 `archive`（当前共 9 组，见「保留的 gate 命令」）。v4.1.0 起 `change impact --file <CR>` 自动计算 CR 实际变更文档与全部被引用关联文档/缺失影响评估行，`BASELINE-IMMUTABLE` 与 `CR-IMPACT-SYNC` 自动校验基线原地改写、归档原文一致性、关联文档覆盖与基线实际 diff 自洽，不引入人工审批。
 - `v4.1.0`（2026-12-29）在 v4.0.0 基础上补齐执行期护栏、证据绑定、任务上下文编译器与证据可信度（规则 40→53、命令 6→8 组；`pack-v4.0.0` 标签实测 40 条规则 / 6 组命令；模板与 22 类受管文档不变；无 `slice_focus` 的存量 TASK 保持全量切片兼容，`slice_focus: focused` 升级为 compact 语义投影且旧 focused 任务需 `docpack refresh`；单文档 `review` 兼容）；新增 G5 证据绑定与 Critic 证据可信度要求，旧 DELIVERY 审查记录缺 `evidence_hash` 或缺会话/规范条款/复跑证据需重审，kit seed 升级策略见 [CHANGELOG.md](CHANGELOG.md)。
 - 版本升级为 `4.0.0` / 模板 `v4.0`；保留 22 类文档模板（原 21 类交付物不删减 + 新增 TASKLIST 活清单）与 G0–G8 阶段产出，模板与技能清除流程字段。
 - 不提供旧版迁移、兼容层或自动状态迁移工具；v4 为不兼容重构版本。
 
-## 保留的 gate 命令（8 组）
+## 保留的 gate 命令（9 组）
 
 统一入口：`node docs/00-governance/scripts/sdlc-gate.cjs`。
 
@@ -77,6 +77,7 @@ Pop-Location
 | `stage-check --phase G0..G8 [--task <TASK编号>]` | 阶段产出完整性与正确性核对；G5 `--task` 校验证据哈希/写域/计划/偏差 |
 | `review pack\|submit --file <文档> ...` / `--files <doc1,doc2,...> ...` | 单文档评审/复检与批量 Critic（`critic-report-bundle/v1`、`bundle_hash`、`targets[]`）；校验并记录 `evidence_hash`/`provenance`/周期 `attempts`，批量逐文档写入 `.sdlc/reviews/<hash16>.json` |
 | `change impact --file <CR> [--json]` | 自动计算 CR 实际变更文档、全部被引用关联文档与 `change-impact` 缺失评估行，输出待评估清单 |
+| `archive --file <文档> [--date YYYYMMDD]` | 受控归档：把 `docs/` 下原文档原样移动到 `docs/.archive/YYYYMMDD/原相对路径`（不覆盖已有归档；guard 下替代版本流程使用） |
 | `report [--repo-root <dir>] [--json]` | 只读结果观测：审查通过率/轮次/finding 分布、TASK 生成区体积、DELIVERY 证据与计划覆盖、文档计数与可选 evals 摘要 |
 
 其余流程化命令已全部删除，调用返回 exit 2。

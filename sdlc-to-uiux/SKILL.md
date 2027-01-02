@@ -27,7 +27,7 @@ version: "4.1.0"
 - 交互、文案与上游 FEAT、API 字段及错误码语义一致；显示字段与 camelCase 契约有明确映射。
 - 异常文案不暴露堆栈或 SQL；卡号、手机号等敏感展示写明掩码规则。
 - 可访问性标注、设计令牌变更与切图资源可核对。
-- 已定稿并提交的 UIUX 文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。
+- 已定稿并提交的 UIUX 文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名；原文档用 `archive` 命令原样归档 docs/.archive/YYYYMMDD/原相对路径；change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。
 - 目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]，归档镜像原路径。
 - **上游缺口处理**：FEAT/API 字段或错误码缺口须停止本层定稿，先按 sdlc-change-request 发起 CR 并加载对应上游 skill（sdlc-to-requirements/sdlc-to-api/sdlc-to-tech-design）修订、过上游门禁与独立 Critic 后再同步 UIUX；不得在本 skill 内直接改 API/需求/技术方案。
 
@@ -44,6 +44,7 @@ $GATE = "docs/00-governance/scripts/sdlc-gate.cjs"
 node $GATE lint --path <UIUX 文档路径>
 node $GATE trace --repo-root .
 node $GATE stage-check --phase G2
+node $GATE archive --file <原文档路径> --date YYYYMMDD
 ```
 
 - 命令块为 PowerShell 7；bash 下把首行 `$GATE` 改为 `GATE`。

@@ -47,7 +47,8 @@ node scripts/sync-kit-contracts.mjs --check
 
 | 文件 | 覆盖 |
 |---|---|
-| `tools/gate/test/cli.test.mjs` | `version`/`--version`/`--help`、8 组保留命令、`review --files` 互斥/参数校验、`report` 只读输出、已删命令与未知/缺值参数 fail-closed（exit 2 `GATE-ARGS-UNKNOWN`）、空项目/缺路径/未识别文档环境错误 |
+| `tools/gate/test/cli.test.mjs` | `version`/`--version`/`--help`、9 组保留命令、`review --files` 互斥/参数校验、`report` 只读输出、已删命令与未知/缺值参数 fail-closed（exit 2 `GATE-ARGS-UNKNOWN`）、空项目/缺路径/未识别文档环境错误 |
+| `tools/gate/test/archive.test.mjs` | `archive` 受控归档正例（字节原样移动/删除源/输出字段）与负例（缺参、源缺失、重复归档、已有目标拒绝覆盖、非法日期、越界路径） |
 | `tools/gate/test/lint-rules.test.mjs` | 干净 22 类文档正例；模板指引/占位零容忍、章节/表锚点/模板版本/必填字段、ID 一致性/格式/唯一、AC 可测与模糊词、可读性、需求分层、API/DB、安全扫描、TASK 写域、类型未识别、受管文档多层嵌套目录分类、人类可读文本模式 |
 | `tools/gate/test/docpack-trace-review.test.mjs` | docpack build/verify/refresh、上游变更、手改生成区、过滤参数持久化、缺失上游、`slice_focus: focused` compact 语义投影（按 `covers_ac`/任务范围保留相关 AC/FR/规则/API/DB/UIUX/TD 上下文并排除无关项与去噪、紧凑来源清单、`TASK-CONTEXT-INCOMPLETE` 覆盖正负例、64KB 体积统计、无字段存量保持全量兼容）；trace 矩阵 17 项/覆盖/JUnit 正负例、孤立特性/状态/图谱；review pack/submit 单文档 minor 通过、blocker/major 阻断、schema/哈希过期/verdict 自洽、`--recheck`、周期 `attempts` 与无效提交不计数、旧记录兼容；`--files` 批量 `bundle_hash`/`targets[]`/`critic-report-bundle/v1` 校验、逐目标写记录与阻断负例 |
 | `tools/gate/test/context-compaction.test.mjs` | 任务上下文编译器 compact focused：`covers_ac` 任务范围解析/回退/非法负例、PRD/MOD/FEAT/TD/ADR/API/DB/UIUX 语义投影与去重去噪、UI-only consumer API/前端 TD 投影、完整覆盖校验与 `TASK-CONTEXT-INCOMPLETE` 负例、紧凑来源清单/手改与上游漂移/§2 校验值、legacy 兼容与 `slice_filter`、64KB 软预算及体积缩减断言 |

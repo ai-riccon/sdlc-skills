@@ -34,7 +34,7 @@ OpenCode V2 插件文档：<https://opencode.ai/docs/build/plugins/server>；权
 
 | 规则 | 触发条件 | 结果/修复提示 |
 | --- | --- | --- |
-| 受保护路径（写） | `write`/`edit`/`patch` 目标为 `docs/00-governance/templates/`、`docs/00-governance/scripts/`、`contracts/`、`.sdlc/reviews/`、`.sdlc/evidence/`、`docs/.archive/` | 拒绝；`read` 允许；提示由 kit 受控升级或门禁/审查命令生成 |
+| 受保护路径（写） | `write`/`edit`/`patch` 目标为 `docs/00-governance/templates/`、`docs/00-governance/scripts/`、`contracts/`、`.sdlc/reviews/`、`.sdlc/evidence/`、`docs/.archive/` | 拒绝；`read` 允许；提示由 kit 受控升级或门禁/审查命令生成；定稿文档归档改用 `node docs/00-governance/scripts/sdlc-gate.cjs archive --file <原文档路径> [--date YYYYMMDD]`（受控命令放行，不放开直接写入） |
 | 敏感文件 | `read`/`edit`/`write`/`patch`/`glob`/`grep` 命中 `.env`、`.env.*`（`.env.example` 除外）、`secrets/**`、`*.pem`/`*.key`/`*.p12`/`*.pfx` 等、`.npmrc`、`.aws/**`、`.ssh/**` 等；支持相对/绝对路径、Windows 反斜杠规范化、大小写不敏感 | 拒绝；读取 `.env.example` 允许 |
 | TASK 生成区 | `write`/`edit`/`patch` 目标为 `docs/tasks/**` 下带 frontmatter `code: TASK-`（或 active task 指向）的 TASK Markdown，且新内容/编辑/补丁改动 `<!-- SDLC:GENERATED:BEGIN --> ... <!-- SDLC:GENERATED:END -->` 区域 | 拒绝；保留其他章节正常编辑；提示用 `node docs/00-governance/scripts/sdlc-gate.cjs docpack refresh --task <TASK>` / `docpack build` |
 | 活动任务写域 | `.sdlc/active-task.json` 存在时，`write`/`edit`/`patch` 目标必须被计划 `files`（缺失时默认 `.sdlc/plans/<task>.json`）、计划 `new_test_files`、TASK frontmatter `write_scope`/`doc_scope` 或允许的 `.sdlc/plans/`、`.sdlc/grilling/`、`.sdlc/triage/`（及全局未拦的受控目录）覆盖 | 越界拒绝；`active-task.json` 运行期禁止改写；写入项目根之外的路径拒绝 |

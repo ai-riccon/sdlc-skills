@@ -28,7 +28,7 @@ version: "4.1.0"
 - 需求追溯 `trace-map`：每条业务规则可定位到需求编号与关键验收标准，不引用不存在的编号。
 - 开放问题须经 sdlc-grilling 回填结论/状态（已关闭/已解决/已确认/不适用）；未决项不得写成既定事实；安全、资金、数据与凭据红线不得静默降级。
 - ADR 记录背景、可选方案、选定方案、被否决原因、影响约束与后续动作；决策理由与替代方案可核对。
-- TD/ADR 定稿提交后不得原地改写：无冲突新增只建新文档；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。
+- TD/ADR 定稿提交后不得原地改写：无冲突新增只建新文档；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名；原文档用 `archive` 命令原样归档 docs/.archive/YYYYMMDD/原相对路径；change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。
 - 中大型/微服务须在 TD/ADR 说明服务边界/部署单元、模块（限界上下文）到服务映射、每服务数据主权（不共享）、交互与一致性取舍；可独立部署服务各自 TD/API/DB/ADR（域/服务编号），不混放多服务；拆分/通信/事务取舍记 ADR；目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/]，归档镜像。
 - **上游缺口处理**：PRD/MOD/FEAT 矛盾或缺口须先按 sdlc-change-request 发起 CR 并加载对应上游 skill（sdlc-to-requirements）修订、过 G1 门禁与独立 Critic 后再同步 TD/ADR；不得直接改需求文档。
 
@@ -45,6 +45,7 @@ $GATE = "docs/00-governance/scripts/sdlc-gate.cjs"
 node $GATE lint --path <TD/ADR 路径>
 node $GATE trace --repo-root .
 node $GATE stage-check --phase G2
+node $GATE archive --file <原文档路径> --date YYYYMMDD
 ```
 
 - 命令块为 PowerShell 7；bash 下把首行 `$GATE` 改为 `GATE`。

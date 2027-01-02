@@ -27,7 +27,7 @@ version: "4.1.0"
 - 路径符合 `^/v\d+(/[a-z0-9-]+|/\{[a-zA-Z][a-zA-Z0-9]*\})+$`，字段命名 `camelCase`；禁止 `/api/v1` 双前缀与 snake_case 字段；分页用 `pageNum`/`pageSize`。
 - 幂等：POST/PUT/PATCH/DELETE 非豁免路径在 OpenAPI 声明 `Idempotency-Key`（header，required: true）与 2xx `Idempotent-Replay`；同键同参返回首次状态码与响应体并带 `Idempotent-Replay: true`；HTTP 409 仅表示冲突，不表示幂等重放成功；豁免关键字：login、logout、captcha、refresh-token、callback。
 - 文档与 `.openapi.yaml` 的方法/路径/operationId/错误码一致；金额以最小货币单位整数传递。
-- 已定稿并提交的 API 文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名+原文档归档 docs/.archive/YYYYMMDD/原相对路径+change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。
+- 已定稿并提交的 API 文档不得原地改写：无冲突新增只建新文档/新编号且原文档不变；冲突或已实现变更走 `sdlc-change-request` 产出替代版本（新文件名；原文档与 OpenAPI 用 `archive` 命令原样归档 docs/.archive/YYYYMMDD/原相对路径；change-map 变更标注表），`LINEAGE-ARCHIVE-TRACE` 清零。
 - 目录按 docs/README.md 子文件夹策略落位 docs/design/<domain>/[<service>/] 与 TD 同目录，`.openapi.yaml` 同目录；归档镜像原路径。
 - **上游缺口处理**：FEAT/TD/DB 契约缺口须先按 sdlc-change-request 发起 CR 并加载对应上游 skill（sdlc-to-requirements/sdlc-to-tech-design/sdlc-to-database）修订、过上游门禁与独立 Critic 后再写 API；不得直接改上游或只在本层补造契约。
 
@@ -44,6 +44,7 @@ $GATE = "docs/00-governance/scripts/sdlc-gate.cjs"
 node $GATE lint --path <API 文档路径> --openapi <对应 .openapi.yaml>
 node $GATE trace --repo-root .
 node $GATE stage-check --phase G2
+node $GATE archive --file <原文档或 OpenAPI 路径> --date YYYYMMDD
 ```
 
 - 命令块为 PowerShell 7；bash 下把首行 `$GATE` 改为 `GATE`。

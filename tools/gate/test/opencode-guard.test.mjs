@@ -666,6 +666,24 @@ test('shell 外部写默认拒绝：重定向/写 API/PowerShell 写命令均拦
   assert.equal(guard.checkShell(`node -e "require('fs').writeFileSync('.sdlc/review-packs/g1-pack.json','{}')"`, root).allowed, true);
 });
 
+test('受控归档：gate archive 命令允许，直接写 docs/.archive 仍拒绝', () => {
+  const root = makeProject({ withTask: false, withPlan: false });
+  const guard = createGuard(root);
+  const cmd = 'node docs/00-governance/scripts/sdlc-gate.cjs archive --file docs/requirements/bookmark/prd-100-bookmark.md --date 20270103';
+  const allowed = guard.checkShell(cmd, root);
+  assert.equal(allowed.allowed, true, allowed.reason || '');
+  for (const deniedCmd of [
+    'Move-Item docs/requirements/bookmark/prd-100-bookmark.md docs/.archive/20270103/docs/requirements/bookmark/prd-100-bookmark.md',
+    'Copy-Item docs/requirements/bookmark/prd-100-bookmark.md docs/.archive/20270103/docs/requirements/bookmark/prd-100-bookmark.md',
+    'New-Item -ItemType Directory -Force docs/.archive/20270103/docs/requirements/bookmark',
+    "Set-Content docs/.archive/20270103/docs/requirements/bookmark/prd-100-bookmark.md 'x'",
+  ]) {
+    const result = guard.checkShell(deniedCmd, root);
+    assert.equal(result.allowed, false, `应拒绝直接归档写入：${deniedCmd}`);
+    assert.equal(result.rule, 'GUARD-SHELL-PROTECTED', deniedCmd);
+  }
+});
+
 test('allowedExternalWriteRoots 显式白名单：仅允许配置目录内的工具与 shell 写入，目录外仍拒绝', () => {
   const root = makeProject({ withTask: false, withPlan: false });
   const allowedDir = makeTempDir('sdlc-guard-allowed-');
